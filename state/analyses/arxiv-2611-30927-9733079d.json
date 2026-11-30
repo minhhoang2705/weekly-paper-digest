@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2611.30927",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Đề xuất cơ chế activation patching/splicing training-free đầu tiên tại bottleneck cross-attention của encoder–decoder LLM-TTS để kiểm soát phát âm mà không cần module G2P hay retrain mô hình.",
+  "credibility": "Đến từ nhóm nghiên cứu uy tín thuộc Matsuo Lab / ĐH Tokyo, tài liệu trình bày rất chi tiết, cung cấp mã nguồn mở, dữ liệu và hướng dẫn nghe kiểm thử đầy đủ trên GitHub.",
+  "technical": "Thiết kế thực nghiệm và phân tích sâu sắc trên 10 hệ thống TTS khác nhau, phân lập tường minh cơ chế truyền tải thông tin qua cross-attention và khảo sát chi tiết theo độ sâu các tầng (layer sweep).",
+  "impact": "Cung cấp giải pháp thực tế có giá trị cao cho việc can thiệp phát âm trong LLM-TTS phục vụ sản phẩm thương mại, nhưng phạm vi tối ưu bị hạn chế trên các mô hình decoder-only phổ biến hiện nay.",
+  "evidence": "Bằng chứng thực nghiệm xuất sắc kết hợp giữa các thang đo khách quan (PIB, PER, Whisper-INJ, UTMOS, F0) trên 17 điều kiện và đánh giá nghe của người bản xứ với phân tích thống kê chặt chẽ."
+ },
+ "summary": {
+  "tldr": "SpeechSplice là phương pháp kiểm soát phát âm không cần huấn luyện (training-free) dành cho các mô hình TTS dựa trên LLM có kiến trúc encoder–decoder. Bằng cách thay thế hidden states tại đầu ra encoder của từ cần sửa bằng hidden states của cách đọc mục tiêu, phương pháp đạt độ chính xác phát âm 98.6–100.0% theo đánh giá của người bản xứ mà không làm suy giảm độ tự nhiên hay đặc trưng người nói.",
+  "problem": "Các mô hình LLM-TTS hiện đại thường loại bỏ mô-đun text front-end (G2P) truyền thống để sinh âm thanh trực tiếp từ văn bản, dẫn đến việc thường xuyên phát âm sai tên riêng, từ đồng âm dị nghĩa (heteronyms), số và thuật ngữ chuyên môn. Các giải pháp như fine-tuning hay chỉnh sửa trọng số (weight-editing) vừa tốn kém, phải xử lý offline, vừa dễ gây hiện tượng catastrophic forgetting làm sụp đổ chất lượng giọng nói, đồng thời làm mất đi giao diện chỉnh sửa phát âm linh hoạt tại thời điểm suy luận (inference time).",
+  "method": "SpeechSplice can thiệp trực tiếp vào biểu diễn ẩn mà không thay đổi bất kỳ trọng số nào của mô hình: 1) Cho câu gốc $x$ chứa thực thể $e$ và câu mục tiêu $x'$ mang cách đọc dự kiến $r_e$, cả hai được đưa qua cùng một text encoder bị đóng băng để lấy ma trận biểu diễn ẩn $H^{src}$ và $H^{tgt}$. 2) Xác định token span của thực thể $I_{src}(e) = (s_1, \\dots, s_m)$ và $I_{tgt}(e) = (u_1, \\dots, u_n)$ dựa trên character offset. 3) Ghép (splice) vector trạng thái của thực thể mục tiêu vào giữa tiền tố và hậu tố của câu gốc tại đầu ra tầng cuối cùng của encoder: $\\tilde{H} = [h^{src}_{1:s_1-1}, h^{tgt}_{u_1:u_n}, h^{src}_{s_m+1:T}]$, sau đó tái tạo attention mask và position indices (hoặc áp dụng mean-pooling nếu hệ thống yêu cầu cố định chiều dài chuỗi). 4) Decoder nhận chuỗi $\\tilde{H}$ đã chỉnh sửa qua cơ chế cross-attention để sinh mã âm thanh (codec/acoustic tokens).",
+  "setup": "Đánh giá trên 10 hệ thống TTS công khai với 17 điều kiện mô hình–ngôn ngữ (EN, JA, ZH), gồm 5 mô hình encoder–decoder (T5Gemma-TTS 5.31B, SpeechT5 144M, LongCat-AudioDiT 1.26B, Irodori-TTS 766M, Kiseki-TTS 411M) và 5 mô hình decoder-only (Qwen3-TTS 1.93B, XTTS-v2 441M, Llasa-3B 3.41B, CSM-1B 1.55B, Bark 1.09B). Dữ liệu kiểm thử gồm benchmark cross-lingual (300 cặp/ngôn ngữ), cross-architecture (300 cặp/ngôn ngữ), tập hai thực thể (300 câu/ngôn ngữ), tập Japanese same-surface (50 câu) và benchmark đọc tiếng Nhật ngữ cảnh (160 mục). So sánh với VoiceCraft (zero-shot TTS), EdiTTS (diffusion-based speech editing), Text Hint, ROME/MEMIT. Đánh giá tự động qua Whisper-INJ, PER, PIB (Phoneme Injection-Better), MCD, WavLM-SV speaker similarity, UTMOS, F0, duration; cùng bài test nghe phân cặp (paired comparison) và MOS độ tự nhiên trên người bản xứ. Toàn bộ thực nghiệm suy luận chạy trên GPU NVIDIA A100 40GB (Irodori-TTS đơn thực thể dùng H100 80GB) tiêu tốn khoảng 275 GPU-hours sinh âm thanh và 40 GPU-hours chấm điểm.",
+  "results": [
+   "Trong bài kiểm tra ghép cặp với người bản xứ, SpeechSplice được chọn là phát âm đúng từ mục tiêu đạt 99.4% (EN), 98.6% (JA) và 100.0% (ZH); trên tập Japanese same-surface đạt 98.6% (493/500 lượt đánh giá), trong khi không có người nghe nào chọn baseline ở các tập tên riêng.",
+   "Về độ tự nhiên (Naturalness MOS 1-5), không có sự khác biệt có ý nghĩa thống kê giữa baseline (BL) và SpeechSplice (INJ): EN 3.56 ± 0.09 (BL) vs 3.52 ± 0.08 (INJ, p = 0.45); JA 3.68 ± 0.09 vs 3.64 ± 0.09 (p = 0.74); ZH 3.67 ± 0.10 vs 3.71 ± 0.10 (p = 0.96).",
+   "So sánh trên benchmark tiếng Anh, SpeechSplice đạt Whisper-INJ là 96.33% (+1.61/-2.78), vượt trội so với VoiceCraft (90.00%) và EdiTTS (86.00%), đồng thời giữ nguyên độ dài phát âm ban đầu (|Δ duration| = 0.00 ± 0.00 s so với 0.20 s của VoiceCraft và 0.13 s của EdiTTS).",
+   "Phân định kiến trúc rõ rệt: tại điểm can thiệp đầu ra encoder, nhóm encoder–decoder đạt chỉ số PIB từ 41.67% (Kiseki-TTS JA) đến 65.33% (LongCat-AudioDiT EN), hoàn toàn tách biệt và vượt trội so với nhóm decoder-only chỉ đạt từ 2.67% (XTTS-v2 EN) đến 27.00% (CSM-1B EN).",
+   "Thử nghiệm sửa đồng thời 2 thực thể trong một câu: nhóm encoder–decoder duy trì độ chính xác cao tương đương sửa 1 thực thể (ví dụ T5Gemma-TTS EN đạt 97.17% với 1 thực thể và 96.67% với cả 2 thực thể), trong khi nhóm decoder-only hoàn toàn thất bại (đạt 0.00% ở cả INJ one và INJ both).",
+   "Trên benchmark 160 từ tiếng Nhật ngữ cảnh (ja-tts-g2p-bench), SpeechSplice sửa đúng toàn bộ 45/45 trường hợp mà mô hình gốc phát âm sai nghiêm trọng."
+  ],
+  "limitations": "Hiệu quả phụ thuộc vào kiến trúc: can thiệp tại đầu ra encoder chỉ thành công khi decoder đọc văn bản qua cross-attention, còn với decoder-only phải can thiệp ở các tầng nông hơn (như tầng 1) được tìm bằng thực nghiệm chứ chưa có tiêu chí chọn trước; phương pháp yêu cầu tokenizer phải gán token ID khác nhau giữa từ gốc và từ mục tiêu (do đó SpeechT5 bị loại ở JA và ZH); bắt buộc người dùng phải cung cấp đúng cách viết mang phát âm mục tiêu tại thời điểm suy luận; MOS chỉ mới kiểm tra trên một giọng mẫu duy nhất cho mỗi ngôn ngữ; chưa đánh giá văn bản dài hoặc ngữ điệu cao độ (pitch accent).",
+  "takeaways": "Đối với các kỹ sư và nhà nghiên cứu xây dựng hệ sinh thái LLM-TTS cần kiểm soát phát âm cục bộ thời gian thực: nên ưu tiên kiến trúc encoder–decoder sử dụng cross-attention thay vì decoder-only tự hồi quy nguyên khối, vì nút thắt cross-attention cho phép tiêm biểu diễn phát âm chính xác tuyệt đối mà không cần fine-tuning, không làm trôi thời lượng âm thanh và không gây suy giảm chất lượng giọng.",
+  "strengths": [
+   "Hoàn toàn training-free và giữ đông trọng số",
+   "Độ chính xác phát âm gần như tuyệt đối",
+   "Bảo toàn chất lượng và độ dài giọng nói",
+   "Thực nghiệm quy mô lớn trên 10 mô hình"
+  ],
+  "weaknesses": [
+   "Kém hiệu quả trên kiến trúc decoder-only",
+   "Cần dò tìm độ sâu can thiệp thủ công",
+   "Phụ thuộc chặt vào từ điển tokenizer",
+   "Đánh giá người nghe giới hạn một giọng"
+  ],
+  "context": "Nghiên cứu được thực hiện bởi nhóm tác giả thuộc Matsuo Institute, Inc. và Đại học Tokyo (The University of Tokyo), Nhật Bản; đăng tải dưới dạng bản thảo kỹ thuật trên arXiv (tháng 11/2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

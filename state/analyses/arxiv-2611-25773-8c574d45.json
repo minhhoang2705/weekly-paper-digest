@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2611.25773",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Bài báo đề xuất cách nhìn mới về task agency song song conversational agency trong full-duplex, đồng thời hợp nhất cơ chế backend delegation như một tool call thông thường và đưa ra kỹ thuật projector-only repair độc đáo.",
+  "credibility": "Nghiên cứu đến từ nhóm tác giả uy tín tại SJTU và Tencent, tài liệu báo cáo thực nghiệm chi tiết với confidence interval, seed đầy đủ và có đính kèm liên kết mã nguồn GitHub.",
+  "technical": "Thiết kế kỹ thuật chặt chẽ từ streaming policy causal, thiết kế reward chi tiết cho Dr. GRPO đến phương pháp căn chỉnh cosine kèm L2-SP cho projector.",
+  "impact": "Cung cấp kiến trúc và phát hiện quan trọng cho cộng đồng xây dựng agent giọng nói thời gian thực, dù mức độ đón nhận trên GitHub/HF ban đầu ở mức vừa phải (169 stars, 16 upvotes).",
+  "evidence": "Thực nghiệm đối sánh phong phú trên FDB v3, FDB v1.0, FDB v1.5, VoiceBench, phân tích rõ ràng từng khâu phân rã Call và Pass|call, phân tích ablation projector thuyết phục."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu chỉ ra rằng điểm nghẽn chính trong các hệ thống voice agent frontend-backend chính là khâu khởi tạo yêu cầu (initiation) từ phía frontend chứ không phải do năng lực backend. Nhóm tác giả giới thiệu Duopra, mô hình tương tác full-duplex hợp nhất cả gọi tool trực tiếp lẫn ủy thác (delegation) backend vào cùng một không gian hành động JSON, huấn luyện qua quy trình 3 giai đoạn (SFT, full-duplex RL, và projector repair) giúp cải thiện Pass@1 trên FDB v3 từ 4.7% lên 44.7% với cùng backend Qwen3-8B.",
+  "problem": "Các mô hình tương tác full-duplex hiện tại xử lý tốt giao tiếp tự nhiên (ngắt lời, đệm lời, turn-taking), nhưng gặp khó khăn khi thực hiện tác vụ (task agency) như gọi tool đúng lúc và sửa đổi đối số (arguments) khi người dùng đổi ý. Trong kiến trúc phân chia frontend–backend, backend dù mạnh đến đâu cũng bị giới hạn bởi trần bàn giao (hand-off ceiling) do frontend quyết định: trên FDB v3, Realtime-Venus-Audio (RV-Audio) + Harness chỉ chuyển yêu cầu cho backend trong 11.0% phiên và đạt Pass@1 chỉ 4.7%. Ngoài ra, việc fine-tune language model (thinker) làm lệch hidden states conditioning sang bộ sinh tiếng nói (talker), gây suy giảm độ rõ ràng (intelligibility) của giọng nói.",
+  "method": "Duopra được xây dựng dựa trên mô hình RV-Audio 9B với các thành phần chính:\n1. **Unified Action Space**: Frontend biểu diễn cả gọi domain tool $f$ lẫn ủy thác backend $B$ qua chung một hành động gọi `call(f, args)`. Backend được biểu diễn như một công cụ `query(task)` với tham số là chuỗi mô tả tác vụ tự nhiên độc lập. Các hành động private được sinh dưới dạng JSON trong thẻ `<delegate>` của thinker và nhận kết quả dạng observation qua thẻ `<backend>` tại ranh giới unit 1-s tiếp theo.\n2. **Quy trình huấn luyện 3 giai đoạn**:\n- *Stage 1 (Protocol SFT)*: Fine-tune thinker transformer layers và final norm trên 12,800 phiên (70% tiếng Trung, 30% tiếng Anh) gồm cả demonstration gọi tool và duy trì hội thoại, tối ưu hàm mất mát cross-entropy $\\mathcal{L}_{\\text{SFT}}$ trên các token đầu ra.\n- *Stage 2 (Full-Duplex RL)*: Huấn luyện LoRA trên thinker bằng thuật toán Dr. GRPO (group size $G=8$) trong môi trường sandbox với user audio và simulated tools / frozen LLM backend. Chia thành Stage 2a (các tác vụ cơ bản, sửa lỗi, ngắt lời, thu được Duopra-RL1) và Stage 2b (thêm 5 họ tác vụ đa bước, phụ thuộc điều kiện, thu được Duopra-RL). Phần thưởng tính theo thời hạn thời gian $k_{\\text{act}}=3$ đơn vị (1-s), $k_{\\text{stop}}=2$ đơn vị khi ngắt lời, độ trung thực đối số (phạt $-0.6$ nếu dùng giá trị cũ trước khi bị sửa) và mức độ hoàn thành nhiệm vụ.\n- *Stage 3 (Projector-Only Talker Repair)*: Giữ đông thinker Duopra-RL và talker, chỉ huấn luyện lại MLP projector $P_\\phi$ (3,737,088 tham số) bằng hàm loss kết hợp cosine distance và ràng buộc $L_2$-SP regularizing về trọng số gốc $\\phi_0$: $\\mathcal{L}_{\\text{proj}} = \\mathbb{E}_j [1 - \\cos(u_j^\\phi, u_j^0)] + \\lambda \\|\\phi - \\phi_0\\|_2^2$ với $\\lambda = 0.01$ để khôi phục chất lượng tiếng nói.",
+  "setup": "Đánh giá trên benchmark FDB v3 (100 đoạn thu âm tiếng Anh có disfluency, 12 API mô phỏng; 66 mẫu 1-call, 18 mẫu 2-call, 16 mẫu 3-call; chạy 3 seed decoding = 300 sessions, chấm bằng Qwen3.8-27B) và FDB v1.0 (727 mẫu/seed đánh giá takeover rate - TOR của turn-taking, pauses, interruptions), ngoài ra có FDB v1.5 và VoiceBench. So sánh với RV-Audio + Harness (Qwen3-8B), DuplexOmni (Qwen3-8B), MiniCPM-o 4.5. Huấn luyện trên phần cứng tăng tốc Kunlun P800.",
+  "results": [
+   "Trên FDB v3 với cùng backend Qwen3-8B: RV-Audio + Harness đạt Pass@1 là 4.7% ± 1.2%, DuplexOmni đạt 17.0% ± 2.0%, trong khi Duopra (Backend) đạt 44.7% ± 5.7% (mức tăng +40.0% [31.3, 48.7]).",
+   "Duopra gọi tool trực tiếp (Direct, không cần backend suy luận) đạt Pass@1 là 47.7% ± 3.5% (vượt trội so với Duopra-SFT 26.0% ± 3.6% và Duopra-RL1 26.7% ± 0.6%).",
+   "Khi dùng backend DeepSeek-V4.1-Flash (Backend), Duopra đạt Pass@1 49.3% ± 3.5% (Pass|call tăng từ 51.5% lên 64.1%).",
+   "Khả năng hội thoại FDB v1.0: Duopra cải thiện cả 3 chỉ số TOR so với RV-Audio gốc: Turn TOR tăng từ 59.1% lên 75.6% ± 3.0%, Pause TOR (nói chêm khi ngừng nghỉ) giảm từ 18.1% xuống 5.4% ± 0.3%, Interruption TOR tăng từ 79.5% lên 91.3% ± 0.6%.",
+   "Sửa đổi Projector (Stage 3): Trên tập lựa chọn 221 câu, Stage-3 projector giúp giảm CER tiếng Trung từ 6.01% xuống 2.58% và WER tiếng Anh từ 9.74% xuống 7.66% so với base projector."
+  ],
+  "limitations": "Mô hình mất hoàn toàn khả năng tự phát tạo tiếng đệm (spontaneous backchanneling) trên FDB v1.0 (tần số và TOR đều về 0, JSD = 1.000). Đánh giá mới chỉ thực hiện trên FDB v3 với các bản ghi âm cố định và API giả lập, chưa hỗ trợ tương tác đa lượt (multi-turn) thích ứng với phản hồi tiếp theo của người dùng. Huấn luyện chủ yếu dùng giọng nói tổng hợp trên một base model duy nhất (RV-Audio). Lỗi đối số sai (wrong argument) vẫn là nhóm lỗi phổ biến nhất khi đã gọi đúng tool.",
+  "takeaways": "Trong việc phát triển trợ lý giọng nói tương tác full-duplex, việc tối ưu hóa khả năng nhận biết thời điểm và nội dung gọi tool (frontend initiation) là yếu tố quyết định hiệu quả hơn là chỉ nâng cấp backend LLM. Có thể hợp nhất gọi tool cục bộ và ủy thác đám mây trong cùng một action space. Khi post-training thinker LLM bằng RL, việc chỉ fine-tune lại projector giữa thinker và talker bằng regularized regression là giải pháp công nghệ hiệu quả và rẻ để chống méo giọng/suy giảm chất lượng ASR/TTS.",
+  "strengths": [
+   "Xác định rõ ràng điểm nghẽn initiation của frontend",
+   "Giao diện hành động hợp nhất cho cả direct và delegation",
+   "Giải pháp Stage 3 projector repair sửa méo tiếng thanh lịch",
+   "Cải thiện vượt bậc Pass@1 từ 4.7% lên 44.7%",
+   "Duy trì tốt kiểm soát turn-taking và interruption"
+  ],
+  "weaknesses": [
+   "Mất hoàn toàn khả năng spontaneous backchanneling (0%)",
+   "Chỉ thử nghiệm trên một base model và dữ liệu tổng hợp",
+   "Chưa đánh giá trên hội thoại đa lượt tương tác thực tế",
+   "Lỗi trích xuất sai tham số (wrong argument) còn cao"
+  ],
+  "context": "Chiyu Chen, Pengzhou Cheng et al., hợp tác giữa Shanghai Jiao Tong University, Tencent, Shanghai University và University of Bristol; công bố trên arXiv (arXiv:2611.25773v1, 19/11/2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

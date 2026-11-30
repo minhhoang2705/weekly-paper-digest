@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.31101",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Ý tưởng mô hình hóa việc nói sớm thành bài toán cam kết ngữ nghĩa tập hợp (set-valued commitment) thông qua giao điểm kế hoạch có kiểu và chốt phủ quyết persistent veto là cách tiếp cận rất mới đối với voice agent song công.",
+  "credibility": "Bài báo là bản preprint trên arXiv từ nhóm nghiên cứu độc lập (Ryquo, App-In Club), đi kèm mã nguồn demo công khai nhưng chưa qua bình duyệt tại hội nghị chuyên ngành.",
+  "technical": "Công trình có độ sâu kỹ thuật cao với định nghĩa hình thức cho preorder ngữ nghĩa, thuật toán tìm semantic commitment frontier, và thiết kế release gate có tính thời gian thực chính xác.",
+  "impact": "Cung cấp khung kiểm soát quan trọng cho các hệ thống full-duplex voice agent thế hệ mới, tuy nhiên tác động thực tế còn phụ thuộc vào việc tối ưu độ trễ suy luận của planner.",
+  "evidence": "Thực nghiệm chi tiết với cả bộ chẩn đoán phân nhánh kiểm soát chặt chẽ (ablation latency, so sánh lexical agreement vs typed frontier) lẫn mô phỏng online trên benchmark chuẩn \\tau-Voice kèm khoảng tin cậy bootstrap."
+ },
+ "summary": {
+  "tldr": "SAYWHEN là một bộ điều khiển thời gian suy luận (test-time controller) cho voice agent, cho phép phát ngôn sớm trước khi người dùng kết thúc lượt nói (pre-endpoint) thông qua việc trích xuất hành động chung giữa các kế hoạch tiếp nối khả dĩ. Cơ chế Semantic Release Gate kết hợp cùng chốt phủ quyết (persistent veto) giúp ngăn chặn phát âm thanh khi ngữ cảnh bị người dùng sửa đổi, triệt tiêu gần như hoàn toàn sự hối tiếc (regret) khi nói sớm.",
+  "problem": "Các voice agent truyền thống phải đợi phát hiện kết thúc lượt nói (endpoint detection) và có transcript hoàn chỉnh mới bắt đầu suy luận và tổng hợp tiếng nói (TTS), dẫn đến độ trễ hội thoại lớn. Ngược lại, việc phát ngôn sớm biến dự đoán thành một cam kết công khai không thể thu hồi nếu người dùng tiếp tục nói sang hướng khác, dễ gây xung đột ngữ nghĩa và buộc hệ thống phải tự sửa đổi (repair).",
+  "method": "Hệ thống xem việc nói sớm là một cam kết ngữ nghĩa tập hợp (set-valued semantic commitment):\n- **Biểu diễn hành động đối thoại có kiểu (Typed Dialogue Acts):** Định nghĩa từ vựng hành động $a \\in \\mathcal{A}$ (`FRAME-TASK`, `FRAME-LOOKUP`, `READ-TOOL`, `REPORT-FACT`,...) và quan hệ tiền thứ tự ngữ nghĩa $a \\preceq b$ dựa trên tính bao hàm của mệnh đề và định danh chuẩn hóa.\n- **Semantic Commitment Frontier:** Planner sinh ra $K$ giả định tiếp nối có trọng số ($Z_t$). Hệ thống chọn tập giả định đạt ngưỡng trọng số tích luỹ $\\rho$, sau đó tìm chuỗi hành động chung có thứ tự $C_{\\rho,t}(Z_t)$ được hỗ trợ bởi tất cả các kế hoạch đã chọn.\n- **Deterministic Retail Schema:** Đối với các tác vụ bán lẻ cố định, schema xác định 5 ý định (`track`, `return`, `exchange`, `cancel`, `modify`) để tạo ứng viên phát ngôn và kích hoạt truy vấn dữ liệu chỉ đọc (read-only retrieval) mà không cần chờ LLM planner.\n- **Semantic Release Gate:** Tách biệt việc chuẩn bị nội bộ (private retrieval, TTS) và phát công khai (public playback). Âm thanh chỉ phát khi thỏa mãn: thời gian giữ tối thiểu $H$ đã trôi qua ($t - t_c \\ge H$), TTS đã sẵn sàng ($q_{\\text{TTS}}(t) = 1$), và không có chốt phủ quyết ($v(t) = 0$).\n- **Persistent Veto:** Bộ phát hiện $g$ theo dõi ASR rolling updates; nếu phát hiện người dùng đính chính, hủy yêu cầu hoặc thay đổi entity/ID, biến $v$ lập tức chuyển thành 1 và khóa cứng (latched) trong suốt phần còn lại của lượt nói.",
+  "setup": "Đánh giá qua hai môi trường bổ trợ:\n1. **Controlled branching diagnostic:** 72 prefix phân tích (tổng cộng 288 nhánh) thuộc 3 lĩnh vực (airline, retail, telecom). Kế hoạch được sinh bằng `gpt-5.6-luna` ($K=4$, $\\rho=1$, $H=400$ ms, median latency 1,599 ms). Đánh giá đối sánh trên cùng một timeline thời gian và sự kiện replayed.\n2. **Mô phỏng full-duplex online (\\tau-Voice):** 30 tác vụ bán lẻ trên tick loop 200 ms, sử dụng `gpt-realtime-2` làm agent, `gpt-4.1-2025-04-14` làm user simulator, và `gpt-4o-mini-transcribe` cho rolling ASR; áp dụng retail schema và cached TTS audio.\n- **Chỉ số:** Regret-free early speech (RFES), Mean Regret (thang 0–3 ở diagnostic, 0–1 ở simulation), Lead (thời gian âm thanh phát trước endpoint của người dùng), Pass@1.",
+  "results": [
+   "Trên tập chẩn đoán 72 prefix, K = 4 typed frontier đạt 6.0% RFES với 0.000 mean regret (lead 16.5 ms), vượt trội về độ an toàn so với Matched Top-One đạt 8.2% RFES nhưng bị 0.068 mean regret (lead 26.9 ms).",
+   "K = 4 typed frontier vượt trội rõ rệt so với First-act lexical agreement vốn chỉ đạt 3.6% RFES và chịu 0.021 mean regret (lead 14.5 ms).",
+   "Retail schema kết hợp gate đạt 31.7% RFES (0.000 regret, 301.2 ms lead); toàn bộ policy kết hợp đạt 32.0% RFES (0.000 regret, 303.9 ms lead), so với mốc lý tưởng Gold-plan reference đạt 64.5% RFES (565.3 ms lead).",
+   "Mô phỏng loại bỏ độ trễ lập kế hoạch (zero-planner-latency replay) giúp RFES của frontier tăng mạnh từ 6.0% lên 22.2%, chỉ ra rằng độ trễ của LLM planner là nút thắt chính.",
+   "Trong mô phỏng trực tuyến \\tau-Voice (30 tác vụ), Semantic Veto đạt 21/30 Task RFES và Pass@1 đạt 16/30, với lead có điều kiện trung bình 1507.6 ms (1.51 s) trên 22 tác vụ có early speech và lead trên toàn bộ 30 tác vụ là 1105.6 ms (1.11 s).",
+   "Tại mô phỏng trực tuyến, Endpoint waiting đạt Pass@1 16/30 (chênh lệch 0 điểm phần trăm so với Semantic Veto) nhưng đạt 0/30 RFES (lead 0.0 ms); Matched blind hold đạt Pass@1 14/30 và 19/30 RFES; Immediate release đạt Pass@1 18/30 và 23/30 RFES."
+  ],
+  "limitations": "Bộ dữ liệu chẩn đoán là do nhóm tác giả tự thiết kế theo cấu trúc phân nhánh nhân tạo chứ không phản ánh phân phối hội thoại tự nhiên; tập mô phỏng trực tuyến chỉ gồm 30 tác vụ bán lẻ tiếng Anh. Thử nghiệm phụ thuộc vào một họ mô hình duy nhất (OpenAI). Độ trễ suy luận của LLM planner còn quá cao (~1.6 s) khiến việc lập kế hoạch sinh động bị giới hạn thời gian thực nếu không có schema xác định hoặc TTS được cache trước. Chưa thực hiện đánh giá con người (human evaluation) về trải nghiệm tự nhiên và độ hữu ích của câu nói chêm trước.",
+  "takeaways": "Voice agent có thể phát ngôn an toàn trước khi hết câu bằng cách tìm giao điểm ngữ nghĩa của các nhánh tương lai thay vì dự đoán liều lĩnh một câu trả lời duy nhất. Việc phân tách rõ ràng giữa chuẩn bị nội bộ (truy xuất dữ liệu, tổng hợp TTS) và cổng nhả âm thanh kèm cơ chế persistent veto là kiến trúc then chốt để giảm độ trễ đàm thoại mà không gây phản cảm hoặc xung đột thông tin.",
+  "strengths": [
+   "Hình thức hóa toán học chặt chẽ cho cam kết ngữ nghĩa",
+   "Triệt tiêu hoàn toàn regret trong thử nghiệm phân nhánh",
+   "Persistent veto xử lý tốt việc người dùng sửa lời",
+   "Tách bạch tối ưu giữa chuẩn bị ngầm và phát công khai"
+  ],
+  "weaknesses": [
+   "Độ trễ LLM planner là nút thắt lớn cho early speech",
+   "Quy mô đánh giá online còn nhỏ (30 tác vụ)",
+   "Chỉ thử nghiệm trên một họ mô hình duy nhất"
+  ],
+  "context": "Nghiên cứu của Tianyi Huang (Ryquo) cùng Lucas Su, Fred Zhang, Andy Liang, Gordon Li (App-In Club), công bố dưới dạng preprint trên arXiv (tháng 11/2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

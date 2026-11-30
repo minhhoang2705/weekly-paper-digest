@@ -1,0 +1,51 @@
+{
+ "id": "hf-model:oddadmix/tiny-voca-arabic",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Mô hình giữ nguyên kiến trúc tiny-voca, đóng góp mới tập trung vào bộ Arabic phonetic front-end toàn diện và cơ chế căn chỉnh nhãn CTC cho biến đổi ngữ pháp iʿrāb.",
+  "credibility": "Mô hình được phát hành bởi tác giả độc lập trên Hugging Face, tuy nhiên đi kèm code, ONNX, dataset minh bạch và được kiểm chứng trên Open TTS Leaderboard chính thức.",
+  "technical": "Quy trình xử lý ngôn ngữ tiếng Ả Rập được thiết kế rất tỉ mỉ (tashkeel, pausal forms, phoneme assimilation, CTC case-ending selection) cùng việc tối ưu hóa ONNX source-filter.",
+  "impact": "Cung cấp một giải pháp TTS MSA on-device siêu nhẹ, hiệu năng cao có thể ứng dụng rộng rãi trên thiết bị nhúng và CPU giá rẻ.",
+  "evidence": "Cung cấp số liệu CER/WER cụ thể trên val/test và kết quả đối sánh benchmark công khai trên Open TTS Leaderboard (vượt Supertone-3 và Drama-3)."
+ },
+ "summary": {
+  "tldr": "tiny-voca-arabic là mô hình Text-to-Speech tiếng Ả Rập chuẩn (Modern Standard Arabic - MSA) siêu nhẹ với 4.5M tham số (18 MB PyTorch, 21 MB ONNX), được huấn luyện từ đầu dựa trên kiến trúc tiny-voca. Mô hình tích hợp bộ tổng hợp source-filter trực tiếp (không cần neural vocoder riêng), xuất ra âm thanh 24 kHz với tốc độ khoảng 200× realtime trên 2 luồng CPU.",
+  "problem": "Xây dựng mô hình TTS tiếng Ả Rập chất lượng cao, cực nhẹ và chạy mượt trên CPU là thách thức lớn do tính phức tạp của ngôn ngữ (dấu phụ diacritics/tashkeel, iʿrāb/case endings, hiện tượng đồng hóa âm, nhấn trọng âm) mà thường đòi hỏi các mô hình cồng kềnh hoặc vocoder tốn tài nguyên.",
+  "method": "Mô hình giữ nguyên kiến trúc tiny-voca (commit 903f940) gồm mạng dự đoán duration, pause, pitch, voicing, energy và bộ tổng hợp source-filter sinh waveform 24 kHz (không vocoder). Thay đổi cốt lõi nằm ở pipeline front-end tiếng Ả Rập: (1) Chuẩn hóa số sang chữ MSA (`numbers.py`); (2) Tự động thêm dấu tashkeel bằng mô hình CATT (encoder-decoder); (3) Bộ chuyển đổi âm vị dựa trên luật (49 ký hiệu âm vị) xử lý các quy tắc ngữ âm MSA (đồng hóa mạo từ sun-letter, nuốt hamzat al-wasl, rút ngắn nguyên âm dài, gấp đôi phụ âm shadda, tanween, biến đổi tāʾ marbūṭa, biến thể pausal tại dấu câu, biến đổi nguyên âm /a/ sau phụ âm nhấn emphatic, dark lām trong từ الله, và trọng âm); (4) Xử lý iʿrāb (case endings): căn chỉnh nhãn CTC để quyết định giữ hay bỏ âm đuôi ngữ pháp dựa trên phát âm thực tế trong audio (khoảng một nửa bị bỏ). Huấn luyện từ đầu 104k steps (~2.6 h trên 1 GPU).",
+  "setup": "Huấn luyện trên tập `oddadmix/msa-duplex-assistant-tts` gồm 45,737 câu thoại (89 giờ) giọng MSA đơn ca tổng hợp (synthetic voice `a000`). Chạy suy luận qua ONNX Runtime trên CPU (`CPUExecutionProvider`) với các tham số điều khiển: speed, pitch_shift, pitch_range. Đánh giá intelligibility bằng mô hình Whisper large-v3 để tính CER và WER so với văn bản gốc bỏ dấu phụ/dấu câu; ngoài ra đánh giá trên Open TTS Leaderboard (v1.7.3, tập con composite MiniMax và ZTTS2-Eval-Mini clean).",
+  "results": [
+   "Validation set (25 clips): CER đạt 0.5%, WER đạt 1.2% (so với CER bản thu gốc là 1.0%).",
+   "Test set (25 clips): CER đạt 1.8%, WER đạt 2.4% (so với CER bản thu gốc là 2.1%).",
+   "Tập New sentences (8 clips): CER đạt 0.3%, WER đạt 1.4%.",
+   "Độ dài âm thanh sinh ra lệch dưới 3% so với bản ghi và độ biến thiên cao độ khớp bản gốc (3.6 semitones).",
+   "Open TTS Leaderboard (v1.7.3, fixed-voice MSA, 13 models): Xếp hạng 1/13 với WER 3.40, RTFx 6.5 (chạy trên H200 host CPU bao gồm cả overhead của CATT diacritizer), kích thước 0.0266B, vượt qua Supertone/supertonic-3 (WER 4.45, 0.1B) và fishaudio/drama-3 (WER 4.58, 35.0B)."
+  ],
+  "limitations": "Chỉ hỗ trợ một giọng đọc tổng hợp đơn duy nhất (`a000`), chỉ hỗ trợ Modern Standard Arabic (văn bản phương ngữ sẽ đọc theo luật MSA). Phụ thuộc vào chất lượng bộ diacritization tự động CATT (nếu CATT gán sai dấu, mô hình sẽ đọc sai). Bỏ qua chữ cái Latinh, emoji và ký tự đặc biệt ngoài chữ số và dấu %. Dark lām chỉ áp dụng cho từ الله. Giới hạn độ dài tối đa khoảng 500 phonemes / 32 giây mỗi lần gọi.",
+  "takeaways": "Minh chứng xuất sắc cho thấy hệ thống TTS cực nhỏ (4.5M params + bộ tổng hợp source-filter) kết hợp với linguistic/phonetic front-end chuẩn xác có thể vượt trội các mô hình khổng lồ về độ rõ âm (WER) khi chạy trực tiếp trên CPU biên.",
+  "strengths": [
+   "Kích thước siêu nhỏ gọn (4.5M params, 21MB ONNX)",
+   "Tốc độ suy luận CPU cực nhanh (~200× RT)",
+   "Bộ front-end ngữ âm tiếng Ả Rập xử lý chi tiết",
+   "Đạt Top 1 Open TTS Leaderboard tiếng Ả Rập",
+   "Không cần vocoder thần kinh cồng kềnh"
+  ],
+  "weaknesses": [
+   "Chỉ hỗ trợ một giọng tổng hợp duy nhất",
+   "Phụ thuộc sai số từ bộ gán dấu CATT",
+   "Chưa hỗ trợ các phương ngữ tiếng Ả Rập",
+   "Bỏ qua ký tự Latinh và ký hiệu đặc biệt"
+  ],
+  "context": "Phát hành bởi tác giả/tài khoản oddadmix trên Hugging Face, kế thừa kiến trúc từ tiny-voca của Muhammed Nazeem."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

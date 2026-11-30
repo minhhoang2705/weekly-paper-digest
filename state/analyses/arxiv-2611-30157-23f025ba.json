@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2611.30157",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Bài báo đề xuất cách tiếp cận mới lạ khi đánh giá mức độ thỏa mãn ý định ngầm (implicit intent fulfillment) thông qua việc phân rã và gán trọng số chứng cứ cho từng chiều tín hiệu thị giác/âm thanh thay vì chỉ phân loại intent hoặc đo độ mượt mà video.",
+  "credibility": "Đây là technical report bản preview (v0.1) từ liên minh Resona AI và nhiều đại học uy tín (HKUST, EPFL, SJTU,...), tuy nhiên chưa qua bình duyệt đồng cấp (peer review) chính thức.",
+  "technical": "Quy trình Fact-Grounded Scoring kết hợp chặt chẽ giữa các mô hình thị giác/âm thanh tiên tiến (Qwen3.5, Qwen3-Omni) với các công cụ đo lường khách quan (SyncNet, Q-Align) và cơ chế tính trọng số bằng text embedding rất bài bản.",
+  "impact": "Tạo ra một tiêu chuẩn đánh giá quan trọng cho tương lai của interactive digital humans và full-duplex agents, dù tín hiệu tiếp nhận ban đầu ở mức vừa phải (18 HF upvotes).",
+  "evidence": "Đưa ra các số liệu so sánh chi tiết giữa 9 hệ thống đại diện (5 closed-source, 4 open-source), nhưng tập dữ liệu còn khiêm tốn (216 mẫu) và chưa có kiểm chứng tương quan giữa bộ chấm tự động JEV với con người."
+ },
+ "summary": {
+  "tldr": "UUBench là bộ benchmark đánh giá khả năng hiểu và phản hồi ý định giao tiếp ngầm (implicit intent) của các hệ thống digital human tương tác full-duplex đa phương thức. Nghiên cứu giới thiệu hai góc độ đánh giá: Process-Oriented Scoring (đo mức độ đáp ứng các tín hiệu âm thanh và thị giác cơ sở qua trọng số chứng cứ) và Outcome-Oriented Scoring (đo chất lượng nghe nhìn của phản hồi). Kết quả trên 9 hệ thống digital human chỉ ra rằng dù chất lượng nghe nhìn tổng thể đều đạt điểm dương, toàn bộ 9 hệ thống đều đạt điểm âm khi xử lý các nhu cầu truyền tải qua tín hiệu thị giác (nét mặt, ánh mắt, cử động đầu và cử chỉ tay).",
+  "problem": "Trong giao tiếp tự nhiên, con người thường truyền tải nhu cầu giao tiếp ẩn thông qua ngữ điệu (prosody), biểu cảm khuôn mặt, ánh mắt và cử chỉ thay vì nói trực tiếp bằng lời. Các benchmark hiện tại (như MIntRec2.0, VidChatBench, LiveTalk) chỉ tập trung phân loại ý định tĩnh hoặc đo chất lượng tổng hợp video nghe nhìn (tính đồng bộ môi, độ mượt mà) mà chưa đánh giá được liệu phản hồi của digital human có thực sự giải quyết và đáp ứng được các nhu cầu ngầm mà người dùng gửi gắm qua các tín hiệu đa phương thức hay không.",
+  "method": "UUBench tiếp cận việc đánh giá ý định ngầm và chất lượng phản hồi thông qua kiến trúc Fact-Grounded Scoring dựa trên module JEV:\n- **Process-Oriented Scoring (Góc độ chứng cứ - $R^{proc}$)**: Phân rã hành vi người dùng thành 8 chiều nguyên thủy (4 auditory: Prosody A1, Speaker emotion A2, Speech function A3, Nonverbal vocalizations A4; 4 visual: Facial behavior V1, Gaze V2, Head movements V3, Gestures V4). Trọng số cho mỗi chiều ($w_{i,d}$) được tính toán cố định độc lập dựa trên cosine similarity giữa embedding của nhãn nguyên thủy và văn bản chứng cứ chú thích ($e_i$) thông qua mô hình `Qwen3-Embedding-8B`: $w_{i,d} = \\frac{\\max(0, \\cos(e_i, c_{i,d}))}{\\sum_{d'} \\max(0, \\cos(e_i, c_{i,d'}))}$. Điểm phản hồi cho từng chiều $s_{i,d}$ được chấm trên thang 7 mức, sau đó tổng hợp lại theo mẫu: $R^{proc}_i = \\sum_d w_{i,d} s_{i,d}$.\n- **Outcome-Oriented Scoring (Góc độ chất lượng - $R^{out}$)**: JEV đánh giá 3 tiêu chí gồm Naturalness (N), Appropriateness (Ap), và Human-likeness (H) dưới 3 điều kiện quan sát: Audio, Visual, và Omni (tổng cộng 9 metric, mỗi metric chấm trên thang từ -3 đến +3), sau đó lấy trung bình thành $R^{out}$.\n- **Fact-Grounded Perception**: Sử dụng `Qwen3.5-397B-A17B-FP8` để trích xuất mô tả thị giác từ khung hình (6 FPS), `Qwen3-ASR-1.7B` và `Qwen3-ForcedAligner-0.6B` để bóc băng/căn chỉnh thời gian, `Qwen3-Omni-30B-A3B-Instruct` để trích xuất tín hiệu âm thanh, kết hợp công cụ đo lường khách quan gồm SyncNet (độ lệch đồng bộ môi), Q-Align (chất lượng hình ảnh IQA), và chỉ số mượt động/nhấp nháy khung hình (Motion-S, Temporal-F).",
+  "setup": "Từ 28.548 video ứng viên trích xuất từ TalkVerse, TalkCuts, TalkVid và SpeakerVid-5M qua bộ lọc sơ bộ bằng `Qwen3-VL-32B-Instruct`, các chuyên gia con người đã tuyển chọn 216 clip tương tác chất lượng cao có đầy đủ nhãn intent, primitive và văn bản bằng chứng hỗ trợ. Đánh giá được thực hiện trên 9 hệ thống digital human: 5 hệ thống closed-source thương mại (Emma, Tavus, Vidu, D-ID, bitHuman) và 4 hệ thống open-source (CyberVerse dùng backend SoulX-LiveAct, OpenAvatarChat dùng LiteAvatar, Open-LLM-VTuber dùng Live2D, EmpaAva dùng GaussianAvatars + DEEPTalk). Tất cả 4 hệ thống open-source dùng chung mô hình sinh phản hồi `Qwen3-Omni-30B-A3B-Instruct` với cùng một prompt tương tác.",
+  "results": [
+   "Về chất lượng tổng thể ($R^{out}$): Cả 9 hệ thống đều đạt điểm dương (từ 1.01 đến 2.03), dẫn đầu là closed-source Emma ($R^{out} = 2.03$), tiếp theo là Tavus ($1.85$), Vidu ($1.66$), CyberVerse ($1.64$), OpenAvatarChat ($1.56$), D-ID ($1.55$), bitHuman ($1.43$), Open-LLM-VTuber ($1.36$) và thấp nhất là EmpaAva ($1.01$).",
+   "Về đáp ứng ý định ngầm ($R^{proc}$): Tavus đạt điểm cao nhất ($R^{proc} = 0.47$), tiếp theo là Vidu ($0.33$), bitHuman ($0.25$), Emma ($0.18$), CyberVerse ($0.18$), Open-LLM-VTuber ($0.13$), OpenAvatarChat ($0.12$), EmpaAva ($0.09$), trong khi D-ID đạt điểm âm ($R^{proc} = -0.20$).",
+   "Thất bại hệ thống ở các tín hiệu thị giác: Toàn bộ 9 hệ thống đều nhận điểm trung bình âm trên cả 4 chiều nguyên thủy thị giác, dao động từ -0.02 đến -0.35 (Facial behavior V1 từ -0.02 đến -0.32; Gaze V2 từ -0.08 đến -0.34; Head movements V3 từ -0.13 đến -0.35; Gestures V4 từ -0.13 đến -0.32).",
+   "Sự chênh lệch giữa âm thanh và thị giác: 8/9 hệ thống đạt điểm dương ở Speech function (A3) với Tavus dẫn đầu đạt 1.24 (214 clip), Vidu dẫn đầu ở Nonverbal vocalizations (A4) đạt 0.68; điểm Human-likeness của giọng nói (Audio H: 1.58 đến 2.13) vượt trội hơn hẳn so với hình ảnh (Visual H: -1.24 đến 1.94, với 5/9 hệ thống bị điểm âm ở Visual H).",
+   "Chi phí API và độ trễ phản hồi: Chi phí API dao động từ $31.93 (D-ID) đến $43.63 (Vidu). Tavus chi phí thấp hơn Vidu $3.66 nhưng vượt trội cả về $R^{out}$ lẫn $R^{proc}$. Ở nhóm open-source, EmpaAva có thời gian phản hồi nhanh nhất (4.86 s) nhưng điểm thấp nhất; CyberVerse trễ nhất (23.30 s) nhưng đạt điểm cao nhất nhóm."
+  ],
+  "limitations": "Tập đánh giá hiện tại còn nhỏ (chỉ 216 clip) với độ phủ ngữ cảnh và kết hợp tín hiệu còn hạn chế; bộ chấm điểm tự động JEV và cơ chế gán trọng số chứng cứ chưa được kiểm chứng tương quan thống kê với đánh giá độc lập của con người; thiếu các phân tích cắt bỏ (ablations) định lượng đóng góp của từng loại quan sát; chưa đánh giá hội thoại đa lượt (multi-turn) và cơ chế ngắt lời/turn-taking trong tương tác full-duplex thực tế.",
+  "takeaways": "Chất lượng kết xuất hình ảnh/khẩu hình tự nhiên (naturalness) không đồng nghĩa với việc digital human hiểu được người dùng. Các kỹ sư xây dựng voice agent và interactive avatar cần tránh việc chỉ tối ưu độ chân thực ngoại hình (photorealism/motion smoothness), mà phải tích hợp cơ chế nhận thức ngữ cảnh đa phương thức để liên kết các biểu cảm vi mô (gaze, facial cues, head tilts) thành hành vi phản hồi đồng cảm cả bằng lời nói lẫn cử chỉ.",
+  "strengths": [
+   "Tiên phong đánh giá implicit intent đa phương thức",
+   "Phân rã Process-Oriented và Outcome-Oriented chặt chẽ",
+   "Fact-Grounded Scoring kết hợp VLM và công cụ đo",
+   "Benchmark đa dạng 9 hệ thống thương mại lẫn mã nguồn mở"
+  ],
+  "weaknesses": [
+   "Quy mô tập dữ liệu còn nhỏ (216 clip)",
+   "Chưa có human validation cho module chấm JEV",
+   "Mới chỉ dừng lại ở phản hồi đơn lượt (single-turn)"
+  ],
+  "context": "Ye Pan et al. (Resona AI kết hợp cùng nhiều trường đại học như HKUST, EPFL, CUHK, SJTU, KAUST,...), Technical Report (Work in Progress, v0.1 Preview, tháng 11/2026)."
+ },
+ "fulltext_source": "arXiv HTML",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

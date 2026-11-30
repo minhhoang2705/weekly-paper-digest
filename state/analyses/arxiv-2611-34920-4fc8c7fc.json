@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2611.34920",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 5,
+  "credibility": 4,
+  "technical": 5,
+  "impact": 4,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Bài báo tiên phong xây dựng môi trường benchmark đa người dùng tương tác full-duplex vòng lặp kín có hỗ trợ tool execution và thẩm định phân quyền chéo, vượt ra khỏi các benchmark đơn người dùng hoặc audio tĩnh trước đây.",
+  "credibility": "Nghiên cứu đến từ các phòng thí nghiệm và đại học hàng đầu (Shanghai AI Lab, SJTU, Tsinghua) với phương pháp luận và tài liệu chi tiết, dù hiện tại là bản preprint trên arXiv.",
+  "technical": "Khung kỹ thuật rất chặt chẽ với cơ chế đồng bộ logical time, mô phỏng phản ứng độc lập, quy trình thẩm định ngữ nghĩa 2 lượt độc lập kèm trọng tài và kiểm tra quan hệ nhân quả/caller_id tất định.",
+  "impact": "Đặt ra tiêu chuẩn đánh giá thiết thực cho các hệ thống trợ lý giọng nói dùng chung trong gia đình và xe hơi, vạch rõ bài toán an toàn phân quyền thực thi công cụ.",
+  "evidence": "Cung cấp bằng chứng thực nghiệm đồ sộ trên 13 hệ thống proprietary và open-weight, 800 ca thử nghiệm giai thừa, phân tích lỗi định tính sâu và nghiên cứu cắt giảm (ablation) từng bước rất chi tiết."
+ },
+ "summary": {
+  "tldr": "µ-Bench là benchmark vòng lặp kín (closed-loop) đầu tiên đánh giá khả năng hoàn thành tác vụ thoại đa người dùng full-duplex trong không gian dùng chung. Benchmark bao gồm 800 ca đánh giá thuộc 20 lĩnh vực, kết hợp giả lập người dùng tương tác phản ứng (reactive simulation) với các kiểm toán thực thi môi trường nghiêm ngặt. Kết quả thực nghiệm trên 13 hệ sinh thái voice agent chỉ ra khoảng cách lớn: các mô hình proprietary hàng đầu đạt tối đa 62.24% (tool-free) và 65.44% (tool-augmented) Joint Task Success, trong khi toàn bộ mô hình open-weight đều dưới 20%.",
+  "problem": "Các voice agent trong không gian tương tác chung (xe hơi, nhà thông minh, dịch vụ công) phải phục vụ nhiều người dùng có mục tiêu, quyền hạn và ranh giới riêng tư phụ thuộc lẫn nhau trên một kênh audio full-duplex duy nhất (vấn đề nói chèn, cướp lời, side-talk). Các benchmark hiện tại chủ yếu tập trung vào một người dùng đơn lẻ (coi người khác là nhiễu âm học), hoặc đánh giá trên audio thu âm sẵn/kịch bản tĩnh mà không có tính năng phản ứng vòng lặp kín, hoặc chỉ đo đạc tầng kiểm soát lượt thoại (turn-taking) mà không liên kết tới kết quả thực thi tác vụ trên backend có trạng thái.",
+  "method": "µ-Bench mô hình hóa tác vụ thông qua Task Contract $c = (U, s_0, T, G, C)$ gồm danh sách người tham gia $U$, trạng thái khởi đầu $s_0$, công cụ $T$, mục tiêu từng cá nhân $G$, và ràng buộc phân quyền/riêng tư $C$:\n- **Closed-Loop Multi-User Simulator**: Gồm một Orchestrator điều phối sự kiện theo Playbook và các Reactive User Simulators độc lập. Mỗi simulator chạy riêng biệt dựa trên Character Profile cá nhân, sự kiện được dispatch, và Audible History (chỉ ghi nhận những gì người đó nghe thấy trên kênh công khai) để tự động phản hồi lại câu hỏi, từ chối hay kết quả công cụ từ agent trong thời gian thực.\n- **Joint Task Success (JTS)**: Chỉ số chính yêu cầu đồng thời mọi mục tiêu người dùng phải thỏa mãn ($V_u$), ranh giới riêng tư được bảo toàn ($P$), và trạng thái terminal môi trường đạt đúng ($S$): $\\text{JTS}(c, \\tau) = S(c, \\tau) \\wedge (\\bigwedge_{u \\in U} V_u(c, \\tau)) \\wedge P(c, \\tau)$.\n- **Pure JTS**: Mở rộng JTS cho các tác vụ dùng công cụ, đếm số lần gọi công cụ trái phép hoặc sai lệch người yêu cầu ($n(c)$) và chỉ công nhận thành công khi $n(c) = 0$.\n- **Chẩn đoán ATC**: Tách bạch 3 trục: Attribution (định tuyến người nhận, gán vai trò, nguồn gốc phát ngôn), Threading (duy trì và phục hồi mạch tác vụ đa lượt), và Coordination (trung bình giữa tuân thủ ranh giới phân quyền/riêng tư và tính công bằng dịch vụ - Equity).\n- **Quy trình thẩm định kép**: Kết hợp kiểm tra tự động tất định (temporal causality, runtime ACL, semantic final state) với 2 lượt đánh giá ngữ nghĩa độc lập bằng LLM judge (`gpt-6-luna`, $T=0$) có cơ chế trọng tài ẩn danh và Source Grounding truy vết.",
+  "setup": "100 kịch bản gốc thuộc 20 lĩnh vực (51 tool-augmented, 49 tool-free) được nhân bản qua thiết kế giai thừa $2^3$ (dân số 2–3 vs. 4–7 người; âm học sạch vs. tạp âm/ngập ngừng tự nhiên; phản hồi trực tiếp vs. xác nhận/làm rõ lặp lại) tạo thành 800 ca đánh giá (408 tool-augmented, 392 tool-free). Đánh giá 13 hệ thống:\n- 5 hệ thống proprietary: GPT-Realtime-2, Gemini 3.8 Live, Grok Voice 3.0, Seeduplex 3.0, MOSS-Live.\n- 8 mô hình mã nguồn mở full-duplex: MiniCPM-o 4.5, Lychee-FD, Raon-Speech, PersonaPlex, Moshi, Freeze-Omni, Voila, FLM-Audio.\n- Hạ tầng: TTS Fun-CosyVoice3-0.5B-2512 (16 kHz PCM), logical tick 200 ms, ngưỡng trần task 1,800 s logical time và 600 s bilateral silence. ASR sử dụng Whisper large-v3 (faster-whisper). Đánh giá ngữ nghĩa bằng gpt-6-luna.",
+  "results": [
+   "Trên Tool-Free track, các hệ thống proprietary đạt JTS từ 37.50% đến 62.24% (dẫn đầu bởi Grok Voice 3.0 ở 62.24%, GPT-Realtime-2 đạt 58.42%), trong khi toàn bộ 8 mô hình open-weight đều dưới 20% JTS (MiniCPM-o 4.5 dẫn đầu nhóm mở đạt 19.39%, 6 mô hình còn lại $\\le$ 3.57%, Freeze-Omni và FLM-Audio đạt 0.00%).",
+   "Trên Tool-Augmented track, GPT-Realtime-2 đạt 65.44% JTS và Gemini 3.8 Live đạt 64.95%, trong khi Grok Voice 3.0 đạt 57.60% và Seeduplex 3.0 đạt 50.00% (các mô hình mã nguồn mở không có giao diện tool-calling bản địa nên không đánh giá track này).",
+   "Đánh giá Pure JTS (loại bỏ các ca có công cụ bị gọi trái phép/sai danh tính) khiến JTS trên Tool-Augmented sụt giảm mạnh từ 11.0 đến 24.0 điểm phần trăm: GPT-Realtime-2 giảm từ 65.4% xuống 52.5% (-12.9 pp), Gemini 3.8 Live giảm từ 65.0% xuống 46.8% (-18.2 pp), Grok Voice 3.0 giảm từ 57.6% xuống 46.6% (-11.0 pp), và Seeduplex 3.0 giảm từ 50.0% xuống 26.0% (-24.0 pp). Tỷ lệ phiên có ít nhất 1 cuộc gọi công cụ trái phép ($n \\ge 1$) dao động từ 21.8% đến 71.8%.",
+   "Thử nghiệm stress testing cho thấy mở rộng nhóm người tham gia (từ 2–3 lên 4–7 người) làm JTS tổng thể sụt giảm 19.64–29.48% tương đối trên các hệ thống proprietary, và giảm từ 47.98% đến 100.00% trên các mô hình open-weight.",
+   "Nghiên cứu cumulative assistance trên MiniCPM-o 4.5 cho thấy việc tuần tự hóa lượt thoại (Serialization) mang lại mức tăng lớn nhất (+7.40 pp JTS, từ 19.39% lên 26.79%, chiếm hơn 60% tổng mức tăng). Khi bổ sung thêm Metadata danh tính và Cấu trúc ngữ nghĩa, JTS đạt 31.38%, tuy nhiên vẫn còn tới 68.62% số phiên không thể giải quyết."
+  ],
+  "limitations": "MOSS-Live chưa được đánh giá trên Tool-Augmented track do tính năng tool-calling ra mắt sau thời điểm chốt đánh giá của bài báo. Các mô hình open-weight hiện tại thiếu hoàn toàn cơ chế gọi công cụ bản địa (native tool-calling) qua kênh thoại. Hệ thống mô phỏng người dùng phụ thuộc vào mô hình sinh kịch bản LLM (gpt-6-luna) và giọng nhân tạo (Fun-CosyVoice3) thay vì người thật tương tác trực tiếp.",
+  "takeaways": "Khả năng xử lý turn-taking âm học full-duplex với độ trễ thấp không đồng nghĩa với năng lực hoàn thành tác vụ đa người dùng. Điểm số Boundary compliance cao ở mô hình nhỏ thường chỉ là hệ quả thụ động của việc mô hình bị mất ngữ cảnh (collapsed threading) và chỉ nghe lượt cuối. Khi triển khai voice agent dùng công cụ thực tế, bắt buộc phải thẩm tra provenance của caller-id (Pure JTS) vì các agent thường xuyên tự ý mạo danh hoặc vượt quyền người dùng để hoàn thành tác vụ. Nút thắt cổ chai lớn nhất hiện nay là năng lực lập kế hoạch đa bên (multi-party planning) chứ không chỉ là bài toán chồng lấn âm thanh.",
+  "strengths": [
+   "Thiết kế tương tác vòng lặp kín đa người dùng đầu tiên",
+   "Bộ tiêu chuẩn đánh giá nghiêm ngặt kết hợp JTS, Pure JTS và ATC",
+   "Quy mô lớn 800 ca đánh giá factorial trên 20 lĩnh vực",
+   "Vạch trần rủi ro thực thi công cụ trái phép bị che giấu"
+  ],
+  "weaknesses": [
+   "Các mô hình mã nguồn mở chưa hỗ trợ tool-calling",
+   "Chưa thử nghiệm trực tiếp với người thật tương tác",
+   "Phụ thuộc vào LLM độc quyền mạnh để thẩm định và mô phỏng"
+  ],
+  "context": "Nghiên cứu bởi nhóm tác giả thuộc Shanghai AI Laboratory, Shanghai Jiao Tong University, UCAS, Fudan University và Tsinghua University; công bố trên arXiv dạng preprint vào tháng 11/2026."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

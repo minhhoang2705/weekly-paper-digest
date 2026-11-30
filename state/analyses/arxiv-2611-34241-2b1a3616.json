@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.34241",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đề xuất kiến trúc lai độc đáo kết hợp mô hình NAR sinh draft đồng không gian token để dẫn đường cho LLM multi-frame, cùng cơ chế Fast mode sử dụng chính draft làm prefix synthesizer.",
+  "credibility": "Bài viết đến từ kỹ sư của doanh nghiệp công nghệ (Wiz Holdings), là bản thảo kỹ thuật trên arXiv và chưa trải qua bình duyệt học thuật chính thức.",
+  "technical": "Trình bày chi tiết công thức toán học từ chặn conditional total correlation, FSQ shift boundary, exact MLA absorption với input-only RoPE đến thiết kế CUDA Graph exact sampler.",
+  "impact": "Mô hình giải quyết xuất sắc bài toán độ trễ và độ ổn định cho voice AI thời gian thực, tuy nhiên tầm ảnh hưởng còn phụ thuộc vào mức độ tiếp nhận và việc phát hành mã nguồn mở.",
+  "evidence": "Cung cấp phép đo RTF chi tiết đối chiếu trực tiếp trên cùng card RTX 4090 với nhiều hệ thống mạnh, đi kèm kết quả ASR/CER/WER và MOS định lượng trên các tập SEED và LibriSpeech."
+ },
+ "summary": {
+  "tldr": "TigerTTS là hệ thống Text-to-Speech dạng discrete-token LM gồm 4 thành phần (tổng 0.35B tham số) giải quyết triệt để vấn đề trễ, nuốt từ và lặp từ trong TTS tự hồi quy. Bằng cách dùng một mô hình NAR nhỏ (28.8M) định hình trước alignment và sinh bản nháp (draft tokens), mô hình LLM tinh chỉnh (145.7M) có thể dự đoán song song 12 tokens (3 frames × 4 groups) mỗi bước với RTF đạt 0.05 trên RTX 4090. Thiết kế còn tích hợp chế độ Fast mode cho phép phát 500 ms âm thanh đầu tiên với RTF 0.03 trước khi LLM bắt đầu giải mã.",
+  "problem": "Các mô hình ngôn ngữ sinh token tiếng nói tự hồi quy (như VALL-E, CosyVoice) cho chất lượng biểu cảm cao nhưng gặp ba điểm nghẽn nghiêm trọng: (1) độ trễ giải mã tuần tự tăng tuyến tính theo độ dài chuỗi; (2) thiếu explicit alignment dẫn đến hiện tượng nuốt từ (word omission), lặp từ (repetition), dừng sớm hoặc sinh tràn (runaway generation) trên câu dài và chuỗi số; (3) codebook collapse và suy giảm độ trung thực âm thanh từ các bộ vector quantizer rời rạc.",
+  "method": "TigerTTS tổ chức pipeline gồm 4 giai đoạn với các cơ chế kỹ thuật cốt lõi:\n- **Bộ mã hóa âm thanh FSQ không dùng codebook (Finite Scalar Quantization):** Ánh xạ đặc trưng HuBERT thành $G=4$ nhóm song song, mỗi nhóm gồm $d=4$ chiều lượng tử hóa theo các mức $L=[8,4,4,4]$ tạo thành $K=512$ nhãn mỗi nhóm (36 bits/frame, ~1800 bps ở 50 Hz). Áp dụng hàm biến đổi đối xứng lẻ $b_j(z) = \\eta_j \\tanh(z + s_j) - o_j$ để giữ gốc tọa độ cố định, tránh hiện tượng sụp đổ codebook.\n- **Bộ tạo nháp NAR (Stage A - 28.8M):** Mô hình dạng FastSpeech dự đoán độ dài âm vị bằng bộ dự đoán giãn nở (dilation 1, 2, 4, 1), sử dụng cumulative rounding giữ sai lệch biên giới âm vị trong vòng nửa frame ($10\\text{ ms}$). Sinh trước toàn bộ chuỗi token nháp trong cùng không gian rời rạc của LLM.\n- **LLM dẫn đường bởi bản nháp (Stage B - 145.7M):** Gồm 6 tầng Transformer ($H=1280$, $r_{kv}=640$). Bản nháp được đưa qua mạng non-causal TDNN (kernel 21, trường tiếp nhận $\\pm 200\\text{ ms}$) và ghép nối trực tiếp tại đầu vào cùng audio embedding và vector người nói 4 chiều (one injection site). Do bản nháp triệt tiêu phần lớn entropy có điều kiện (conditional total correlation bound $TC(c_k|C) \\le \\sum H(y_i|C)$), LLM có thể dự đoán song song an toàn $R=3$ frames $\\times G=4$ nhóm ($12\\text{ tokens/bước}$).\n- **Tối ưu hóa triển khai (Exact MLA Absorption & CUDA Graph):** RoPE chỉ gắn tại input embedding (không đưa vào attention), cho phép gập hoàn toàn trọng số Multi-Head Latent Attention (MLA), giảm bộ nhớ KV cache 4 lần ($640$ floats thay vì $2560$ floats mỗi vị trí/tầng). Quá trình giải mã bước đơn gói trọn trong 1 CUDA Graph sử dụng bộ lấy mẫu Graph-safe Exponential Sampler ($v = \\mathrm{argmax}_v p_v / \\varepsilon_v, \\varepsilon_v \\sim \\mathrm{Exp}(1)$) bit-identical với eager multinomial.\n- **Fast mode (Prefix Streaming):** Bộ tạo nháp tự sinh 500 ms âm thanh đầu tiên qua decoder và Vocos với RTF 0.03 (~15 ms GPU time), sau đó LLM tiếp tục giải mã nối tiếp mượt mà từ các token này.",
+  "setup": "Đánh giá chất lượng nhận dạng và ngữ âm trên tập SEED (test-zh, test-en, test-hard) và LibriSpeech test-clean (sử dụng Whisper-Large V3 để đo WER/CER, ECAPA/ERes2Net/WavLM cho speaker similarity SS, và NMOS). Đánh giá tokenizer FSQ trên tập CommonVoice và Fleurs (tiếng Anh và tiếng Trung) thông qua encoder SenseVoice-large. Đo đạc tốc độ suy luận trực tiếp trên cùng phần cứng NVIDIA RTX 4090 (24 GB), xử lý đơn luồng ở batch=1, so sánh với VoxCPM1.5 (0.8B), VoxCPM2 (2B), CosyVoice 2 (0.5B), Fish Audio S2 Pro (4.6B) và Qwen3-TTS (0.6B).",
+  "results": [
+   "Hiệu quả Tokenizer: Group-parallel FSQ đạt tỷ lệ sử dụng mã 100% (2,048/2,048 codes), giảm ASR error rate từ 36% đến 43% so với FSQ của CosyVoice 2 trên cả 4 tập kiểm thử (CommonVoice EN: 6.35% so với 10.67%; CommonVoice CN: 4.66% so với 7.29%; Fleurs EN: 4.19% so với 6.58%; Fleurs CN: 2.52% so với 4.43%).",
+   "Tốc độ suy luận (RTX 4090, batch 1): Cấu hình mặc định $R=3$ frames/bước đạt RTF 0.05 (nhanh hơn thời gian thực 20 lần); nhanh gấp 5 lần so với PyTorch của VoxCPM2 (RTF 0.25) và 2.6 lần so với Nano-vLLM của VoxCPM2 (RTF 0.13); nhanh gấp 16 lần so với CosyVoice 2 (RTF 0.8); nhanh gấp 2.88 lần so với VoxCPM1.5 (RTF 0.144). Cấu hình $R=5$ đạt RTF 0.043 và $R=7$ đạt RTF 0.04.",
+   "Chất lượng nhất quán trên LibriSpeech test-clean: TigerTTS đạt WER 2.22% (thấp hơn CosyVoice 2 là 2.47%), NMOS đạt 4.36 (so với CosyVoice 2 là 3.96, Human là 3.84) và speaker similarity đạt 0.820 (so với CosyVoice 2 là 0.745).",
+   "Chất lượng trên SEED test sets: Đạt CER thấp nhất trên test-zh với 1.09% (CosyVoice 2 là 1.45%) và WER thấp nhất trên test-en với 1.67% (CosyVoice 2 là 2.57%)."
+  ],
+  "limitations": "Hệ thống dừng phát hiện kết thúc chỉ dựa trên Group 1 nên một mẫu ngoại lai có thể làm dừng câu quá sớm. Biểu diễn người nói chưa đồng nhất giữa các module (4 chiều ở draft generator, 192 chiều ECAPA ở LLM/vocoder, 1024 chiều style ở decoder). Decoder chỉ tối ưu bằng hàm mất mát $L_1$ dẫn đến nguy cơ mel bị over-smooth. Kiểm soát prosody/cảm xúc thô qua 8 flag rời rạc, chưa hỗ trợ điều khiển tinh mịn liên tục. Ràng buộc chuẩn hóa InstanceNorm theo trục thời gian đệm khiến hiện tại server chỉ hỗ trợ batch size = 1.",
+  "takeaways": "Việc phân tách rõ ràng trách nhiệm: mô hình NAR xử lý căn chỉnh thời lượng (alignment) và cung cấp content prior, trong khi LLM nhỏ gọn tập trung tinh chỉnh âm học đa khung hình (multi-frame) giúp loại bỏ triệt để hiện tượng ảo giác, nuốt từ hay lặp từ. Kết hợp exact MLA absorption nhờ input-only RoPE cùng đồ thị CUDA Graph mang lại một giải pháp TTS phục vụ thực tế cực nhanh trên phần cứng phổ thông mà không cần hạ tầng phân tán phức tạp.",
+  "strengths": [
+   "Loại bỏ triệt để nuốt/lặp từ nhờ NAR draft guidance",
+   "Tốc độ vượt trội: RTF 0.05 trên RTX 4090",
+   "Fast mode stream 500 ms đầu tiên ở RTF 0.03",
+   "Nén KV cache 4 lần nhờ exact MLA absorption",
+   "Dự đoán song song 12 tokens lossless nhờ lý thuyết TC"
+  ],
+  "weaknesses": [
+   "Chỉ hỗ trợ suy luận đơn luồng batch 1",
+   "Dừng phát sinh chỉ phụ thuộc vào Group 1",
+   "Biểu diễn speaker conditioning phân mảnh giữa các stage",
+   "Chưa hỗ trợ điều khiển ngữ điệu tinh mịn liên tục"
+  ],
+  "context": "Tác giả Dewei Kong thuộc Wiz Holdings Pte. Ltd. (Nanjing, China), công bố trên arXiv (mã tham chiếu arXiv:2611.34241)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

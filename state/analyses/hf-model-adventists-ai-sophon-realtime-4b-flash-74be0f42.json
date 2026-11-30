@@ -1,0 +1,50 @@
+{
+ "id": "hf-model:adventists-ai/Sophon-Realtime-4B-Flash",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Mô hình mang lại giải pháp full-duplex đàm thoại trực tiếp cục bộ hiếm hoi đạt hiệu năng turn-taking tiệm cận mô hình thương mại kín, tích hợp kiến trúc thinker-talker với sound tags thời gian thực.",
+  "credibility": "Mô hình được phát hành công khai bởi nhóm adventists-ai kèm trọng số, code vLLM, benchmark chi tiết và demo, nhưng chưa công bố dưới dạng bài báo khoa học bình duyệt (peer-reviewed).",
+  "technical": "Thiết kế kỹ thuật tối ưu hóa độ trễ tốt (talker xử lý 1 forward pass trên mỗi khung 80 ms đạt TTFT 0.21 s), hỗ trợ stack vLLM-Omni và quy trình fine-tune hiệu quả trên 12 GB VRAM.",
+  "impact": "Cung cấp giải pháp thay thế mã nguồn mở khả thi cho OpenAI Realtime API với yêu cầu phần cứng hợp lý, đã thu hút hơn 1,000 lượt tải và cộng đồng đón nhận tích cực.",
+  "evidence": "Trang mô hình cung cấp số liệu thực nghiệm định lượng rõ ràng trên Full-Duplex-Bench v1.0, VoiceBench, Big Bench Audio và đo lường độ trễ chi tiết với phần cứng cụ thể."
+ },
+ "summary": {
+  "tldr": "Sophon-Realtime-4B-Flash là mô hình giọng nói full-duplex mã nguồn mở 4B tham số (giấy phép Apache-2.0), cho phép chạy cục bộ trên GPU 24 GB hoặc Mac (16 GB+) với độ trễ phản hồi chỉ khoảng 0.21 s. Mô hình hỗ trợ nghe liên tục, tự động xử lý ngắt lời (barge-in), phát sinh sound tags (cười, thở dài, nhấn âm) và đạt điểm số ấn tượng 96.3 trên Full-Duplex-Bench v1.0.",
+  "problem": "Các hệ thống voice agent truyền thống hoặc mô hình full-duplex mã nguồn mở thường gặp khó khăn trong việc xử lý turn-taking tự nhiên (lắng nghe khi người dùng nói, dừng lại khi bị ngắt lời, phân biệt khoảng dừng ngập ngừng), đồng thời đòi hỏi cấu hình phần cứng quá lớn hoặc có độ trễ phản hồi (time to first audio) cao.",
+  "method": "Kiến trúc mô hình tách biệt gồm hai thành phần chính: thinker (`thinker/`, 4B bf16) và talker (`talker/`). Phần não bộ thinker sử dụng DuplexJev-4B-Para (mô hình speech 4B) được sáp nhập adapter sinh sound tags. Đối với phiên bản Flash, talker là một speech model gọn nhẹ hơn, tạo âm thanh từ phản hồi chứa thẻ định dạng với tốc độ một forward pass trên mỗi frame 80 ms. Mô hình tích hợp qua vLLM-Omni 0.30, cung cấp giao diện tương thích OpenAI Realtime API (`/v1/realtime`), hỗ trợ zero-shot voice cloning và fine-tune LoRA với ms-swift (chỉ tốn ~12 GB VRAM).",
+  "setup": "Đánh giá thực hiện trên 1 GPU RTX PRO 6000 (bản Flash sử dụng ~21 GB VRAM trên thẻ 24 GB; hỗ trợ Apple Silicon qua bản MLX 16 GB+). Benchmarks gồm: Full-Duplex-Bench v1.0 (trung bình của 2 tác vụ xử lý pause, turn-taking và interruption theo quy chế chấm điểm speech inside window), VoiceBench (9 tác vụ với gpt-4o-mini judge, AlpacaEval subset 199 câu), và Big Bench Audio (1,000 câu, GPT-4.1 chấm transcript). So sánh với PersonaPlex, Haru-4B, Moshi, GPT-Realtime, Freeze-Omni, MiniCPM-o và phiên bản 32B cùng họ.",
+  "results": [
+   "Full-Duplex-Bench v1.0 đạt 96.3 điểm (bản Flash), vượt trội so với PersonaPlex (68.7), Haru-4B (64.7), Moshi (49.4) và tương đương closed-source GPT-Realtime (96.0).",
+   "Độ trễ phát âm thanh đầu tiên (first audio) đạt 0.21 s (trung vị của 6 lần đo trên RTX PRO 6000 cho 1 user), nhanh hơn bản Tag (0.4 s) và bản E2E (0.31 s).",
+   "Sound-tag rate trên các cuộc hội thoại held-out đạt 0.36, khớp chính xác với tỷ lệ tham chiếu (reference: 0.36).",
+   "VoiceBench overall đạt 62.4 điểm, cao hơn Freeze-Omni (55.2) và Moshi (29.5), nhưng thấp hơn MiniCPM-o (71.2) và Sophon 32B (82.8).",
+   "Big Bench Audio (chấm dựa trên transcript phát âm) đạt 44.3% (so với bản 32B đạt 81.8%)."
+  ],
+  "limitations": "Khả năng suy luận và tri thức hạn chế hơn nhiều so với bản 32B (VoiceBench 62.4 vs 82.8; Big Bench Audio 44.3% vs 81.8%) nên có thể tự tin đưa ra thông tin sai lệch; không hỗ trợ tool calling (gọi công cụ); là mô hình thuần speech-to-speech, không hỗ trợ vision; hỗ trợ chính tiếng Trung và tiếng Anh (tiếng Nhật có thể hoạt động).",
+  "takeaways": "Thích hợp cho các kỹ sư xây dựng voice companion, NPC/nhân vật đàm thoại cục bộ, demo thời gian thực và nghiên cứu cơ chế turn-taking/barge-in với chi phí phần cứng thấp (1 GPU consumer 24 GB hoặc Mac 16 GB). Không khuyến nghị dùng cho các tác vụ hỏi đáp tri thức phức tạp đòi hỏi độ chính xác cao.",
+  "strengths": [
+   "Khả năng turn-taking và barge-in xuất sắc (FDB 96.3)",
+   "Độ trễ cực thấp (first audio chỉ 0.21 s)",
+   "Chạy được trên phần cứng 24 GB GPU / Mac 16 GB",
+   "Hỗ trợ fine-tune LoRA với chỉ ~12 GB VRAM",
+   "Cung cấp sound tags biểu cảm tự nhiên (rate 0.36)"
+  ],
+  "weaknesses": [
+   "Khả năng suy luận tri thức yếu, dễ hallucination",
+   "Không hỗ trợ gọi công cụ (tool call)",
+   "Không có năng lực thị giác (no vision)"
+  ],
+  "context": "Được phát triển bởi adventists-ai, phát hành dưới dạng mô hình mã nguồn mở trên Hugging Face / ModelScope và GitHub kèm giao thức vLLM-Omni."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}
