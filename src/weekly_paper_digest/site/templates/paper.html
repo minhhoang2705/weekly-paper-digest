@@ -33,6 +33,9 @@
     </div>
     <div class="article-actions">
       <a class="btn btn-accent" href="{{ item.url | url }}" target="_blank" rel="noopener">Source {{ kind_label[item.kind] | lower }} {{ icon("arrow-up-right", 15) }}</a>
+      {% if item.pdf_url %}
+        <a class="btn btn-outline" href="{{ item.pdf_url | url }}" target="_blank" rel="noopener">PDF {{ icon("arrow-up-right", 15) }}</a>
+      {% endif %}
       {% if item.code_url and item.code_url != item.url %}
         <a class="btn btn-outline" href="{{ item.code_url | url }}" target="_blank" rel="noopener">Code {{ icon("arrow-up-right", 15) }}</a>
       {% endif %}
@@ -40,6 +43,29 @@
         {{ icon("copy", 15) }}<span data-copy-label>Copy link</span>
       </button>
     </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="{{ item.slug }}">
+    <div class="article-tags">
+      {% for tg in item.tech_tags %}
+        <a class="mini-tag" href="{{ base }}feed.html?tag={{ tg | urlencode }}">{{ tg }}</a>
+      {% endfor %}
+      {% for tg in item.benchmark_tags %}
+        <a class="mini-tag mini-tag-bench" href="{{ base }}feed.html?tag={{ tg | urlencode }}">{{ tg }}</a>
+      {% endfor %}
+      {% if item.ref_count %}
+        <span class="mono-tag num" title="Indexed by OpenAlex">{{ item.ref_count }} refs{% if item.cited_by_count %} · {{ item.cited_by_count }} citations{% endif %}</span>
+      {% endif %}
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="{{ item.slug }}" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="{{ item.slug }}" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="{{ item.slug }}" data-compare-title="{{ item.title | plain_tex }}" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="{{ base }}graph.html?focus={{ item.slug }}">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{{ {"bibtex": item.bibtex, "brief": item.brief} | tojson }}</script>
   </div>
 </header>
 
@@ -85,6 +111,9 @@
             <a class="toc-item{% if not s.primary %} is-secondary-link{% endif %}" href="#sec-{{ s.key }}" data-toc-spy="sec-{{ s.key }}">{{ s.title }}</a>
           {% endif %}
         {% endfor %}
+        {% if item.related %}
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related ({{ item.related | length }})</a>
+        {% endif %}
       </nav>
       {% if item.sections %}
         <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
@@ -154,6 +183,38 @@
         </div>
       {% endif %}
     </section>
+
+    {% if item.related %}
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="{{ base }}graph.html?focus={{ item.slug }}">Explore in Graph {{ icon("arrow-right", 14) }}</a>
+      </div>
+      <div class="related-list">
+        {% for rel in item.related %}
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">{{ rel.week }}</span>
+            {% if rel.rank_label %}<span class="rank-inline num">TOP {{ rel.rank_label }}</span>{% endif %}
+            {% if rel.topic %}<span class="topic-label topic-fg-{{ topic_slug(rel.topic) }}">{{ rel.topic }}</span>{% endif %}
+            {% if rel.has_code %}<span class="code-tag">CODE</span>{% endif %}
+            <span class="related-score num">{{ "%.1f" | format(rel.total) }}</span>
+          </div>
+          <h3 class="related-title"><a href="{{ base }}items/{{ rel.slug }}.html">{{ rel.title | tex }}</a></h3>
+          <div class="related-reasons">
+            {% for reason in rel.reasons %}
+              <span class="reason-pill{% if reason in ('Cites', 'Cited by') %} is-cite{% elif 'shared refs' in reason %} is-ref{% endif %}">{{ reason }}</span>
+            {% endfor %}
+            <button class="chip-act related-cmp" type="button" data-compare-btn="{{ rel.slug }}" data-compare-title="{{ rel.title | plain_tex }}" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
 
     {% if prev_item or next_item %}
     <nav class="article-pager" aria-label="More in issue {{ item.week }}">

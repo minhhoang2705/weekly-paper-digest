@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import topic_slug %}
+{% block title %}Research Graph{% endblock %}
+{% block content %}
+<header class="editorial-header">
+  <div class="editorial-header-main">
+    <span class="kicker-accent">KNOWLEDGE TOPOLOGY</span>
+    <h1 class="display-title">Research Graph</h1>
+    <p class="display-sub">{{ graph_meta.node_count }} items linked by {{ graph_meta.edge_count }} connections ({{ graph_meta.citation_edges }} direct OpenAlex citations, {{ graph_meta.coupling_edges }} shared-reference links, and benchmark/method similarity).</p>
+  </div>
+  <div class="view-switch" role="group" aria-label="Graph layout mode">
+    <button class="view-btn is-active" type="button" data-graph-mode="cluster" aria-pressed="true">Cluster</button>
+    <button class="view-btn" type="button" data-graph-mode="timeline" aria-pressed="false">Timeline</button>
+    <button class="view-btn" type="button" data-graph-mode="ego" aria-pressed="false">Ego-Graph</button>
+  </div>
+</header>
+
+<section class="graph-toolbar" aria-label="Filter research graph">
+  <label class="graph-search">
+    {{ icon("search", 15) }}
+    <input type="search" data-graph-search placeholder="Jump to paper, topic, or tag..." autocomplete="off">
+  </label>
+
+  <label class="week-picker">
+    <select data-graph-topic aria-label="Filter graph by topic">
+      <option value="">All topics</option>
+      {% for t in graph_meta.topics %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+    </select>
+    {{ icon("chevron-down", 14, "select-chevron") }}
+  </label>
+
+  <label class="week-picker">
+    <select data-graph-edge-kind aria-label="Filter edge type">
+      <option value="all">All edges</option>
+      <option value="refs">Citations + shared refs</option>
+      <option value="citation">Direct citations only</option>
+    </select>
+    {{ icon("chevron-down", 14, "select-chevron") }}
+  </label>
+
+  <label class="top-switch">
+    <input type="checkbox" data-graph-top>
+    <span>Top 10</span>
+  </label>
+
+  <label class="top-switch">
+    <input type="checkbox" data-graph-code>
+    <span>Has code</span>
+  </label>
+
+  <div class="graph-zoom-group">
+    <button class="seg-btn" type="button" data-graph-zoom="in" aria-label="Zoom in">+</button>
+    <button class="seg-btn" type="button" data-graph-zoom="out" aria-label="Zoom out">−</button>
+    <button class="seg-btn" type="button" data-graph-zoom="reset">Fit</button>
+  </div>
+</section>
+
+<section class="graph-workspace">
+  <div class="graph-stage-wrap">
+    <div class="graph-stage" data-graph-stage>
+      <canvas class="graph-canvas" data-graph-canvas aria-label="Interactive speech AI research graph"></canvas>
+      <div class="graph-tooltip" data-graph-tooltip hidden></div>
+      <div class="graph-status num" data-graph-status>Loading graph...</div>
+    </div>
+    <div class="graph-legend">
+      <div class="graph-legend-group">
+        {% for t in graph_meta.topics %}
+          <span class="chart-legend-item"><span class="spectrum-swatch topic-bg-{{ topic_slug(t) }}"></span>{{ t }}</span>
+        {% endfor %}
+      </div>
+      <div class="graph-legend-group">
+        <span class="chart-legend-item"><span class="legend-line is-accent"></span>Direct citation</span>
+        <span class="chart-legend-item"><span class="legend-line is-ink"></span>Shared references</span>
+        <span class="chart-legend-item"><span class="legend-line is-dashed"></span>Content / benchmark match</span>
+      </div>
+    </div>
+  </div>
+
+  <aside class="graph-inspector" data-graph-inspector aria-label="Selected paper details">
+    <div class="inspector-empty">
+      <span class="dossier-kicker">INSPECTOR</span>
+      <p class="muted">Click any node to inspect its summary, tags, and connected papers. Double-click a node to center its 1-hop Ego-Graph.</p>
+    </div>
+  </aside>
+</section>
+
+<script src="{{ base }}assets/graph.js" defer></script>
+{% endblock %}

@@ -18,6 +18,15 @@ from ..config import Config, load_config
 from ..models import CRITERIA
 from ..ranking import rank_labels
 from ..store import load_runs
+from .analytics import (
+    bibtex_entry,
+    build_rss_xml,
+    build_trends,
+    clean_excerpt,
+    enrich_items_and_build_graph,
+    markdown_brief,
+)
+from .citations import fetch_openalex_citations, load_citation_cache
 from .icons import icon
 from .radar import radar_svg
 
@@ -52,9 +61,9 @@ _INLINE_SUBHEAD_RE = re.compile(r"([.!?])[ \t]+(?=\*\*[^*\n]{2,80}?(?::\*\*|\*\*
 NAV = [  # (label, icon, page or None when the feature does not exist yet)
     ("Dashboard", "layout-grid", "index.html"),
     ("Research Feed", "newspaper", "feed.html"),
-    ("Trends", "trending-up", None),
-    ("Research Graph", "network", None),
-    ("Compare", "git-compare", None),
+    ("Trends", "trending-up", "trends.html"),
+    ("Research Graph", "network", "graph.html"),
+    ("Compare", "git-compare", "compare.html"),
     ("Digest", "file-text", "digest.html"),
     ("Research Agent", "bot", None),
     ("Settings", "settings", "settings.html"),
@@ -450,13 +459,36 @@ def collect_items(runs: list[dict]) -> list[dict]:
     return list(seen.values())
 
 
+def _site_public_url(repo_url: str) -> str:
+    m = re.match(r"https?://github\.com/([^/]+)/([^/]+?)(?:\.git|/)?$", (repo_url or "").strip(), re.I)
+    if m:
+        return f"https://{m.group(1)}.github.io/{m.group(2)}"
+    return ""
+
+
 class Site:
-    def __init__(self, cfg: Config, root: Path, out: Path):
+    def __init__(self, cfg: Config, root: Path, out: Path, *, refresh_citations: bool = False):
         self.cfg, self.root, self.out = cfg, root, out
         self.runs = load_runs(root / "data")
         for run in self.runs:
             run["window_days"] = window_days(run)
         self.items = collect_items(self.runs)
+        self.public_url = _site_public_url((cfg.site or {}).get("repo_url", ""))
+
+        cache_path = root / "state" / "citations.json"
+        if refresh_citations:
+            citations_cache = fetch_openalex_citations([i["id"] for i in self.items], cache_path)
+        else:
+            citations_cache = load_citation_cache(cache_path)
+
+        self.related_by_id, self.graph_payload = enrich_items_and_build_graph(
+            self.items, citations_cache, list(cfg.topics), plain_tex
+        )
+        self.trends = build_trends(self.runs, self.items, list(cfg.topics), plain_tex)
+        for item in self.items:
+            item["related"] = self.related_by_id.get(item["id"], [])
+            item["bibtex"] = bibtex_entry(item, plain_tex)
+            item["brief"] = markdown_brief(item, plain_tex, self.public_url)
         self.env = Environment(
             loader=FileSystemLoader(HERE / "templates"),
             autoescape=select_autoescape(["html"]),
@@ -527,6 +559,52 @@ class Site:
             encoding="utf-8",
         )
 
+        # Static graph + compare payloads for graph.html and compare.html.
+        (self.out / "assets" / "graph.json").write_text(
+            json.dumps(self.graph_payload, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
+        compare_index = [
+            {
+                "slug": i["slug"],
+                "id": i["id"],
+                "title": plain_tex(i["title"]),
+                "topic": i.get("topic") or "",
+                "kind": KIND_LABEL.get(i["kind"], i["kind"]),
+                "week": i["week"],
+                "published": fmt_date(i.get("published") or i.get("found")),
+                "total": round(float(i["total"]), 1),
+                "rank": i.get("rank_label"),
+                "scores": i.get("scores") or {},
+                "reasons": {k: plain_tex(v) for k, v in (i.get("reasons") or {}).items()},
+                "authors": ", ".join((i.get("authors") or [])[:5]) + (f" +{len(i.get('authors') or []) - 5}" if len(i.get("authors") or []) > 5 else ""),
+                "url": safe_url(i.get("url")),
+                "pdf_url": safe_url(i.get("pdf_url")) if i.get("pdf_url") else "",
+                "code_url": safe_url(i.get("code_url")) if (i.get("code_url") and i.get("code_url") != i.get("url")) else "",
+                "has_code": bool(i.get("has_code")),
+                "tags": i.get("all_tags") or [],
+                "tldr": clean_excerpt(plain_tex((i.get("summary") or {}).get("tldr") or ""), 600),
+                "method": clean_excerpt(plain_tex(str((i.get("summary") or {}).get("method") or "")), 680),
+                "setup": clean_excerpt(plain_tex(str((i.get("summary") or {}).get("setup") or "")), 520),
+                "results": [clean_excerpt(plain_tex(str(r)), 420) for r in ((i.get("summary") or {}).get("results") or [])[:4]] if isinstance((i.get("summary") or {}).get("results"), list) else [clean_excerpt(plain_tex(str((i.get("summary") or {}).get("results") or "")), 520)],
+                "strengths": [clean_excerpt(plain_tex(str(s)), 260) for s in ((i.get("summary") or {}).get("strengths") or [])[:4]],
+                "weaknesses": [clean_excerpt(plain_tex(str(w)), 260) for w in ((i.get("summary") or {}).get("weaknesses") or [])[:4]],
+                "limitations": clean_excerpt(plain_tex(str((i.get("summary") or {}).get("limitations") or "")), 420),
+                "takeaways": clean_excerpt(plain_tex(str((i.get("summary") or {}).get("takeaways") or "")), 420),
+            }
+            for i in feed
+        ]
+        (self.out / "assets" / "compare-index.json").write_text(
+            json.dumps(compare_index, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
+
+        # Static RSS 2.0 feed of weekly top ranked papers.
+        (self.out / "feed.xml").write_text(
+            build_rss_xml((self.cfg.site or {}).get("title", "Research Monitor"), self.public_url, self.runs, by_id, plain_tex),
+            encoding="utf-8",
+        )
+
         lead_by_week: dict[str, dict] = {}
         top3_by_week: dict[str, list[dict]] = {}
         topic_counts_by_week: dict[str, list[tuple[str, int]]] = {}
@@ -540,9 +618,16 @@ class Site:
         self.page("dashboard.html", "index.html", "Dashboard", run=latest, top=latest_top,
                   topic_counts=_topic_counts(latest_top),
                   total_items=len(self.items), total_weeks=len(self.runs))
+        tag_counts: dict[str, int] = {}
+        for it in feed:
+            for tg in it.get("all_tags", []):
+                tag_counts[tg] = tag_counts.get(tg, 0) + 1
+        feed_tags = sorted(tag_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+
         self.page("feed.html", "feed.html", "Research Feed", items=feed, fulltext_note=fulltext_note(feed),
                   topics=feed_topics, topic_counts=feed_topic_counts,
-                  weeks=feed_weeks, kinds=sorted({i["kind"] for i in feed}))
+                  weeks=feed_weeks, kinds=sorted({i["kind"] for i in feed}),
+                  feed_tags=feed_tags)
 
         # Group items per week in reading order (ranked top first, then unranked by score) for Prev/Next pager.
         items_by_week: dict[str, list[dict]] = {}
@@ -573,6 +658,13 @@ class Site:
                       topic_counts=_topic_counts(top), is_latest=(idx == 0),
                       newer_week=newer_week, older_week=older_week,
                       telemetry_sources=telemetry_sources, telemetry_funnel=telemetry_funnel)
+        self.page("trends.html", "trends.html", "Trends", trends=self.trends)
+        self.page("graph.html", "graph.html", "Research Graph", graph_meta=self.graph_payload["meta"])
+        default_compare = [i["slug"] for i in latest_top[:3]] if latest_top else [i["slug"] for i in feed[:3]]
+        self.page("compare.html", "compare.html", "Compare",
+                  default_compare=default_compare,
+                  latest_top=latest_top[:6],
+                  total_items=len(self.items))
         self.page("settings.html", "settings.html", "Settings")
 
 
@@ -580,9 +672,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="weekly-site", description="Build the static web UI")
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--out", type=Path, help="output dir (default: <root>/docs)")
+    parser.add_argument("--refresh-citations", action="store_true", help="Refresh OpenAlex citation cache before building")
     args = parser.parse_args(argv)
     cfg = load_config(args.root / "config.yaml")
-    site = Site(cfg, args.root, args.out or args.root / "docs")
+    site = Site(cfg, args.root, args.out or args.root / "docs", refresh_citations=args.refresh_citations)
     site.build()
     print(f"built {len(site.items)} item pages from {len(site.runs)} runs -> {site.out}")
     return 0

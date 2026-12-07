@@ -147,9 +147,13 @@
 
 {% macro feed_item(item, base) %}
 <article class="cat-item"
+  data-slug="{{ item.slug }}"
+  data-title="{{ item.title | plain_tex }}"
   data-topic="{{ item.topic }}"
   data-kind="{{ item.kind }}"
   data-top="{{ 'yes' if item.rank else 'no' }}"
+  data-code="{{ 'yes' if item.has_code else 'no' }}"
+  data-tags="{{ item.all_tags | join('|') }}"
   data-week="{{ item.week }}"
   data-score="{{ item.total }}"
   data-date="{{ item.published or item.get('found') or '' }}"
@@ -160,6 +164,7 @@
       {% if item.rank %}<span class="rank-inline num">TOP {{ item.rank_label }}</span>{% endif %}
       {% if item.topic %}<span class="topic-label topic-fg-{{ topic_slug(item.topic) }}">{{ item.topic }}</span>{% endif %}
       <span class="mono-tag">{{ kind_label[item.kind] | upper }}</span>
+      {% if item.has_code %}<span class="code-tag">CODE</span>{% endif %}
       {% if not item.get("fulltext") %}<span class="warn-tag">{{ item.basis }}</span>{% endif %}
     </div>
     <div class="cat-score" title="{{ score_summary_title(item.scores) }}" aria-label="Score {{ '%.1f' | format(item.total) }} of 100 ({{ score_summary_title(item.scores) }})">
@@ -169,9 +174,21 @@
   </div>
   <h2 class="cat-title"><a href="{{ base }}items/{{ item.slug }}.html">{{ item.title | tex }}</a></h2>
   {% if item.summary %}<p class="cat-tldr">{{ item.summary.tldr | inline_md }}</p>{% endif %}
+  {% if item.all_tags %}
+  <div class="cat-tags">
+    {% for tg in item.tech_tags[:2] %}<button class="mini-tag" type="button" data-quick-tag="{{ tg }}">{{ tg }}</button>{% endfor %}
+    {% for tg in item.benchmark_tags[:2] %}<button class="mini-tag mini-tag-bench" type="button" data-quick-tag="{{ tg }}">{{ tg }}</button>{% endfor %}
+  </div>
+  {% endif %}
   <div class="cat-foot">
-    <span class="foot-meta">{{ dates(item) }}{% if item.sources %}<span class="dot-sep" aria-hidden="true">·</span><span class="meta-text">{{ item.sources | join(", ") }}</span>{% endif %}</span>
-    {% if item.authors %}<span class="cat-authors">{{ item.authors[:4] | join(", ") }}{% if item.authors | length > 4 %} +{{ item.authors | length - 4 }}{% endif %}</span>{% endif %}
+    <div class="cat-foot-info">
+      <span class="foot-meta">{{ dates(item) }}{% if item.sources %}<span class="dot-sep" aria-hidden="true">·</span><span class="meta-text">{{ item.sources | join(", ") }}</span>{% endif %}</span>
+      {% if item.authors %}<span class="cat-authors">{{ item.authors[:4] | join(", ") }}{% if item.authors | length > 4 %} +{{ item.authors | length - 4 }}{% endif %}</span>{% endif %}
+    </div>
+    <div class="cat-foot-actions">
+      <button class="chip-act" type="button" data-save-btn="{{ item.slug }}" aria-pressed="false" title="Save for later">Save</button>
+      <button class="chip-act" type="button" data-compare-btn="{{ item.slug }}" data-compare-title="{{ item.title | plain_tex }}" aria-pressed="false" title="Add to side-by-side comparison">+ Compare</button>
+    </div>
   </div>
 </article>
 {% endmacro %}

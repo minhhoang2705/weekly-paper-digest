@@ -145,6 +145,189 @@
     for (const sec of map.keys()) obs.observe(sec);
   }
 
+  // ---------------------------------------------------------------- Personal Reading State (Save / Read / Compare Dock)
+  const readJson = (key, fallback) => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  };
+  const writeJson = (key, val) => {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  };
+
+  let savedSet = new Set(readJson("wpd-saved", []));
+  let readSet = new Set(readJson("wpd-read", []));
+  let compareList = readJson("wpd-compare", []);
+  if (!Array.isArray(compareList)) compareList = [];
+
+  const dock = document.querySelector("[data-compare-dock]");
+  const dockItems = document.querySelector("[data-compare-dock-items]");
+  const dockGo = document.querySelector("[data-compare-go]");
+  const dockClear = document.querySelector("[data-compare-clear]");
+
+  let onReadingStateChange = () => {};
+
+  const syncReadingUi = (scope = document) => {
+    for (const btn of scope.querySelectorAll("[data-save-btn]")) {
+      const on = savedSet.has(btn.dataset.saveBtn);
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+      btn.textContent = on ? "Saved" : "Save";
+    }
+    for (const btn of scope.querySelectorAll("[data-read-btn]")) {
+      const on = readSet.has(btn.dataset.readBtn);
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+      btn.textContent = on ? "Read ✓" : "Mark read";
+    }
+    for (const btn of scope.querySelectorAll("[data-compare-btn]")) {
+      const on = compareList.some((x) => x.slug === btn.dataset.compareBtn);
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+      btn.textContent = on ? "In compare" : "+ Compare";
+    }
+    for (const card of scope.querySelectorAll(".cat-item[data-slug]")) {
+      card.classList.toggle("is-read", readSet.has(card.dataset.slug));
+      card.classList.toggle("is-saved", savedSet.has(card.dataset.slug));
+    }
+  };
+
+  const renderCompareDock = () => {
+    if (!dock || !dockItems || !dockGo) return;
+    const onComparePage = Boolean(document.querySelector("[data-compare-root]"));
+    if (!compareList.length || onComparePage) {
+      dock.hidden = true;
+      return;
+    }
+    dock.hidden = false;
+    dockItems.textContent = "";
+    for (const entry of compareList) {
+      const pill = document.createElement("span");
+      pill.className = "dock-pill";
+      const lbl = document.createElement("span");
+      lbl.className = "dock-pill-title";
+      lbl.textContent = entry.title || entry.slug;
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "dock-pill-rm";
+      rm.setAttribute("aria-label", `Remove ${entry.title || entry.slug}`);
+      rm.textContent = "×";
+      rm.addEventListener("click", () => toggleCompare(entry.slug, entry.title));
+      pill.append(lbl, rm);
+      dockItems.appendChild(pill);
+    }
+    dockGo.href = `${base}compare.html?ids=${compareList.map((x) => encodeURIComponent(x.slug)).join(",")}`;
+    dockGo.textContent = `Compare (${compareList.length}/3) →`;
+  };
+
+  const toggleSave = (slug) => {
+    if (!slug) return;
+    if (savedSet.has(slug)) { savedSet.delete(slug); showToast("Removed from saved list"); }
+    else { savedSet.add(slug); showToast("Saved for later"); }
+    writeJson("wpd-saved", [...savedSet]);
+    syncReadingUi();
+    onReadingStateChange();
+  };
+
+  const toggleRead = (slug, silent = false) => {
+    if (!slug) return;
+    if (readSet.has(slug)) { readSet.delete(slug); if (!silent) showToast("Marked unread"); }
+    else { readSet.add(slug); if (!silent) showToast("Marked as read"); }
+    writeJson("wpd-read", [...readSet]);
+    syncReadingUi();
+    onReadingStateChange();
+  };
+
+  const toggleCompare = (slug, title) => {
+    if (!slug) return;
+    const idx = compareList.findIndex((x) => x.slug === slug);
+    if (idx >= 0) {
+      compareList.splice(idx, 1);
+    } else {
+      if (compareList.length >= 3) {
+        showToast("Compare tray holds up to 3 papers");
+        return;
+      }
+      compareList.push({ slug, title: title || slug });
+      showToast(`Added to compare (${compareList.length}/3)`);
+    }
+    writeJson("wpd-compare", compareList);
+    syncReadingUi();
+    renderCompareDock();
+  };
+
+  const bindDynamicButtons = (scope = document) => {
+    for (const btn of scope.querySelectorAll("[data-save-btn]")) {
+      if (btn.dataset.wpdBound) continue;
+      btn.dataset.wpdBound = "1";
+      btn.addEventListener("click", () => toggleSave(btn.dataset.saveBtn));
+    }
+    for (const btn of scope.querySelectorAll("[data-read-btn]")) {
+      if (btn.dataset.wpdBound) continue;
+      btn.dataset.wpdBound = "1";
+      btn.addEventListener("click", () => toggleRead(btn.dataset.readBtn));
+    }
+    for (const btn of scope.querySelectorAll("[data-compare-btn]")) {
+      if (btn.dataset.wpdBound) continue;
+      btn.dataset.wpdBound = "1";
+      btn.addEventListener("click", () => toggleCompare(btn.dataset.compareBtn, btn.dataset.compareTitle));
+    }
+    syncReadingUi(scope);
+  };
+
+  dockClear?.addEventListener("click", () => {
+    compareList = [];
+    writeJson("wpd-compare", compareList);
+    syncReadingUi();
+    renderCompareDock();
+  });
+
+  window.WPD = {
+    toast: showToast,
+    isSaved: (slug) => savedSet.has(slug),
+    isRead: (slug) => readSet.has(slug),
+    isCompared: (slug) => compareList.some((x) => x.slug === slug),
+    getCompare: () => [...compareList],
+    bindDynamicButtons,
+  };
+
+  bindDynamicButtons(document);
+  renderCompareDock();
+
+  // Paper utility bar: BibTeX, Markdown Brief, and automatic Read tracking after 60% scroll.
+  const utilBar = document.querySelector("[data-paper-slug]");
+  if (utilBar) {
+    const paperSlug = utilBar.dataset.paperSlug;
+    let exportData = {};
+    const exportEl = utilBar.querySelector("[data-paper-export]");
+    if (exportEl) {
+      try { exportData = JSON.parse(exportEl.textContent || "{}"); } catch {}
+    }
+    utilBar.querySelector("[data-copy-bibtex]")?.addEventListener("click", async () => {
+      if (!exportData.bibtex) return;
+      try { await navigator.clipboard.writeText(exportData.bibtex); showToast("BibTeX citation copied"); }
+      catch { showToast("Could not copy BibTeX"); }
+    });
+    utilBar.querySelector("[data-copy-brief]")?.addEventListener("click", async () => {
+      if (!exportData.brief) return;
+      try { await navigator.clipboard.writeText(exportData.brief); showToast("Markdown brief copied"); }
+      catch { showToast("Could not copy brief"); }
+    });
+    if (paperSlug && !readSet.has(paperSlug)) {
+      const markOnScroll = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (max > 200 && window.scrollY / max >= 0.58) {
+          readSet.add(paperSlug);
+          writeJson("wpd-read", [...readSet]);
+          syncReadingUi();
+          window.removeEventListener("scroll", markOnScroll);
+        }
+      };
+      window.addEventListener("scroll", markOnScroll, { passive: true });
+    }
+  }
+
   // ---------------------------------------------------------------- Copy Link
   const copyBtn = document.querySelector("[data-copy-link]");
   copyBtn?.addEventListener("click", async () => {
@@ -181,7 +364,10 @@
     const topicChips = [...form.querySelectorAll("[data-topic-chip]")];
     const kindChips = [...form.querySelectorAll("[data-kind-chip]")];
     const sortChips = [...form.querySelectorAll("[data-sort-chip]")];
+    const stateChips = [...form.querySelectorAll("[data-state-chip]")];
     const viewButtons = [...document.querySelectorAll("[data-view-btn]")];
+    const syncBtn = document.querySelector("[data-reading-sync]");
+    const importInput = document.querySelector("[data-reading-import]");
 
     const sorters = {
       week: null,
@@ -211,14 +397,18 @@
       if (params.has("topic")) form.topic.value = params.get("topic") || "";
       if (params.has("kind")) form.kind.value = params.get("kind") || "";
       if (params.has("week")) form.week.value = params.get("week") || "";
+      if (form.tag && params.has("tag")) form.tag.value = params.get("tag") || "";
+      if (form.state && params.has("state")) form.state.value = params.get("state") || "";
       if (params.has("sort") && Object.prototype.hasOwnProperty.call(sorters, params.get("sort"))) {
         form.sort.value = params.get("sort");
       }
       form.top.checked = params.get("top") === "1";
+      if (form.code) form.code.checked = params.get("code") === "1";
 
       syncGroup(topicChips, "topicChip", form.topic.value);
       syncGroup(kindChips, "kindChip", form.kind.value);
       syncGroup(sortChips, "sortChip", form.sort.value);
+      if (form.state) syncGroup(stateChips, "stateChip", form.state.value);
 
       let savedView = "grid";
       try { savedView = localStorage.getItem("wpd-feed-view") || "grid"; } catch {}
@@ -232,8 +422,11 @@
       if (form.topic.value) params.set("topic", form.topic.value);
       if (form.kind.value) params.set("kind", form.kind.value);
       if (form.week.value) params.set("week", form.week.value);
+      if (form.tag?.value) params.set("tag", form.tag.value);
+      if (form.state?.value) params.set("state", form.state.value);
       if (form.sort.value && form.sort.value !== "week") params.set("sort", form.sort.value);
       if (form.top.checked) params.set("top", "1");
+      if (form.code?.checked) params.set("code", "1");
       if (list.dataset.view === "list") params.set("view", "list");
       const query = params.toString();
       const next = query ? `${window.location.pathname}?${query}` : window.location.pathname;
@@ -247,7 +440,10 @@
       const topic = form.topic.value;
       const kind = form.kind.value;
       const week = form.week.value;
+      const tag = form.tag?.value || "";
+      const readState = form.state?.value || "";
       const top = form.top.checked;
+      const code = Boolean(form.code?.checked);
       const sort = form.sort.value;
 
       const sorter = sorters[sort];
@@ -256,11 +452,16 @@
       let matched = 0;
       let displayed = 0;
       for (const row of ordered) {
+        const rowTags = row.dataset.tags ? row.dataset.tags.split("|") : [];
+        const slug = row.dataset.slug || "";
         const ok = (!tokens.length || tokens.every((tok) => row._hay.includes(tok)))
           && (!topic || row.dataset.topic === topic)
           && (!kind || row.dataset.kind === kind)
           && (!week || row.dataset.week === week)
-          && (!top || row.dataset.top === "yes");
+          && (!tag || rowTags.includes(tag))
+          && (!top || row.dataset.top === "yes")
+          && (!code || row.dataset.code === "yes")
+          && (!readState || (readState === "saved" ? savedSet.has(slug) : !readSet.has(slug)));
         if (ok) {
           matched += 1;
           const showNow = matched <= visibleLimit;
@@ -273,7 +474,7 @@
 
       list.append(...ordered);
 
-      const hasFilters = Boolean(rawQ || topic || kind || week || top || sort !== "week");
+      const hasFilters = Boolean(rawQ || topic || kind || week || tag || readState || top || code || sort !== "week");
       if (count) count.textContent = hasFilters ? `${matched} of ${rows.length} items` : `${rows.length} items`;
       if (resetBtn) resetBtn.hidden = !hasFilters;
       if (clearSearchBtn) clearSearchBtn.hidden = !form.q.value;
@@ -298,11 +499,15 @@
       form.topic.value = "";
       form.kind.value = "";
       form.week.value = "";
+      if (form.tag) form.tag.value = "";
+      if (form.state) form.state.value = "";
       form.sort.value = "week";
       form.top.checked = false;
+      if (form.code) form.code.checked = false;
       syncGroup(topicChips, "topicChip", "");
       syncGroup(kindChips, "kindChip", "");
       syncGroup(sortChips, "sortChip", "week");
+      if (form.state) syncGroup(stateChips, "stateChip", "");
       apply(true);
       form.q.focus();
     };
@@ -336,6 +541,60 @@
         apply(true);
       });
     }
+    for (const chip of stateChips) {
+      chip.addEventListener("click", () => {
+        if (!form.state) return;
+        form.state.value = chip.dataset.stateChip || "";
+        syncGroup(stateChips, "stateChip", form.state.value);
+        apply(true);
+      });
+    }
+    for (const btn of list.querySelectorAll("[data-quick-tag]")) {
+      btn.addEventListener("click", () => {
+        if (!form.tag) return;
+        form.tag.value = btn.dataset.quickTag || "";
+        apply(true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+    syncBtn?.addEventListener("click", () => {
+      if (savedSet.size === 0 && readSet.size === 0 && importInput) {
+        importInput.click();
+        return;
+      }
+      const payload = JSON.stringify({ saved: [...savedSet], read: [...readSet] }, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "research-monitor-reading-list.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${savedSet.size} saved & ${readSet.size} read (Shift+click to import)`);
+    });
+    syncBtn?.addEventListener("click", (e) => {
+      if (e.shiftKey && importInput) { e.preventDefault(); importInput.click(); }
+    }, true);
+    importInput?.addEventListener("change", async () => {
+      const f = importInput.files?.[0];
+      if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        for (const s of parsed.saved || []) savedSet.add(s);
+        for (const r of parsed.read || []) readSet.add(r);
+        writeJson("wpd-saved", [...savedSet]);
+        writeJson("wpd-read", [...readSet]);
+        syncReadingUi();
+        apply(false, false);
+        showToast(`Imported reading list (${savedSet.size} saved, ${readSet.size} read)`);
+      } catch {
+        showToast("Invalid reading list JSON");
+      }
+      importInput.value = "";
+    });
+    onReadingStateChange = () => {
+      if (form.state?.value) apply(false, false);
+    };
     for (const btn of viewButtons) {
       btn.addEventListener("click", () => setView(btn.dataset.viewBtn || "grid", true));
     }
@@ -369,6 +628,9 @@
   const STATIC_PAGES = [
     { title: "This Week", sub: "Current issue cover story and top 10", href: `${base}index.html` },
     { title: "Research Feed", sub: "Filter and explore every analyzed item", href: `${base}feed.html` },
+    { title: "Speech AI Trends", sub: "Weekly volume, rising methods, benchmarks, and authors", href: `${base}trends.html` },
+    { title: "Research Graph", sub: "Interactive citation, shared-ref, and similarity topology", href: `${base}graph.html` },
+    { title: "Compare Papers", sub: "Side-by-side 5-axis radar overlay and rubric comparison", href: `${base}compare.html` },
     { title: "Weekly Issues", sub: "Back-issue archive with Markdown exports", href: `${base}digest.html` },
     { title: "Methodology & Pipeline", sub: "Scoring weights, topics, and sources", href: `${base}settings.html` },
   ];

@@ -77,14 +77,42 @@
         {{ icon("chevron-down", 14, "select-chevron") }}
       </label>
 
+      {% if feed_tags %}
+      <label class="week-picker">
+        <span class="visually-hidden">Filter by technique or benchmark tag</span>
+        <select name="tag" aria-label="Filter by technique or benchmark">
+          <option value="">All tags</option>
+          {% for tg, cnt in feed_tags %}<option value="{{ tg }}">{{ tg }} ({{ cnt }})</option>{% endfor %}
+        </select>
+        {{ icon("chevron-down", 14, "select-chevron") }}
+      </label>
+      {% endif %}
+
       <label class="top-switch">
         <input type="checkbox" name="top">
-        <span>Top {{ cfg.top_k }} only</span>
+        <span>Top {{ cfg.top_k }}</span>
       </label>
+
+      <label class="top-switch">
+        <input type="checkbox" name="code">
+        <span>Has code / weights</span>
+      </label>
+
+      <div class="facet-field">
+        <span class="facet-label" id="facet-read-lbl">LIST</span>
+        <div class="facet-group" role="group" aria-labelledby="facet-read-lbl">
+          <button class="seg-btn is-active" type="button" data-state-chip="" aria-pressed="true">All</button>
+          <button class="seg-btn" type="button" data-state-chip="saved" aria-pressed="false">Saved</button>
+          <button class="seg-btn" type="button" data-state-chip="unread" aria-pressed="false">Unread</button>
+          <input type="hidden" name="state" value="">
+        </div>
+      </div>
 
       <div class="facet-status">
         <span class="result-count num" data-feed-count aria-live="polite">{{ items | length }} items</span>
         <button class="reset-link" type="button" data-filter-reset hidden>{{ icon("rotate-ccw", 14) }}Reset</button>
+        <button class="btn-text-sm" type="button" data-reading-sync title="Export or import Saved/Read state as JSON">Sync list</button>
+        <input type="file" accept="application/json" data-reading-import hidden>
       </div>
     </div>
   </form>

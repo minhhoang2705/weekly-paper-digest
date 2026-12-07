@@ -117,3 +117,67 @@ def test_built_site_covers_group_a_and_b_ux_fixes(tmp_path: Path):
     lfm3_entry = next(e for e in search_index if e["slug"] == "arxiv-2612-00514-f1c3a1")
     assert "LiquidCodec" in lfm3_entry["search"]
     assert "FLEURS" in lfm3_entry["search"]
+
+
+def test_built_site_covers_roadmap_phases_1_to_3(tmp_path: Path):
+    import xml.etree.ElementTree as ET
+    from weekly_paper_digest.site.analytics import bibtex_entry, extract_tags
+    from weekly_paper_digest.site.build import plain_tex
+
+    root = Path(__file__).resolve().parents[1]
+    cfg = load_config(root / "config.yaml")
+    out = tmp_path / "docs"
+    Site(cfg, root, out).build()
+
+    # Phase 1: paper detail PDF, BibTeX, Brief, Related Papers, RSS feed.xml, feed Has Code & Tags
+    lfm3_html = (out / "items/arxiv-2612-00514-f1c3a1.html").read_text(encoding="utf-8")
+    assert "PDF " in lfm3_html
+    assert "Related Papers" in lfm3_html
+    assert "data-copy-bibtex" in lfm3_html
+    assert "data-copy-brief" in lfm3_html
+    assert "graph.html?focus=arxiv-2612-00514-f1c3a1" in lfm3_html
+
+    feed_html = (out / "feed.html").read_text(encoding="utf-8")
+    assert 'name="code"' in feed_html
+    assert 'name="tag"' in feed_html
+    assert 'data-state-chip="saved"' in feed_html
+    assert "data-compare-btn=" in feed_html
+
+    rss_text = (out / "feed.xml").read_text(encoding="utf-8")
+    rss_root = ET.fromstring(rss_text)
+    assert rss_root.tag == "rss"
+    assert len(rss_root.findall("./channel/item")) >= 10
+
+    # Phase 2: Graph + Compare pages and JSON payloads
+    graph_html = (out / "graph.html").read_text(encoding="utf-8")
+    assert "data-graph-canvas" in graph_html
+    assert "assets/graph.js" in graph_html
+    graph_data = json.loads((out / "assets/graph.json").read_text(encoding="utf-8"))
+    assert graph_data["meta"]["node_count"] == 330
+    assert graph_data["meta"]["edge_count"] > 100
+    assert graph_data["meta"]["citation_edges"] >= 1
+    assert all("x" in nd and "y" in nd for nd in graph_data["nodes"])
+
+    compare_html = (out / "compare.html").read_text(encoding="utf-8")
+    assert "data-compare-root" in compare_html
+    assert "assets/compare.js" in compare_html
+    compare_data = json.loads((out / "assets/compare-index.json").read_text(encoding="utf-8"))
+    assert len(compare_data) == 330
+
+    # Phase 3: Trends page with inline SVG charts and author leaderboard
+    trends_html = (out / "trends.html").read_text(encoding="utf-8")
+    assert "Weekly Volume by Topic" in trends_html
+    assert "Score &amp; Open-Code Trajectory" in trends_html
+    assert "Techniques &amp; Benchmarks Momentum" in trends_html
+    assert "Most Active Authors" in trends_html
+
+    # Helper sanity: BibTeX & tag extraction
+    bib = bibtex_entry(
+        {"id": "arxiv:2612.00514", "title": "LFM3 Technical Report", "authors": ["Mayank Agarwal"], "published": "2026-11-30", "url": "https://arxiv.org/abs/2612.00514"},
+        plain_tex,
+    )
+    assert bib.startswith("@article{agarwal2026lfm3,")
+    assert "archivePrefix={arXiv}" in bib
+    tech, bench = extract_tags({"title": "Flow-Matching Streaming TTS", "abstract": "Evaluated on Seed-TTS-eval and FLEURS."})
+    assert "Flow Matching" in tech and "Streaming" in tech
+    assert "Seed-TTS-eval" in bench and "FLEURS" in bench

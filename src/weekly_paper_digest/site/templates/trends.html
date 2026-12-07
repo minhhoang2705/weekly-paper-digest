@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% from "_macros.html" import topic_slug %}
+{% block title %}Trends &amp; Signals{% endblock %}
+{% block content %}
+<header class="editorial-header">
+  <div class="editorial-header-main">
+    <span class="kicker-accent">LONGITUDINAL SIGNAL RADAR</span>
+    <h1 class="display-title">Speech AI Trends</h1>
+    <p class="display-sub">Weekly topic mix, quality trajectory, emerging methods, benchmarks, and active authors across {{ trends.summary.total_weeks }} issues ({{ trends.summary.first_week }} to {{ trends.summary.last_week }}).</p>
+  </div>
+  <a class="btn btn-outline" href="{{ base }}graph.html">Explore Research Graph {{ icon("arrow-right", 15) }}</a>
+</header>
+
+<section class="trends-kpis" aria-label="Archive summary metrics">
+  <div class="kpi-cell">
+    <span class="kpi-label">SHORTLISTED ARCHIVE</span>
+    <span class="kpi-val num">{{ trends.summary.total_items }}</span>
+    <span class="kpi-sub">across {{ trends.summary.total_weeks }} weekly issues</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">OPEN CODE / WEIGHTS</span>
+    <span class="kpi-val num">{{ trends.summary.code_pct }}%</span>
+    <span class="kpi-sub">items with repo, model, or code link</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">ARCHIVE MEAN SCORE</span>
+    <span class="kpi-val num">{{ trends.summary.avg_score }}</span>
+    <span class="kpi-sub">weighted 5-axis score / 100</span>
+  </div>
+  <div class="kpi-cell">
+    <span class="kpi-label">TOP RISING SIGNAL</span>
+    {% set rising = trends.techniques | selectattr("momentum", "equalto", "rising") | list %}
+    <span class="kpi-val">{{ rising[0].name if rising else (trends.techniques[0].name if trends.techniques else "-") }}</span>
+    <span class="kpi-sub">{% if rising %}+{{ rising[0].delta }}/wk recent momentum{% else %}most frequent method tag{% endif %}</span>
+  </div>
+</section>
+
+<section class="trends-charts-grid" aria-label="Weekly charts">
+  <article class="chart-card">
+    <div class="chart-card-head">
+      <div>
+        <h2 class="chart-title">Weekly Volume by Topic</h2>
+        <p class="chart-sub">Analyzed shortlist items per week stacked by topic.</p>
+      </div>
+      <div class="chart-legend">
+        {% for t in trends.topics %}
+          <span class="chart-legend-item"><span class="spectrum-swatch topic-bg-{{ topic_slug(t) }}"></span>{{ t }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% set n_weeks = trends.weekly | length %}
+    {% set max_tot = trends.max_weekly_total or 1 %}
+    <div class="svg-chart-wrap">
+      <svg class="editorial-svg" viewBox="0 0 640 230" role="img" aria-label="Stacked bar chart of weekly analyzed items by topic">
+        {% for grid_pct in [0.25, 0.5, 0.75, 1.0] %}
+          {% set gy = 190 - (grid_pct * 156) %}
+          <line class="svg-grid-line" x1="34" y1="{{ gy | round(1) }}" x2="628" y2="{{ gy | round(1) }}" />
+          <text class="svg-axis-lbl num" x="28" y="{{ (gy + 3) | round(1) }}" text-anchor="end">{{ (max_tot * grid_pct) | round | int }}</text>
+        {% endfor %}
+        <line class="svg-axis-base" x1="34" y1="190" x2="628" y2="190" />
+        {% set slot_w = (588 / (n_weeks if n_weeks else 1)) %}
+        {% set bar_w = [34, (slot_w * 0.62)] | min %}
+        {% for w in trends.weekly %}
+          {% set cx = 38 + loop.index0 * slot_w + slot_w / 2 %}
+          {% set bx = cx - bar_w / 2 %}
+          {% set ns = namespace(y_cur=190.0) %}
+          {% for t in trends.topics %}
+            {% set cnt = w.topic_counts.get(t, 0) %}
+            {% if cnt > 0 %}
+              {% set h = (cnt / max_tot) * 156.0 %}
+              {% set ns.y_cur = ns.y_cur - h %}
+              <rect class="svg-bar topic-fill-{{ topic_slug(t) }}" x="{{ bx | round(1) }}" y="{{ ns.y_cur | round(1) }}" width="{{ bar_w | round(1) }}" height="{{ h | round(1) }}" rx="1">
+                <title>{{ w.week }} · {{ t }}: {{ cnt }} items</title>
+              </rect>
+            {% endif %}
+          {% endfor %}
+          <text class="svg-bar-val num" x="{{ cx | round(1) }}" y="{{ (ns.y_cur - 6) | round(1) }}" text-anchor="middle">{{ w.total }}</text>
+          <a href="{{ base }}digest/{{ w.week }}.html">
+            <text class="svg-x-lbl num" x="{{ cx | round(1) }}" y="210" text-anchor="middle">{{ w.short }}</text>
+          </a>
+        {% endfor %}
+      </svg>
+    </div>
+  </article>
+
+  <article class="chart-card">
+    <div class="chart-card-head">
+      <div>
+        <h2 class="chart-title">Score &amp; Open-Code Trajectory</h2>
+        <p class="chart-sub">Top-1 score, Top-10 average score, and share of open code/weights (%).</p>
+      </div>
+      <div class="chart-legend">
+        <span class="chart-legend-item"><span class="legend-line is-accent"></span>Top-1 score</span>
+        <span class="chart-legend-item"><span class="legend-line is-ink"></span>Top-10 avg</span>
+        <span class="chart-legend-item"><span class="legend-line is-pro"></span>Has code %</span>
+      </div>
+    </div>
+    <div class="svg-chart-wrap">
+      <svg class="editorial-svg" viewBox="0 0 640 230" role="img" aria-label="Line chart of weekly top score, top 10 average, and open code share">
+        {% for val in [25, 50, 75, 100] %}
+          {% set gy = 190 - (val / 100.0 * 156) %}
+          <line class="svg-grid-line" x1="34" y1="{{ gy | round(1) }}" x2="628" y2="{{ gy | round(1) }}" />
+          <text class="svg-axis-lbl num" x="28" y="{{ (gy + 3) | round(1) }}" text-anchor="end">{{ val }}</text>
+        {% endfor %}
+        <line class="svg-axis-base" x1="34" y1="190" x2="628" y2="190" />
+        {% set step_x = (560.0 / ((n_weeks - 1) if n_weeks > 1 else 1)) %}
+        {% set p_top1 = namespace(pts=[]) %}
+        {% set p_top10 = namespace(pts=[]) %}
+        {% set p_code = namespace(pts=[]) %}
+        {% for w in trends.weekly %}
+          {% set px = 52.0 + loop.index0 * step_x %}
+          {% set y1 = 190.0 - (w.top1 / 100.0 * 156.0) %}
+          {% set y2 = 190.0 - (w.top10_avg / 100.0 * 156.0) %}
+          {% set y3 = 190.0 - (w.code_pct / 100.0 * 156.0) %}
+          {% set _ = p_top1.pts.append((px | round(1)) ~ "," ~ (y1 | round(1))) %}
+          {% set _ = p_top10.pts.append((px | round(1)) ~ "," ~ (y2 | round(1))) %}
+          {% set _ = p_code.pts.append((px | round(1)) ~ "," ~ (y3 | round(1))) %}
+        {% endfor %}
+        <polyline class="svg-line is-pro" points="{{ p_code.pts | join(' ') }}" />
+        <polyline class="svg-line is-ink" points="{{ p_top10.pts | join(' ') }}" />
+        <polyline class="svg-line is-accent" points="{{ p_top1.pts | join(' ') }}" />
+        {% for w in trends.weekly %}
+          {% set px = 52.0 + loop.index0 * step_x %}
+          {% set y1 = 190.0 - (w.top1 / 100.0 * 156.0) %}
+          {% set y2 = 190.0 - (w.top10_avg / 100.0 * 156.0) %}
+          {% set y3 = 190.0 - (w.code_pct / 100.0 * 156.0) %}
+          <circle class="svg-dot is-pro" cx="{{ px | round(1) }}" cy="{{ y3 | round(1) }}" r="3.5"><title>{{ w.week }} · Has code: {{ w.code_pct }}% ({{ w.code_count }}/{{ w.total }})</title></circle>
+          <circle class="svg-dot is-ink" cx="{{ px | round(1) }}" cy="{{ y2 | round(1) }}" r="3.5"><title>{{ w.week }} · Top-10 avg: {{ w.top10_avg }}/100</title></circle>
+          <circle class="svg-dot is-accent" cx="{{ px | round(1) }}" cy="{{ y1 | round(1) }}" r="4"><title>{{ w.week }} · Top-1 score: {{ w.top1 }}/100</title></circle>
+          <a href="{{ base }}digest/{{ w.week }}.html">
+            <text class="svg-x-lbl num" x="{{ px | round(1) }}" y="210" text-anchor="middle">{{ w.short }}</text>
+          </a>
+        {% endfor %}
+      </svg>
+    </div>
+  </article>
+</section>
+
+<section class="broadsheet-section" aria-labelledby="signals-h">
+  <header class="rule-header">
+    <div>
+      <h2 class="rule-title" id="signals-h">Techniques &amp; Benchmarks Momentum</h2>
+      <p class="rule-sub">Click any tag to filter the Research Feed. Sparklines track weekly frequency ({{ trends.summary.first_week }} → {{ trends.summary.last_week }}).</p>
+    </div>
+  </header>
+  <div class="signal-two-col">
+    <div class="signal-panel">
+      <h3 class="telemetry-subheading">CORE TECHNIQUES</h3>
+      <div class="signal-table">
+        {% for row in trends.techniques %}
+        <a class="signal-row" href="{{ base }}feed.html?tag={{ row.name | urlencode }}">
+          <span class="signal-name">{{ row.name }}</span>
+          <span class="signal-spark" aria-hidden="true" title="Weekly counts: {{ row.counts | join(', ') }}">
+            {% for c in row.counts %}
+              {% set pct = ((c / row.max_week * 100) | round | int) if row.max_week else 0 %}
+              <span class="spark-bar" style="height: {{ [10, pct] | max if c > 0 else 4 }}%; opacity: {{ 1 if c > 0 else 0.18 }}"></span>
+            {% endfor %}
+          </span>
+          <span class="signal-stat num">{{ row.total }}</span>
+          <span class="signal-avg num" title="Mean score of tagged items">{{ row.avg_score }}</span>
+          <span class="momentum-pill is-{{ row.momentum }}">{{ "↑ Rising" if row.momentum == "rising" else ("↓ Cooling" if row.momentum == "cooling" else "Steady") }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="signal-panel">
+      <h3 class="telemetry-subheading">EVALUATION BENCHMARKS</h3>
+      <div class="signal-table">
+        {% for row in trends.benchmarks %}
+        <a class="signal-row" href="{{ base }}feed.html?tag={{ row.name | urlencode }}">
+          <span class="signal-name">{{ row.name }}</span>
+          <span class="signal-spark" aria-hidden="true" title="Weekly counts: {{ row.counts | join(', ') }}">
+            {% for c in row.counts %}
+              {% set pct = ((c / row.max_week * 100) | round | int) if row.max_week else 0 %}
+              <span class="spark-bar is-bench" style="height: {{ [10, pct] | max if c > 0 else 4 }}%; opacity: {{ 1 if c > 0 else 0.18 }}"></span>
+            {% endfor %}
+          </span>
+          <span class="signal-stat num">{{ row.total }}</span>
+          <span class="signal-avg num" title="Mean score of tagged items">{{ row.avg_score }}</span>
+          <span class="momentum-pill is-{{ row.momentum }}">{{ "↑ Rising" if row.momentum == "rising" else ("↓ Cooling" if row.momentum == "cooling" else "Steady") }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if trends.top_authors %}
+<section class="broadsheet-section" aria-labelledby="authors-h">
+  <header class="rule-header">
+    <div>
+      <h2 class="rule-title" id="authors-h">Most Active Authors</h2>
+      <p class="rule-sub">Researchers appearing in at least 2 shortlisted items across the archive.</p>
+    </div>
+  </header>
+  <div class="authors-grid">
+    {% for a in trends.top_authors %}
+    <article class="author-row">
+      <div class="author-head">
+        <a class="author-name" href="{{ base }}feed.html?q={{ a.name | urlencode }}">{{ a.name }}</a>
+        <span class="topic-label topic-fg-{{ topic_slug(a.primary_topic) }}">{{ a.primary_topic }}</span>
+        <span class="author-stats num">{{ a.count }} items · avg {{ a.avg_score }}</span>
+      </div>
+      <p class="author-best">
+        <span class="mono-tag">TOP {{ a.best_score }}</span>
+        <a href="{{ base }}items/{{ a.best_slug }}.html">{{ a.best_title }}</a>
+      </p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
