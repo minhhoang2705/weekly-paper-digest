@@ -4,23 +4,36 @@
 {% block content %}
 <header class="page-header">
   <div class="page-heading">
-    <h1 class="title">Digest</h1>
-    <p class="meta">One ranked top {{ cfg.top_k }} per week.</p>
+    <h1 class="title">Weekly Digests</h1>
+    <p class="subtitle">Curated top {{ cfg.top_k }} archive by ISO week, with links to raw Markdown issues.</p>
   </div>
 </header>
 {% if runs %}
-<ul class="list card">
-  {% for run in runs %}
-  <li class="row">
-    <div class="row-main">
-      <a class="row-title" href="{{ base }}digest/{{ run.week }}.html">{{ run.week }}</a>
-      <div class="meta meta-small"><span>{{ run.since | date }} → {{ run.generated_at | date }}</span><span aria-hidden="true">·</span>
-        <span>{{ run["items"] | selectattr("rank") | list | length }} ranked of {{ run["items"] | length }} scored</span></div>
-    </div>
-    <a class="button" href="{{ site.repo_url }}/blob/main/digests/{{ run.week }}.md" target="_blank" rel="noopener">{{ icon("external-link", 18) }}Markdown</a>
-  </li>
-  {% endfor %}
-</ul>
+<div class="card list-card">
+  <ul class="list">
+    {% for run in runs %}
+    {% set lead = lead_by_week.get(run.week) %}
+    <li class="row digest-row">
+      <div class="digest-badge num">{{ run.week }}</div>
+      <div class="row-main">
+        <a class="row-title" href="{{ base }}digest/{{ run.week }}.html">Issue {{ run.week }}</a>
+        {% if lead %}
+          <p class="row-tldr">Lead: {{ lead.title | tex }} <span class="num muted">({{ "%.1f" | format(lead.total) }}/100)</span></p>
+        {% endif %}
+        <div class="row-bottom-meta">
+          <span class="meta-item num">{{ run.since | date }} to {{ run.generated_at | date }} ({{ run.window_days }}d)</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="meta-item num">{{ run["items"] | selectattr("rank") | list | length }} ranked of {{ run["items"] | length }} scored</span>
+        </div>
+      </div>
+      <div class="digest-actions">
+        <a class="button button-sm" href="{{ base }}digest/{{ run.week }}.html">Open</a>
+        <a class="button button-sm button-ghost" href="{{ site.repo_url }}/blob/main/digests/{{ run.week }}.md" target="_blank" rel="noopener">{{ icon("arrow-up-right", 15) }}Markdown</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
 {% else %}
 {{ empty("No digest yet.") }}
 {% endif %}

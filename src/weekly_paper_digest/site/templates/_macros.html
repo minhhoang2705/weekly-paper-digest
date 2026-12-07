@@ -1,26 +1,111 @@
-{% macro item_row(item, base, rank=None) %}
-<li class="row" data-topic="{{ item.topic }}" data-kind="{{ item.kind }}" data-top="{{ 'yes' if item.rank else 'no' }}"
-    data-score="{{ item.total }}" data-date="{{ item.published or '' }}"
-    data-text="{{ (item.title ~ ' ' ~ (item.authors | join(' ')) ~ ' ' ~ (item.sources | join(' '))) | lower }}">
-  {% if rank %}<span class="row-rank">{{ rank }}</span>{% endif %}
-  <div class="row-main">
-    <a class="row-title" href="{{ base }}items/{{ item.slug }}.html">{{ item.title }}</a>
-    <div class="meta meta-small">
-      {% if item.published %}<span>{{ item.published | date }}</span><span aria-hidden="true">·</span>{% endif %}
-      <span class="pill">{{ kind_label[item.kind] }}</span>
-      {% for source in item.sources %}<span class="pill">{{ source }}</span>{% endfor %}
-      <span class="pill pill-accent">{{ item.topic }}</span>
-      {% if item.rank %}<span class="pill pill-top">Top {{ item.rank }} · {{ item.week }}</span>{% endif %}
+{% macro dates(item) %}
+{% set found = item.get("found") %}
+{% if found and item.published and (found | date) != (item.published | date) %}
+<span class="meta-item" title="Listed by {{ item.sources | join(', ') }} inside the crawl window">found <time class="num">{{ found | date }}</time></span>
+<span class="meta-sep" aria-hidden="true">·</span>
+<span class="meta-item" title="Original publication / creation date">published <time class="num">{{ item.published | date }}</time></span>
+{% elif found or item.published %}
+<span class="meta-item">{{ "published" if item.published else "found" }} <time class="num">{{ (item.published or found) | date }}</time></span>
+{% endif %}
+{% endmacro %}
+
+{% macro lead_card(item, base) %}
+<article class="lead-card" aria-label="Lead ranked paper">
+  <div class="lead-main">
+    <div class="lead-kicker">
+      <span class="rank-chip rank-chip-lead num">#{{ item.rank_label | replace("=", "") }}{% if item.rank_label.startswith("=") %} · Tied{% endif %}</span>
+      {% if item.topic %}<span class="tag tag-accent">{{ item.topic }}</span>{% endif %}
+      <span class="meta-plain">{{ kind_label[item.kind] }}</span>
+      {% if item.sources %}<span class="meta-sep" aria-hidden="true">·</span><span class="meta-plain">{{ item.sources | join(", ") }}</span>{% endif %}
+      {% if not item.get("fulltext") %}<span class="tag tag-warn" title="What the score was computed from">{{ item.basis }}</span>{% endif %}
     </div>
-    {% if item.summary %}<p class="row-tldr">{{ item.summary.tldr }}</p>{% endif %}
+    <h3 class="lead-title"><a href="{{ base }}items/{{ item.slug }}.html">{{ item.title | tex }}</a></h3>
+    {% if item.summary %}<p class="lead-tldr">{{ item.summary.tldr | tex }}</p>{% endif %}
+    <div class="lead-meta">
+      {{ dates(item) }}
+      {% if item.authors %}
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span class="lead-authors">{{ item.authors[:5] | join(", ") }}{% if item.authors | length > 5 %} +{{ item.authors | length - 5 }}{% endif %}</span>
+      {% endif %}
+    </div>
+    <div class="lead-actions">
+      <a class="button button-ink" href="{{ base }}items/{{ item.slug }}.html">{{ icon("book-open", 16) }}Read analysis</a>
+      <a class="button" href="{{ item.url | url }}" target="_blank" rel="noopener">{{ icon("arrow-up-right", 16) }}Open source</a>
+      {% if item.code_url and item.code_url != item.url %}
+        <a class="button button-ghost" href="{{ item.code_url | url }}" target="_blank" rel="noopener">Code</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="lead-score-panel">
+    <div class="lead-score-top">
+      <span class="lead-score-num num">{{ "%.1f" | format(item.total) }}</span>
+      <span class="lead-score-max num">/100</span>
+    </div>
+    <span class="lead-score-label">Weighted score</span>
+    <dl class="lead-dims" aria-label="Dimension scores out of 5">
+      {% for c in criteria %}
+      <div class="lead-dim">
+        <dt>{{ c | capitalize }}</dt>
+        <dd>
+          <span class="dim-track" aria-hidden="true"><span class="dim-fill" style="width: {{ item.scores[c] * 20 }}%"></span></span>
+          <span class="dim-val num">{{ item.scores[c] }}/5</span>
+        </dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro item_row(item, base, ranked=False) %}
+<li class="row" data-topic="{{ item.topic }}" data-kind="{{ item.kind }}" data-top="{{ 'yes' if item.rank else 'no' }}"
+    data-score="{{ item.total }}" data-date="{{ item.published or item.get('found') or '' }}"
+    data-week="{{ item.week }}"
+    data-text="{{ (item.title ~ ' ' ~ (item.authors | join(' ')) ~ ' ' ~ (item.sources | join(' ')) ~ ' ' ~ item.topic) | lower }}">
+  {% if ranked %}
+    <span class="row-rank num" aria-label="Rank {{ item.rank_label }}">{{ item.rank_label }}</span>
+  {% endif %}
+  <div class="row-main">
+    <div class="row-top-meta">
+      {% if item.topic %}<span class="tag tag-accent">{{ item.topic }}</span>{% endif %}
+      <span class="meta-plain">{{ kind_label[item.kind] }}</span>
+      {% if item.sources %}<span class="meta-sep" aria-hidden="true">·</span><span class="meta-plain">{{ item.sources | join(", ") }}</span>{% endif %}
+      {% if not ranked and item.rank %}<span class="tag tag-success num">Top {{ item.rank_label }} · {{ item.week }}</span>{% elif not ranked %}<span class="meta-sep" aria-hidden="true">·</span><span class="meta-plain num">{{ item.week }}</span>{% endif %}
+      {% if not item.get("fulltext") %}<span class="tag tag-warn" title="What the score was computed from">{{ item.basis }}</span>{% endif %}
+    </div>
+    <a class="row-title" href="{{ base }}items/{{ item.slug }}.html">{{ item.title | tex }}</a>
+    {% if item.summary %}<p class="row-tldr">{{ item.summary.tldr | tex }}</p>{% endif %}
+    <div class="row-bottom-meta">
+      {{ dates(item) }}
+      {% if item.authors %}
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span class="row-authors">{{ item.authors[:4] | join(", ") }}{% if item.authors | length > 4 %} +{{ item.authors | length - 4 }}{% endif %}</span>
+      {% endif %}
+    </div>
   </div>
   <div class="row-score" aria-label="Ranking score {{ '%.1f' | format(item.total) }} of 100">
-    <span class="row-score-value">{{ "%.1f" | format(item.total) }}</span>
+    <span class="row-score-value num">{{ "%.1f" | format(item.total) }}</span>
     <span class="bars" aria-hidden="true">
-      {% for c in criteria %}<span class="bar" title="{{ c | capitalize }} {{ item.scores[c] }}/5" style="--v: {{ item.scores[c] }}"></span>{% endfor %}
+      {% for c in criteria %}<span class="bar" title="{{ c | capitalize }}: {{ item.scores[c] }}/5" style="--v: {{ item.scores[c] }}"></span>{% endfor %}
     </span>
   </div>
 </li>
+{% endmacro %}
+
+{% macro topic_mix(topic_counts, total, base) %}
+{% if topic_counts and total %}
+<div class="topic-mix" aria-label="Topic breakdown of this week's top items">
+  <span class="topic-mix-label">Topic mix</span>
+  <div class="topic-mix-list">
+    {% for topic, cnt in topic_counts %}
+      <a class="topic-mix-chip" href="{{ base }}feed.html?topic={{ topic | urlencode }}&amp;top=1">
+        <span class="topic-mix-name">{{ topic }}</span>
+        <span class="topic-mix-count num">{{ cnt }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
 {% endmacro %}
 
 {% macro empty(message) %}

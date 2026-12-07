@@ -1,30 +1,57 @@
 {% extends "base.html" %}
-{% from "_macros.html" import item_row %}
+{% from "_macros.html" import item_row, lead_card, topic_mix %}
 {% block title %}Digest {{ run.week }}{% endblock %}
 {% block content %}
-<a class="back-link" href="{{ base }}digest.html">{{ icon("arrow-left", 18) }}All digests</a>
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a class="back-link" href="{{ base }}digest.html">{{ icon("arrow-left", 16) }}All digests</a>
+  <span class="meta-sep" aria-hidden="true">/</span>
+  <span class="breadcrumb-current num">{{ run.week }}</span>
+</nav>
+
 <header class="page-header">
   <div class="page-heading">
     <h1 class="title">Digest {{ run.week }}</h1>
-    <p class="meta">{{ run.since | date }} → {{ run.generated_at | date }}</p>
+    <p class="subtitle num">Crawl window {{ run.window_days }} days: {{ run.since | date }} to {{ run.generated_at | date }}</p>
   </div>
   <div class="header-actions">
-    <a class="button" href="{{ site.repo_url }}/blob/main/digests/{{ run.week }}.md" target="_blank" rel="noopener">{{ icon("external-link", 18) }}Markdown</a>
+    <a class="button" href="{{ site.repo_url }}/blob/main/digests/{{ run.week }}.md" target="_blank" rel="noopener">{{ icon("arrow-up-right", 16) }}Markdown issue</a>
   </div>
 </header>
 
-<section class="card" aria-labelledby="top-h">
-  <div class="card-header"><h2 class="label" id="top-h">Top {{ top | length }}</h2><span class="sublabel">ranked by weighted score</span></div>
-  <ol class="list">{% for item in top %}{{ item_row(item, base, loop.index) }}{% endfor %}</ol>
+{% if run.warnings %}
+<section class="alert-banner" aria-labelledby="warn-h">
+  <div class="alert-head">
+    {{ icon("triangle-alert", 18) }}
+    <h2 class="alert-title" id="warn-h">Collector warnings</h2>
+  </div>
+  <ul class="alert-list">{% for w in run.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
 </section>
+{% endif %}
+
+{% if top %}
+<section class="section-block" aria-labelledby="top-h">
+  <div class="section-head">
+    <div>
+      <h2 class="section-title" id="top-h">Top {{ top | length }}</h2>
+      <p class="section-sub">Ranked by weighted score. An “=” prefix marks a tie.</p>
+    </div>
+    {{ topic_mix(topic_counts, top | length, base) }}
+  </div>
+
+  {{ lead_card(top[0], base) }}
+
+  {% if top | length > 1 %}
+  <div class="card list-card">
+    <ol class="list">{% for item in top[1:] %}{{ item_row(item, base, ranked=True) }}{% endfor %}</ol>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
 
 <section class="card" aria-labelledby="run-h">
-  <div class="card-header"><h2 class="label" id="run-h">Collector run</h2></div>
-  <dl class="kv card-body">
-    {% for k, v in run.stats.items() %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}
+  <div class="card-header"><h2 class="card-title" id="run-h">Collector telemetry</h2></div>
+  <dl class="kv kv-grid card-body">
+    {% for k, v in run.stats.items() %}<div><dt>{{ k }}</dt><dd class="num">{{ v }}</dd></div>{% endfor %}
   </dl>
-  {% if run.warnings %}
-  <ul class="card-body warnings-list">{% for w in run.warnings %}<li>{{ icon("triangle-alert", 16) }} {{ w }}</li>{% endfor %}</ul>
-  {% endif %}
 </section>
 {% endblock %}

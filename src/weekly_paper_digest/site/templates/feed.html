@@ -5,42 +5,82 @@
 <header class="page-header">
   <div class="page-heading">
     <h1 class="title">Research Feed</h1>
-    <p class="meta">Every shortlisted item, analyzed and scored on its full text. Newest week first.</p>
+    <p class="subtitle">Every shortlisted item with full analysis and dimension scores. {{ fulltext_note }}</p>
   </div>
 </header>
 
 {% if items %}
-<form class="filters" data-feed-filters role="search" onsubmit="return false">
-  <label class="search">
-    {{ icon("search", 18) }}
-    <span class="visually-hidden">Search</span>
-    <input type="search" name="q" placeholder="Search title, author, source">
-  </label>
-  <label><span class="visually-hidden">Topic</span>
-    <select name="topic">
-      <option value="">All topics</option>
-      {% for t in topics %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
-    </select>
-  </label>
-  <label><span class="visually-hidden">Type</span>
-    <select name="kind">
-      <option value="">All types</option>
-      {% for k in kinds %}<option value="{{ k }}">{{ kind_label[k] }}</option>{% endfor %}
-    </select>
-  </label>
-  <label><span class="visually-hidden">Sort</span>
-    <select name="sort">
-      <option value="week">Newest week</option>
-      <option value="score">Highest score</option>
-      <option value="date">Publication date</option>
-    </select>
-  </label>
-  <label class="check"><input type="checkbox" name="top"> Top {{ cfg.top_k }} only</label>
-</form>
-<p class="muted result-count" data-feed-count aria-live="polite">{{ items | length }} items</p>
-<ul class="list card" data-feed-list>
-  {% for item in items %}{{ item_row(item, base) }}{% endfor %}
-</ul>
+<section class="filter-panel" aria-label="Filter research feed">
+  <form class="filters" data-feed-filters role="search" onsubmit="return false">
+    <div class="filter-row-main">
+      <label class="search">
+        {{ icon("search", 17) }}
+        <span class="visually-hidden">Search papers</span>
+        <input type="search" name="q" placeholder="Search title, author, source, or topic..." autocomplete="off">
+        <button class="search-clear" type="button" data-search-clear aria-label="Clear search" hidden>{{ icon("x", 15) }}</button>
+        <kbd class="kbd search-kbd" aria-hidden="true">/</kbd>
+      </label>
+
+      <div class="filter-selects">
+        <label class="select-wrap">
+          <span class="visually-hidden">Content type</span>
+          <select name="kind" aria-label="Filter by content type">
+            <option value="">All types</option>
+            {% for k in kinds %}<option value="{{ k }}">{{ kind_label[k] }}</option>{% endfor %}
+          </select>
+          {{ icon("chevron-down", 15, "select-chevron") }}
+        </label>
+
+        <label class="select-wrap">
+          <span class="visually-hidden">Sort order</span>
+          <select name="sort" aria-label="Sort items">
+            <option value="week">Newest week</option>
+            <option value="score">Highest score</option>
+            <option value="date">Publication date</option>
+          </select>
+          {{ icon("chevron-down", 15, "select-chevron") }}
+        </label>
+
+        <label class="toggle-chip">
+          <input type="checkbox" name="top">
+          <span>Top {{ cfg.top_k }} only</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="filter-row-chips">
+      <div class="chip-group" role="group" aria-label="Filter by topic">
+        <button class="chip is-active" type="button" data-topic-chip="" aria-pressed="true">All topics</button>
+        {% for t in topics %}
+          <button class="chip" type="button" data-topic-chip="{{ t }}" aria-pressed="false">{{ t }}</button>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="topic" value="">
+
+      <div class="filter-status">
+        <span class="result-count num" data-feed-count aria-live="polite">{{ items | length }} items</span>
+        <button class="link-button" type="button" data-filter-reset hidden>{{ icon("rotate-ccw", 14) }}Clear filters</button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<div class="card list-card" data-feed-wrap>
+  <ul class="list" data-feed-list>
+    {% for item in items %}{{ item_row(item, base) }}{% endfor %}
+  </ul>
+</div>
+
+<div class="card empty-filter" data-feed-empty hidden>
+  <div class="card-body empty-state">
+    {{ icon("search", 22) }}
+    <div>
+      <p class="empty-title">No matching items</p>
+      <p class="empty-desc" data-feed-empty-text>Try broadening your search or clearing one of the active filters.</p>
+      <button class="button" type="button" data-filter-reset-empty>{{ icon("rotate-ccw", 15) }}Reset all filters</button>
+    </div>
+  </div>
+</div>
 {% else %}
 {{ empty("No items yet. The first digest will appear after the next collector run.") }}
 {% endif %}

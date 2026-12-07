@@ -1,57 +1,82 @@
 {% extends "base.html" %}
+{% from "_macros.html" import dates %}
 {% block title %}{{ item.title }}{% endblock %}
 {% block content %}
-<a class="back-link" href="{{ base }}feed.html">{{ icon("arrow-left", 18) }}Back to feed</a>
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a class="back-link" href="{{ base }}feed.html" data-smart-back>{{ icon("arrow-left", 16) }}Back to Research Feed</a>
+  <span class="meta-sep" aria-hidden="true">/</span>
+  <a class="breadcrumb-link num" href="{{ base }}digest/{{ item.week }}.html">{{ item.week }}</a>
+</nav>
 
-<header class="page-header">
-  <div class="page-heading">
-    <h1 class="title">{{ item.title }}</h1>
-    <div class="meta">
-      {% if item.published %}<span>{{ item.published | date }}</span><span aria-hidden="true">·</span>{% endif %}
-      <span class="pill">{{ kind_label[item.kind] }}</span>
-      {% for source in item.sources %}<span class="pill">{{ source }}</span>{% endfor %}
-      {% if item.topic %}<span class="pill pill-accent">{{ item.topic }}</span>{% endif %}
+<header class="paper-header">
+  <div class="paper-heading">
+    <div class="paper-tags">
+      {% if item.topic %}<span class="tag tag-accent">{{ item.topic }}</span>{% endif %}
+      <span class="tag">{{ kind_label[item.kind] }}</span>
+      {% for source in item.sources %}<span class="tag">{{ source }}</span>{% endfor %}
+      {% if item.rank %}<span class="tag tag-success num">Top {{ item.rank_label }} · {{ item.week }}</span>{% endif %}
+      {% if not item.get("fulltext") %}<span class="tag tag-warn" title="What the score was computed from">{{ item.basis }}</span>{% endif %}
+    </div>
+    <h1 class="paper-title">{{ item.title | tex }}</h1>
+    <div class="paper-meta">
+      {{ dates(item) }}
       {% if item.authors %}
+        <span class="meta-sep" aria-hidden="true">·</span>
         <span class="authors">{{ item.authors[:15] | join(", ") }}{% if item.authors | length > 15 %} +{{ item.authors | length - 15 }} more{% endif %}</span>
       {% endif %}
     </div>
   </div>
   <div class="header-actions">
+    <button class="button button-ghost" type="button" data-copy-link aria-label="Copy link to this analysis">
+      {{ icon("copy", 16) }}<span data-copy-label>Copy link</span>
+    </button>
     {% if item.code_url and item.code_url != item.url %}
-      <a class="button" href="{{ item.code_url | url }}" target="_blank" rel="noopener">{{ icon("external-link", 18) }}Code</a>
+      <a class="button" href="{{ item.code_url | url }}" target="_blank" rel="noopener">{{ icon("arrow-up-right", 16) }}Code</a>
     {% endif %}
-    <a class="button" href="{{ item.url | url }}" target="_blank" rel="noopener">{{ icon("external-link", 18) }}Open source</a>
+    <a class="button button-primary" href="{{ item.url | url }}" target="_blank" rel="noopener">{{ icon("arrow-up-right", 16) }}Open source</a>
   </div>
 </header>
 
 <div class="detail-grid">
-  <div class="stack">
+  <div class="reading-col">
     <section class="card" aria-labelledby="summary-h">
       <div class="card-header">
-        <h2 class="label" id="summary-h">Summary</h2><span class="sublabel">{{ excerpt_label[item.kind] }}</span>
+        <h2 class="card-title" id="summary-h">Summary</h2>
+        <span class="sublabel">{{ excerpt_label[item.kind] }}</span>
       </div>
-      <div class="card-body prose">
-        {% if item.abstract %}<p>{{ item.abstract }}</p>{% else %}<p class="muted">No abstract available.</p>{% endif %}
+      <div class="card-body prose prose-lead">
+        {% if item.abstract %}<p>{{ item.abstract | tex }}</p>{% else %}<p class="muted">No abstract available.</p>{% endif %}
       </div>
     </section>
 
     <section class="card" aria-labelledby="analysis-h">
       <div class="card-header">
-        <h2 class="label" id="analysis-h">Auto Analysis</h2>
+        <div class="card-header-main">
+          <h2 class="card-title" id="analysis-h">Auto Analysis</h2>
+          {% if item.sections %}
+            <span class="sublabel">{% if item.analyzed_at %}analyzed <time class="num">{{ item.analyzed_at | date }}</time>{% else %}reused from {{ item.analyzed_week }}{% endif %} · {{ item.fulltext_source }}</span>
+          {% endif %}
+        </div>
         {% if item.sections %}
-          <span class="sublabel">analyzed {{ item.analyzed_at | date }} · {{ item.fulltext_source }}</span>
-          <button class="button button-strong header-end" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
-            {{ icon("flask-conical", 18) }}<span data-toggle-label>Full analysis</span>
+          <button class="button button-sm header-end" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+            {{ icon("flask-conical", 15) }}<span data-toggle-label>Full analysis</span>
           </button>
         {% endif %}
       </div>
+
       {% if item.sections %}
+        <nav class="section-toc" aria-label="Analysis sections" data-analysis-toc>
+          {% for s in item.sections %}
+            <a class="toc-link{% if not s.primary %} is-secondary-link{% endif %}" href="#sec-{{ s.key }}" data-sec-target="{{ s.key }}">{{ s.title }}</a>
+          {% endfor %}
+        </nav>
+
         <div class="analysis" id="analysis-body">
           {% for s in item.sections %}
-            <div class="analysis-section{% if not s.primary %} is-secondary{% endif %}">
-              <h3 class="label label-icon">{{ icon(s.icon, 18) }}{{ s.title }}</h3>
+            <section class="analysis-section{% if not s.primary %} is-secondary{% endif %}" id="sec-{{ s.key }}">
+              <h3 class="analysis-heading">{{ icon(s.icon, 17) }}<span>{{ s.title }}</span></h3>
               <div class="prose">{{ s.body | markdown }}</div>
-            </div>
+            </section>
           {% endfor %}
         </div>
       {% else %}
@@ -63,32 +88,67 @@
     </section>
   </div>
 
-  <aside class="card ranking" aria-labelledby="ranking-h">
-    <div class="card-header">
-      <h2 class="label" id="ranking-h">Ranking</h2><span class="sublabel">weighted avg of 5 dimensions · {{ item.basis }}</span>
-    </div>
-    {% if item.scores %}
-      <div class="score-block">
-        <div class="score">{{ "%.1f" | format(item.total) }}<span class="score-max">/100</span></div>
-        <div class="label">Ranking score</div>
-        {% if item.rank %}<div class="rank-note">#{{ item.rank }} in {{ item.week }}</div>{% endif %}
+  <aside class="dossier-col" aria-labelledby="ranking-h">
+    <div class="card ranking">
+      <div class="card-header">
+        <h2 class="card-title" id="ranking-h">Ranking Dossier</h2>
+        <span class="sublabel">{{ item.basis }}</span>
       </div>
-      <div class="radar-wrap">{{ radar(item.scores, item.reasons) }}</div>
-      <dl class="reasons">
-        {% for c in criteria %}
-          <div><dt>{{ c | capitalize }} <span class="muted">{{ item.scores[c] }}/5</span></dt><dd>{{ item.reasons[c] }}</dd></div>
-        {% endfor %}
-      </dl>
-      {% if item.summary %}
-        <div class="ranking-notes">
-          <p><span class="label">Strengths</span>{% for s in item.summary.strengths %} · {{ s }}{% endfor %}</p>
-          <p><span class="label">Weaknesses</span>{% for s in item.summary.weaknesses %} · {{ s }}{% endfor %}</p>
-          <p><span class="label">Context</span> · {{ item.summary.context }}</p>
+      {% if item.scores %}
+        <div class="score-block">
+          <div class="score-line">
+            <span class="score num">{{ "%.1f" | format(item.total) }}</span>
+            <span class="score-max num">/100</span>
+          </div>
+          <div class="score-caption">Weighted average across 5 criteria</div>
+          {% if item.rank %}
+            <div class="rank-note num">#{{ item.rank_label | replace("=", "") }}{% if item.rank_label.startswith("=") %} (tied){% endif %} in {{ item.week }}</div>
+          {% endif %}
         </div>
+
+        <div class="radar-wrap">{{ radar(item.scores, item.reasons) }}</div>
+
+        <dl class="reasons">
+          {% for c in criteria %}
+            <div class="reason-item">
+              <dt class="reason-head">
+                <span class="reason-name">{{ c | capitalize }}</span>
+                <span class="reason-meter" aria-hidden="true">
+                  {% for step in range(1, 6) %}<span class="seg{% if step <= item.scores[c] %} is-on{% endif %}"></span>{% endfor %}
+                </span>
+                <span class="reason-val num">{{ item.scores[c] }}/5</span>
+              </dt>
+              <dd>{{ item.reasons[c] | tex }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+
+        {% if item.summary %}
+          <div class="ranking-notes">
+            {% if item.summary.strengths %}
+            <div class="note-group">
+              <h3 class="note-label note-label-good">Strengths</h3>
+              <ul class="note-list">{% for s in item.summary.strengths %}<li>{{ s | tex }}</li>{% endfor %}</ul>
+            </div>
+            {% endif %}
+            {% if item.summary.weaknesses %}
+            <div class="note-group">
+              <h3 class="note-label note-label-warn">Weaknesses</h3>
+              <ul class="note-list">{% for s in item.summary.weaknesses %}<li>{{ s | tex }}</li>{% endfor %}</ul>
+            </div>
+            {% endif %}
+            {% if item.summary.context %}
+            <div class="note-group">
+              <h3 class="note-label">Context</h3>
+              <p class="note-context">{{ item.summary.context | tex }}</p>
+            </div>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="card-body empty-state"><p>Not ranked yet.</p></div>
       {% endif %}
-    {% else %}
-      <div class="card-body empty-state"><p>Not ranked yet.</p></div>
-    {% endif %}
+    </div>
   </aside>
 </div>
 {% endblock %}
