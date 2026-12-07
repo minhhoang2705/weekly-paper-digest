@@ -244,6 +244,12 @@ def markdown(text: str) -> Markup:
     return Markup(_md.render(repaired))
 
 
+def inline_md(text: str) -> Markup:
+    """Inline Markdown (bold, italic, inline code, links) + KaTeX math without block `<p>` tags."""
+    repaired = repair_tex(_href_to_markdown(text or ""))
+    return Markup(_md.renderInline(repaired))
+
+
 def tex(text: str) -> Markup:
     """Plain text (HTML-escaped) with inline `$…$` math marked up for KaTeX and safe `\href` links."""
     raw = text or ""
@@ -288,7 +294,9 @@ def plain_tex(text: str) -> str:
         elif part.startswith("$") and part.endswith("$") and len(part) > 2 and _is_valid_inline_math(part[1:-1]):
             out.append(_tex_expr_to_plain(part[1:-1]))
         else:
-            out.append(part)
+            cleaned = re.sub(r"\*\*([^*\n]+?)\*\*", r"\1", part)
+            cleaned = re.sub(r"`([^`\n]+?)`", r"\1", cleaned)
+            out.append(cleaned)
     return "".join(out)
 
 
@@ -372,7 +380,7 @@ class Site:
             trim_blocks=True,
             lstrip_blocks=True,
         )
-        self.env.filters.update(markdown=markdown, tex=tex, plain_tex=plain_tex, date=fmt_date, url=safe_url)
+        self.env.filters.update(markdown=markdown, inline_md=inline_md, tex=tex, plain_tex=plain_tex, date=fmt_date, url=safe_url)
         self.env.globals.update(
             icon=icon, radar=radar_svg, cfg=cfg, site=cfg.site, nav=NAV, criteria=CRITERIA,
             kind_label=KIND_LABEL, excerpt_label=EXCERPT_LABEL,

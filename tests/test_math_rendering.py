@@ -98,3 +98,15 @@ def test_built_docs_have_clean_titles_radar_search_and_math_spans():
     search_idx = json.loads((docs / "assets/search-index.json").read_text(encoding="utf-8"))
     for entry in search_idx:
         assert not re.search(r"\$[^$]+\$", entry.get("title", "")), f"Raw $ in search-index: {entry}"
+
+
+def test_inline_md_renders_bold_code_and_math_without_raw_asterisks() -> None:
+    from weekly_paper_digest.site.build import inline_md, plain_tex
+
+    html = str(inline_md(r"**LFM3** dùng `LiquidCodec` với $87\times$ CPU."))
+    assert "<strong>LFM3</strong>" in html
+    assert "<code>LiquidCodec</code>" in html
+    assert "**" not in html
+    assert "<p>" not in html
+    assert 'class="math' in html
+    assert plain_tex(r"**LFM3** và `CosyVoice2` đạt $87\times$") == "LFM3 và CosyVoice2 đạt 87×"
