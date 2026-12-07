@@ -1,0 +1,50 @@
+{
+ "id": "hf-model:cloud0day3/spero-1",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Ứng dụng DPO/GRPO vào TTS LoRA kết hợp zero-MOS reranking và zero-VRAM CUDA-graph voice switching, nhưng cốt lõi vẫn là fine-tuning trên Qwen3-TTS.",
+  "credibility": "Dự án phát hành mã nguồn mở bởi PatientDesk AI / Spero Voice Lab trên Hugging Face kèm wheel/code kiểm chứng, nhưng chưa qua bình duyệt học thuật chính thức (peer-reviewed).",
+  "technical": "Thiết kế kỹ thuật suy luận xuất sắc với BF16 Triton graph, Best-of-6 D-sel gating song song và cơ chế in-place LoRA swap duy trì CUDA graphs.",
+  "impact": "Cung cấp pipeline inference production hữu ích cho cộng đồng Qwen3-TTS, dù hiện tại mức tương tác trên HF ở mức vừa phải (30 likes, 165 downloads).",
+  "evidence": "Tài liệu đưa ra các số liệu đo lường cụ thể về WER, defect rate, dB fade, F0 rise, TTFA và latency so sánh trực tiếp với baseline trên 112 prompt và live test."
+ },
+ "summary": {
+  "tldr": "Spero-1 là mô hình TTS tiếng Anh mã nguồn mở (Apache-2.0) xây dựng trên nền `Qwen/Qwen3-TTS-12Hz-1.7B-Base`, từng đạt vị trí #1 trên Design Arena. Mô hình cung cấp trọng số post-trained (LoRA FP32 ~462 MB) cùng bộ stack suy luận `spero_tts` hoàn chỉnh với giải mã Triton BF16 đơn đồ thị, causal streaming ~152 ms TTFA và cơ chế chọn mẫu đa luồng D-sel.",
+  "problem": "Khắc phục các lỗi phát âm cứng (hard defects), hiện tượng sụt âm lượng ở các đoạn văn bản dài (long-passage fade), bước chuyển lỗi âm (seam steps), cải thiện ngữ điệu tự nhiên (terminal question rise) và tối ưu độ trễ/VRAM trong triển khai TTS sản xuất thực tế.",
+  "method": "Spero-1 sử dụng backbone `Qwen/Qwen3-TTS-12Hz-1.7B-Base` (12.5 Hz, 24 kHz) và triển khai hậu huấn luyện bằng RL: giọng nữ `spero-f1` qua Direct Preference Optimization (DPO) và giọng nam `spero-m1` qua Group Relative Policy Optimization (GRPO). Các trọng số LoRA rank-32 kết hợp với WiSE-FT anchor (`anchor.safetensors`) và speaker tags 2048 chiều. Trong suy luận: thực hiện pre-merge $(base + anchor + voice\\_delta)$ trên FP32, lưu BF16 vào CPU RAM rồi copy in-place vào GPU giúp chuyển giọng 0 GB VRAM phụ mà không làm vỡ CUDA graph; áp dụng giải mã Triton BF16 đơn đồ thị, chuẩn hóa văn bản in-batch, lấy mẫu dị thể 6 luồng (heterogeneous 6-stream sampling), bộ lọc lỗi batched song song `D-sel` (dùng `faster-whisper-large-v3` và `wav2vec2-large-960h-lv60-self`), cùng thuật toán rerank ngữ điệu vật lý (zero-MOS prosody reranking dựa trên F0 pyworld, nPVI, energy arc, dừng ngắt câu) thay vì black-box MOS.",
+  "setup": "Hỗ trợ tiếng Anh (en) ở tần số 24 kHz (có hỗ trợ hạ mẫu 16 kHz, 8 kHz, PCM16, G.711 mu-law). Chế độ 'best' (mặc định: 6-stream Triton + D-sel Whisper + wav2vec2) yêu cầu VRAM 24 GB+ (RTX 4090, L40S, A100, RTX PRO 6000 Blackwell); chế độ 'fast' (single-take Triton, bỏ ASR judges) yêu cầu 8–12 GB VRAM. Đánh giá trên tập 112 prompt held-out (so sánh với bản v0 baseline) và cổng chất lượng 24 prompt trên GPU RTX PRO 6000 Blackwell.",
+  "results": [
+   "Trên 112 held-out prompts (single-pass raw, spero-f1 vs v0): Hard Defect Rate giảm còn 9.8% so với 15.2% (-35%); Whisper WER giảm còn 0.54% so với 0.80% (-32%); Long-passage fade (fall_db) giảm còn 6.33 dB so với 10.35 dB (-39%); Severe seam steps (>=16 dB) giảm còn 5.4% so với 14.3% (-62%); Yes/No terminal question rise đạt +2.23 st so với +0.58 st.",
+   "Trên 112 held-out prompts (single-pass raw, spero-m1 vs v0): Hard Defect Rate giảm còn 7.1% so with 13.4% (-47%); Whisper WER giảm còn 0.96% so với 1.51% (-36%); Long-passage fade (fall_db) giảm còn 5.20 dB so với 6.83 dB (-24%); Severe seam steps (>=16 dB) giảm còn 5.4% so với 11.6% (-54%); Yes/No terminal question rise đạt +4.37 st.",
+   "Live serving trên RTX PRO 6000 Blackwell (Best-of-6): Tốc độ tổng thể 2.85–3.74x RT; 24-prompt quality gate đạt 0/24 (0.0%) lỗi cứng, WER 2.18% (so với baseline 2.29%), prosody 0.9346 (so với baseline 0.9266), tốc độ nhanh hơn 2.42x.",
+   "Thời gian tạo mẫu cho văn bản Short / Medium / Numbers Wall lần lượt là 1.33 s (1.83x nhanh hơn), 2.35 s (2.03x nhanh hơn), 2.21 s (3.23x nhanh hơn) so với baseline 2.44 s / 4.15 s / 7.14 s.",
+   "Streaming TTFA đạt 152–157 ms; thời gian cold load là 21 s (2 graphs) so với 86 s (640 graphs) của baseline."
+  ],
+  "limitations": "Mô hình chỉ hỗ trợ tiếng Anh (en) với 2 giọng định sẵn (spero-f1, spero-m1). Dữ liệu huấn luyện và mã nguồn huấn luyện post-training (DPO/GRPO) không được phát hành công khai. Chế độ chất lượng cao nhất ('best') yêu cầu tài nguyên GPU lớn (>= 24 GB VRAM).",
+  "takeaways": "Cung cấp một giải pháp pipeline TTS sản xuất thực chiến: kết hợp post-training RL (DPO, GRPO) với hệ thống inference tối ưu hoá sâu bằng Triton kernel và CUDA graphs, cho phép streaming có độ trễ cực thấp (~150 ms) và loại bỏ lỗi phát âm bằng Best-of-N + ASR/acoustics judges.",
+  "strengths": [
+   "Độ trễ streaming cực thấp 152 ms TTFA",
+   "Chuyển đổi giọng 0 GB VRAM an toàn CUDA graph",
+   "Đánh giá prosody dựa trên âm học vật lý không MOS",
+   "Giảm mạnh tỷ lệ lỗi âm học và WER",
+   "Mã nguồn suy luận và trọng số mở Apache-2.0"
+  ],
+  "weaknesses": [
+   "Không công bố dữ liệu và code huấn luyện",
+   "Chỉ hỗ trợ tiếng Anh và 2 giọng cố định",
+   "Chế độ Best-of-6 đòi hỏi VRAM cao (>= 24 GB)"
+  ],
+  "context": "Phát hành bởi Sezgin Saygili và PatientDesk AI / Spero Voice Lab dưới dạng open-weight model và inference stack trên Hugging Face / GitHub (2026)."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.01849",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Bài báo đặt vấn đề mới mẻ và chuẩn xác về khoảng cách phân phối giữa SER trên giọng người thật và giọng tổng hợp trong RL post-training, đề xuất quy trình de-biasing reward hiệu quả.",
+  "credibility": "Bài báo là bản preprint trên arXiv từ nhóm nghiên cứu đại học kèm liên kết mã nguồn GitHub, chưa qua xuất bản bình duyệt tại hội nghị chuyên ngành.",
+  "technical": "Thiết kế kỹ thuật sâu sát và giải quyết trọn vẹn các lỗi thường gặp trong RL TTS: cơ chế override khi ASR lỗi, group-relative duration reward để chống gian lận độ dài, và tinh chỉnh Whisper encoder.",
+  "impact": "Cung cấp một hướng tiếp cận mẫu mực cho việc căn chỉnh RL trong TTS cảm xúc, dù mức độ đón nhận thực tế từ cộng đồng cần thêm thời gian kiểm chứng.",
+  "evidence": "Thực nghiệm bài bản trên 2 backbone lớn, so sánh với cả mô hình thương mại hàng đầu (GPT-4o, Gemini-2.5-Pro), có ablation study chi tiết và đánh giá người kiểm định độc lập cho cả ESR lẫn MOS."
+ },
+ "summary": {
+  "tldr": "DR.EMO là khung hậu huấn luyện (post-training) cho mô hình TTS cảm xúc, giải quyết sự sai lệch (misalignment) giữa mô hình nhận dạng cảm xúc giọng nói (SER) và cảm nhận của con người đối với giọng nói tổng hợp. Bằng việc xây dựng mô hình reward de-biased (Qwen2.5-Omni-SER) kết hợp thuật toán Multi-Objective GRPO, phương pháp giúp tăng tỷ lệ thể hiện cảm xúc thành công theo đánh giá người (ESR) lên trên 91% trên cả hai backbone CosyVoice2 và CosyVoice3 mà vẫn bảo toàn chất lượng tổng hợp tổng quát.",
+  "problem": "Các phương pháp RL cho TTS cảm xúc hiện nay thường sử dụng mô hình SER huấn luyện trên giọng người thật làm reward model. Do khoảng cách phân phối (distribution gap) giữa tiếng nói thực tế và giọng tổng hợp, các mô hình SER này đánh giá sai lệch đáng kể so với cảm nhận thực tế của con người (ví dụ: Emotion2vec chỉ đạt 58.7% độ đồng thuận với con người trên tập giọng tổng hợp, Qwen2.5-Omni chỉ đạt 36.4%). Điều này dẫn đến tín hiệu thưởng không đáng tin cậy, gây giới hạn độ biểu cảm hoặc tối ưu sai hướng.",
+  "method": "DR.EMO bao gồm hai giai đoạn chính:\n1. **Reward De-biasing**: Tác giả chọn lọc thủ công bộ dữ liệu 8K câu tổng hợp có biểu cảm rõ ràng kết hợp 4K câu giọng người thật (cân bằng 5 cảm xúc: angry, happy, neutral, sad, surprised). Sau đó unfreeze bộ mã hóa Whisper và prediction head của Qwen2.5-Omni-3B để huấn luyện mô hình reward Qwen2.5-Omni-SER, nâng độ đồng thuận với con người lên 84.1%.\n2. **Multi-objective GRPO**: Sử dụng Group Relative Policy Optimization trên $K$ mẫu sinh ra cho mỗi đầu vào với tổng reward $R = R_{emo} + \\lambda_{asr} R_{asr} + \\lambda_{dur} R_{dur}$:\n- *De-biased Emotion Reward ($R_{emo}$)*: Nhận $+3$ nếu mô hình SER dự đoán đúng cảm xúc đích $C$, ngược lại $-1$. Đặc biệt, nếu $R_{asr} < 0.5$ (nội dung bị hỏng nặng), $R_{emo}$ bị ghi đè thành $-2$ để ngăn chặn việc tạo ra giọng giàu cảm xúc nhưng sai ngữ âm/nội dung.\n- *ASR Reward ($R_{asr}$)*: Đo độ chính xác nội dung bằng SenseVoiceSmall thông qua $R_{asr} = \\max(0, 1 - \\text{WER}(D_T, \\hat{D}_T))$.\n- *Group-Relative Duration Reward ($R_{dur}$)*: Ngăn chặn hiện tượng chính sách gian lận (nói chậm, kéo dài âm để ASR dễ nhận dạng) bằng công thức $R_{dur}(D_S^{(k)}) = -\\left|\\frac{l_S^{(k)} - \\tilde{l}_S}{\\tilde{l}_S}\\right|$, với $\\tilde{l}_S$ là thời lượng trung vị của nhóm $K$ mẫu. Thiết lập hệ số $\\lambda_{asr} = 1.0, \\lambda_{dur} = 1.0$.",
+  "setup": "Huấn luyện trên 2 backbone: CosyVoice2-0.5B và CosyVoice3-0.5B. Dữ liệu SFT reward gồm 8K mẫu tổng hợp từ CosyVoice2 (text từ LibriTTS-test, SeedTTS-test; audio prompt từ RAVDESS) và 4K mẫu thực tế từ TESS và CREMA-D. GRPO sử dụng 15K văn bản huấn luyện từ LibriTTS-train ghép với audio prompt từ RAVDESS. Đánh giá kiểm thử trên tập held-out 1K câu (200 văn bản $\\times$ 5 cảm xúc), Seed-TTS-Eval và CV3-Eval. Các baseline so sánh gồm: checkpoint gốc, GRPO với Emotion2vec, GRPO với vanilla Qwen2.5-Omni, IndexTTS2, GPT-4o-TTS, và Gemini-2.5-Pro. Huấn luyện SFT chạy trên 4 GPU NVIDIA A800, GRPO chạy trên 2 GPU NVIDIA A800.",
+  "results": [
+   "Trên CosyVoice2-0.5B, DR.EMO đạt ESR do người đánh giá là 91.1% (tăng 29.6 điểm % so với checkpoint gốc 61.5%, vượt trội so với Emotion2vec reward 79.3% và vanilla Qwen2.5-Omni reward 32.2%), WER giảm xuống 3.15% (so với gốc 3.24%), Speaker Similarity đạt 48.9 (so với gốc 45.4).",
+   "Trên CosyVoice3-0.5B, DR.EMO đạt ESR 91.7% (tăng 35.0 điểm % so với checkpoint gốc 56.7%), WER giảm mạnh từ 4.01% xuống 2.79% (thấp nhất trong tất cả các hệ thống được đánh giá), Speaker Similarity đạt 50.9 (so với gốc 48.8).",
+   "Vượt qua các baseline thương mại và open-source ngoài về ESR: IndexTTS2 (60.5%), GPT-4o-TTS (41.2%), Gemini-2.5-Pro (77.7%).",
+   "Độ đồng thuận OOD của reward model trên tiếng nói sinh ra từ các hệ thống chưa từng thấy (IndexTTS2, GPT-4o-TTS, Gemini-2.5-Pro): Qwen2.5-Omni-SER đạt 81.98%, vượt xa Emotion2vec (56.38%) và vanilla Qwen2.5-Omni (28.5%).",
+   "Human MOS về độ tự nhiên (naturalness) giữ vững chất lượng: CosyVoice2 đạt 3.812 (so với gốc 3.792), CosyVoice3 đạt 3.840 (so with gốc 3.820).",
+   "Ablation study cho thấy nếu chỉ tối ưu $R_{emo}$ mà không có $R_{asr}$, WER vọt lên 78.95%; thêm $R_{dur}$ (\\lambda_{dur}=1.0) giảm tỷ lệ kéo dài bất thường (PSR) từ 7.7% về 0.0%."
+  ],
+  "limitations": "Dữ liệu tiếng nói tổng hợp để de-bias reward model chỉ được tạo từ một hệ thống sinh duy nhất (CosyVoice2). Khả năng nhận diện cảm xúc 'happy' của Qwen2.5-Omni-SER trên dữ liệu out-of-domain vẫn thấp hơn Emotion2vec (57.7% so với 65.8%). Specificity của reward model còn thấp (54.3%), cho thấy mô hình vẫn gặp khó khăn trong việc loại bỏ hoàn toàn các biểu cảm không đạt yêu cầu. Phạm vi mới chỉ giới hạn ở 5 nhãn cảm xúc cơ bản.",
+  "takeaways": "Không nên sử dụng trực tiếp mô hình SER huấn luyện trên tiếng người thật làm hàm thưởng RL cho TTS vì sai lệch phân phối lớn. Bổ sung một lượng nhỏ dữ liệu tiếng nói tổng hợp đã qua lọc người thẩm định (human-verified synthetic data) để de-bias reward model giúp cải thiện vượt bậc hiệu quả RL. Khi tối ưu RL cho TTS, cần thiết kế multi-objective gồm emotion reward rời rạc, cơ chế phạt ASR override khi rách tiếng, và relative duration reward để ngăn chính sách rơi vào bẫy kéo dài thời lượng.",
+  "strengths": [
+   "Chỉ ra chính xác lỗ hổng SER bias",
+   "ESR đạt mức vượt trội >91%",
+   "Thiết kế multi-objective reward chặt chẽ",
+   "Reward model tổng quát tốt trên OOD generator",
+   "Đánh giá người blinded nghiêm ngặt"
+  ],
+  "weaknesses": [
+   "Dữ liệu de-biasing chỉ từ một TTS",
+   "Cảm xúc happy nhận diện OOD chưa cao",
+   "Mới đánh giá 5 cảm xúc cơ bản",
+   "Độ đặc hiệu reward model còn thấp"
+  ],
+  "context": "Nghiên cứu từ Đại học Đông Bắc (Northeastern University) và Đại học Khoa học và Công nghệ Côn Minh (Trung Quốc); công bố dạng preprint trên arXiv (mã lưu trữ arXiv:2612.01849) kèm mã nguồn mở trên GitHub."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.05410",
+ "topic": "TTS",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đề xuất quy trình độc đáo học nói từ hội thoại không có văn bản trước rồi mới học đọc văn bản qua prefix LM, đi ngược lại các mô hình TTS phổ biến dựa trên text LLM.",
+  "credibility": "Báo cáo dạng preprint độc lập từ tác giả đơn lẻ (Manifestro), tuy nhiên toàn bộ code, checkpoint và nhật ký thí nghiệm chi tiết được công khai minh bạch theo chuẩn Apache-2.0.",
+  "technical": "Thiết kế kỹ thuật rất sâu và mạch lạc: looped temporal transformer, adapter, zero-init prefix integration, classifier-free guidance cho manner level và inference silence masking.",
+  "impact": "Ý tưởng học đàm thoại trước học đọc mở ra hướng đi mới cho conversational TTS mã nguồn mở, nhưng tác động hiện tại bị giới hạn bởi việc chỉ hỗ trợ 1 giọng và tín hiệu cộng đồng còn mới (2 upvotes, 8 stars).",
+  "evidence": "Cung cấp các ablation đối chứng chặt chẽ (pretraining vs scratch với cùng budget), log thí nghiệm chi tiết và so sánh định lượng với hai hệ thống thương mại ElevenLabs và OpenAI."
+ },
+ "summary": {
+  "tldr": "Caesura đề xuất quy trình xây dựng mô hình TTS tiếng Anh theo hai giai đoạn: pretraining mô hình ngôn ngữ tiếng nói (speech LM) hoàn toàn không có văn bản trên 96 nghìn giờ audio hội thoại, sau đó fine-tune khả năng đọc trên 7.053 giờ audio kèm transcript dạng prefix LM. Phương pháp này giúp mô hình tái tạo nhịp điệu đàm thoại tự nhiên, tự động chèn các từ đệm (fillers) và kiểm soát mức độ sống động (manner level) thông qua classifier-free guidance.",
+  "problem": "Phần lớn các hệ thống TTS hiện nay được huấn luyện chủ yếu trên giọng đọc (read speech), khiến giọng nói đầu ra quá đều đặn, sạch sẽ và thiếu tính tự nhiên của hội thoại đời thực (như ngập ngừng, tăng giảm nhịp độ, từ đệm 'um/uh'). Dữ liệu hội thoại ngoài đời thực (podcasts, phỏng vấn) có số lượng rất lớn nhưng hiếm khi có transcript chuẩn xác; việc gán nhãn tự động thường làm mất đi chính xác các chi tiết về ngập ngừng, timing và fillers.",
+  "method": "Quy trình gồm 2 giai đoạn:\n1. **Pretraining không có văn bản:** Huấn luyện Speech LM 515M tham số trên ~96k giờ (thực tế thấy ~82k giờ trong 14.000 steps) audio hội thoại mã hóa bằng Mimi codec (24 kHz, 12.5 fps, lấy 8 codebooks đầu, codebook acoustic trễ 1 frame). Kiến trúc gồm một looped temporal transformer causal (chiều rộng 2048, 16 heads GQA với 4 KV heads, SwiGLU 5632, RoPE, RMSNorm, QK-norm; gồm 2 prelude layers, 4 core layers lặp lại 4 lần kết hợp adapter, 2 coda layers: tổng 8 layers riêng biệt nhưng 20 lần áp dụng layer) dự đoán codebook 0, và một depth transformer (6 layers, width 1024, 16 heads) tự hồi quy dự đoán codebooks 1-7.\n2. **Giai đoạn đọc (Reading as Prefix LM):** Nhận một chuỗi duy nhất định dạng: `[Sc] context turn [Sp] voice prompt [St] text [Sy] target speech [END]`. Context turn (lượt thoại đối phương, $\\le 12\\text{ s}$, dropout 50%) và voice prompt (3-10 s cùng người nói, dropout 25%) là tùy chọn. Text mã hóa bằng GPT-2 BPE (50.257 tokens) kết hợp phoneme encoder (2-layer transformer width 256, phonemes từ CMU dict / g2pE). Điểm mấu chốt là tất cả các tham số mới (embedding văn bản, token phân tách, projection phoneme, piece type) đều được khởi tạo bằng 0 (zero-initialised), giúp bước fine-tuning đầu tiên giống hệt mô hình pretrained.\n3. **Manner level & Guidance:** Gán nhãn mức độ sống động (manner levels 0, 1, 2) dựa trên mật độ filler/lặp từ từ Whisper large-v3-turbo trên 287k clips. Ở bước inference, áp dụng classifier-free guidance trên logits: $u + g(c - u)$ với mặc định level 1 và $g=3$.\n4. **Giới hạn khoảng lặng (Pause limit):** Nhận diện 91 token silent của codebook 0 và mask chúng khi chuỗi khoảng lặng đạt giới hạn 7 frames (0.56 s).",
+  "setup": "Huấn luyện thực hiện trên một GPU NVIDIA RTX PRO 6000 (96 GB) chạy bf16, dùng AdamW (peak lr $3 \\cdot 10^{-4}$ cho pretraining, WSD schedule). Giai đoạn đọc dùng 7.053 giờ (3.88M clips) từ podcast và video online. Đánh giá trên 3 tập: Comparison set (30 câu đa dạng), Names set (30 câu từ hiếm/tên riêng), Held-out set (40 clips tự nhiên). Baselines thương mại: ElevenLabs (eleven_v4) và OpenAI (gpt-4o-mini-tts). Metrics: WER (đo bằng Whisper large-v3), UTMOS, F0 range (semitones), tempo (s/word).",
+  "results": [
+   "Ablation pretraining (5.000 steps reading budget): Mô hình pretrained đạt CE codebook 0 thấp hơn 0.19 nats (2.114 vs 2.303) và codebooks 1-7 thấp hơn 0.86 nats (3.80 vs 4.66) so với huấn luyện from scratch; UTMOS vượt trội (3.76 vs 2.84 trên comparison set, 3.21 vs 2.46 trên held-out set).",
+   "Trên Names set: Chuẩn hóa văn bản (text normalisation) là yếu tố quyết định giúp tăng hard recall từ 0.54-0.64 lên 0.81 (1 take) và 0.86 (best of 3), trong khi chỉ thêm phoneme không cải thiện recall (0.54).",
+   "Trên Comparison set (30 texts): Caesura (best of 5 takes, không manner level) đạt WER 0.016 (với 1 take là 0.025), cạnh tranh sát nút với Commercial A - ElevenLabs (WER 0.014) và Commercial B - OpenAI (WER 0.002). Trên từ số (numbers), Caesura đạt WER 0.039 (best of 5), tốt hơn Commercial A (0.048).",
+   "Tốc độ sinh (RTX PRO 6000): Time-to-first-audio cho 240 ms đầu tiên là 102 ms (median) và 125 ms (p90). Một frame 80 ms sinh trong 28.2 ms. Real-time factor (RTF) là 0.35 cho single take và 0.49 cho best-of-5 batch.",
+   "Kiểm soát manner: Ở mức mặc định level 1, $g=3$, Caesura chèn 2.44 fillers/100 words (house voice) so với 0.14 ở level 0 và 3.25 ở level 2."
+  ],
+  "limitations": "Chỉ hỗ trợ tiếng Anh và xuất xưởng với 1 house voice cố định (chưa hỗ trợ zero-shot voice cloning chất lượng cao). Toàn bộ dữ liệu reading và phần lớn pretraining là narrow-band (roll-off dưới 8 kHz), thiếu tần số cao. Quá trình sinh đôi khi bị lặp vô tận (looping/frame-limit). Chưa thực hiện human listening tests (chỉ dùng automatic UTMOS và WER). Mô hình hầu như không tận dụng được context turn của đối phương (gain CE chỉ 0.002 nats).",
+  "takeaways": "Pretraining speech-only tự hồi quy không cần văn bản trên quy mô lớn là hướng đi hiệu quả giúp mô hình TTS nắm bắt nhịp điệu và ngữ điệu tự nhiên trước khi học đọc. Việc khởi tạo trọng số mới bằng zero là mẹo kỹ thuật quan trọng để fine-tuning prefix LM mượt mà. Tuy nhiên, việc chọn mẫu theo WER (best-of-N) có xu hướng triệt tiêu các từ đệm tự nhiên (fillers), đòi hỏi cân bằng giữa độ chính xác và tính sống động.",
+  "strengths": [
+   "Ý tưởng pretraining đàm thoại không nhãn đột phá",
+   "Kỹ thuật zero-initialised giúp fine-tune ổn định",
+   "Kiểm soát độ sống động linh hoạt qua guidance",
+   "Tốc độ inference nhanh (RTF 0.35, TTFA 102 ms)",
+   "Báo cáo minh bạch các kết quả thất bại (negative results)"
+  ],
+  "weaknesses": [
+   "Chỉ hỗ trợ một house voice, chưa clone giọng tốt",
+   "Dữ liệu giới hạn băng thông hẹp (dưới 8 kHz)",
+   "Thất bại trong việc tận dụng context turn đối phương",
+   "Thiếu đánh giá thính giác từ con người (human MOS)"
+  ],
+  "context": "Tác giả Bagzhan Karl thuộc Manifestro; bài báo công bố dưới dạng preprint (arXiv:2612.05410v1, tháng 12/2026), mã nguồn và trọng số mô hình phát hành theo giấy phép Apache-2.0."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

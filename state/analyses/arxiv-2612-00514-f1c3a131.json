@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.00514",
+ "topic": "Speech LLM",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 5,
+  "impact": 4,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Ứng dụng triệt để phương pháp hardware-in-the-loop search để đồng thiết kế toàn bộ stack: backbone tri-hybrid, 2D conv-attention vision encoder, causal audio encoder và GFSQ codec kèm parallel depth decoder.",
+  "credibility": "Báo cáo kỹ thuật chính thức từ đội ngũ Liquid AI với danh sách tác giả và kiểm thử đo lường phần cứng thực tế rất rõ ràng, đi kèm phát hành mã nguồn/trọng số mở trên Hugging Face.",
+  "technical": "Mô tả kiến trúc, công thức toán học, chi tiết KV cache, thiết kế lượng hóa QAD/QAT và quy trình huấn luyện đa giai đoạn (MOPD, Mixed RL, Agentic RL) với độ sâu kỹ thuật xuất sắc.",
+  "impact": "Cung cấp một giải pháp SLM đa phương thức 2B thực dụng chạy cục bộ trên điện thoại, PC và robot với trọng số mở, tối ưu sâu cho llama.cpp và MLX.",
+  "evidence": "Hệ thống bảng biểu thực nghiệm khổng lồ bao quát text, vision (62 benchmarks), audio (ASR, TTS, VoiceBench), omni, robot embodied AI, cùng số liệu profile latency/memory trên hàng loạt phần cứng thực tế."
+ },
+ "summary": {
+  "tldr": "LFM3 là thế hệ mô hình nền tảng thứ ba từ Liquid AI gồm 6 biến thể kích thước 2B (Base, Text, VL, Audio, Omni, Decision) cùng chia sẻ một backbone tri-hybrid hiệu quả. Mô hình được tối ưu hóa toàn diện bằng hardware-in-the-loop search kết hợp kiến trúc gated short convolution, sliding-window attention và global attention, mang lại khả năng xử lý đa phương thức (văn bản, thị giác, âm thanh thời gian thực) trực tiếp trên thiết bị biên (edge devices) với trọng lượng mở.",
+  "problem": "Các mô hình đa phương thức on-device ngày nay phải đối mặt với giới hạn nghiêm ngặt về bộ nhớ và độ trễ: chi phí tính toán encoder ảnh hưởng trực tiếp tới Time to First Token (TTFT); video làm nhân độ phức tạp theo số khung hình; âm thanh đòi hỏi streaming thời gian thực với bộ nhớ giới hạn; tác vụ agentic khiến KV cache phình to trên ngữ cảnh dài. Các kiến trúc Transformer thuần thường quá nặng để chạy cục bộ trên điện thoại, laptop hay robot mà không cần offload lên server.",
+  "method": "LFM3 giải quyết các nút thắt trên bằng cách tối ưu toàn bộ hệ thống qua hardware-in-the-loop search trên 14 cấu hình thiết bị:\n- **Tri-Hybrid Backbone**: 24 tầng gồm 13 tầng gated short convolution ($k=7$), 5 tầng sliding-window GQA ($W=256$) và 6 tầng global GQA (partial RoPE với cơ số $10^6$ chỉ xoay một nửa số chiều). Kết cấu này giúp chỉ có 6 tầng global duy trì KV cache mở rộng theo context ($12\\text{ KiB}$/token ở 16-bit, cần chỉ $1.6\\text{ GB}$ KV cache cho $128\\text{K}$ tokens). Mạng dùng sandwich RMSNorm và head-wise sigmoid attention gating.\n- **Liquid Vision Encoder (164M)**: Xen kẽ 8 tầng gated 2D depthwise convolution ($3\\times 3$) và 6 tầng bidirectional GQA; xử lý cặp khung hình video đồng thời ($2\\times 16\\times 16$), giảm $2.2\\times$ FLOPs so với Qwen3.5-2B vision encoder.\n- **Causal Audio Encoder (17 tầng, 768-dim)**: 10 tầng gated short convolution ($k=3$) và 7 tầng causal attention (cửa sổ $2.56\\text{ s}$ / 32 tokens). Đầu vào log-mel 128-bin được downsample 8x thành token $80\\text{ ms}$ ($12.5\\text{ Hz}$). Bộ nhớ encoder bị chặn, cho phép prefill vào backbone ngay khi người dùng đang nói (TTFT sau dứt lời có thể chỉ $50\\text{ ms}$).\n- **LiquidCodec (74M) & Parallel Depth Decoder**: Codec dòng đối xứng 24 kHz dùng Grouped Finite Scalar Quantization (GFSQ, 12 nhóm, bitrate danh định $1.65\\text{ kbps}$, $12.5\\text{ Hz}$). Depth decoder 3 tầng dự đoán 12 codebook tokens song song theo kiểu MaskGIT qua 3 lượt (passes), thay vì 12 bước tự hồi quy tuần tự.\n- **Huấn luyện**: Pre-training trên 22T tokens (mở rộng context tới 256K). Post-training trải qua SFT (khử lặp bằng Antidoom/FTPO), Mixed RL (GRPO không chia std, có length bonus), MOPD (Multi-Domain On-Policy Distillation từ các giáo viên chuyên biệt), và Agentic RL / Task Arithmetic Merging.",
+  "setup": "Đánh giá hiệu năng suy luận biên trên llama.cpp (lượng hóa Q4_0 với QAD): AMD Ryzen AI Max+ 395, Apple M5 Max, iPhone 17 Pro (A19 Pro). GPU serving trên NVIDIA B200/B300 (SGLang/RIPL vs vLLM). Đánh giá ASR trên 8 tập dữ liệu tiếng Anh (Open ASR Leaderboard) và FLEURS 9 ngôn ngữ. Đánh giá TTS trên Seed-TTS-eval English (đo UTMOSv2 và WER của Whisper). Đánh giá âm thanh trên VoiceBench, MMAR, MMAU, MMSU. Đánh giá thị giác trên 62 benchmarks; đánh giá omni-modal trên Daily-Omni, WorldSense, OmniBench.",
+  "results": [
+   "LFM3-1.7B đạt trung bình 49.37 điểm trên 29 benchmark agent/coding/reasoning/long-context, vượt qua Qwen3.5-9B (47.24) dù kích thước nhỏ hơn 5 lần.",
+   "Về tốc độ biên (bối cảnh 32K, llama.cpp Q4_0), LFM3-1.7B prefill nhanh hơn 2.51–2.80x, decode nhanh hơn 1.85–2.77x và dùng ít bộ nhớ hơn 1.40–1.66x so với baseline tốt nhất (đạt 43.7 tokens/s decode trên iPhone 17 Pro so với 15.8 của Qwen3.5-4B).",
+   "LiquidCodec giải mã ở tốc độ 87x real-time và mã hóa ở 361x real-time trên 1 luồng CPU Apple M4 Max (nhanh hơn Mimi 13x khi encode và 2.9x khi decode).",
+   "LFM3-Audio-2B đạt WER/CER trung bình đa ngôn ngữ thấp nhất trên FLEURS 9 ngôn ngữ với 6.03% (so với 6.43% của NVIDIA Audex 2B và 6.55% của Gemma 4 E4B), và chất lượng TTS cao nhất trên Seed-TTS-eval English với UTMOSv2 đạt 3.83 (WER 1.41%).",
+   "LFM3-Omni-2B (2.17B) dẫn đầu benchmark nghe-nhìn Daily-Omni với 70.09 điểm, vượt mô hình lớn hơn Qwen2.5-Omni-7B (61.32 điểm) tới 8.8 điểm.",
+   "LFM3-VL-2B đạt điểm trung bình 71.4 trên 62 benchmark thị giác, vượt Qwen3.5-2B (64.0) và đứng thứ nhất ở 3 hạng mục: Visual Grounding (77.3), Embodied Reasoning (64.4) và GUI Understanding (83.1)."
+  ],
+  "limitations": "Mô hình 1.7B vẫn bị giới hạn năng lực kiến thức chuyên sâu thuần túy (GPQA Diamond chỉ đạt 63.37 so với 80.40 của Qwen3.5-9B; HLE không dùng tool chỉ đạt 7.17%). Khả năng agentic coding phức tạp (SWE-bench, Terminal-Bench) và retrieval RULER 128K vẫn yếu hơn các mô hình lớn. LFM3-Audio-2B chỉ hỗ trợ voice chat xen kẽ và live transcription bằng tiếng Anh. LFM3-Omni-2B bị giới hạn ngữ cảnh ở mức 32K tokens và không suy luận (thinking) từng bước trước khi trả lời.",
+  "takeaways": "LFM3 chứng minh kiến trúc lai tri-hybrid (Gated Convolutions + Sliding Window Attention + rất ít Global Attention) là lựa chọn tối ưu cho mô hình đa phương thức on-device, giảm kích thước KV cache xuống mức tối thiểu mà không hy sinh năng lực mô hình. Kỹ thuật GFSQ kết hợp Parallel Depth Decoder và Causal Audio Encoder cung cấp công thức chuẩn xác cho các hệ thống đàm thoại bằng giọng nói toàn phần (full-duplex / speech-to-speech) thời gian thực trên CPU thiết bị di động.",
+  "strengths": [
+   "Bộ nhớ KV cache cực nhỏ nhờ chỉ 6 tầng global",
+   "Tốc độ encode/decode âm thanh vượt trội (87x real-time)",
+   "Năng lực đa phương thức toàn diện dưới 2.2B tham số",
+   "Quy trình post-training MOPD và Agentic RL bài bản",
+   "Phát hành trọng số mở và hỗ trợ đa dạng định dạng (llama.cpp, MLX)"
+  ],
+  "weaknesses": [
+   "Năng lực giải bài toán tri thức khó còn hạn chế",
+   "Chế độ Live transcription/interleaved audio chỉ hỗ trợ tiếng Anh",
+   "Context của Audio và Omni bị giới hạn ở mức 32K"
+  ],
+  "context": "Liquid AI; Báo cáo kỹ thuật phát hành mở (arXiv:2612.00514, tháng 11/2026) kèm trọng số mở trên Hugging Face."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

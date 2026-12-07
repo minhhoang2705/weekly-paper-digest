@@ -1,0 +1,48 @@
+{
+ "id": "arxiv:2612.05554",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Ý tưởng điều kiện hóa mô hình streaming Transducer trực tiếp trên ngân sách độ trễ động (thay vì phụ thuộc vào ngưỡng delay cố định khi train) là cách tiếp cận mới và thực tiễn cho bài toán EOT.",
+  "credibility": "Công trình xuất phát từ nhóm nghiên cứu viễn thông uy tín (Orange Research), được chấp nhận tại workshop của NeurIPS 2026 và công khai dataset/mã nguồn.",
+  "technical": "Quy trình thiết kế dữ liệu rất kỹ lưỡng (speaker-disjoint, kiểm tra EER, dual-ASR filtering) và thiết kế hàm mất mát kết hợp RNN-T cùng frame-level surrogate BCE rất hợp lý.",
+  "impact": "Cung cấp giải pháp thiết thực cho các kỹ sư xây dựng hệ thống voicebot thời gian thực để kiểm soát đánh đổi độ trễ và ngắt lời, tuy nhiên tác động còn phụ thuộc vào mức độ tiếp nhận dữ liệu tổng hợp từ cộng đồng.",
+  "evidence": "Báo cáo đầy đủ số liệu thực nghiệm qua các biến thể dữ liệu nội bộ và kiểm thử độc lập trên EOTBench so sánh với nhiều mô hình thương mại lớn."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu giới thiệu TurnMaster, một bộ benchmark đàm thoại tác vụ tổng hợp quy mô lớn (hơn 300 giờ sau lọc) dành cho bài toán phát hiện kết thúc lượt nói (End-Of-Turn - EOT) trong voicebot. Đồng thời, nhóm tác giả đề xuất kiến trúc streaming Conformer-Transducer được điều kiện hóa theo ngân sách thời gian phản hồi (response-time budget), cho phép điều chỉnh linh hoạt đánh đổi giữa độ trễ (latency) và tỷ lệ ngắt lời sớm (cutoff rate) tại thời điểm suy luận.",
+  "problem": "Trong các hệ thống voicebot thời gian thực, việc xác định thời điểm người dùng kết thúc lượt nói (EOT) là thách thức lớn: phản hồi quá sớm sẽ cắt ngang người dùng khi họ chỉ đang ngập ngừng (hesitation/pause), còn phản hồi quá muộn sẽ làm tăng độ trễ và mất tự nhiên. Các tài nguyên hiện tại thiếu tính kiểm soát về thời gian, quy mô hoặc cấu trúc tác vụ người dùng - trợ lý. Thêm vào đó, các mô hình EOT hiện nay thường chỉ tối ưu cho một ngưỡng trễ cố định, không thể tùy biến linh hoạt khi suy luận mà không cần huấn luyện lại.",
+  "method": "Tác giả xây dựng corpus TurnMaster bằng cách trích xuất lượt nói của người dùng từ 4 phiên bản Taskmaster và tổng hợp bằng Qwen3-TTS (Qwen3-TTS-12Hz-1.7B-Base) kết hợp kỹ thuật voice cloning với giọng đọc từ LibriSpeech. Giọng người dùng được phân bổ tách biệt hoàn toàn giữa các tập train/dev/test (speaker-disjoint splits) và giữ nhất quán trong từng hội thoại. Quy trình curation sử dụng kiểm tra dual-ASR kết hợp (Whisper-large-v3 và Parakeet-CTC-1.1B, loại bỏ nếu WER của cả hai > 0.2) cùng bộ lọc thời lượng (1-18 giây). Các biến thể thử nghiệm gồm chèn khoảng lặng (silence 0.1-2.0s) bằng energy-based VAD và chèn từ ngập ngừng (*uh*, *hmm*). Về mô hình, tác giả sử dụng causal Conformer-Transducer (6 layers Conformer, $d_{model}=256, d_{ffn}=1024$) dự đoán ký hiệu `<eot>`, được điều kiện hóa bởi một scalar ngân sách phản hồi $r_b \\sim \\mathcal{U}(0.5, 1.5)$ giây đưa vào encoder representation sau downsampling, kết hợp hàm mất mát phụ Binary Cross-Entropy (BCE) $\\mathcal{L} = \\mathcal{L}_{RNNT} + \\lambda \\mathcal{L}_{delay}$ (với $\\lambda=0.5$).",
+  "setup": "Mô hình được huấn luyện trên TurnMaster với batch size hiệu dụng 64, tối đa 60 epochs, phụ thuộc Mel-filterbank 80 chiều (16 kHz, FFT 512, window 32 ms). Đánh giá dựa trên giao thức EOT-Bench (quét threshold $\\theta$, action delay $a$, timeout $T$) trên cả TurnMaster và tập dữ liệu out-of-domain EOTBench (400 lượt nói từ LiveKit). Các đường cơ sở bao gồm VAD cơ bản, UltraVAD, Smart-Turn-V3 (~8M tham số tinh chỉnh từ Whisper Tiny encoder) và các mô hình thương mại (OpenAI GPT Realtime 2, Deepgram Flux, Cartesia Ink 2, AssemblyAI, Soniox). Các chỉ số đánh giá gồm: Cutoff rate, EOT latency, và Response-time.",
+  "results": [
+   "Quá trình lọc dual-ASR và thời lượng chuyển tập dữ liệu gốc 399 giờ (549.107 mẫu, trung bình 2,62s) thành tập Filtered 305 giờ (374.691 mẫu, trung bình 2,93s), biến thể Filtered + silence đạt 522 giờ (trung bình 5,02s), biến thể Disfluencies filtered đạt 311 giờ (300.370 mẫu, trung bình 3,73s).",
+   "Đánh giá phân tách người nói qua ECAPA-TDNN cho thấy EER ổn định: train-dev là 3,36%, train-test là 3,54%, dev-test là 4,17% với TPR lần lượt là 94,71%, 94,87%, 94,09%.",
+   "Trên tập kiểm thử out-of-domain EOT-Bench: ở mức cutoff rate xấp xỉ 1,8%, mô hình đề xuất đạt độ trễ thấp thứ 6 trong số 10 hệ thống được khảo sát, vượt trội hoặc ngang ngửa VAD baseline, và chỉ kém mô hình mã nguồn mở Smart-Turn-V3 90ms dù không dùng pretraining quy mô lớn.",
+   "Mô hình huấn luyện có điều kiện hóa dải ngân sách $[500, 1500]$ ms đạt tỷ lệ cutoff thấp hơn rõ rệt so với các mô hình huấn luyện với một mức ngân sách cố định đơn lẻ (500, 750, 1000, 1250, 1500 ms) trên cùng một mức latency."
+  ],
+  "limitations": "TurnMaster sử dụng hoàn toàn giọng nói tổng hợp (synthetic speech), chưa phản ánh trọn vẹn đặc trưng tự nhiên của đàm thoại thực tế như tiếng thở, nhiễu âm micro hoặc độ biến thiên âm học phòng. Việc đánh giá mới chỉ được thực hiện ở chế độ streaming mô phỏng (emulated) chứ chưa kiểm chứng trọn vẹn trong luồng thoại tương tác thời gian thực của voicebot hoàn chỉnh.",
+  "takeaways": "Huấn luyện mô hình EOT theo dải ngân sách thời gian phản hồi (budget-conditioned) mang lại hiệu quả vượt trội so với mô hình cố định ngân sách, cho phép hệ thống voicebot điều chỉnh đánh đổi latency-cutoff động tại runtime chỉ với một checkpoint duy nhất.",
+  "strengths": [
+   "Bộ dữ liệu tổng hợp quy mô lớn, speaker-disjoint sạch",
+   "Quy trình curation chặt chẽ bằng dual-ASR",
+   "Điều khiển latency linh hoạt lúc suy luận với một mô hình",
+   "Khả năng tổng quát hóa tốt trên benchmark ngoài miền"
+  ],
+  "weaknesses": [
+   "Dữ liệu tổng hợp thiếu các sắc thái âm học tự nhiên",
+   "Chưa tích hợp kiểm thử trong voicebot tương tác thực",
+   "Chưa tích hợp trọng số pretrained từ trước"
+  ],
+  "context": "Nghiên cứu từ nhóm tác giả thuộc Orange Research (Pháp), được công bố tại workshop Real-Time Multimodal Conversational AI thuộc hội nghị NeurIPS 2026."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.05123",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Ý tưởng dùng ngữ cảnh nhiều phát ngôn trước đó kết hợp MLLM để bóc tách chính xác ký hiệu phiên âm quốc tế (IPA) và dấu câu ngữ điệu trong bài giảng song ngữ cho TTS là hướng tiếp cận mới và thiết thực.",
+  "credibility": "Nghiên cứu đến từ nhóm tác giả tại iFLYTEK Research, phòng lab công nghiệp hàng đầu về công nghệ xử lý tiếng nói.",
+  "technical": "Thiết kế pipeline EduCS-Pipe chặt chẽ từ tách âm, phân đoạn, prompt MLLM có ngữ cảnh đến lọc ảo giác bằng ASR song song, cùng thiết kế thí nghiệm kiểm soát ngân sách huấn luyện (matched-budget) rất khoa học.",
+  "impact": "Ngữ liệu và bộ đánh giá cung cấp tài nguyên giá trị cho bài toán TTS giáo dục và phát âm âm vị, dù tập trung vào miền hẹp tiếng Trung - Anh và chưa rõ mức độ phổ cập rộng rãi.",
+  "evidence": "Thực nghiệm đối sánh chi tiết trên cả mô hình discrete token (CosyVoice3) lẫn continuous VAE (dots.tts-soar), có so sánh matched-budget với TALCS, kiểm thử chủ quan và kiểm tra IPA accuracy với số liệu rõ ràng."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu giới thiệu EduCS, bộ ngữ liệu giáo dục chuyển mã (code-switched) tiếng Trung - Anh quy mô 1.456 giờ được gán nhãn IPA và dấu câu chi tiết cho mô hình tạo tiếng nói. Tác giả phát triển EduCS-Pipe sử dụng mô hình đa phương thức (Gemini 3.7 Flash) có nhận biết ngữ cảnh kết hợp lọc ASR để bảo toàn ngữ âm giảng dạy. Thử nghiệm trên CosyVoice3 và dots.tts-soar cho thấy EduCS cải thiện rõ rệt độ tự nhiên, độ rõ ràng của speech generation song ngữ và độ chính xác phát âm IPA.",
+  "problem": "Dữ liệu huấn luyện chuyển mã (code-switching - CS) Trung-Anh chất lượng cao cho TTS hiện rất hạn chế; các phương pháp ghép nối từ đơn ngữ không tái tạo được sự đồng cấu âm (coarticulation) và tính liên tục ngữ điệu. Trong bài giảng song ngữ, người dạy thường đan xen giải thích tiếng Trung, từ vựng tiếng Anh và minh họa ngữ âm (IPA) trong cùng một câu, nhưng các tập dữ liệu ASR sẵn có như TALCS thiếu dấu câu phong phú và không có nhãn IPA. Đồng thời, các pipeline trích xuất ASR thông thường xử lý từng đoạn độc lập nên không tận dụng được ngữ cảnh để phân biệt từ vựng, đánh vần từng chữ cái hay minh họa âm vị.",
+  "method": "Quy trình EduCS-Pipe gồm 3 giai đoạn:\n- **Audio Preprocessing**: Chọn video bài giảng từ người nói song ngữ phát âm chuẩn, tách vocal bằng Mel-Band RoFormer (`mel_band_roformer_vocals_becruily`), phân đoạn và gán nhãn người nói bằng MOSS-Transcribe-Diarize. Chọn speaker chiếm thời lượng lớn nhất, ghép các đoạn liên tiếp nếu khoảng lặng $\\le 1\\text{ s}$ thành các utterance từ 4–30 s.\n- **Context-Aware Transcription & IPA**: Sử dụng Gemini 3.7 Flash phiên âm utterance hiện tại kèm ngữ cảnh là toàn bộ transcript của các câu trước đó trong cùng video (`{{PREVIOUS_TRANSCRIPTS}}`). Prompt yêu cầu giữ nguyên dạng đọc thực tế của số/ký hiệu, giữ dấu câu theo ngữ điệu/nghỉ ngắt, và đặt các đoạn minh họa âm vị explicitly trong dấu gạch chéo `/ /` theo chuẩn IPA.\n- **ASR-Based Filtering**: Phiên âm độc lập bằng FireRedASR2-AED, xóa nhãn IPA, dấu câu, khoảng trắng và chuẩn hóa chữ hoa/thường. Tính điểm khớp chuỗi $r(u, v) = \\frac{2M}{|u| + |v|}$ qua `SequenceMatcher.ratio()`; loại bỏ mẫu có $r < 0.7$, giữ transcript gốc từ Gemini nếu đạt.\n- **Ngữ liệu EduCS**: Đạt 1.456,65 giờ từ 21 speakers; 83,55% utterance chứa cả ký tự Hán và Latin (không tính IPA); 119.510 đoạn IPA trong 29.029 câu (148,31 giờ).\n- **Đánh giá TTS**: Fine-tune CosyVoice3 (discrete FSQ speech tokens) và dots.tts-soar (continuous VAE representations) với learning rate $1 \\times 10^{-5}$, cập nhật 1 epoch, 0,5 giờ audio/batch.",
+  "setup": "Tác giả xây dựng 2 tập kiểm thử: EduCS-eval (1.439 câu CS Trung-Anh) và EduCS-eval-IPA (697 câu chứa 1.252 đoạn IPA). So sánh kiểm soát thời lượng dữ liệu và ngân sách huấn luyện (matched-budget) giữa EduCS-sub (555 giờ) và TALCS (555,93 giờ, 265 speakers), cùng full EduCS (1.456,65 giờ). Baseline kiểm tra IPA gồm CosyVoice3 gốc, OmniVoice, và MOSS-TTS-Local-Transformer-v1.5 (trên 100 câu EduCS-eval-IPA chứa 179 đoạn IPA). Đánh giá khách quan qua WER (FireRedASR2-AED cho EduCS-eval, Mandarin char + English word), SIM (cosine similarity trên WavLM SV model với reference từ Seed-TTS-Eval Mandarin subset), IPA sentence accuracy (nghe thẩm định) và naturalness preference (50 câu, 15 người nghe, 750 lượt đánh giá/cặp).",
+  "results": [
+   "WER trên EduCS-eval: CosyVoice3 giảm từ 3.632% (Official) xuống 3.333% (+TALCS), 2.604% (+EduCS-sub), và 2.461% (+EduCS).",
+   "WER trên EduCS-eval: dots.tts-soar từ 2.579% (Official) tăng lên 2.842% (+TALCS), nhưng giảm còn 2.431% (+EduCS-sub) và 2.442% (+EduCS).",
+   "Độ chính xác câu IPA trên 100 câu EduCS-eval-IPA: CosyVoice3 gốc đạt 13%, OmniVoice 21%, MOSS-TTS-Local-Transformer-v1.5 25%; sau khi fine-tune trên EduCS, CosyVoice3 tăng vọt lên 87% (tăng 74 điểm phần trăm) và dots.tts-soar đạt 93%.",
+   "Đánh giá chủ quan độ tự nhiên (Naturalness preference): Dưới điều kiện matched-budget, EduCS-sub vượt trội áp đảo TALCS với 59.07% vs 17.20% cho CosyVoice3 và 55.73% vs 16.67% cho dots.tts-soar.",
+   "Chất lượng âm thanh khách quan: EduCS đạt điểm DNSMOS P.808 trung bình 3.701 ± 0.256 (chỉ 1.18% dưới 3.0), vượt trội so với TALCS là 3.238 ± 0.344 (24.68% dưới 3.0)."
+  ],
+  "limitations": "Tập dữ liệu tuy lớn về thời lượng (1.456,65 giờ) nhưng chỉ bao gồm 21 speakers. Khi fine-tune trên EduCS (cũng như TALCS), mô hình bị giảm độ tương đồng người nói (SIM) trên mọi tập test và bị tăng WER trên tập tiếng Anh đơn ngữ (SeedTTS-en: CosyVoice3 tăng từ 2.385% lên 2.877%; dots.tts-soar tăng từ 1.850% lên 2.407%), cho thấy hiện tượng suy giảm khả năng tổng quát hóa đơn ngữ.",
+  "takeaways": "Việc kết hợp MLLM đa phương thức nhận biết ngữ cảnh lịch sử với bộ lọc ASR là giải pháp rất hiệu quả để khai thác dữ liệu bài giảng chuyên sâu có xen lẫn phát âm âm vị học (IPA) và dấu câu phức tạp. Đối với kỹ sư TTS song ngữ, fine-tuning mô hình nền tảng trên dữ liệu giáo dục chuẩn hóa IPA giúp mở khóa khả năng điều khiển phát âm chính xác âm vị rời rạc, nhưng cần cân nhắc kỹ thuật chống quên (regularization) để không làm giảm năng lực zero-shot và chất lượng tiếng Anh đơn ngữ.",
+  "strengths": [
+   "Quy mô lớn 1.456 giờ với 83.55% code-switching",
+   "Gán nhãn IPA rõ ràng cho trình diễn âm vị",
+   "Pipeline ngữ cảnh MLLM kết hợp lọc ASR hiệu quả",
+   "Chất lượng âm thanh DNSMOS cao (3.701)",
+   "Độ chính xác IPA tăng vượt trội lên tới 93%"
+  ],
+  "weaknesses": [
+   "Số lượng người nói ít (chỉ 21 speakers)",
+   "Làm tăng WER trên tập đơn ngữ tiếng Anh",
+   "Làm giảm nhẹ độ tương đồng người nói (SIM)"
+  ],
+  "context": "Chang Liu và các cộng sự từ iFLYTEK Research (Hefei, Trung Quốc); bài báo đăng tải trên arXiv vào tháng 12/2026."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

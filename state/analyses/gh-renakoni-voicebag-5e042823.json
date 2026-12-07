@@ -1,0 +1,52 @@
+{
+ "id": "gh:renakoni/voicebag",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Dự án tiên phong tích hợp đồng thời nhiều mô hình TTS/Voice Cloning mã nguồn mở thế hệ mới (Qwen3-TTS, CosyVoice3, OmniVoice, GPT-SoVITS) chạy suy luận offline với khả năng tăng tốc lai trên NPU di động.",
+  "credibility": "Dự án mã nguồn mở từ nhà phát triển độc lập trên GitHub, chưa qua bình duyệt học thuật nhưng có mã nguồn mở hoàn chỉnh, bản phát hành APK và nhật ký đo kiểm rõ ràng.",
+  "technical": "Kỹ thuật tối ưu hóa hệ thống rất sâu sắc, kết hợp đồng thời custom ONNX Runtime WebGPU, MNN OpenCL, ggml và Qualcomm QNN/HTP trên Android NDK.",
+  "impact": "Dự án nhận được 604 stars và 51 forks trên GitHub, mang lại giá trị ứng dụng thực tiễn cao cho cộng đồng người dùng Android và edge-TTS.",
+  "evidence": "Cung cấp bảng benchmark thực nghiệm cực kỳ chi tiết trên Xiaomi 14 với 10 lần lặp, độ lệch chuẩn, đo đạc RTF, RMS error, ASR agreement qua SenseVoice và giám sát nhiệt độ phần cứng."
+ },
+ "summary": {
+  "tldr": "VoiceBag là ứng dụng máy trạm giọng nói đa mô hình chạy hoàn toàn offline trên Android (ARM64), hỗ trợ voice cloning zero-shot chỉ với khoảng 5 giây âm thanh mẫu mà không cần kết nối mạng hay GPU máy tính bàn. Dự án tích hợp các mô hình TTS mã nguồn mở lớn (GPT-SoVITS, Ming-TTS, Qwen3-TTS, VoxCPM, CosyVoice3, OmniVoice) và tối ưu hóa sâu trên phần cứng Qualcomm Snapdragon qua WebGPU, Vulkan, OpenCL cùng NPU Hexagon/QNN.",
+  "problem": "Việc chạy các mô hình Text-to-Speech (TTS) và voice cloning mã nguồn mở hiện đại chất lượng cao thường phụ thuộc vào GPU rời trên máy tính bàn hoặc dịch vụ đám mây tốn kém, thiếu tính riêng tư và khó tích hợp trực tiếp vào thiết bị di động cá nhân.",
+  "method": "VoiceBag triển khai kiến trúc backend dạng mô-đun (modular), tách rời vỏ ứng dụng (app shell) với các runtime bridge và gói tài nguyên mô hình có thể tải/xóa độc lập. Dự án sử dụng đa dạng runtime suy luận gồm custom ONNX Runtime, MNN, `ggml`, `cosyvoice.cpp`, `VoxCPM.cpp`. Để tăng tốc phần cứng offline, VoiceBag kết hợp tính toán dị thể (heterogeneous compute): các tác vụ được phân bổ linh hoạt giữa CPU (như kernel `int8mm`), GPU (WebGPU, Vulkan, OpenCL, QNN GPU) và NPU Qualcomm (QNN / Hexagon HTP). Ngoài ra, ứng dụng cung cấp bộ chuyển đổi trực tiếp trên điện thoại cho các định dạng trọng số `.ckpt`, `.pth`, `.safetensors`, hỗ trợ phát trực tuyến (streaming playback), gửi tin nhắn âm thanh gốc trên QQ và tích hợp máy chủ local HTTP API (`127.0.0.1`).",
+  "setup": "Đánh giá benchmark thực hiện trên điện thoại Xiaomi 14 (Qualcomm Snapdragon 8 Gen 3, 16 GB RAM), Android 11+ (một số mô hình yêu cầu Android 12+), kiến trúc ARM64-v8a. Đo đạc gồm câu ngắn tiếng Trung (~3.5–5 s) và đoạn văn dài (~19–26 s), chạy 10 lần ở nhiệt độ môi trường bình thường khi đã warm-up. Đánh giá tính toán qua Real-Time Factor (RTF), ASR Agreement (nhận diện offline bằng SenseVoice, tính qua tỷ lệ khoảng cách chỉnh sửa ký tự `(1 − character edit distance ÷ reference length) × 100%`), và RMS error.",
+  "results": [
+   "VoxCPM 1.5 (GPU + NPU): Đạt RTF câu ngắn 0.504 ± 0.006 và RTF câu dài 0.462 ± 0.004 (giảm 46.6% so với chỉ GPU), ASR agreement đạt 100.00%.",
+   "Ming-TTS 0.5B (GPU + NPU): Đạt RTF câu dài 0.574 ± 0.009 (giảm 45.5% RTF và rút ngắn thời gian end-to-end từ 25.70 s xuống 16.42 s), ASR agreement đạt 99.89%.",
+   "CosyVoice3-0.5B (GPU thuần Adreno OpenCL): Chạy nhanh hơn khi không dùng NPU với RTF ngắn 0.730 ± 0.004 và RTF dài 0.610 ± 0.006 (khi bật HTP, RTF tăng +19.0% ngắn và +6.5% dài), ASR agreement đạt 100.00%.",
+   "OmniVoice (GPU + NPU): Hexagon HTP giúp tăng tốc 3.32× trên câu ngắn (RTF từ 2.917 giảm xuống 0.879) và 3.37× trên câu dài (RTF từ 3.436 giảm xuống 1.019), ASR agreement đạt 100.00%.",
+   "Qwen3-TTS-0.6B (GPU + NPU): Đạt RTF ngắn 0.991 ± 0.017 và RTF dài 0.707 ± 0.026 (giảm 9.5% RTF dài so với GPU thuần), độ trễ First PCM đạt 1.48 ± 0.01 s, ASR agreement đạt 100.00%.",
+   "GPT-SoVITS V4 (4-step, GPU + NPU): Giảm short RTF 36.4% (1.992 xuống 1.267) và long RTF 49.1% (1.822 xuống 0.927, nhanh hơn thời gian thực); V2 Pro Plus có sai số dạng sóng so với PyTorch FP32 trên desktop với RMS error ngắn là 0.2323% và dài là 0.2351%."
+  ],
+  "limitations": "Ứng dụng được tinh chỉnh chuyên biệt cho vi xử lý Qualcomm Snapdragon; tác giả tuyên bố không tối ưu cho chip MediaTek Dimensity do không có thiết bị. Một số mô hình (VoxCPM 1.5, CosyVoice3-0.5B, OmniVoice) yêu cầu Android 12+, riêng OmniVoice bắt buộc có Snapdragon QNN GPU. Đường dẫn NPU HTP trên VoxCPM 1.5 có thể bị văng tiến trình (crash) nếu file âm thanh tham chiếu cực ngắn (~100 ms) hoặc bị cắt cụt.",
+  "takeaways": "VoiceBag chứng minh tính khả thi thực tế của việc chạy các mô hình Zero-shot TTS 0.5B–0.6B ngay trên điện thoại Snapdragon thế hệ mới với RTF < 1.0 (nhanh hơn thời gian thực) nhờ phân chia hợp lý giữa GPU và Hexagon NPU. Đối với các kỹ sư triển khai edge AI, việc chuyển đổi mô-đun và tối ưu hóa runtime lai (MNN/ggml/ORT) là bài học thiết kế đáng giá.",
+  "strengths": [
+   "Hỗ trợ 6 mô hình TTS tiên tiến hoàn toàn offline",
+   "Tối ưu NPU Hexagon/GPU Snapdragon sâu sắc (RTF < 1.0)",
+   "Kiến trúc mô-đun hóa, chuyển đổi trọng số on-device",
+   "Tích hợp local HTTP API và gửi voice tin nhắn QQ",
+   "Số liệu đo đạc chi tiết, nhiệt độ ổn định không giật lag"
+  ],
+  "weaknesses": [
+   "Gần như chỉ dành riêng cho chip Qualcomm Snapdragon",
+   "Yêu cầu phần cứng cao (Snapdragon 8 Gen 3, RAM lớn)",
+   "Đường dẫn NPU có thể crash với âm thanh mẫu quá ngắn",
+   "Một số mô hình chạy GPU thuần nhanh hơn bật NPU"
+  ],
+  "context": "Dự án mã nguồn mở do nhà phát triển Renakoni phát hành trên GitHub dưới giấy phép GNU AGPL-3.0."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

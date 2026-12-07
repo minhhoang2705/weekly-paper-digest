@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2612.01740",
+ "topic": "Speech Understanding",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Ý tưởng tách rời Perceiver-Reasoner có điều kiện theo câu hỏi và dùng RL (QRPO) với reward từ Reasoner là hướng tiếp cận mới mẻ trong lĩnh vực Speech Language Models.",
+  "credibility": "Nghiên cứu đến từ nhóm tác giả uy tín thuộc The Chinese University of Hong Kong (phòng lab của GS. Helen Meng và Xixin Wu).",
+  "technical": "Quy trình kỹ thuật được thiết kế chặt chẽ từ phân loại 6 khía cạnh, lọc tính đầy đủ của dữ liệu, SFT đa mục tiêu đến công thức RL theo nhóm rollouts.",
+  "impact": "Mô hình dạng modular giải quyết tốt bài toán diễn giải và tận dụng LLM mạnh, nhưng chưa cung cấp kho mã nguồn mở công khai trong bài.",
+  "evidence": "Kết quả thực nghiệm rất phong phú trên 4 benchmark lớn, có đánh giá perceiver-blind, open-ended, audio dài, ablation chi tiết và đánh giá con người."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu đề xuất PERE, một framework tách rời module cảm nhận (Perceiver) và suy luận (Reasoner) cho tác vụ hiểu tiếng nói đa dạng. Phương pháp sử dụng thuật toán học tăng cường QRPO để huấn luyện Perceiver trích xuất thông tin âm thanh theo định hướng câu hỏi và tối ưu hóa mô tả dựa trên tín hiệu phản hồi từ Reasoner đóng băng.",
+  "problem": "Các mô hình ngôn ngữ tiếng nói (SLMs) hiện nay chủ yếu dựa vào cảm nhận ngầm (implicit perception - gộp chung với suy luận, gây khó giải thích và làm suy giảm năng lực suy luận của LLM do khoảng cách phương thức) hoặc cảm nhận không phụ thuộc câu hỏi (query-agnostic perception - sinh mô tả chung chung, thiếu thông tin chứng cứ phục vụ câu hỏi). Ngoài ra, các benchmark trắc nghiệm (MCQ) vô tình làm lộ gợi ý ngữ nghĩa qua các lựa chọn đáp án, khác xa với các kịch bản thực tế mở.",
+  "method": "PERE phân rã bài toán thành hai giai đoạn độc lập: Perceiver (huấn luyện được, khởi tạo từ Qwen2.5-Omni-7B/3B hoặc Qwen2-Audio-Instruct) và Reasoner (LLM dạng plug-and-play được đóng băng hoàn toàn, ví dụ Qwen3-30B-A3B-Instruct).\n\n1. **Phân loại khía cạnh cảm nhận (Aspect Taxonomy)**: Định nghĩa 6 khía cạnh $\\mathcal{A} = \\{\\alpha^{\\text{lex}}, \\alpha^{\\text{int}}, \\alpha^{\\text{emo}}, \\alpha^{\\text{pro}}, \\alpha^{\\text{flu}}, \\alpha^{\\text{spk}}\\}$ bao gồm Nội dung từ vựng & ngữ nghĩa, Ý định & ngữ dụng, Cảm xúc, Ngữ điệu & phát âm, Độ trôi chảy, và Đặc điểm người nói.\n2. **Tạo dữ liệu & Bộ lọc suy luận**: Từ tập SpeechCraft của AudioMCQ, dùng LLM xác định tập khía cạnh tối thiểu $A_i$ và viết lại CoT thành mô tả âm thanh khách quan $d_i$. Bộ lọc $\\mathcal{M}_{\\text{filter}}$ loại bỏ các mẫu mà LLM không suy ra được đáp án đúng chỉ từ mô tả $d_i$. Phân chia dữ liệu thành $D_{\\text{PERE}}^{\\text{weak}}$ (74.475 mẫu) cho SFT và $D_{\\text{PERE}}^{\\text{strong}}$ (124.051 mẫu) cho RL.\n3. **Dual-objective SFT**: Nhân đôi dữ liệu để huấn luyện đồng thời: Perception-only SFT (sinh định dạng `<aspects> A_i </aspects><description> d_i </description>`) và Answer-preserving SFT (trực tiếp sinh `<answer> c_{i,y_i} </answer>`) nhằm bảo toàn năng lực hiểu tiếng nói gốc.\n4. **QRPO (Query-Oriented and Reasoning-Aware Perception Optimization)**: Thuật toán RL phái sinh từ GRPO. Perceiver sinh $G=8$ rollouts cho mỗi đầu vào. Phần thưởng tổng hợp: $r_i^g = \\lambda_{\\text{fmt}} R_{\\text{fmt},i}^g + \\lambda_{\\text{asp}} R_{\\text{asp},i}^g + \\lambda_{\\text{rsp}} R_{\\text{rsp},i}^g$ với các hệ số tương ứng là 0.1, 0.2, 0.7. Trong đó $R_{\\text{asp},i}^g = \\text{F1}(\\hat{A}_i^g, A_i) = \\frac{2 |\\hat{A}_i^g \\cap A_i|}{|\\hat{A}_i^g| + |A_i|}$ đo độ khớp khía cạnh, và $R_{\\text{rsp},i}^g = \\mathbb{I}[\\hat{y}_i^g = y_i]$ đánh giá xem Reasoner có trả lời đúng dựa trên mô tả đó hay không. Advantage được chuẩn hóa theo nhóm rollouts.",
+  "setup": "Huấn luyện SFT 5 epochs, RL 1 epoch trên 16 GPU NVIDIA H100 với DeepSpeed ZeRO-2, AdamW lr $1\\times 10^{-6}$. Đánh giá trên 4 benchmark: MMAU (speech subset), MMSU (toàn bộ), MMAR (speech subset) và AIR-Bench (speech_QA split thuộc tập chat). Đánh giá dưới 3 kịch bản: (1) MCQ thông thường, (2) Perceiver-blind (giấu đáp án khỏi Perceiver, chỉ cung cấp cho Reasoner), và (3) Open-ended (không có đáp án lựa chọn, dùng Qwen3-30B-A3B-Instruct làm LLM judge chấm điểm từ 1 đến 10). Thử nghiệm bổ sung trên LongSpeechBench-20s (424 mẫu có thời lượng $\\ge 20$ giây).",
+  "results": [
+   "MCQ thông thường: PERE đạt 74.47% (MMAU Test-mini), 69.73% (MMAU Test), 63.16% (MMSU Avg), 64.93% (MMAR), vượt trội so với Qwen2.5-Omni-7B (lần lượt là 70.57%, 68.90%, 60.57%, 59.86%) và EvA (68.47%, không nêu Test, 62.24%, 63.01%).",
+   "Perceiver-Blind: PERE đạt 65.47% (MMAU Test-mini), 60.97% (MMAU Test), 64.14% (MMSU Avg), 57.14% (MMAR), dẫn trước Audio-Reasoner (60.47%, 58.23%, 59.41%, 56.80%) và Qwen2.5-Omni-7B (58.86%, 49.77%, 60.50%, 47.96%).",
+   "Open-Ended: PERE đạt điểm số 6.20 (MMAU Test-mini), 5.96 (MMSU Avg), 5.62 (MMAR) và 8.32 (AIR-Bench), vượt qua tất cả các hệ thống cơ sở (Qwen2.5-Omni-7B đạt 5.68, 5.57, 5.09, 7.79).",
+   "LongSpeechBench-20s: PERE đạt độ chính xác trung bình 60.14%, vượt qua Audio-Reasoner (58.25%) và Qwen2.5-Omni-7B (52.83%).",
+   "Độ trễ và hiệu quả token (trên MMAU): PERE có tổng độ trễ 1.57 s (Perceiver 1.28 s, Reasoner 0.29 s) và 105.24 tokens, nhanh hơn đáng kể so với phương pháp Caption chung + Reasoner (20.70 s, 515.79 tokens), dù chậm hơn mô hình end-to-end Qwen2.5-Omni-7B (0.17 s, 5.53 tokens)."
+  ],
+  "limitations": "Chỉ được thiết kế cho hiểu tiếng nói (speech understanding), chưa khái quát hóa sang âm nhạc hay âm thanh môi trường. Là mô hình modular nên độ trễ và tài nguyên bộ nhớ cao hơn các mô hình end-to-end. Dữ liệu huấn luyện chỉ lấy từ một nguồn đơn lẻ (SpeechCraft). Lỗi cảm nhận từ Perceiver sẽ lan truyền trực tiếp sang Reasoner mà Reasoner không có cách nào tự sửa do không tiếp cận trực tiếp tín hiệu âm thanh.",
+  "takeaways": "Việc tách bạch cảm nhận âm thanh và suy luận văn bản, kết hợp RL định hướng câu hỏi (QRPO) giúp mô tả âm thanh ngắn gọn, đúng trọng tâm và dễ giải thích lỗi. Việc đóng băng Reasoner cho phép kỹ sư dễ dàng nâng cấp LLM suy luận mới nhất mà không cần huấn luyện lại module âm thanh.",
+  "strengths": [
+   "Kiến trúc modular linh hoạt thay thế Reasoner",
+   "Thuật toán QRPO căn chỉnh cảm nhận hiệu quả",
+   "Đánh giá toàn diện trên cả thiết lập mở",
+   "Mô tả súc tích và có thể truy vết lỗi"
+  ],
+  "weaknesses": [
+   "Độ trễ cao hơn mô hình end-to-end",
+   "Lỗi cảm nhận bị lan truyền sang Reasoner",
+   "Chỉ hỗ trợ miền tiếng nói"
+  ],
+  "context": "Weidong Chen, Yayue Deng, Rongjie Huang, Jiankun Zhao, Yuanyuan Wang, Helen M. Meng, Xixin Wu thuộc The Chinese University of Hong Kong; đăng tải trên arXiv (1 Dec 2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

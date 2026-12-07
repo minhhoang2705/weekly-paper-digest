@@ -1,0 +1,48 @@
+{
+ "id": "hf-model:TontaubeAI/TontaubeV1.1-int4",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 2,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Mô hình kết hợp các thành phần sẵn có (Qwen3, DualCodec, VibeVoice, GPTQ) thành một chuỗi 4-stage causal predictor với style sliders và cơ chế fallback CTC.",
+  "credibility": "Tài liệu mô tả chi tiết kiến trúc lượng hóa và runtime, kèm liên kết báo cáo kỹ thuật và repo code, nhưng là bản phát hành độc lập từ một nhóm nghiên cứu mới, chưa qua bình duyệt.",
+  "technical": "Kỹ thuật lượng hóa mixed-precision chi tiết (GPTQ 4-bit, 8-bit projections, bf16 embeddings/norms), tối ưu streaming và hỗ trợ cả GPU lẫn CPU backend chuyên dụng.",
+  "impact": "Mức độ tiếp nhận ban đầu còn khiêm tốn (46 likes, 319 downloads) và việc sử dụng giấy phép riêng không phải open-source làm hạn chế khả năng tái sử dụng rộng rãi.",
+  "evidence": "Số liệu latency và throughput rõ ràng, nhưng toàn bộ kết quả đánh giá chất lượng chỉ đo trên bản TontaubeV1 cũ bằng LLM-as-a-judge và thừa nhận có yếu tố bất đối xứng khi so sánh."
+ },
+ "summary": {
+  "tldr": "TontaubeV1.1-int4 là phiên bản lượng hóa 4-bit (dung lượng tải 1.8 GB) của mô hình multilingual text-to-speech TontaubeV1.1, hướng tới voice cloning biểu cảm, tạo âm thanh dài và streaming độ trễ thấp. Mô hình được xây dựng trên Qwen3 và DualCodec với kiến trúc 4 causal codebook predictors, hỗ trợ chạy trên GPU Ampere trở lên (tốn 4-6.5 GiB VRAM) hoặc CPU x86-64.",
+  "problem": "Triển khai các mô hình TTS tự hồi quy đa tầng (autoregressive codebook models) chất lượng cao phục vụ streaming và voice cloning thường đòi hỏi tài nguyên tính toán lớn (GPU VRAM cao), thiếu khả năng kiểm soát chi tiết phong cách đọc (style controls) và gặp khó khăn khi chạy trên môi trường CPU hoặc thiết bị nhỏ.",
+  "method": "TontaubeV1.1 sử dụng kiến trúc gồm 4 causal codebook predictors nối tiếp dựa trên nền tảng Qwen3 và biểu diễn âm thanh DualCodec: predictor CB0 dự đoán semantic audio và duration từ văn bản, còn CB1–CB3 (kích thước giảm dần) bổ sung chi tiết âm học. Văn bản sử dụng character-level tokenization kết hợp với token điều khiển phong cách và ngôn ngữ mã hóa BPE (hỗ trợ các tag: audiobook, conversational, agentic). Phiên bản v1.1 bổ sung bộ điều hợp VibeVoice adapter (`vibevoice_adapter.pt`) để tinh chỉnh acoustic latent trước khi decode, cùng 5 thanh trượt phong cách (style sliders): `rate` (0-4), `pause` (0-4), `pitch_range` (0-5), `pitch_level` (0-4), và `legato` (0-2). Cơ chế lượng hóa sử dụng GPTQ 4-bit (group size 64) cho các transformer layer của cả 4 predictors; MLP output projection của decoder layer cuối và audio head lượng hóa 8-bit (group size 128); audio-token embeddings dùng 8-bit per-row; các trọng số normalization và text embeddings dùng bf16. Đi kèm còn có `cb0_ctc.pt` để tái tạo các đoạn tiếng Anh bị bỏ sót từ.",
+  "setup": "Yêu cầu Tontaube inference server (`craitech/tontaube` release v1.4.1 trên Python 3.12, chạy qua backend lite). Hỗ trợ GPU NVIDIA hỗ trợ bf16 (Ampere trở lên) hoặc CPU x86-64 Linux có AVX2, FMA, F16C. Đánh giá tự động (thực hiện trên bản TontaubeV1) dùng LLM-as-a-judge với Gemini 3.1 Pro Preview trên 400 đoạn văn tiếng Anh cố định (250–500 ký tự), chấm đối đầu hai chiều (800 lượt phán quyết cân bằng thứ tự). Baseline so sánh gồm ElevenLabs Flash v2.5, Fish Audio S2 Pro, Gradium API (tháng 4/2026), và Cartesia Sonic 3.",
+  "results": [
+   "Tài nguyên & Tốc độ: Tải về 1.8 GB; tải vào ~4 GiB VRAM và đỉnh ~6.5 GiB trên GPU NVIDIA. Trên RTX 5090, thời gian tới âm thanh đầu tiên (median time to first audio) đạt 192 ms; tốc độ tổng hợp gấp ~13 lần thời gian thực (1 request) và 21–23 lần thời gian thực khi batch (32 chuỗi hoạt động mỗi codebook). Trên CPU 12-core desktop, tốc độ đạt xấp xỉ real-time (~1x).",
+   "Tỷ lệ ưu tiên Prosody (trên TontaubeV1 so với baseline): 50.1% vs ElevenLabs Flash v2.5; 82.1% vs Fish Audio S2 Pro; 86.2% vs Gradium API; 82.3% vs Cartesia Sonic 3 (ngưỡng 50% là ngang nhau).",
+   "Tỷ lệ ưu tiên Text Correctness (trên TontaubeV1 so với baseline): 48.9% vs ElevenLabs Flash v2.5; 49.6% vs Fish Audio S2 Pro; 54.6% vs Gradium API; 60.8% vs Cartesia Sonic 3."
+  ],
+  "limitations": "Kết quả benchmark định lượng trong tài liệu là của bản TontaubeV1 chứ không phải bản V1.1; đánh giá LLM-as-a-judge bị bất đối xứng (Fish Audio dùng cùng reference clone nhưng ElevenLabs, Gradium, Cartesia dùng giọng cố định của provider); mô hình tự hồi quy có thể phát sinh lỗi bỏ sót, lặp lại hoặc kết thúc sớm/muộn; các ngôn ngữ ngoài tiếng Anh và tiếng Đức (es, fr, it, nl, pt) chưa được người bản xứ đánh giá; giấy phép Tontaube Community Model License 1.0 không phải mã nguồn mở (non-open source) và bắt buộc dùng runtime inference server chuyên dụng.",
+  "takeaways": "Một giải pháp TTS đa codebook được tối ưu hoá tốt (mixed GPTQ 4-bit/8-bit) cho phép chạy streaming TTS độ trễ 192 ms trên RTX 5090 hoặc chạy được ngay trên CPU máy tính bàn, đồng thời cung cấp các slider kiểm soát nhịp điệu và cao độ thực tế mà không cần huấn luyện lại.",
+  "strengths": [
+   "Bộ nhớ nhỏ gọn (1.8 GB download, ~4-6.5 GiB VRAM)",
+   "Độ trễ streaming thấp (192 ms trên RTX 5090)",
+   "Hỗ trợ 5 style sliders trực tiếp qua API",
+   "Hỗ trợ chạy inference trên CPU x86-64"
+  ],
+  "weaknesses": [
+   "Số liệu benchmark chỉ có từ bản V1 cũ",
+   "Đánh giá thiếu metric khách quan chuẩn (WER, MOS, SIM)",
+   "Giấy phép sở hữu riêng, không phải open-source",
+   "Không tương thích chuẩn AutoModel Hugging Face"
+  ],
+  "context": "Phát hành bởi tổ chức TontaubeAI (mã nguồn inference tại craitech/tontaube) dưới dạng model checkpoint lượng hóa trên Hugging Face kèm giấy phép Tontaube Community Model License 1.0."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

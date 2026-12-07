@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.01613",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 5,
+  "credibility": 4,
+  "technical": 5,
+  "impact": 4,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Mô hình đầu tiên thống nhất thành công cả giọng hát lẫn nhạc cụ solo zero-shot trên cùng một DiT/VAE với các đóng góp mới: SingerDINO multi-slot, JLFT co-adaptation và PDMD 2-step distillation.",
+  "credibility": "Nhóm nghiên cứu từ Mureka AI / Kunlun-inc có chuỗi công trình đã công bố trong lĩnh vực AI âm nhạc (MeLoDy, SongCreator), báo cáo chi tiết chứng minh toán học và kiểm chứng thực nghiệm chặt chẽ.",
+  "technical": "Thiết kế kỹ thuật cực kỳ sâu sắc và chi tiết: chứng minh toán học cho JLFT straight-through scaling, slot attention tích hợp RoPE bảo toàn tính bất biến, và công thức PDMD trực giao hóa gradient kèm dual critics.",
+  "impact": "Đơn giản hóa đáng kể quy trình sản xuất âm nhạc chuyên nghiệp, thay thế hàng loạt voicebank/plugin rời rạc và đạt tốc độ RTF dưới 0.01 cho tương tác thời gian thực.",
+  "evidence": "Thực nghiệm toàn diện với 736 lượt nghe mù SVS, 360 lượt nghe nhạc cụ, so sánh chi tiết với cả ACE Studio thương mại lẫn baselines open-source trên hàng ngàn mẫu kèm ablation study cặn kẽ."
+ },
+ "summary": {
+  "tldr": "Mureka-Synth là mô hình tổng hợp âm thanh zero-shot 1B tham số thống nhất cả giọng hát (singing voice) và nhạc cụ đơn âm (monophonic instruments) trên cùng một backbone Diffusion Transformer (DiT) và complex-STFT VAE. Hệ thống hỗ trợ chuyển đổi linh hoạt giữa nốt MIDI rời rạc và đường bao $F_0$ liên tục, đạt chất lượng vượt trội so với các mô hình chuyên biệt open-source lẫn phần mềm thương mại như ACE Studio.",
+  "problem": "Các bộ tổng hợp nhạc điều khiển bằng score thường phân tách riêng rẽ giữa giọng hát và nhạc cụ. Việc gộp chung hai miền vào một mô hình zero-shot duy nhất thường gặp trở ngại: khác biệt về cấu âm ngữ âm dẫn đến hiện tượng can thiệp chéo (cross-domain interference); biến thiên phổ mạnh giữa các cữ giọng (vocal registers) khiến việc gộp trung bình thành một vector người hát làm mất đặc trưng nhận dạng; hiện tượng mismatch giữa prior và latent của VAE cố định (frozen VAE); cùng với chi phí lấy mẫu flow-matching nhiều bước (20–32 bước) quá chậm cho quy trình làm việc tương tác.",
+  "method": "Mureka-Synth sử dụng một backbone 32 lớp DiT (1B tham số) và complex-STFT VAE (23.7M tham số, hop 1,024 ở tần số 44.1 kHz, 64 kênh latent) chia sẻ cho cả giọng hát và nhạc cụ với 2 chế độ cao độ: MIDI (dự đoán thêm phần dư cao độ liên tục $\\Delta f_0$) và $F_0$ liên tục.\nBa kỹ thuật cốt lõi gồm:\n1. **SingerDINO**: Mã hóa giọng hát độ dài biến thiên thành tập $K = 4$ unit vector không thứ tự thông qua Slot Attention, so khớp Hungarian bipartite matching trên quotient space $(S^{d-1})^K / \\mathcal{S}_K$ và self-distillation kiểu DINO hướng tới singer anchor ($A_y$) lưu trữ qua EMA để bắt trọn đa cữ giọng (multi-register). RoPE gán tọa độ 0 cho cả 4 slot nhằm đảm bảo tính bất biến hoán vị bên trong DiT.\n2. **Joint Latent Fine-Tuning (JLFT)**: Co-adapt đồng thời VAE và DiT ở Stage 2 sau pretraining Stage 1 thông qua toán tử straight-through gradient scaling $\\tilde{z}_\\gamma = \\gamma z + (1 - \\gamma)\\text{sg}(z)$ với $\\gamma = 0.3$. Cơ chế này giữ nguyên gradient tức thời của DiT trong khi cân bằng trọng số 1:1 giữa gradient flow-matching âm học và entropy vi phân hậu nghiệm trên encoder VAE.\n3. **Chưng cất 2 bước (Mureka-Synth Distilled)**: Áp dụng Projected Distribution Matching Distillation (PDMD) chiếu sai lệch teacher-critic $d$ trực giao với phần dư dự đoán mẫu $r$ ($d_\\bot = d - \\frac{\\langle d, r \\rangle_m}{\\langle r, r \\rangle_m + \\varepsilon} r$), kết hợp online CFG velocity bridge và bộ đôi phê bình (dual critics gồm 1D conv latent critic 0.16M và 5-scale complex-STFT EnCodec waveform critic 1.87M) để rút ngắn quá trình tạo mẫu xuống 2 bước Euler.",
+  "setup": "Đánh giá perceptual bằng nghe mù (blind human listening): 92 bài hát song ngữ Anh-Trung đầy đủ (24 người nghe) và 60 đoạn nhạc cụ chưa từng thấy từ NSynth, Slakh2100, GuitarSet (13 người nghe). Đánh giá khách quan: độ chính xác cao độ (RPA50, Note MAE bằng Praat), độ tương đồng người hát (WavLM, ERes2NetV2), chất lượng âm thanh/nhạc cụ (CLAP, MERT, PANNs, MSS, Onset F1 qua YourMT3+, SingMOS-Pro, CalMOS), độ rõ lời (Zh SER, En WER, Ja CER) và tốc độ Real-Time Factor (RTF) trên đơn GPU. Baselines giọng hát gồm ACE Studio, SoulX-Singer, YingMusic-Singer; baselines nhạc cụ gồm TokenSynth, LiveSynth.",
+  "results": [
+   "Trên 92 bài hát song ngữ zero-shot (nghe mù): Mureka-Synth đạt MOS tương đồng âm sắc 4.05, chất lượng âm thanh 4.21, overall 4.14; vượt SoulX-Singer (3.17, 3.54, 3.45), YingMusic-Singer (2.12, 3.03, 2.95) và bản thương mại non-zero-shot ACE Studio (4.02 chất lượng, 3.97 overall).",
+   "Về độ tự nhiên và nhất quán giọng hát: 79.3% bài của Mureka-Synth đạt chuẩn tự nhiên (>= 80%) so với 58.7% của ACE Studio và 12.0% của SoulX-Singer; độ bám nốt MIDI chính xác đạt 51.1% so với 46.7% của ACE Studio.",
+   "Về độ rõ lời và cao độ trên 92 bài: Mureka-Synth đạt Mandarin SER 1.74% (so với 1.98% SoulX-Singer, 2.53% ACE Studio) và English WER 5.51% (so với 7.36% SoulX-Singer, 8.80% ACE Studio); WavLM đạt 0.9332.",
+   "Trên 60 clip nhạc cụ unseen (nghe mù): Mureka-Synth đạt MOS tương đồng âm sắc 4.39, chất lượng 4.35, overall 4.29; vượt TokenSynth (3.23, 3.52, 3.47) và LiveSynth (2.99, 3.23, 3.29), với 100.0% độ nhất quán âm sắc.",
+   "Trên 481 giai điệu NSynth: Mureka-Synth đạt độ tương đồng CLAP 0.8569 và khoảng cách phổ MSS 9.0664 so với TokenSynth (0.7266, 14.6506) và LiveSynth (0.5636, 16.7280).",
+   "Hiệu năng chưng cất 2 bước: Mureka-Synth (Distilled) giảm RTF trên đơn GPU xuống 11.9x (từ 0.3344 xuống 0.0282 ở chế độ MIDI, đạt 0.0097 trên clip 30 s) trong khi nâng điểm SingMOS từ 4.2431 lên 4.3152 so với teacher 20 bước, đồng thời giảm sai số điều khiển F0 liên tục từ 29.28 xuống 23.86 cents."
+  ],
+  "limitations": "Mô hình sinh toàn bộ clip ở chế độ offline, không hỗ trợ streaming từng frame trực tiếp từ lúc bắt đầu (time to first audio). Đánh giá nghe mù chỉ bao gồm tiếng Trung, tiếng Anh và nhạc cụ đơn âm; tiếng Nhật, speech-to-singing và bản chưng cất chỉ được đo bằng metric tự động/khách quan. Quá trình chưng cất sâu ghi nhận hiện tượng trôi nhẹ lỗi tiếng Nhật (kana CER tăng từ 13.65% lên 18.92%) và tăng nhẹ English WER ở chế độ $F_0$ (10.98% so với 8.29% của teacher). Hai lượt performance transfer chỉ truyền tải đường bao $F_0$, chưa tách rời được độ thở (breathiness) hay kiểu phát âm.",
+  "takeaways": "Không cần thiết phải duy trì các pipeline riêng lẻ cho giọng hát và nhạc cụ; một không gian latent âm học VAE kết hợp giao diện $F_0$ chung cho phép thực hiện 14 tác vụ cross-domain (instrument-to-singing, humming-to-instrument, style transfer) mà không cần can thiệp MIDI thủ công. Kỹ thuật JLFT và PDMD với dual critics cung cấp công thức mẫu mạnh mẽ để vừa finetune codec-generative backbone vừa chưng cất flow-matching xuống 2 bước phục vụ sản xuất thực tế.",
+  "strengths": [
+   "Thống nhất giọng hát và nhạc cụ trong một model 1B",
+   "Vượt baseline thương mại ACE Studio trong nghe mù",
+   "SingerDINO bắt chuẩn multi-register vocal identity",
+   "JLFT tối ưu đồng thời VAE và DiT hiệu quả",
+   "Chưng cất 2 bước siêu nhanh (RTF 0.0097)"
+  ],
+  "weaknesses": [
+   "Không hỗ trợ streaming trực tiếp real-time",
+   "Dữ liệu huấn luyện nội bộ không công khai",
+   "Đánh giá nghe mù chưa bao quát tiếng Nhật",
+   "Bản chưng cất bị tăng nhẹ WER tiếng Anh"
+  ],
+  "context": "Yijin Xing, Jianyi Chen, Changhao Jiang, Heyang Xue, Max W. Y. Lam cùng đội ngũ tại Mureka AI (Kunlun Tech); công bố dưới dạng preprint arXiv (tháng 12/2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

@@ -1,0 +1,50 @@
+{
+ "id": "hf-model:salesforce-sovereign-intelligence/SOV-Omni-1-Mini",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kết hợp hiệu quả kiến trúc audio-native với dynamic reasoning router theo từng lượt và quy trình RL (GRPO) trong môi trường giả lập tác vụ voice agent.",
+  "credibility": "Phát hành chính thức từ Salesforce Sovereign Intelligence với kết quả được ghi nhận trên các benchmark độc lập uy tín (Scale, Sierra, Artificial Analysis).",
+  "technical": "Thiết kế kỹ thuật hoàn chỉnh: 8× frame stacking, SwiGLU projector, chưng cất tri thức, tối ưu accent và quy trình 2 giai đoạn (SFT, DPO, GRPO).",
+  "impact": "Cung cấp mô hình voice agent mã nguồn mở 31.4B mạnh mẽ có khả năng tự host trên hạ tầng riêng, tạo ảnh hưởng lớn cho cộng đồng phát triển agent giọng nói.",
+  "evidence": "Báo cáo số liệu thực nghiệm đầy đủ trên 4 benchmark tiêu chuẩn (Audio MultiChallenge, Big Bench Audio, τ-Voice, VoiceBench) kèm cấu hình suy luận và code cookbook cụ thể."
+ },
+ "summary": {
+  "tldr": "SOV-Omni-1-Mini là mô hình ngôn ngữ trực tiếp nhận âm thanh (audio-native) trọng lượng mở 31.4B từ Salesforce, được thiết kế chuyên biệt cho voice agents. Mô hình loại bỏ tầng ASR trung gian để tiếp nhận trực tiếp biểu diễn âm thanh cùng ngữ cảnh văn bản và tạo ra phản hồi văn bản hoặc structured tool calls.",
+  "problem": "Phần lớn các trợ lý giọng nói hiện nay sử dụng kiến trúc phân tầng (cascade: ASR -> LLM -> TTS), khiến thông tin âm thanh bị suy hao khi chuyển đổi thành văn bản phiên âm và gặp khó khăn với các định danh đọc từng ký tự (email, mã tài khoản) hay giọng địa phương (accents). Ngoài ra, độ trễ và khả năng suy luận đa bước trong hội thoại giọng nói chưa được tối ưu theo từng lượt.",
+  "method": "Mô hình kết hợp bộ mã hóa âm thanh Whisper large-v3-turbo (kèm rank-8 LoRA), gom khung 8× (từ 50 fps xuống ~6.25 audio embeddings/giây, tương đương 375 token/phút), bộ chiếu SwiGLU (~53M tham số) và backbone Gemma 4 31B. Quy trình huấn luyện gồm 2 phần: (1) Học tiếp nhận âm thanh: đóng băng Gemma 31B, chỉ huấn luyện audio interface (~54M tham số) trên 150k mẫu tiếng Anh (100k phiên âm, 50k distillation qua transcription/continuation/spoken QA), thêm stage nhận diện email đánh vần (kèm LoRA nhỏ trong Gemma) và 76.6 giờ tiếng Anh đa accent; (2) Học hoàn thành tác vụ: huấn luyện rank-8 LoRA trên Gemma trong môi trường giả lập chăm sóc khách hàng qua SFT văn bản (~40k mẫu), SFT âm thanh (~74k mẫu, mở freeze projector), DPO (6,600 cặp lỗi) và RL bằng GRPO trên toàn bộ hội thoại. Mô hình đi kèm một reasoning router phân loại audio embedding từ EmbeddingGemma-2 để bật tắt suy luận (`enable_thinking`) linh hoạt theo từng lượt hội thoại.",
+  "setup": "Hỗ trợ tiếng Anh, context length 32k tokens (~87 phút audio). Yêu cầu phần cứng: 1 GPU 80 GB NVIDIA H100 hoặc H200 để chạy BF16 (trọng số chiếm 62.8 GB). Hỗ trợ suy luận qua vLLM (tích hợp sẵn UltravoxModel) và Hugging Face Transformers. Đầu vào: audio mono 16 kHz kèm prompt/tools/lịch sử dạng văn bản; giải mã khuyến nghị greedy decoding (`temperature=0`).",
+  "results": [
+   "Audio MultiChallenge: Đạt 59.69 ± 4.13 điểm trên Scale AudioMC leaderboard với thiết lập one-pass agent.",
+   "Big Bench Audio: Đạt độ chính xác 97.0%, xếp hạng #1 trong nhóm open-weight tại Mỹ theo Artificial Analysis.",
+   "τ-Voice (Sierra leaderboard qua các miền retail, airline, telecom): Đạt tỷ lệ Pass^1 là 72.9%, đứng #1 open-weight.",
+   "VoiceBench: Đạt điểm tổng thể 90.60, xếp hạng #1 trên official VoiceBench leaderboard."
+  ],
+  "limitations": "Chỉ hỗ trợ tiếng Anh (chưa hỗ trợ đa ngôn ngữ); chỉ sinh text output (phải ghép nối với hệ thống TTS ngoài); hoạt động theo cơ chế turn-based chứ không phải full-duplex (chưa tự xử lý ngắt lời barge-in hay nói chồng chéo).",
+  "takeaways": "Cung cấp một giải pháp mã nguồn mở và trọng số mở mạnh mẽ (Apache 2.0) giúp doanh nghiệp tự triển khai voice agent có khả năng gọi tool trực tiếp từ giọng nói mà không cần qua ASR cascade, tích hợp cơ chế router tiết kiệm chi phí/độ trễ suy luận.",
+  "strengths": [
+   "Nhận diện trực tiếp âm thanh và gọi tool",
+   "Hiệu năng #1 trên nhiều bảng xếp hạng",
+   "Tích hợp reasoning router tối ưu độ trễ",
+   "Khung huấn luyện hoàn chỉnh gồm DPO và GRPO",
+   "Giấy phép mã nguồn mở Apache 2.0"
+  ],
+  "weaknesses": [
+   "Chỉ hỗ trợ ngôn ngữ tiếng Anh",
+   "Không sinh trực tiếp audio output",
+   "Yêu cầu GPU dung lượng cao (80GB)",
+   "Chưa hỗ trợ cơ chế full-duplex"
+  ],
+  "context": "Phát triển và công bố bởi nhóm Salesforce Sovereign Intelligence dưới dạng open-weight trên Hugging Face (Apache 2.0)."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}
