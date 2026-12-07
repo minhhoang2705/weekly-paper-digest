@@ -1,13 +1,31 @@
 from __future__ import annotations
 
 import os
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from google import genai
 from google.genai import types
 from pydantic import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
+
+
+def _thinking_config(thinking_level: str | None) -> types.ThinkingConfig | None:
+    if not thinking_level:
+        return None
+    key = thinking_level.strip().upper()
+    try:
+        level = types.ThinkingLevel[key]
+    except KeyError as exc:
+        valid = ", ".join(
+            m.name.lower()
+            for m in types.ThinkingLevel
+            if m != types.ThinkingLevel.THINKING_LEVEL_UNSPECIFIED
+        )
+        raise ValueError(f"Unsupported thinking_level {thinking_level!r}; expected one of: {valid}") from exc
+    if level == types.ThinkingLevel.THINKING_LEVEL_UNSPECIFIED:
+        raise ValueError(f"Unsupported thinking_level {thinking_level!r}")
+    return types.ThinkingConfig(thinking_level=level)
 
 
 class LLM:
@@ -26,16 +44,28 @@ class LLM:
             ),
         )
 
-    def structured(self, model: str, system: str, contents: list, schema: type[T]) -> T:
+    def structured(
+        self,
+        model: str,
+        system: str,
+        contents: list,
+        schema: type[T],
+        *,
+        thinking_level: str | None = None,
+    ) -> T:
+        config_kwargs: dict[str, Any] = {
+            "system_instruction": system,
+            "response_mime_type": "application/json",
+            "response_schema": schema,
+            "automatic_function_calling": types.AutomaticFunctionCallingConfig(disable=True),
+        }
+        thinking_cfg = _thinking_config(thinking_level)
+        if thinking_cfg is not None:
+            config_kwargs["thinking_config"] = thinking_cfg
         resp = self.client.models.generate_content(
             model=model,
             contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=system,
-                response_mime_type="application/json",
-                response_schema=schema,
-                automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            ),
+            config=types.GenerateContentConfig(**config_kwargs),
         )
         if isinstance(resp.parsed, schema):
             return resp.parsed

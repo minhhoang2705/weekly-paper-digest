@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 from .models import CRITERIA
+
+VALID_THINKING_LEVELS = frozenset({"minimal", "low", "medium", "high"})
 
 
 @dataclass
@@ -22,6 +24,7 @@ class Config:
     keywords: list[str]
     sources: dict[str, dict[str, Any]]
     site: dict[str, str]
+    thinking_levels: dict[str, str] = field(default_factory=dict)
 
     def source(self, name: str) -> dict[str, Any] | None:
         """Source settings, or None when disabled."""
@@ -35,7 +38,24 @@ class Config:
 
 def load_config(path: Path) -> Config:
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if raw.get("thinking_levels") is None:
+        raw.pop("thinking_levels", None)
     cfg = Config(**raw)
+    cfg.thinking_levels = {
+        stage: str(level).strip().lower()
+        for stage, level in cfg.thinking_levels.items()
+        if level is not None and str(level).strip()
+    }
+    invalid = {
+        stage: level
+        for stage, level in cfg.thinking_levels.items()
+        if level not in VALID_THINKING_LEVELS
+    }
+    if invalid:
+        raise ValueError(
+            f"config.thinking_levels has invalid values {invalid}; "
+            f"expected one of {sorted(VALID_THINKING_LEVELS)}"
+        )
     missing = set(CRITERIA) - set(cfg.weights)
     if missing:
         raise ValueError(f"config.weights missing criteria: {sorted(missing)}")

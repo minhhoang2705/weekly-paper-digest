@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+import yaml
+from google.genai import types
+from pydantic import BaseModel
+
+from weekly_paper_digest.config import load_config
+from weekly_paper_digest.llm import LLM, _thinking_config
+from weekly_paper_digest.models import Item
+from weekly_paper_digest.stages import Analysis, Criterion, ScoreCard, Summary, analyze
+
+
+class _DummySchema(BaseModel):
+    ok: bool
+
+
+def test_repo_config_uses_gemini_4_neon_medium() -> None:
+    cfg = load_config(Path("config.yaml"))
+    assert cfg.models["analyze"] == "gemini-4-neon"
+    assert cfg.thinking_levels["analyze"] == "medium"
+
+
+def test_load_config_thinking_levels_optional_and_validated(tmp_path: Path) -> None:
+    raw = yaml.safe_load(Path("config.yaml").read_text(encoding="utf-8"))
+    raw.pop("thinking_levels", None)
+    p = tmp_path / "cfg_no_thinking.yaml"
+    p.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    cfg = load_config(p)
+    assert cfg.thinking_levels == {}
+
+    raw["thinking_levels"] = {"analyze": "ultra"}
+    p_bad = tmp_path / "cfg_bad_thinking.yaml"
+    p_bad.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="thinking_levels"):
+        load_config(p_bad)
+
+
+def test_llm_structured_passes_thinking_config() -> None:
+    captured: list[dict] = []
+
+    class _FakeModels:
+        def generate_content(self, *, model, contents, config):
+            captured.append({"model": model, "contents": contents, "config": config})
+            return SimpleNamespace(parsed=_DummySchema(ok=True), text="{\"ok\": true}")
+
+    llm = object.__new__(LLM)
+    llm.client = SimpleNamespace(models=_FakeModels())
+
+    out = llm.structured("gemini-4-neon", "sys", ["hello"], _DummySchema, thinking_level="medium")
+    assert out == _DummySchema(ok=True)
+    assert captured[-1]["model"] == "gemini-4-neon"
+    tc = captured[-1]["config"].thinking_config
+    assert isinstance(tc, types.ThinkingConfig)
+    assert tc.thinking_level == types.ThinkingLevel.MEDIUM
+
+    out2 = llm.structured("gemini-3.5-flash-lite", "sys", ["hello"], _DummySchema)
+    assert out2 == _DummySchema(ok=True)
+    assert captured[-1]["config"].thinking_config is None
+
+    with pytest.raises(ValueError, match="Unsupported thinking_level"):
+        _thinking_config("extreme")
+
+
+def test_analyze_stage_forwards_thinking_level(monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg = load_config(Path("config.yaml"))
+    calls: list[dict] = []
+
+    fake_analysis = Analysis(
+        summary=Summary(
+            tldr="t", problem="p", method="m", setup="s",
+            results=["r"], limitations="l", takeaways="k",
+            strengths=["st"], weaknesses=["wk"], context="ctx",
+        ),
+        scores=ScoreCard(
+            novelty=Criterion(score=4, reason="ok"),
+            credibility=Criterion(score=4, reason="ok"),
+            technical=Criterion(score=4, reason="ok"),
+            impact=Criterion(score=4, reason="ok"),
+            evidence=Criterion(score=4, reason="ok"),
+        ),
+    )
+
+    class _StubLLM:
+        def structured(self, model, system, contents, schema, *, thinking_level=None):
+            calls.append({"model": model, "thinking_level": thinking_level, "schema": schema})
+            return fake_analysis
+
+    monkeypatch.setattr("weekly_paper_digest.stages.fetch_fulltext", lambda client, item: None)
+    item = Item(
+        id="arxiv:2612.00001", kind="paper", title="Test TTS", url="https://arxiv.org/abs/2612.00001",
+        abstract="Abstract", topic="TTS", sources=["arxiv"],
+    )
+    out = analyze(_StubLLM(), cfg, None, [item])  # type: ignore[arg-type]
+    assert len(out) == 1
+    assert calls == [{"model": "gemini-4-neon", "thinking_level": "medium", "schema": Analysis}]

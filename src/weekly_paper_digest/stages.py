@@ -61,7 +61,13 @@ def triage(llm: LLM, cfg: Config, items: list[Item]) -> tuple[list[Item], list[s
             {"id": i.id, "kind": i.kind, "title": i.title, "text": i.abstract[:900], "signals": _signals(i)}
             for i in batch
         ]
-        result = llm.structured(cfg.models["triage"], system, [json.dumps(payload, ensure_ascii=False)], TriageBatch)
+        result = llm.structured(
+            cfg.models["triage"],
+            system,
+            [json.dumps(payload, ensure_ascii=False)],
+            TriageBatch,
+            thinking_level=cfg.thinking_levels.get("triage"),
+        )
         return result.items
 
     def run(batch: list[Item]) -> tuple[list[TriageRow], int]:
@@ -184,7 +190,13 @@ def analyze(llm: LLM, cfg: Config, client: httpx.Client, items: list[Item]) -> l
         if ft is not None:
             item.fulltext_source, item.fulltext = ft.label, True
         try:
-            result = llm.structured(cfg.models["analyze"], system, contents, Analysis)
+            result = llm.structured(
+                cfg.models["analyze"],
+                system,
+                contents,
+                Analysis,
+                thinking_level=cfg.thinking_levels.get("analyze"),
+            )
         except Exception as exc:  # noqa: BLE001 - one failed item must not sink the run
             log.warning("analysis failed for %s: %s", item.id, exc)
             return None
