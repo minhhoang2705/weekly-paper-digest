@@ -52,7 +52,8 @@ def radar_svg(scores: dict[str, int], reasons: dict[str, str]) -> Markup:
         dx, dy = math.cos(angle), math.sin(angle)
         label = Point(round(CX + (R + 16) * dx, 2), round(CY + (R + 14) * dy + (6 if dy > 0.5 else 0), 2))
         anchor = "middle" if abs(dx) < 0.1 else ("start" if dx > 0 else "end")
-        tip = escape(f"{axis.capitalize()} {scores[axis]}/{MAX_SCORE}: {reasons.get(axis, '')}")
+        from .build import plain_tex
+        tip = escape(f"{axis.capitalize()} {scores[axis]}/{MAX_SCORE}: {plain_tex(reasons.get(axis, ''))}")
         parts.append(
             f'<text class="radar-label" x="{label.x}" y="{label.y}" text-anchor="{anchor}" '
             f'dominant-baseline="middle"><title>{tip}</title>{axis.capitalize()} '

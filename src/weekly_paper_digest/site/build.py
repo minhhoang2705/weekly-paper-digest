@@ -11,7 +11,7 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markdown_it import MarkdownIt
-from markupsafe import Markup
+from markupsafe import Markup, escape
 from mdit_py_plugins.dollarmath import dollarmath_plugin
 
 from ..config import Config, load_config
@@ -47,37 +47,249 @@ SECTIONS = [
     ("takeaways", "Takeaways", "rocket", False),
 ]
 
-# `$…$` / `$$…$$` become escaped `.math` spans/divs (TeX kept out of emphasis parsing); app.js renders them
-# with KaTeX. No space just inside the delimiters, so "$5 to $10" stays text. `allow_digits` stays on: the
-# plugin's digit check reads `src[-1]` at position 0 and drops math opening a paragraph that ends in a digit.
-_MATH = {"allow_space": False, "allow_digits": True}
-_md = MarkdownIt("commonmark", {"html": False}).use(dollarmath_plugin, **_MATH)
-_md_plain = MarkdownIt("zero").use(dollarmath_plugin, **_MATH)  # math only: titles/abstracts are not markdown
+# `$…$` / `$$…$$` become escaped `.math` spans (TeX kept out of emphasis parsing); app.js renders them
+# with KaTeX. `allow_digits` stays on to avoid the plugin's `src[-1]` bug at position 0, and our
+# `_guard_inline_math` rule rejects currency spans (`$0.8 mỗi giờ ... (~$8`, `$1.50–$5`) while keeping
+# digit-starting formulas (`$5\times10^{-5}$`, `$0.1\|S-Y\|$`, `$12\text{ tokens/bước}$`).
+_MATH = {"allow_space": False, "allow_digits": True, "double_inline": True}
+
+_VIET_RE = re.compile(
+    r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ"
+    r"ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]"
+)
+_TEX_TEXT_CMD_RE = re.compile(r"\\(?:text|mathrm|mathbf|mathcal|mathbb|mathit|operatorname)\{[^{}]*\}")
+_PROSE_PAIR_RE = re.compile(r"\b[a-z]{2,}\s+[a-z]{2,}\b")
+
+
+def _is_valid_inline_math(content: str) -> bool:
+    """Reject currency/prose falsely paired across two `$` signs while keeping real math."""
+    s = content.strip()
+    if not s:
+        return False
+    stripped = _TEX_TEXT_CMD_RE.sub("", s)
+    # Never swallow bare Vietnamese prose outside \text{...}.
+    if _VIET_RE.search(stripped):
+        return False
+    # Never swallow long natural-language sentences across two unrelated `$` signs.
+    if len(_PROSE_PAIR_RE.findall(stripped)) >= 2:
+        return False
+    # Currency like `$0.8 ... (~$8` or `$1.50–$5` starts with a digit and has prose or dangling delimiter.
+    if s[0].isdigit():
+        # Pure inline numbers like `$0$`, `$0.91$`, `$2048$` are valid math.
+        if re.fullmatch(r"\d+(?:\.\d+)?", s):
+            return True
+        if re.search(r"[~(\[\u2013\u2014\-]\s*$", stripped):
+            return False
+        if _PROSE_PAIR_RE.search(stripped):
+            return False
+        # Non-pure number without any math operator or TeX command (e.g. `1.50–` or `100K`).
+        if not re.search(r"[\\^_=<>+*|/{}()]", s):
+            return False
+        # `$0.005/phút ...` — digit/unit prose (multi-letter lowercase word right after `/` or space).
+        if re.search(r"^\d[\d.,]*(?:/[a-z]{2,}|\s+[a-z]{2,})", stripped, re.I) and "\\" not in s:
+            return False
+    return True
+
+
+def _make_md(preset: str, options: dict | None = None) -> MarkdownIt:
+    md = MarkdownIt(preset, options or {}).use(dollarmath_plugin, **_MATH)
+    # Wrap dollarmath's `math_inline` rule with currency/prose validation.
+    for rule in md.inline.ruler.__rules__:
+        if rule.name == "math_inline":
+            orig_fn = rule.fn
+
+            def _guarded(state, silent, _orig=orig_fn):
+                pos_before = state.pos
+                toks_before = len(state.tokens)
+                if not _orig(state, silent):
+                    return False
+                if not silent and len(state.tokens) > toks_before:
+                    tok = state.tokens[-1]
+                    if tok.markup == "$" and not _is_valid_inline_math(tok.content):
+                        state.tokens.pop()
+                        state.pos = pos_before
+                        return False
+                return True
+
+            rule.fn = _guarded
+            break
+
+    # Emit valid HTML5 `<span class="math block">` for inline `$$…$$` so `<p>` is never broken.
+    def _render_inline_double(self, tokens, idx, opts, env):
+        return f'<span class="math block">{escape(str(tokens[idx].content).strip())}</span>'
+
+    md.add_render_rule("math_inline_double", _render_inline_double)
+    return md
+
+
+_md = _make_md("commonmark", {"html": False})
+_md_plain = _make_md("zero")  # math only: titles/abstracts are not markdown
 
 # LaTeX backslashes the LLM left unescaped in its JSON decode to control chars: `\text` -> TAB + "ext".
 _CONTROL_TEX = {"\b": "\\b", "\t": "\\t", "\f": "\\f", "\r": "\\r"}
 
+# Known KaTeX math commands that LLMs occasionally emit without `$…$` delimiters.
+_KNOWN_TEX_CMDS = (
+    "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|pi|rho|"
+    "sigma|tau|upsilon|phi|varphi|chi|psi|omega|"
+    "Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Phi|Psi|Omega|"
+    "times|cdot|pm|approx|neq|ne|leq|le|geq|ge|rightarrow|leftarrow|leftrightarrow|to|downarrow|uparrow|"
+    "mid|in|subset|infty|ell|sim|sum|prod|frac|sqrt|log|exp|min|max|arg|"
+    "text|mathbf|mathcal|mathbb|mathrm|hat|tilde|bar"
+)
+_BARE_GREEK_OR_ARROW = (
+    "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|pi|rho|"
+    "sigma|tau|upsilon|phi|varphi|chi|psi|omega|"
+    "Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Phi|Psi|Omega|"
+    "rightarrow|leftarrow|leftrightarrow|downarrow|uparrow|times|approx|leq|le|geq|ge|neq"
+)
+_PAREN_TEX_RE = re.compile(
+    rf"\(([^()\n$]*?(?:(?<![A-Za-z0-9])\\(?:{_KNOWN_TEX_CMDS})\b|[A-Za-z][A-Za-z0-9]*[_^]\{{[^{{}}]+\}})[^()\n$]*?)\)"
+)
+_BARE_TOKEN_RE = re.compile(
+    rf"(?<![A-Za-z0-9\\$])(\\(?:{_BARE_GREEK_OR_ARROW})\b(?:[_^](?:\{{[^{{}}]+\}}|[A-Za-z0-9]))?)"
+)
+_HREF_RE = re.compile(r"\$?\\href\{([^{}]+)\}\{([^{}]+)\}\$?")
+_SPLIT_CODE_MATH_RE = re.compile(r"(```[\s\S]*?```|`[^`\n]+`|\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)")
+
+_GREEK_PLAIN: dict[str, str] = {
+    "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "varepsilon": "ε",
+    "zeta": "ζ", "eta": "η", "theta": "θ", "vartheta": "θ", "iota": "ι", "kappa": "κ",
+    "lambda": "λ", "mu": "μ", "nu": "ν", "xi": "ξ", "pi": "π", "rho": "ρ",
+    "sigma": "σ", "tau": "τ", "upsilon": "υ", "phi": "φ", "varphi": "φ", "chi": "χ",
+    "psi": "ψ", "omega": "ω",
+    "Gamma": "Γ", "Delta": "Δ", "Theta": "Θ", "Lambda": "Λ", "Xi": "Ξ", "Pi": "Π",
+    "Sigma": "Σ", "Phi": "Φ", "Psi": "Ψ", "Omega": "Ω",
+    "times": "×", "cdot": "·", "pm": "±", "approx": "≈", "neq": "≠", "ne": "≠",
+    "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥",
+    "rightarrow": "→", "to": "→", "leftarrow": "←", "leftrightarrow": "↔",
+    "downarrow": "↓", "uparrow": "↑", "mid": "|", "in": "∈", "subset": "⊂",
+    "infty": "∞", "ell": "ℓ", "sim": "~",
+}
+_GREEK_PLAIN_RE = re.compile(r"\\(" + "|".join(sorted(_GREEK_PLAIN, key=len, reverse=True)) + r")\b")
+
+
+def _normalize_math_body(body: str) -> str:
+    """Fix common KaTeX issues inside a math span: control chars, unescaped %, en-dash."""
+    body = re.sub(r"[\b\t\f\r](?=[A-Za-z])", lambda c: _CONTROL_TEX[c.group()], body)
+    body = re.sub(r"(?<!\\)%", r"\\%", body)
+    body = body.replace("\u2013", r"\text{--}")
+    return body
+
+
+_LATEX_PAREN_MATH_RE = re.compile(r"\\\(([^\n]+?)\\\)")
+_LATEX_BRACKET_MATH_RE = re.compile(r"\\\[([\s\S]+?)\\\]")
+
+
+def _wrap_bare_tex(segment: str) -> str:
+    """Normalize `\(...\)`/`\[...\]` and wrap obvious bare TeX outside existing math/code spans."""
+    segment = _LATEX_BRACKET_MATH_RE.sub(lambda m: f"$${_normalize_math_body(m.group(1).strip())}$$", segment)
+    segment = _LATEX_PAREN_MATH_RE.sub(lambda m: f"${_normalize_math_body(m.group(1).strip())}$", segment)
+
+    def _paren_sub(m: re.Match[str]) -> str:
+        inner = m.group(1).strip()
+        if not inner or _VIET_RE.search(inner) or _PROSE_PAIR_RE.search(inner):
+            return m.group(0)
+        # Skip mixed prose lists like `(EVA, \tau-Voice, BFCL)` — let `_BARE_TOKEN_RE` wrap just `\tau`.
+        if "," in inner and re.search(r"[A-Za-z]{3,}", _TEX_TEXT_CMD_RE.sub("", inner)) and "=" not in inner:
+            return m.group(0)
+        if re.search(r"-[A-Za-z]{2,}", inner):
+            return m.group(0)
+        return f"(${_normalize_math_body(inner)}$)"
+
+    out = _PAREN_TEX_RE.sub(_paren_sub, segment)
+    # Now wrap standalone bare Greek/arrow commands like `\tau-Voice` or `(EVA, \tau-Voice)`.
+    parts = re.split(r"(\$[^$\n]+?\$)", out)
+    for i in range(0, len(parts), 2):
+        parts[i] = _BARE_TOKEN_RE.sub(lambda m: f"${m.group(1)}$", parts[i])
+    return "".join(parts)
+
 
 def repair_tex(text: str) -> str:
-    """Undo JSON-escaping damage to stored LaTeX so KaTeX gets the TeX the model meant."""
-    text = re.sub(
-        r"\$[^$]+\$",
-        lambda m: re.sub(r"[\b\t\f\r](?=[A-Za-z])", lambda c: _CONTROL_TEX[c.group()], m.group()),
-        text,
-    )
+    """Undo JSON-escaping damage, normalize `%`/en-dash inside math, and wrap bare TeX."""
+    if not text:
+        return ""
     if re.search(r"\\\\[A-Za-z]", text):  # escaped twice: `\\pi` for `\pi`, literal `\n` for line breaks
         text = re.sub(r"(?<!\\)\\n", "\n", text)
         text = re.sub(r"\\\\(?=[A-Za-z])", r"\\", text)
-    return text
+
+    parts = _SPLIT_CODE_MATH_RE.split(text)
+    for i, part in enumerate(parts):
+        if not part:
+            continue
+        if part.startswith("`"):
+            continue
+        if part.startswith("$$") and part.endswith("$$") and len(part) > 4:
+            parts[i] = "$$" + _normalize_math_body(part[2:-2]) + "$$"
+        elif part.startswith("$") and part.endswith("$") and len(part) > 2:
+            inner = part[1:-1]
+            # Only normalize real math spans; leave currency `$0.8 ... (~$` untouched.
+            if _is_valid_inline_math(inner):
+                parts[i] = "$" + _normalize_math_body(inner) + "$"
+        else:
+            parts[i] = _wrap_bare_tex(part)
+    return "".join(parts)
+
+
+def _href_to_markdown(text: str) -> str:
+    def _sub(m: re.Match[str]) -> str:
+        url, label = m.group(1).strip(), m.group(2).strip()
+        return f"[{label}]({url})" if safe_url(url) != "#" else label
+
+    return _HREF_RE.sub(_sub, text)
 
 
 def markdown(text: str) -> Markup:
-    return Markup(_md.render(repair_tex(text or "")))
+    repaired = repair_tex(_href_to_markdown(text or ""))
+    return Markup(_md.render(repaired))
 
 
 def tex(text: str) -> Markup:
-    """Plain text (HTML-escaped) with inline `$…$` math marked up for KaTeX."""
-    return Markup(_md_plain.renderInline(repair_tex(text or "")))
+    """Plain text (HTML-escaped) with inline `$…$` math marked up for KaTeX and safe `\href` links."""
+    raw = text or ""
+    if "\\href{" not in raw:
+        return Markup(_md_plain.renderInline(repair_tex(raw)))
+    out: list[str] = []
+    pos = 0
+    for m in _HREF_RE.finditer(raw):
+        if m.start() > pos:
+            out.append(_md_plain.renderInline(repair_tex(raw[pos:m.start()])))
+        url, label = m.group(1).strip(), m.group(2).strip()
+        if safe_url(url) != "#":
+            out.append(f'<a class="inline-link" href="{escape(url)}" target="_blank" rel="noopener">{escape(label)}</a>')
+        else:
+            out.append(str(escape(label)))
+        pos = m.end()
+    if pos < len(raw):
+        out.append(_md_plain.renderInline(repair_tex(raw[pos:])))
+    return Markup("".join(out))
+
+
+def _tex_expr_to_plain(expr: str) -> str:
+    s = _HREF_RE.sub(lambda m: m.group(2).strip(), expr)
+    s = _TEX_TEXT_CMD_RE.sub(lambda m: m.group(0).split("{", 1)[1][:-1], s)
+    s = _GREEK_PLAIN_RE.sub(lambda m: _GREEK_PLAIN[m.group(1)], s)
+    s = s.replace(r"\%", "%").replace(r"\_", "_").replace(r"\|", "|").replace(r"\,", " ")
+    s = s.replace(r"\left", "").replace(r"\right", "").replace("--", "–")
+    s = re.sub(r"[{}]", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def plain_tex(text: str) -> str:
+    """Convert inline `$…$` / TeX commands to readable Unicode plain text for `<title>`, SVG tooltips, and search."""
+    repaired = repair_tex(_HREF_RE.sub(lambda m: m.group(2).strip(), text or ""))
+    parts = _SPLIT_CODE_MATH_RE.split(repaired)
+    out: list[str] = []
+    for part in parts:
+        if not part:
+            continue
+        if part.startswith("$$") and part.endswith("$$") and len(part) > 4:
+            out.append(_tex_expr_to_plain(part[2:-2]))
+        elif part.startswith("$") and part.endswith("$") and len(part) > 2 and _is_valid_inline_math(part[1:-1]):
+            out.append(_tex_expr_to_plain(part[1:-1]))
+        else:
+            out.append(part)
+    return "".join(out)
 
 
 def slug(item_id: str) -> str:
@@ -160,7 +372,7 @@ class Site:
             trim_blocks=True,
             lstrip_blocks=True,
         )
-        self.env.filters.update(markdown=markdown, tex=tex, date=fmt_date, url=safe_url)
+        self.env.filters.update(markdown=markdown, tex=tex, plain_tex=plain_tex, date=fmt_date, url=safe_url)
         self.env.globals.update(
             icon=icon, radar=radar_svg, cfg=cfg, site=cfg.site, nav=NAV, criteria=CRITERIA,
             kind_label=KIND_LABEL, excerpt_label=EXCERPT_LABEL,
@@ -204,7 +416,7 @@ class Site:
         search_index = [
             {
                 "slug": i["slug"],
-                "title": i["title"],
+                "title": plain_tex(i["title"]),
                 "topic": i.get("topic") or "",
                 "kind": KIND_LABEL.get(i["kind"], i["kind"]),
                 "week": i["week"],
