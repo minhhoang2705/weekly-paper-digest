@@ -165,6 +165,8 @@ class Site:
             icon=icon, radar=radar_svg, cfg=cfg, site=cfg.site, nav=NAV, criteria=CRITERIA,
             kind_label=KIND_LABEL, excerpt_label=EXCERPT_LABEL,
             latest_week=self.runs[0]["week"] if self.runs else None,
+            total_items_count=len(self.items),
+            total_weeks_count=len(self.runs),
         )
 
     def page(self, template: str, dest: str, active: str | None, **ctx) -> None:
@@ -195,6 +197,8 @@ class Site:
             return sorted(counts.items(), key=lambda kv: (order.index(kv[0]) if kv[0] in order else 99, -kv[1]))
 
         feed = sorted(self.items, key=lambda i: (i["week"], i["total"]), reverse=True)
+        feed_topic_counts = dict(_topic_counts(feed))
+        feed_weeks = [r["week"] for r in self.runs]
 
         # Static search index for the Cmd/Ctrl+K command palette.
         search_index = [
@@ -216,19 +220,26 @@ class Site:
         )
 
         lead_by_week: dict[str, dict] = {}
+        top3_by_week: dict[str, list[dict]] = {}
+        topic_counts_by_week: dict[str, list[tuple[str, int]]] = {}
         for run in self.runs:
             ranked_rows = [by_id[r["id"]] for r in run["items"] if r["rank"]]
             if ranked_rows:
                 lead_by_week[run["week"]] = ranked_rows[0]
+            top3_by_week[run["week"]] = ranked_rows[:3]
+            topic_counts_by_week[run["week"]] = _topic_counts(ranked_rows)
 
         self.page("dashboard.html", "index.html", "Dashboard", run=latest, top=latest_top,
                   topic_counts=_topic_counts(latest_top),
                   total_items=len(self.items), total_weeks=len(self.runs))
         self.page("feed.html", "feed.html", "Research Feed", items=feed, fulltext_note=fulltext_note(feed),
-                  topics=list(self.cfg.topics), kinds=sorted({i["kind"] for i in feed}))
+                  topics=list(self.cfg.topics), topic_counts=feed_topic_counts,
+                  weeks=feed_weeks, kinds=sorted({i["kind"] for i in feed}))
         for item in self.items:
             self.page("paper.html", f"items/{item['slug']}.html", "Research Feed", item=item)
-        self.page("digest_index.html", "digest.html", "Digest", runs=self.runs, lead_by_week=lead_by_week)
+        self.page("digest_index.html", "digest.html", "Digest", runs=self.runs,
+                  lead_by_week=lead_by_week, top3_by_week=top3_by_week,
+                  topic_counts_by_week=topic_counts_by_week)
         for run in self.runs:
             # Published items are never re-crawled (state/seen.json), so their latest occurrence is this run.
             top = [by_id[r["id"]] for r in run["items"] if r["rank"]]

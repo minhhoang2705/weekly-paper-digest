@@ -1,71 +1,64 @@
 {% extends "base.html" %}
-{% from "_macros.html" import item_row, lead_card, topic_mix, empty %}
-{% block title %}Dashboard{% endblock %}
+{% from "_macros.html" import cover_story, dispatch_mini, broadsheet_item, topic_spectrum, empty %}
+{% block title %}Issue {{ run.week if run else "Latest" }}{% endblock %}
 {% block content %}
-<header class="page-header">
-  <div class="page-heading">
-    <h1 class="title">Weekly Speech Research</h1>
-    <p class="subtitle">Ranked full-text analyses across {{ cfg.topics | join(", ") }}.</p>
-  </div>
-  {% if run %}
-  <div class="header-actions">
-    <a class="button" href="{{ base }}feed.html">{{ icon("newspaper", 16) }}Browse feed</a>
-    <a class="button button-primary" href="{{ base }}digest/{{ run.week }}.html">{{ icon("file-text", 16) }}Digest {{ run.week }}</a>
-  </div>
-  {% endif %}
-</header>
-
 {% if run %}
-<section class="kpis" aria-label="Latest run metrics">
-  <div class="kpi kpi-primary">
-    <span class="kpi-label">Latest issue</span>
-    <span class="kpi-value num">{{ run.week }}</span>
-    <span class="kpi-meta num">{{ run.since | date }} to {{ run.generated_at | date }} · {{ run.window_days }}d window</span>
+<section class="cover-spread" aria-label="Current issue cover">
+  <div class="cover-col-primary">
+    {% if top %}{{ cover_story(top[0], base) }}{% endif %}
   </div>
-  <div class="kpi">
-    <span class="kpi-label">Collected</span>
-    <span class="kpi-value num">{{ run.stats.get("sau dedup", "-") }}</span>
-    <span class="kpi-meta">Unique after dedup</span>
-  </div>
-  <div class="kpi">
-    <span class="kpi-label">In scope</span>
-    <span class="kpi-value num">{{ run.stats.get("LLM triage: liên quan", "-") }}</span>
-    <span class="kpi-meta">Passed LLM triage</span>
-  </div>
-  <div class="kpi">
-    <span class="kpi-label">Archive</span>
-    <span class="kpi-value num">{{ total_items }}</span>
-    <span class="kpi-meta num">Across {{ total_weeks }} week{{ "s" if total_weeks != 1 }}</span>
-  </div>
+
+  <aside class="cover-col-rail" aria-label="Issue summary and runner-up papers">
+    <div class="ledger">
+      <div class="ledger-head">
+        <span class="ledger-kicker">WEEKLY ISSUE</span>
+        <a class="ledger-week num" href="{{ base }}digest/{{ run.week }}.html">{{ run.week }}</a>
+        <p class="ledger-dates num">{{ run.since | date }} to {{ run.generated_at | date }} · {{ run.window_days }}d crawl</p>
+      </div>
+      <dl class="ledger-stats">
+        <div><dt>Collected</dt><dd class="num">{{ run.stats.get("sau dedup", "-") }}</dd></div>
+        <div><dt>In Scope</dt><dd class="num">{{ run.stats.get("LLM triage: liên quan", "-") }}</dd></div>
+        <div><dt>Archive</dt><dd class="num">{{ total_items }}</dd></div>
+      </dl>
+      {{ topic_spectrum(topic_counts, top | length, base, dark=True) }}
+      <div class="ledger-actions">
+        <a class="ledger-link" href="{{ base }}digest/{{ run.week }}.html">Full issue &amp; telemetry {{ icon("arrow-right", 14) }}</a>
+        <a class="ledger-link-muted" href="{{ site.repo_url }}/blob/main/digests/{{ run.week }}.md" target="_blank" rel="noopener">Markdown {{ icon("arrow-up-right", 13) }}</a>
+      </div>
+    </div>
+
+    {% if top | length > 1 %}
+    <div class="dispatches">
+      <div class="dispatches-label">NEXT IN RANKING</div>
+      {% for item in top[1:3] %}{{ dispatch_mini(item, base) }}{% endfor %}
+    </div>
+    {% endif %}
+  </aside>
 </section>
 
 {% if run.warnings %}
-<section class="alert-banner" aria-labelledby="warn-h">
-  <div class="alert-head">
-    {{ icon("triangle-alert", 18) }}
-    <h2 class="alert-title" id="warn-h">Collector notes for {{ run.week }}</h2>
+<section class="editorial-notice" aria-labelledby="warn-h">
+  <div class="notice-head">
+    {{ icon("triangle-alert", 16) }}
+    <h2 class="notice-title" id="warn-h">Collector notes for {{ run.week }}</h2>
   </div>
-  <ul class="alert-list">{% for w in run.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  <ul class="notice-list">{% for w in run.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
 </section>
 {% endif %}
 
-{% if top %}
-<section class="section-block" aria-labelledby="top-h">
-  <div class="section-head">
+{% if top | length > 3 %}
+<section class="broadsheet-section" aria-labelledby="more-top-h">
+  <header class="rule-header">
     <div>
-      <h2 class="section-title" id="top-h">Top {{ top | length }} for {{ run.week }}</h2>
-      <p class="section-sub">Ranked by weighted 5-dimension score out of 100. An “=” prefix marks a tie.</p>
+      <h2 class="rule-title" id="more-top-h">Also in the Top {{ top | length }}</h2>
+      <p class="rule-sub">Ranked by weighted 5-dimension full-text score out of 100. “=” marks a tie.</p>
     </div>
-    {{ topic_mix(topic_counts, top | length, base) }}
-  </div>
+    <a class="rule-link" href="{{ base }}feed.html">Browse all {{ total_items }} items {{ icon("arrow-right", 15) }}</a>
+  </header>
 
-  {{ lead_card(top[0], base) }}
-
-  {% if top | length > 1 %}
-  <div class="card list-card">
-    <ol class="list">{% for item in top[1:] %}{{ item_row(item, base, ranked=True) }}{% endfor %}</ol>
+  <div class="broadsheet-grid">
+    {% for item in top[3:] %}{{ broadsheet_item(item, base, ranked=True) }}{% endfor %}
   </div>
-  {% endif %}
 </section>
 {% endif %}
 {% else %}

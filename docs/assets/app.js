@@ -2,7 +2,7 @@
 (() => {
   const base = document.documentElement.dataset.base || "";
 
-  // ---------------------------------------------------------------- toast helper
+  // ---------------------------------------------------------------- toast
   const toastRegion = document.querySelector("[data-toast-region]");
   const showToast = (message) => {
     if (!toastRegion) return;
@@ -10,38 +10,33 @@
     el.className = "toast";
     el.textContent = message;
     toastRegion.appendChild(el);
-    window.setTimeout(() => el.remove(), 2800);
+    window.setTimeout(() => el.remove(), 2600);
   };
 
   // ---------------------------------------------------------------- theme toggle
   const themeButtons = [...document.querySelectorAll("[data-theme-toggle]")];
   const syncThemeAria = (theme) => {
-    for (const btn of themeButtons) {
-      btn.setAttribute("aria-pressed", String(theme === "dark"));
-    }
+    for (const btn of themeButtons) btn.setAttribute("aria-pressed", String(theme === "dark"));
   };
   syncThemeAria(document.documentElement.getAttribute("data-theme") || "light");
   for (const btn of themeButtons) {
     btn.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-      const next = current === "dark" ? "light" : "dark";
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
       try { localStorage.setItem("wpd-theme", next); } catch {}
       syncThemeAria(next);
     });
   }
 
-  // ---------------------------------------------------------------- mobile drawer
+  // ---------------------------------------------------------------- mobile menu drawer
   const navToggle = document.querySelector("[data-nav-toggle]");
+  const mobileNav = document.getElementById("mobile-nav");
   const setNav = (open) => {
-    document.body.classList.toggle("nav-open", open);
+    if (!mobileNav) return;
+    mobileNav.hidden = !open;
     navToggle?.setAttribute("aria-expanded", String(open));
-    if (!open && navToggle && document.activeElement?.closest("#sidebar")) {
-      navToggle.focus();
-    }
   };
-  navToggle?.addEventListener("click", () => setNav(!document.body.classList.contains("nav-open")));
-  document.querySelector("[data-nav-close]")?.addEventListener("click", () => setNav(false));
+  navToggle?.addEventListener("click", () => setNav(Boolean(mobileNav?.hidden)));
 
   // ---------------------------------------------------------------- KaTeX math
   if (window.katex) {
@@ -53,25 +48,48 @@
     }
   }
 
-  // ---------------------------------------------------------------- Auto Analysis collapse + TOC
-  const analysisToggle = document.querySelector("[data-analysis-toggle]");
+  // ---------------------------------------------------------------- Reading Progress Bar
+  const progressBar = document.querySelector("[data-reading-bar]");
+  if (progressBar) {
+    let raf = 0;
+    const updateProgress = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    };
+    window.addEventListener("scroll", () => { if (!raf) raf = window.requestAnimationFrame(updateProgress); }, { passive: true });
+    updateProgress();
+  }
+
+  // ---------------------------------------------------------------- Paper Analysis Collapse + TOC Scroll-Spy
   const analysis = document.getElementById("analysis-body");
-  const tocLinks = [...document.querySelectorAll("[data-analysis-toc] .toc-link")];
-  if (analysisToggle && analysis && analysis.querySelector(".is-secondary")) {
-    const label = analysisToggle.querySelector("[data-toggle-label]");
+  const togglePrimary = document.querySelector("[data-analysis-toggle]");
+  const toggleMirror = document.querySelector("[data-analysis-toggle-mirror]");
+  const tocLinks = [...document.querySelectorAll("[data-analysis-toc] .toc-item")];
+
+  if (analysis && analysis.querySelector(".is-secondary")) {
+    const labelA = togglePrimary?.querySelector("[data-toggle-label]");
+    const labelB = toggleMirror?.querySelector("[data-toggle-label-mirror]");
     const setOpen = (open) => {
       analysis.classList.toggle("is-collapsed", !open);
-      analysisToggle.setAttribute("aria-expanded", String(open));
-      if (label) label.textContent = open ? "Key sections only" : "Full analysis";
+      togglePrimary?.setAttribute("aria-expanded", String(open));
+      toggleMirror?.setAttribute("aria-expanded", String(open));
+      if (labelA) labelA.textContent = open ? "Core sections only" : "Show all sections";
+      if (labelB) labelB.textContent = open ? "Core only" : "Full analysis";
       for (const link of tocLinks) {
         if (link.classList.contains("is-secondary-link")) {
           link.classList.toggle("is-collapsed-link", !open);
         }
       }
     };
-    setOpen(false);
-    analysisToggle.hidden = false;
-    analysisToggle.addEventListener("click", () => setOpen(analysis.classList.contains("is-collapsed")));
+    setOpen(true);
+    if (togglePrimary) togglePrimary.hidden = false;
+    if (toggleMirror) toggleMirror.hidden = false;
+    const onToggle = () => setOpen(analysis.classList.contains("is-collapsed"));
+    togglePrimary?.addEventListener("click", onToggle);
+    toggleMirror?.addEventListener("click", onToggle);
+
     for (const link of tocLinks) {
       link.addEventListener("click", () => {
         if (link.classList.contains("is-secondary-link") && analysis.classList.contains("is-collapsed")) {
@@ -81,7 +99,25 @@
     }
   }
 
-  // ---------------------------------------------------------------- Copy link button
+  if (tocLinks.length && "IntersectionObserver" in window) {
+    const map = new Map();
+    for (const link of tocLinks) {
+      const id = link.dataset.tocSpy;
+      const sec = id ? document.getElementById(id) : null;
+      if (sec) map.set(sec, link);
+    }
+    const obs = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          for (const l of tocLinks) l.classList.remove("is-active");
+          map.get(entry.target)?.classList.add("is-active");
+        }
+      }
+    }, { rootMargin: "-90px 0px -65% 0px", threshold: 0 });
+    for (const sec of map.keys()) obs.observe(sec);
+  }
+
+  // ---------------------------------------------------------------- Copy Link
   const copyBtn = document.querySelector("[data-copy-link]");
   copyBtn?.addEventListener("click", async () => {
     try {
@@ -95,32 +131,42 @@
     }
   });
 
-  // ---------------------------------------------------------------- Research Feed filters + URL sync
+  // ---------------------------------------------------------------- Research Feed Interactive Catalog
   const form = document.querySelector("[data-feed-filters]");
   const list = document.querySelector("[data-feed-list]");
   if (form && list) {
     const rows = [...list.children];
     const count = document.querySelector("[data-feed-count]");
-    const feedWrap = document.querySelector("[data-feed-wrap]");
     const emptyBox = document.querySelector("[data-feed-empty]");
     const emptyText = document.querySelector("[data-feed-empty-text]");
     const resetBtn = document.querySelector("[data-filter-reset]");
     const resetBtnEmpty = document.querySelector("[data-filter-reset-empty]");
     const clearSearchBtn = document.querySelector("[data-search-clear]");
     const topicChips = [...form.querySelectorAll("[data-topic-chip]")];
+    const kindChips = [...form.querySelectorAll("[data-kind-chip]")];
+    const sortChips = [...form.querySelectorAll("[data-sort-chip]")];
+    const viewButtons = [...document.querySelectorAll("[data-view-btn]")];
 
     const sorters = {
-      week: null, // server order (newest week, then score)
+      week: null,
       score: (a, b) => Number(b.dataset.score) - Number(a.dataset.score),
       date: (a, b) => (b.dataset.date || "").localeCompare(a.dataset.date || ""),
     };
 
-    const syncChips = (topicVal) => {
-      for (const chip of topicChips) {
-        const active = chip.dataset.topicChip === topicVal;
-        chip.classList.toggle("is-active", active);
-        chip.setAttribute("aria-pressed", String(active));
+    const syncGroup = (nodes, attr, val) => {
+      for (const el of nodes) {
+        const on = el.dataset[attr] === val;
+        el.classList.toggle("is-active", on);
+        el.setAttribute("aria-pressed", String(on));
       }
+    };
+
+    const setView = (view, syncUrl = true) => {
+      const normalized = view === "list" ? "list" : "grid";
+      list.dataset.view = normalized;
+      syncGroup(viewButtons, "viewBtn", normalized);
+      try { localStorage.setItem("wpd-feed-view", normalized); } catch {}
+      if (syncUrl) writeToUrl();
     };
 
     const readFromUrl = () => {
@@ -128,11 +174,19 @@
       if (params.has("q")) form.q.value = params.get("q") || "";
       if (params.has("topic")) form.topic.value = params.get("topic") || "";
       if (params.has("kind")) form.kind.value = params.get("kind") || "";
-      if (params.has("sort") && sorters.hasOwnProperty(params.get("sort"))) {
+      if (params.has("week")) form.week.value = params.get("week") || "";
+      if (params.has("sort") && Object.prototype.hasOwnProperty.call(sorters, params.get("sort"))) {
         form.sort.value = params.get("sort");
       }
       form.top.checked = params.get("top") === "1";
-      syncChips(form.topic.value);
+
+      syncGroup(topicChips, "topicChip", form.topic.value);
+      syncGroup(kindChips, "kindChip", form.kind.value);
+      syncGroup(sortChips, "sortChip", form.sort.value);
+
+      let savedView = "grid";
+      try { savedView = localStorage.getItem("wpd-feed-view") || "grid"; } catch {}
+      setView(params.get("view") || savedView, false);
     };
 
     const writeToUrl = () => {
@@ -141,8 +195,10 @@
       if (q) params.set("q", q);
       if (form.topic.value) params.set("topic", form.topic.value);
       if (form.kind.value) params.set("kind", form.kind.value);
+      if (form.week.value) params.set("week", form.week.value);
       if (form.sort.value && form.sort.value !== "week") params.set("sort", form.sort.value);
       if (form.top.checked) params.set("top", "1");
+      if (list.dataset.view === "list") params.set("view", "list");
       const query = params.toString();
       const next = query ? `${window.location.pathname}?${query}` : window.location.pathname;
       try { window.history.replaceState(null, "", next); } catch {}
@@ -152,6 +208,7 @@
       const q = form.q.value.trim().toLowerCase();
       const topic = form.topic.value;
       const kind = form.kind.value;
+      const week = form.week.value;
       const top = form.top.checked;
       const sort = form.sort.value;
 
@@ -160,6 +217,7 @@
         const visible = (!q || row.dataset.text.includes(q))
           && (!topic || row.dataset.topic === topic)
           && (!kind || row.dataset.kind === kind)
+          && (!week || row.dataset.week === week)
           && (!top || row.dataset.top === "yes");
         row.hidden = !visible;
         if (visible) shown += 1;
@@ -168,17 +226,15 @@
       const sorter = sorters[sort];
       list.append(...(sorter ? [...rows].sort(sorter) : rows));
 
-      const hasFilters = Boolean(q || topic || kind || top || sort !== "week");
-      if (count) {
-        count.textContent = hasFilters ? `${shown} of ${rows.length} items` : `${rows.length} items`;
-      }
+      const hasFilters = Boolean(q || topic || kind || week || top || sort !== "week");
+      if (count) count.textContent = hasFilters ? `${shown} of ${rows.length} items` : `${rows.length} items`;
       if (resetBtn) resetBtn.hidden = !hasFilters;
       if (clearSearchBtn) clearSearchBtn.hidden = !form.q.value;
-      if (feedWrap) feedWrap.hidden = shown === 0;
+      list.hidden = shown === 0;
       if (emptyBox) emptyBox.hidden = shown > 0;
       if (emptyText && shown === 0) {
         emptyText.textContent = q
-          ? `No items matched "${form.q.value.trim()}" with the current filters.`
+          ? `No items matched "${form.q.value.trim()}" with the active filters.`
           : "No items match this combination of filters.";
       }
       if (syncUrl) writeToUrl();
@@ -188,27 +244,47 @@
       form.q.value = "";
       form.topic.value = "";
       form.kind.value = "";
+      form.week.value = "";
       form.sort.value = "week";
       form.top.checked = false;
-      syncChips("");
+      syncGroup(topicChips, "topicChip", "");
+      syncGroup(kindChips, "kindChip", "");
+      syncGroup(sortChips, "sortChip", "week");
       apply(true);
       form.q.focus();
     };
 
-    let debounceTimer = null;
+    let timer = null;
     form.q.addEventListener("input", () => {
       if (clearSearchBtn) clearSearchBtn.hidden = !form.q.value;
-      window.clearTimeout(debounceTimer);
-      debounceTimer = window.setTimeout(() => apply(true), 120);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => apply(true), 120);
     });
     form.addEventListener("change", () => apply(true));
 
     for (const chip of topicChips) {
       chip.addEventListener("click", () => {
         form.topic.value = chip.dataset.topicChip || "";
-        syncChips(form.topic.value);
+        syncGroup(topicChips, "topicChip", form.topic.value);
         apply(true);
       });
+    }
+    for (const chip of kindChips) {
+      chip.addEventListener("click", () => {
+        form.kind.value = chip.dataset.kindChip || "";
+        syncGroup(kindChips, "kindChip", form.kind.value);
+        apply(true);
+      });
+    }
+    for (const chip of sortChips) {
+      chip.addEventListener("click", () => {
+        form.sort.value = chip.dataset.sortChip || "week";
+        syncGroup(sortChips, "sortChip", form.sort.value);
+        apply(true);
+      });
+    }
+    for (const btn of viewButtons) {
+      btn.addEventListener("click", () => setView(btn.dataset.viewBtn || "grid", true));
     }
     clearSearchBtn?.addEventListener("click", () => {
       form.q.value = "";
@@ -230,10 +306,10 @@
   const cmdClose = document.querySelector("[data-cmd-close]");
 
   const STATIC_PAGES = [
-    { title: "Dashboard", sub: "Latest weekly top 10 & metrics", href: `${base}index.html` },
-    { title: "Research Feed", sub: "Search and filter all analyzed papers", href: `${base}feed.html` },
-    { title: "Weekly Digests", sub: "Archive of weekly ranked issues", href: `${base}digest.html` },
-    { title: "Pipeline Configuration", sub: "Read-only config.yaml overview", href: `${base}settings.html` },
+    { title: "This Week", sub: "Current issue cover story and top 10", href: `${base}index.html` },
+    { title: "Research Feed", sub: "Filter and explore every analyzed item", href: `${base}feed.html` },
+    { title: "Weekly Issues", sub: "Back-issue archive with Markdown exports", href: `${base}digest.html` },
+    { title: "Colophon & Pipeline", sub: "Scoring weights, topics, and sources", href: `${base}settings.html` },
   ];
 
   let searchIndex = null;
@@ -299,7 +375,7 @@
 
     appendGroup("Pages", pages);
     appendGroup(
-      q ? "Matching items" : "Top ranked items",
+      q ? "Matching papers" : "Top ranked papers",
       papers.map((p) => ({
         title: p.title,
         sub: `${p.topic || p.kind} · ${p.week}${p.authors ? ` · ${p.authors}` : ""}`,
@@ -316,7 +392,6 @@
       selectedIdx = 0;
       return;
     }
-
     selectedIdx = 0;
     links[0].classList.add("is-selected");
   };
@@ -336,10 +411,7 @@
     lastTrigger = trigger || document.activeElement;
     setNav(false);
     if (!dialog.open) dialog.showModal();
-    if (cmdInput) {
-      cmdInput.value = "";
-      cmdInput.focus();
-    }
+    if (cmdInput) { cmdInput.value = ""; cmdInput.focus(); }
     renderCmdResults("");
     await ensureIndex();
     if (dialog.open && cmdInput) renderCmdResults(cmdInput.value);
@@ -350,32 +422,21 @@
     if (lastTrigger instanceof HTMLElement) lastTrigger.focus();
   };
 
-  for (const opener of cmdOpeners) {
-    opener.addEventListener("click", () => openCmd(opener));
-  }
+  for (const opener of cmdOpeners) opener.addEventListener("click", () => openCmd(opener));
   cmdClose?.addEventListener("click", closeCmd);
-  dialog?.addEventListener("click", (e) => {
-    if (e.target === dialog) closeCmd();
-  });
+  dialog?.addEventListener("click", (e) => { if (e.target === dialog) closeCmd(); });
   cmdInput?.addEventListener("input", () => renderCmdResults(cmdInput.value));
   cmdInput?.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); moveSelection(1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); moveSelection(-1); }
     else if (e.key === "Enter") {
       const active = cmdResults?.querySelector(".cmd-item.is-selected");
-      if (active instanceof HTMLAnchorElement) {
-        e.preventDefault();
-        window.location.href = active.href;
-      }
+      if (active instanceof HTMLAnchorElement) { e.preventDefault(); window.location.href = active.href; }
     }
   });
 
-  // Global keyboard shortcuts
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      setNav(false);
-      return;
-    }
+    if (e.key === "Escape") { setNav(false); return; }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       if (dialog?.open) closeCmd();
@@ -388,12 +449,8 @@
     );
     if (!typing && e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
-      if (form?.q) {
-        form.q.focus();
-        form.q.select();
-      } else {
-        openCmd(document.activeElement);
-      }
+      if (form?.q) { form.q.focus(); form.q.select(); }
+      else openCmd(document.activeElement);
     }
   });
 })();

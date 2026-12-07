@@ -1,78 +1,96 @@
 {% extends "base.html" %}
-{% block title %}Settings{% endblock %}
+{% from "_macros.html" import topic_slug %}
+{% block title %}Colophon &amp; Configuration{% endblock %}
 {% block content %}
-<header class="page-header">
-  <div class="page-heading">
-    <h1 class="title">Pipeline Configuration</h1>
-    <p class="subtitle">Read-only view of <a class="inline-link" href="{{ site.repo_url }}/blob/main/config.yaml" target="_blank" rel="noopener">config.yaml</a>. Edit that file to update collector behavior.</p>
+<header class="editorial-header">
+  <div class="editorial-header-main">
+    <span class="kicker-accent">COLOPHON &amp; METHODOLOGY</span>
+    <h1 class="display-title">Pipeline Specification</h1>
+    <p class="display-sub">Read-only view of <a class="inline-link" href="{{ site.repo_url }}/blob/main/config.yaml" target="_blank" rel="noopener">config.yaml</a> governing weekly collection, LLM triage, and 5-axis full-text scoring.</p>
   </div>
-  <div class="header-actions">
-    <a class="button" href="{{ site.repo_url }}/blob/main/config.yaml" target="_blank" rel="noopener">{{ icon("arrow-up-right", 16) }}View config.yaml</a>
-  </div>
+  <a class="btn btn-outline" href="{{ site.repo_url }}/blob/main/config.yaml" target="_blank" rel="noopener">View config.yaml {{ icon("arrow-up-right", 15) }}</a>
 </header>
 
-<div class="settings-grid">
-  <section class="card" aria-labelledby="sched-h">
-    <div class="card-header"><h2 class="card-title" id="sched-h">Collector</h2></div>
-    <dl class="kv card-body">
+<section class="spec-trio" aria-label="Core pipeline settings">
+  <div class="spec-col">
+    <h2 class="spec-heading">CADENCE &amp; SCOPE</h2>
+    <dl class="spec-dl">
       <div><dt>Schedule</dt><dd>{{ site.schedule_label }}</dd></div>
       <div><dt>Crawl window</dt><dd class="num">{{ cfg.lookback_days }} days</dd></div>
-      <div><dt>Full-text analyzed</dt><dd class="num">top {{ cfg.shortlist_size }} after triage</dd></div>
-      <div><dt>Digest size</dt><dd class="num">top {{ cfg.top_k }}</dd></div>
-      <div><dt>Summary language</dt><dd>{{ cfg.language }}</dd></div>
+      <div><dt>Shortlist</dt><dd class="num">Top {{ cfg.shortlist_size }} full-text</dd></div>
+      <div><dt>Issue size</dt><dd class="num">Top {{ cfg.top_k }} ranked</dd></div>
+      <div><dt>Language</dt><dd>{{ cfg.language }}</dd></div>
     </dl>
-  </section>
+  </div>
 
-  <section class="card" aria-labelledby="models-h">
-    <div class="card-header"><h2 class="card-title" id="models-h">Models</h2></div>
-    <dl class="kv card-body">
-      {% for stage, model in cfg.models.items() %}<div><dt>{{ stage | capitalize }}</dt><dd><code>{{ model }}</code></dd></div>{% endfor %}
+  <div class="spec-col">
+    <h2 class="spec-heading">MODEL PIPELINE</h2>
+    <dl class="spec-dl">
+      {% for stage, model in cfg.models.items() %}
+        <div><dt>{{ stage | capitalize }}</dt><dd><code>{{ model }}</code></dd></div>
+      {% endfor %}
     </dl>
-  </section>
+  </div>
 
-  <section class="card" aria-labelledby="weights-h">
-    <div class="card-header"><h2 class="card-title" id="weights-h">Ranking weights</h2></div>
-    <dl class="weight-list card-body">
+  <div class="spec-col">
+    <h2 class="spec-heading">SCORING WEIGHTS</h2>
+    <dl class="weight-bars">
       {% set weight_max = cfg.weights.values() | max %}
       {% for c in criteria %}
-        <div class="weight-row">
+        <div class="wb-row">
           <dt>{{ c | capitalize }}</dt>
           <dd>
-            <span class="dim-track" aria-hidden="true"><span class="dim-fill" style="width: {{ (cfg.weights[c] / weight_max * 100) | round(1) if weight_max else 0 }}%"></span></span>
-            <span class="weight-val num">{{ cfg.weights[c] }}%</span>
+            <span class="wb-track" aria-hidden="true"><span class="wb-fill" style="width: {{ (cfg.weights[c] / weight_max * 100) | round(1) if weight_max else 0 }}%"></span></span>
+            <span class="wb-val num">{{ cfg.weights[c] }}%</span>
           </dd>
         </div>
       {% endfor %}
     </dl>
-  </section>
+  </div>
+</section>
 
-  <section class="card" aria-labelledby="topics-h">
-    <div class="card-header"><h2 class="card-title" id="topics-h">Topic scope</h2></div>
-    <dl class="kv kv-stacked card-body">
-      {% for name, desc in cfg.topics.items() %}<div><dt>{{ name }}</dt><dd>{{ desc }}</dd></div>{% endfor %}
-    </dl>
-  </section>
-
-  <section class="card settings-wide" aria-labelledby="sources-h">
-    <div class="card-header"><h2 class="card-title" id="sources-h">Sources</h2></div>
-    <dl class="kv card-body">
-      {% for name, src in cfg.sources.items() %}
-        <div>
-          <dt>{{ name }}</dt>
-          <dd class="source-dd">
-            {% if src.get("enabled") %}<span class="tag tag-success">Enabled</span>{% else %}<span class="tag">Disabled</span>{% endif %}
-            {% if src.get("feeds") or src.get("categories") or src.get("topics") or src.get("pipeline_tags") %}
-            <span class="source-detail">
-              {% if src.get("feeds") %}{{ src.feeds | length }} feeds: {{ src.feeds.keys() | join(", ") }}{% endif %}
-              {% if src.get("categories") %}{{ (src.categories + src.get("keyword_categories", [])) | join(", ") }}{% endif %}
-              {% if src.get("topics") %}{{ src.topics | join(", ") }}{% endif %}
-              {% if src.get("pipeline_tags") %}{{ src.pipeline_tags | join(", ") }}{% endif %}
-            </span>
-            {% endif %}
-          </dd>
+<section class="broadsheet-section" aria-labelledby="topics-h">
+  <header class="rule-header">
+    <div>
+      <h2 class="rule-title" id="topics-h">Topic Taxonomy</h2>
+      <p class="rule-sub">Scope criteria handed to the LLM triage stage.</p>
+    </div>
+  </header>
+  <div class="taxonomy-grid">
+    {% for name, desc in cfg.topics.items() %}
+      <article class="tax-item">
+        <div class="tax-head">
+          <span class="spectrum-swatch topic-bg-{{ topic_slug(name) }}" aria-hidden="true"></span>
+          <h3 class="tax-name">{{ name }}</h3>
         </div>
-      {% endfor %}
-    </dl>
-  </section>
-</div>
+        <p class="tax-desc">{{ desc }}</p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="broadsheet-section" aria-labelledby="sources-h">
+  <header class="rule-header">
+    <div>
+      <h2 class="rule-title" id="sources-h">Monitored Sources</h2>
+      <p class="rule-sub">Upstream venues, repositories, model hubs, and research blogs.</p>
+    </div>
+  </header>
+  <div class="source-matrix">
+    {% for name, src in cfg.sources.items() %}
+      <div class="source-row">
+        <span class="source-name">{{ name }}</span>
+        <span class="source-state{% if src.get('enabled') %} is-on{% endif %}">{{ "ENABLED" if src.get("enabled") else "DISABLED" }}</span>
+        {% if src.get("feeds") or src.get("categories") or src.get("topics") or src.get("pipeline_tags") %}
+          <span class="source-scope">
+            {% if src.get("feeds") %}{{ src.feeds | length }} feeds: {{ src.feeds.keys() | join(", ") }}{% endif %}
+            {% if src.get("categories") %}{{ (src.categories + src.get("keyword_categories", [])) | join(", ") }}{% endif %}
+            {% if src.get("topics") %}{{ src.topics | join(", ") }}{% endif %}
+            {% if src.get("pipeline_tags") %}{{ src.pipeline_tags | join(", ") }}{% endif %}
+          </span>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
 {% endblock %}

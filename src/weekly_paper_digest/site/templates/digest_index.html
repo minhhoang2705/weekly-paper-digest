@@ -1,39 +1,82 @@
 {% extends "base.html" %}
-{% from "_macros.html" import empty %}
-{% block title %}Digest{% endblock %}
+{% from "_macros.html" import topic_spectrum, empty %}
+{% block title %}Weekly Issues{% endblock %}
 {% block content %}
-<header class="page-header">
-  <div class="page-heading">
-    <h1 class="title">Weekly Digests</h1>
-    <p class="subtitle">Curated top {{ cfg.top_k }} archive by ISO week, with links to raw Markdown issues.</p>
+<header class="editorial-header">
+  <div class="editorial-header-main">
+    <span class="kicker-accent">PUBLICATION ARCHIVE</span>
+    <h1 class="display-title">Weekly Issues</h1>
+    <p class="display-sub">{{ runs | length }} weekly issues of top {{ cfg.top_k }} speech AI breakthroughs, archived with Markdown exports.</p>
   </div>
 </header>
+
 {% if runs %}
-<div class="card list-card">
-  <ul class="list">
-    {% for run in runs %}
+{% set latest = runs[0] %}
+{% set latest_top3 = top3_by_week.get(latest.week, []) %}
+<section class="current-issue" aria-label="Latest issue showcase">
+  <div class="current-issue-left">
+    <span class="kicker-accent">CURRENT ISSUE</span>
+    <h2 class="issue-hero-num num"><a href="{{ base }}digest/{{ latest.week }}.html">{{ latest.week }}</a></h2>
+    <p class="issue-dates num">{{ latest.since | date }} to {{ latest.generated_at | date }} · {{ latest.window_days }}d crawl window</p>
+    <p class="issue-counts num">{{ latest["items"] | selectattr("rank") | list | length }} ranked of {{ latest["items"] | length }} analyzed items</p>
+    {{ topic_spectrum(topic_counts_by_week.get(latest.week, []), latest["items"] | selectattr("rank") | list | length, base) }}
+    <div class="issue-actions">
+      <a class="btn btn-accent" href="{{ base }}digest/{{ latest.week }}.html">Open issue {{ latest.week }} {{ icon("arrow-right", 15) }}</a>
+      <a class="btn btn-outline" href="{{ site.repo_url }}/blob/main/digests/{{ latest.week }}.md" target="_blank" rel="noopener">Markdown {{ icon("arrow-up-right", 14) }}</a>
+    </div>
+  </div>
+  {% if latest_top3 %}
+  <div class="current-issue-right">
+    <span class="dispatches-label">FEATURED IN THIS ISSUE</span>
+    <ol class="issue-preview-list">
+      {% for item in latest_top3 %}
+        <li>
+          <span class="preview-rank num">{{ item.rank_label }}</span>
+          <div class="preview-main">
+            <a class="preview-title" href="{{ base }}items/{{ item.slug }}.html">{{ item.title | tex }}</a>
+            <span class="preview-meta">{{ item.topic }} · <span class="num">{{ "%.1f" | format(item.total) }}/100</span></span>
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+  </div>
+  {% endif %}
+</section>
+
+{% if runs | length > 1 %}
+<section class="broadsheet-section" aria-labelledby="back-issues-h">
+  <header class="rule-header">
+    <div>
+      <h2 class="rule-title" id="back-issues-h">Back Issues</h2>
+      <p class="rule-sub">Previous weekly digests ordered newest first.</p>
+    </div>
+  </header>
+
+  <div class="issues-grid">
+    {% for run in runs[1:] %}
     {% set lead = lead_by_week.get(run.week) %}
-    <li class="row digest-row">
-      <div class="digest-badge num">{{ run.week }}</div>
-      <div class="row-main">
-        <a class="row-title" href="{{ base }}digest/{{ run.week }}.html">Issue {{ run.week }}</a>
-        {% if lead %}
-          <p class="row-tldr">Lead: {{ lead.title | tex }} <span class="num muted">({{ "%.1f" | format(lead.total) }}/100)</span></p>
-        {% endif %}
-        <div class="row-bottom-meta">
-          <span class="meta-item num">{{ run.since | date }} to {{ run.generated_at | date }} ({{ run.window_days }}d)</span>
-          <span class="meta-sep" aria-hidden="true">·</span>
-          <span class="meta-item num">{{ run["items"] | selectattr("rank") | list | length }} ranked of {{ run["items"] | length }} scored</span>
-        </div>
+    <article class="issue-folio">
+      <div class="folio-top">
+        <a class="folio-week num" href="{{ base }}digest/{{ run.week }}.html">{{ run.week }}</a>
+        <span class="mono-tag num">{{ run["items"] | selectattr("rank") | list | length }} / {{ run["items"] | length }}</span>
       </div>
-      <div class="digest-actions">
-        <a class="button button-sm" href="{{ base }}digest/{{ run.week }}.html">Open</a>
-        <a class="button button-sm button-ghost" href="{{ site.repo_url }}/blob/main/digests/{{ run.week }}.md" target="_blank" rel="noopener">{{ icon("arrow-up-right", 15) }}Markdown</a>
+      <p class="folio-dates num">{{ run.since | date }} to {{ run.generated_at | date }} ({{ run.window_days }}d)</p>
+      {% if lead %}
+        <p class="folio-lead">
+          <span class="folio-lead-tag">LEAD</span>
+          <a href="{{ base }}items/{{ lead.slug }}.html">{{ lead.title | tex }}</a>
+          <span class="num muted">({{ "%.1f" | format(lead.total) }})</span>
+        </p>
+      {% endif %}
+      <div class="folio-links">
+        <a class="rule-link" href="{{ base }}digest/{{ run.week }}.html">Open issue {{ icon("arrow-right", 14) }}</a>
+        <a class="btn-text-sm" href="{{ site.repo_url }}/blob/main/digests/{{ run.week }}.md" target="_blank" rel="noopener">Markdown {{ icon("arrow-up-right", 13) }}</a>
       </div>
-    </li>
+    </article>
     {% endfor %}
-  </ul>
-</div>
+  </div>
+</section>
+{% endif %}
 {% else %}
 {{ empty("No digest yet.") }}
 {% endif %}

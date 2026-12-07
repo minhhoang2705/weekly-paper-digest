@@ -1,84 +1,99 @@
 {% extends "base.html" %}
-{% from "_macros.html" import item_row, empty %}
+{% from "_macros.html" import feed_item, empty %}
 {% block title %}Research Feed{% endblock %}
 {% block content %}
-<header class="page-header">
-  <div class="page-heading">
-    <h1 class="title">Research Feed</h1>
-    <p class="subtitle">Every shortlisted item with full analysis and dimension scores. {{ fulltext_note }}</p>
+<header class="editorial-header">
+  <div class="editorial-header-main">
+    <span class="kicker-accent">COMPLETE RESEARCH INDEX</span>
+    <h1 class="display-title">Research Feed</h1>
+    {% set full_n = items | selectattr("fulltext") | list | length %}{% set abs_n = items | length - full_n %}
+    <p class="display-sub">All {{ items | length }} shortlisted items analyzed and scored across 5 dimensions ({{ full_n }} from full text{% if abs_n %}, {{ abs_n }} from abstract only{% endif %}).</p>
   </div>
+  {% if items %}
+  <div class="view-switch" role="group" aria-label="Layout view">
+    <button class="view-btn is-active" type="button" data-view-btn="grid" aria-pressed="true" aria-label="Magazine grid view">
+      {{ icon("layout-grid", 16) }}<span>Grid</span>
+    </button>
+    <button class="view-btn" type="button" data-view-btn="list" aria-pressed="false" aria-label="Compact index view">
+      {{ icon("list", 16) }}<span>Index</span>
+    </button>
+  </div>
+  {% endif %}
 </header>
 
 {% if items %}
-<section class="filter-panel" aria-label="Filter research feed">
-  <form class="filters" data-feed-filters role="search" onsubmit="return false">
-    <div class="filter-row-main">
-      <label class="search">
-        {{ icon("search", 17) }}
-        <span class="visually-hidden">Search papers</span>
-        <input type="search" name="q" placeholder="Search title, author, source, or topic..." autocomplete="off">
-        <button class="search-clear" type="button" data-search-clear aria-label="Clear search" hidden>{{ icon("x", 15) }}</button>
+<section class="catalog-controls" aria-label="Filter research catalog">
+  <form class="catalog-form" data-feed-filters role="search" onsubmit="return false">
+    <div class="catalog-search-row">
+      <label class="big-search">
+        {{ icon("search", 19) }}
+        <span class="visually-hidden">Search research feed</span>
+        <input type="search" name="q" placeholder="Search {{ items | length }} papers, authors, benchmarks, sources..." autocomplete="off">
+        <button class="search-clear" type="button" data-search-clear aria-label="Clear search" hidden>{{ icon("x", 16) }}</button>
         <kbd class="kbd search-kbd" aria-hidden="true">/</kbd>
       </label>
-
-      <div class="filter-selects">
-        <label class="select-wrap">
-          <span class="visually-hidden">Content type</span>
-          <select name="kind" aria-label="Filter by content type">
-            <option value="">All types</option>
-            {% for k in kinds %}<option value="{{ k }}">{{ kind_label[k] }}</option>{% endfor %}
-          </select>
-          {{ icon("chevron-down", 15, "select-chevron") }}
-        </label>
-
-        <label class="select-wrap">
-          <span class="visually-hidden">Sort order</span>
-          <select name="sort" aria-label="Sort items">
-            <option value="week">Newest week</option>
-            <option value="score">Highest score</option>
-            <option value="date">Publication date</option>
-          </select>
-          {{ icon("chevron-down", 15, "select-chevron") }}
-        </label>
-
-        <label class="toggle-chip">
-          <input type="checkbox" name="top">
-          <span>Top {{ cfg.top_k }} only</span>
-        </label>
-      </div>
     </div>
 
-    <div class="filter-row-chips">
-      <div class="chip-group" role="group" aria-label="Filter by topic">
-        <button class="chip is-active" type="button" data-topic-chip="" aria-pressed="true">All topics</button>
-        {% for t in topics %}
-          <button class="chip" type="button" data-topic-chip="{{ t }}" aria-pressed="false">{{ t }}</button>
-        {% endfor %}
-      </div>
+    <div class="catalog-topics" role="group" aria-label="Filter by topic">
+      <button class="topic-tab is-active" type="button" data-topic-chip="" aria-pressed="true">
+        <span>All Topics</span><span class="tab-count num">{{ items | length }}</span>
+      </button>
+      {% for t in topics %}
+        <button class="topic-tab" type="button" data-topic-chip="{{ t }}" aria-pressed="false">
+          <span>{{ t }}</span><span class="tab-count num">{{ topic_counts.get(t, 0) }}</span>
+        </button>
+      {% endfor %}
       <input type="hidden" name="topic" value="">
+    </div>
 
-      <div class="filter-status">
+    <div class="catalog-facets">
+      <div class="facet-group" role="group" aria-label="Content type">
+        <button class="seg-btn is-active" type="button" data-kind-chip="" aria-pressed="true">All</button>
+        {% for k in kinds %}
+          <button class="seg-btn" type="button" data-kind-chip="{{ k }}" aria-pressed="false">{{ kind_label[k] }}</button>
+        {% endfor %}
+        <input type="hidden" name="kind" value="">
+      </div>
+
+      <div class="facet-group" role="group" aria-label="Sort order">
+        <button class="seg-btn is-active" type="button" data-sort-chip="week" aria-pressed="true">Newest</button>
+        <button class="seg-btn" type="button" data-sort-chip="score" aria-pressed="false">Top Score</button>
+        <button class="seg-btn" type="button" data-sort-chip="date" aria-pressed="false">Pub Date</button>
+        <input type="hidden" name="sort" value="week">
+      </div>
+
+      <label class="week-picker">
+        <span class="visually-hidden">Filter by issue week</span>
+        <select name="week" aria-label="Filter by issue week">
+          <option value="">All weeks</option>
+          {% for w in weeks %}<option value="{{ w }}">{{ w }}</option>{% endfor %}
+        </select>
+        {{ icon("chevron-down", 14, "select-chevron") }}
+      </label>
+
+      <label class="top-switch">
+        <input type="checkbox" name="top">
+        <span>Top {{ cfg.top_k }} only</span>
+      </label>
+
+      <div class="facet-status">
         <span class="result-count num" data-feed-count aria-live="polite">{{ items | length }} items</span>
-        <button class="link-button" type="button" data-filter-reset hidden>{{ icon("rotate-ccw", 14) }}Clear filters</button>
+        <button class="reset-link" type="button" data-filter-reset hidden>{{ icon("rotate-ccw", 14) }}Reset</button>
       </div>
     </div>
   </form>
 </section>
 
-<div class="card list-card" data-feed-wrap>
-  <ul class="list" data-feed-list>
-    {% for item in items %}{{ item_row(item, base) }}{% endfor %}
-  </ul>
+<div class="catalog-items" data-feed-list data-view="grid">
+  {% for item in items %}{{ feed_item(item, base) }}{% endfor %}
 </div>
 
-<div class="card empty-filter" data-feed-empty hidden>
-  <div class="card-body empty-state">
-    {{ icon("search", 22) }}
-    <div>
-      <p class="empty-title">No matching items</p>
-      <p class="empty-desc" data-feed-empty-text>Try broadening your search or clearing one of the active filters.</p>
-      <button class="button" type="button" data-filter-reset-empty>{{ icon("rotate-ccw", 15) }}Reset all filters</button>
-    </div>
+<div class="empty-block empty-filter" data-feed-empty hidden>
+  {{ icon("search", 22) }}
+  <div>
+    <p class="empty-title">No matching papers</p>
+    <p class="empty-desc" data-feed-empty-text>Try adjusting your search or clearing active filters.</p>
+    <button class="btn btn-outline" type="button" data-filter-reset-empty>{{ icon("rotate-ccw", 15) }}Reset all filters</button>
   </div>
 </div>
 {% else %}
