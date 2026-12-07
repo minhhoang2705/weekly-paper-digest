@@ -2,6 +2,13 @@
 (() => {
   const base = document.documentElement.dataset.base || "";
 
+  // Accent-insensitive Vietnamese/Latin folding for client-side search.
+  const fold = (s) => (s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+
   // ---------------------------------------------------------------- toast
   const toastRegion = document.querySelector("[data-toast-region]");
   const showToast = (message) => {
@@ -26,6 +33,18 @@
       try { localStorage.setItem("wpd-theme", next); } catch {}
       syncThemeAria(next);
     });
+  }
+
+  // ---------------------------------------------------------------- OS-aware shortcut hints
+  const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
+  for (const el of document.querySelectorAll("[data-kbd-shortcut]")) {
+    el.textContent = isMac ? "⌘K" : "Ctrl K";
+  }
+  for (const btn of document.querySelectorAll("[data-cmd-open]")) {
+    btn.setAttribute("aria-label", isMac ? "Quick search (⌘K)" : "Quick search (Ctrl+K)");
+  }
+  for (const el of document.querySelectorAll("[data-footer-kbd]")) {
+    el.textContent = isMac ? "PRESS / OR ⌘K TO SEARCH" : "PRESS / OR CTRL+K TO SEARCH";
   }
 
   // ---------------------------------------------------------------- mobile menu drawer
@@ -99,6 +118,15 @@
     }
   }
 
+  const summaryDetails = document.getElementById("sec-summary");
+  if (summaryDetails && summaryDetails.tagName === "DETAILS") {
+    for (const link of tocLinks) {
+      if (link.dataset.tocSpy === "sec-summary") {
+        link.addEventListener("click", () => { summaryDetails.open = true; });
+      }
+    }
+  }
+
   if (tocLinks.length && "IntersectionObserver" in window) {
     const map = new Map();
     for (const link of tocLinks) {
@@ -135,13 +163,21 @@
   const form = document.querySelector("[data-feed-filters]");
   const list = document.querySelector("[data-feed-list]");
   if (form && list) {
+    const PAGE_SIZE = 40;
     const rows = [...list.children];
+    for (const row of rows) row._hay = fold(row.dataset.text || "");
+    let visibleLimit = PAGE_SIZE;
+
     const count = document.querySelector("[data-feed-count]");
     const emptyBox = document.querySelector("[data-feed-empty]");
     const emptyText = document.querySelector("[data-feed-empty-text]");
     const resetBtn = document.querySelector("[data-filter-reset]");
     const resetBtnEmpty = document.querySelector("[data-filter-reset-empty]");
     const clearSearchBtn = document.querySelector("[data-search-clear]");
+    const pager = document.querySelector("[data-feed-pager]");
+    const pagerMeta = document.querySelector("[data-feed-pager-meta]");
+    const loadMoreBtn = document.querySelector("[data-feed-more]");
+    const showAllBtn = document.querySelector("[data-feed-all]");
     const topicChips = [...form.querySelectorAll("[data-topic-chip]")];
     const kindChips = [...form.querySelectorAll("[data-kind-chip]")];
     const sortChips = [...form.querySelectorAll("[data-sort-chip]")];
@@ -204,38 +240,55 @@
       try { window.history.replaceState(null, "", next); } catch {}
     };
 
-    const apply = (syncUrl = true) => {
-      const q = form.q.value.trim().toLowerCase();
+    const apply = (syncUrl = true, resetPage = true) => {
+      if (resetPage) visibleLimit = PAGE_SIZE;
+      const rawQ = form.q.value.trim();
+      const tokens = fold(rawQ).split(/\s+/).filter(Boolean);
       const topic = form.topic.value;
       const kind = form.kind.value;
       const week = form.week.value;
       const top = form.top.checked;
       const sort = form.sort.value;
 
-      let shown = 0;
-      for (const row of rows) {
-        const visible = (!q || row.dataset.text.includes(q))
+      const sorter = sorters[sort];
+      const ordered = sorter ? [...rows].sort(sorter) : rows;
+
+      let matched = 0;
+      let displayed = 0;
+      for (const row of ordered) {
+        const ok = (!tokens.length || tokens.every((tok) => row._hay.includes(tok)))
           && (!topic || row.dataset.topic === topic)
           && (!kind || row.dataset.kind === kind)
           && (!week || row.dataset.week === week)
           && (!top || row.dataset.top === "yes");
-        row.hidden = !visible;
-        if (visible) shown += 1;
+        if (ok) {
+          matched += 1;
+          const showNow = matched <= visibleLimit;
+          row.hidden = !showNow;
+          if (showNow) displayed += 1;
+        } else {
+          row.hidden = true;
+        }
       }
 
-      const sorter = sorters[sort];
-      list.append(...(sorter ? [...rows].sort(sorter) : rows));
+      list.append(...ordered);
 
-      const hasFilters = Boolean(q || topic || kind || week || top || sort !== "week");
-      if (count) count.textContent = hasFilters ? `${shown} of ${rows.length} items` : `${rows.length} items`;
+      const hasFilters = Boolean(rawQ || topic || kind || week || top || sort !== "week");
+      if (count) count.textContent = hasFilters ? `${matched} of ${rows.length} items` : `${rows.length} items`;
       if (resetBtn) resetBtn.hidden = !hasFilters;
       if (clearSearchBtn) clearSearchBtn.hidden = !form.q.value;
-      list.hidden = shown === 0;
-      if (emptyBox) emptyBox.hidden = shown > 0;
-      if (emptyText && shown === 0) {
-        emptyText.textContent = q
-          ? `No items matched "${form.q.value.trim()}" with the active filters.`
+      list.hidden = matched === 0;
+      if (emptyBox) emptyBox.hidden = matched > 0;
+      if (emptyText && matched === 0) {
+        emptyText.textContent = rawQ
+          ? `No items matched "${rawQ}" with the active filters.`
           : "No items match this combination of filters.";
+      }
+      if (pager) {
+        const remaining = matched - displayed;
+        pager.hidden = remaining <= 0;
+        if (pagerMeta) pagerMeta.textContent = `Showing ${displayed} of ${matched} items`;
+        if (loadMoreBtn) loadMoreBtn.textContent = `Load ${Math.min(PAGE_SIZE, remaining)} more`;
       }
       if (syncUrl) writeToUrl();
     };
@@ -293,6 +346,14 @@
     });
     resetBtn?.addEventListener("click", resetAll);
     resetBtnEmpty?.addEventListener("click", resetAll);
+    loadMoreBtn?.addEventListener("click", () => {
+      visibleLimit += PAGE_SIZE;
+      apply(false, false);
+    });
+    showAllBtn?.addEventListener("click", () => {
+      visibleLimit = rows.length;
+      apply(false, false);
+    });
 
     readFromUrl();
     apply(false);
@@ -309,7 +370,7 @@
     { title: "This Week", sub: "Current issue cover story and top 10", href: `${base}index.html` },
     { title: "Research Feed", sub: "Filter and explore every analyzed item", href: `${base}feed.html` },
     { title: "Weekly Issues", sub: "Back-issue archive with Markdown exports", href: `${base}digest.html` },
-    { title: "Colophon & Pipeline", sub: "Scoring weights, topics, and sources", href: `${base}settings.html` },
+    { title: "Methodology & Pipeline", sub: "Scoring weights, topics, and sources", href: `${base}settings.html` },
   ];
 
   let searchIndex = null;
@@ -330,13 +391,16 @@
 
   const renderCmdResults = (query) => {
     if (!cmdResults) return;
-    const q = query.trim().toLowerCase();
-    const pages = STATIC_PAGES.filter((p) => !q || `${p.title} ${p.sub}`.toLowerCase().includes(q));
+    const q = fold(query.trim());
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+    const pages = STATIC_PAGES.filter((p) => !tokens.length || tokens.every((tok) => fold(`${p.title} ${p.sub}`).includes(tok)));
     const papers = (searchIndex || []).filter((item) => {
-      if (!q) return Boolean(item.rank);
-      const hay = `${item.title} ${item.topic} ${item.kind} ${item.week} ${item.authors}`.toLowerCase();
-      return q.split(/\s+/).every((tok) => hay.includes(tok));
-    }).slice(0, q ? 12 : 6);
+      if (!tokens.length) return Boolean(item.rank);
+      if (item._hay === undefined) {
+        item._hay = fold(`${item.title} ${item.topic} ${item.kind} ${item.week} ${item.authors} ${item.search || ""}`);
+      }
+      return tokens.every((tok) => item._hay.includes(tok));
+    }).slice(0, tokens.length ? 12 : 6);
 
     cmdResults.textContent = "";
     const links = [];
@@ -427,6 +491,7 @@
   dialog?.addEventListener("click", (e) => { if (e.target === dialog) closeCmd(); });
   cmdInput?.addEventListener("input", () => renderCmdResults(cmdInput.value));
   cmdInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); closeCmd(); return; }
     if (e.key === "ArrowDown") { e.preventDefault(); moveSelection(1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); moveSelection(-1); }
     else if (e.key === "Enter") {

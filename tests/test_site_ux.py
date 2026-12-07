@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from weekly_paper_digest.config import load_config
+from weekly_paper_digest.site.build import (
+    Site,
+    build_search_text,
+    split_inline_subheadings,
+    split_telemetry,
+)
+
+
+def test_split_inline_subheadings_breaks_dense_prose_but_keeps_math():
+    dense = (
+        "**1. Kiến trúc**: Mô hình dùng backbone $d_{\\text{model}} = 2048$ và "
+        "tối ưu trên 14 cấu hình phần cứng cùng nhiều bước huấn luyện phức tạp "
+        "với mục tiêu tối ưu hóa độ trễ trên thiết bị biên và giảm tiêu thụ bộ nhớ KV cache. "
+        "**2. Huấn luyện**: Chạy SFT kèm GRPO trên 9.3M mẫu hội thoại. "
+        "**3. Triển khai**: Hỗ trợ `llama.cpp` và định dạng Q4_0."
+    )
+    out = split_inline_subheadings(dense)
+    paragraphs = out.split("\n\n")
+    assert len(paragraphs) == 3
+    assert paragraphs[0].startswith("**1. Kiến trúc**")
+    assert paragraphs[1].startswith("**2. Huấn luyện**")
+    assert paragraphs[2].startswith("**3. Triển khai**")
+    assert r"$d_{\text{model}} = 2048$" in paragraphs[0]
+
+
+def test_split_inline_subheadings_leaves_short_or_list_markdown_untouched():
+    short = "**A**: ngắn thôi. **B**: cũng ngắn."
+    assert split_inline_subheadings(short) == short
+    bullet = "- **A**: dòng dài " + ("x" * 240) + ". **B**: vẫn trong cùng bullet."
+    assert split_inline_subheadings(bullet) == bullet
+
+
+def test_build_search_text_indexes_vietnamese_summary_and_benchmarks():
+    item = {
+        "title": "LFM3 Technical Report",
+        "authors": ["Mayank Agarwal"],
+        "sources": ["arXiv"],
+        "topic": "Speech LLM",
+        "kind": "paper",
+        "week": "2026-W50",
+        "summary": {
+            "tldr": "Codec streaming **LiquidCodec** cho giọng nói trên thiết bị biên.",
+            "setup": "Đánh giá trên FLEURS và Seed-TTS-eval với $R^2 = 0.9$.",
+            "results": ["Đạt UTMOSv2 3.83 trên VoiceBench."],
+        },
+    }
+    blob = build_search_text(item)
+    assert "liquidcodec" in blob
+    assert "giọng nói" in blob
+    assert "fleurs" in blob
+    assert "voicebench" in blob
+    assert "$R^2" not in blob
+
+
+def test_split_telemetry_separates_raw_sources_and_funnel():
+    stats = {
+        "crawled · arxiv": 129,
+        "crawled · hf_papers": 398,
+        "sau dedup": 651,
+        "LLM triage: liên quan": 71,
+        "phân tích + chấm điểm full-text": 45,
+    }
+    sources, funnel = split_telemetry(stats)
+    assert sources == [("arXiv", 129), ("Hugging Face Papers", 398)]
+    assert funnel == [
+        ("After deduplication", 651),
+        ("LLM triage: in scope", 71),
+        ("Full-text analyzed & scored", 45),
+    ]
+
+
+def test_built_site_covers_group_a_and_b_ux_fixes(tmp_path: Path):
+    root = Path(__file__).resolve().parents[1]
+    cfg = load_config(root / "config.yaml")
+    out = tmp_path / "docs"
+    Site(cfg, root, out).build()
+
+    index_html = (out / "index.html").read_text(encoding="utf-8")
+    assert "digest/2026-W50.html#telemetry" in index_html
+    assert "TOP 10 BY TOPIC" in index_html
+    assert "Methodology" in index_html
+    assert "gemini-4-neon" not in index_html
+
+    feed_html = (out / "feed.html").read_text(encoding="utf-8")
+    assert 'data-topic-chip="ASR"' in feed_html
+    assert "data-feed-pager" in feed_html
+    assert ">TYPE<" in feed_html and ">SORT<" in feed_html
+    assert "giọng nói" in feed_html
+
+    w50_html = (out / "digest/2026-W50.html").read_text(encoding="utf-8")
+    assert "CURRENT ISSUE" in w50_html
+    assert 'id="telemetry"' in w50_html
+    assert "RAW SOURCES CRAWLED" in w50_html
+    assert "PIPELINE FUNNEL" in w50_html
+
+    w49_html = (out / "digest/2026-W49.html").read_text(encoding="utf-8")
+    assert "ARCHIVED ISSUE" in w49_html
+
+    lfm3_html = (out / "items/arxiv-2612-00514-f1c3a1.html").read_text(encoding="utf-8")
+    assert "Source paper" in lfm3_html
+    assert "Open source" not in lfm3_html
+    assert '<details class="chapter abstract-panel abstract-collapsible" id="sec-summary">' in lfm3_html
+    assert 'class="article-pager"' in lfm3_html
+
+    settings_html = (out / "settings.html").read_text(encoding="utf-8")
+    assert "OF 100%" in settings_html
+    assert "width: 25%" in settings_html
+    assert "All daily Hugging Face papers" in settings_html
+
+    search_index = json.loads((out / "assets/search-index.json").read_text(encoding="utf-8"))
+    lfm3_entry = next(e for e in search_index if e["slug"] == "arxiv-2612-00514-f1c3a1")
+    assert "LiquidCodec" in lfm3_entry["search"]
+    assert "FLEURS" in lfm3_entry["search"]

@@ -24,6 +24,30 @@ from .radar import radar_svg
 HERE = Path(__file__).parent
 KIND_LABEL = {"paper": "Paper", "blog": "Blog", "repo": "Repo", "model": "Model"}
 EXCERPT_LABEL = {"paper": "abstract", "blog": "feed excerpt", "repo": "README excerpt", "model": "model card excerpt"}
+SOURCE_SCOPE_FALLBACK: dict[str, str] = {
+    "hf_papers": "All daily Hugging Face papers (filtered by speech keywords)",
+    "paperswithcode": "Weekly arXiv & Papers with Code papers with official code links and stars",
+    "isca": "INTERSPEECH / ISCA proceedings archive with weekly backlog queue",
+}
+TELEMETRY_SOURCE_LABELS: dict[str, str] = {
+    "arxiv": "arXiv",
+    "hf_papers": "Hugging Face Papers",
+    "paperswithcode": "Papers with Code",
+    "hf_models": "Hugging Face Models",
+    "github": "GitHub",
+    "rss": "Research Blogs (RSS)",
+    "isca": "ISCA / INTERSPEECH",
+}
+TELEMETRY_FUNNEL_LABELS: dict[str, str] = {
+    "sau dedup": "After deduplication",
+    "qua keyword filter (chưa từng đăng)": "Keyword prefilter (unseen)",
+    "ISCA backlog đưa vào": "ISCA backlog injected",
+    "dùng lại phân tích tuần trước": "Reused prior analyses",
+    "LLM triage: liên quan": "LLM triage: in scope",
+    "phân tích + chấm điểm full-text": "Full-text analyzed & scored",
+    "ISCA backlog còn chờ": "ISCA backlog remaining",
+}
+_INLINE_SUBHEAD_RE = re.compile(r"([.!?])[ \t]+(?=\*\*[^*\n]{2,80}?(?::\*\*|\*\*:))")
 
 NAV = [  # (label, icon, page or None when the feature does not exist yet)
     ("Dashboard", "layout-grid", "index.html"),
@@ -314,13 +338,72 @@ def safe_url(value: str | None) -> str:
     return value if value and re.match(r"https?://", value, re.I) else "#"
 
 
+def split_inline_subheadings(text: str) -> str:
+    """Break dense LLM paragraphs at sentence-boundary bold subheadings without touching math/code."""
+    if not text:
+        return ""
+    out_lines: list[str] = []
+    for line in text.split("\n"):
+        stripped = line.lstrip()
+        if len(stripped) < 220 or stripped.startswith(("- ", "* ", "> ", "#")) or re.match(r"^\d+\.\s", stripped):
+            out_lines.append(line)
+            continue
+        parts = _SPLIT_CODE_MATH_RE.split(line)
+        for i, part in enumerate(parts):
+            if not part or part.startswith(("`", "$")):
+                continue
+            parts[i] = _INLINE_SUBHEAD_RE.sub(r"\1\n\n", part)
+        out_lines.append("".join(parts))
+    return "\n".join(out_lines)
+
+
+def build_search_text(item: dict, *, include_meta: bool = True, max_summary_chars: int = 1150) -> str:
+    """Plain, TeX-cleaned text for client-side search (metadata + Vietnamese summary & benchmarks)."""
+    summary = item.get("summary") or {}
+    chunks: list[str] = []
+    for key in ("tldr", "results", "setup", "takeaways", "method"):
+        val = summary.get(key)
+        if not val:
+            continue
+        raw = " ".join(val) if isinstance(val, list) else str(val)
+        cleaned = re.sub(r"\s+", " ", plain_tex(raw)).strip()
+        if cleaned:
+            chunks.append(cleaned)
+    summary_blob = " ".join(chunks)[:max_summary_chars].strip()
+    if not include_meta:
+        return summary_blob
+    parts = [
+        plain_tex(item.get("title") or ""),
+        " ".join(item.get("authors") or []),
+        " ".join(item.get("sources") or []),
+        item.get("topic") or "",
+        KIND_LABEL.get(item.get("kind", ""), item.get("kind", "")),
+        item.get("week") or "",
+        summary_blob,
+    ]
+    return re.sub(r"\s+", " ", " ".join(p for p in parts if p)).strip().lower()
+
+
+def split_telemetry(stats: dict[str, int] | None) -> tuple[list[tuple[str, int]], list[tuple[str, int]]]:
+    """Group collector telemetry into readable Raw Sources vs Pipeline Funnel lists."""
+    sources: list[tuple[str, int]] = []
+    funnel: list[tuple[str, int]] = []
+    for k, v in (stats or {}).items():
+        if k.startswith("crawled · "):
+            raw = k.removeprefix("crawled · ").strip()
+            sources.append((TELEMETRY_SOURCE_LABELS.get(raw, raw), v))
+        else:
+            funnel.append((TELEMETRY_FUNNEL_LABELS.get(k, k), v))
+    return sources, funnel
+
+
 def _sections(summary: dict) -> list[dict]:
     out = []
     for key, title, icon_name, primary in SECTIONS:
         value = summary.get(key)
         if not value:
             continue
-        body = "\n".join(f"- {r}" for r in value) if isinstance(value, list) else value
+        body = "\n".join(f"- {r}" for r in value) if isinstance(value, list) else split_inline_subheadings(value)
         out.append({"key": key, "title": title, "icon": icon_name, "primary": primary, "body": body})
     return out
 
@@ -362,6 +445,7 @@ def collect_items(runs: list[dict]) -> list[dict]:
             item["slug"] = slug(row["id"])
             item["sections"] = _sections(row["summary"]) if row.get("summary") else []
             item["basis"] = ranking_basis(row)
+            item["search_text"] = build_search_text(item, include_meta=True, max_summary_chars=1150)
             seen[row["id"]] = item
     return list(seen.values())
 
@@ -384,6 +468,7 @@ class Site:
         self.env.globals.update(
             icon=icon, radar=radar_svg, cfg=cfg, site=cfg.site, nav=NAV, criteria=CRITERIA,
             kind_label=KIND_LABEL, excerpt_label=EXCERPT_LABEL,
+            source_scope_fallback=SOURCE_SCOPE_FALLBACK,
             latest_week=self.runs[0]["week"] if self.runs else None,
             total_items_count=len(self.items),
             total_weeks_count=len(self.runs),
@@ -417,7 +502,9 @@ class Site:
             return sorted(counts.items(), key=lambda kv: (order.index(kv[0]) if kv[0] in order else 99, -kv[1]))
 
         feed = sorted(self.items, key=lambda i: (i["week"], i["total"]), reverse=True)
-        feed_topic_counts = dict(_topic_counts(feed))
+        feed_topic_pairs = _topic_counts(feed)
+        feed_topic_counts = dict(feed_topic_pairs)
+        feed_topics = list(self.cfg.topics) + [t for t, _ in feed_topic_pairs if t not in self.cfg.topics]
         feed_weeks = [r["week"] for r in self.runs]
 
         # Static search index for the Cmd/Ctrl+K command palette.
@@ -431,6 +518,7 @@ class Site:
                 "total": round(float(i["total"]), 1),
                 "rank": i.get("rank_label"),
                 "authors": ", ".join((i.get("authors") or [])[:4]),
+                "search": build_search_text(i, include_meta=False, max_summary_chars=1150),
             }
             for i in feed
         ]
@@ -453,18 +541,38 @@ class Site:
                   topic_counts=_topic_counts(latest_top),
                   total_items=len(self.items), total_weeks=len(self.runs))
         self.page("feed.html", "feed.html", "Research Feed", items=feed, fulltext_note=fulltext_note(feed),
-                  topics=list(self.cfg.topics), topic_counts=feed_topic_counts,
+                  topics=feed_topics, topic_counts=feed_topic_counts,
                   weeks=feed_weeks, kinds=sorted({i["kind"] for i in feed}))
+
+        # Group items per week in reading order (ranked top first, then unranked by score) for Prev/Next pager.
+        items_by_week: dict[str, list[dict]] = {}
+        for it in self.items:
+            items_by_week.setdefault(it["week"], []).append(it)
+        neighbors: dict[str, tuple[dict | None, dict | None]] = {}
+        for week_items in items_by_week.values():
+            week_items.sort(key=lambda i: (0 if i.get("rank") is not None else 1, i.get("rank") or 9999, -float(i["total"]), i["slug"]))
+            for idx, it in enumerate(week_items):
+                prev_it = week_items[idx - 1] if idx > 0 else None
+                next_it = week_items[idx + 1] if idx + 1 < len(week_items) else None
+                neighbors[it["id"]] = (prev_it, next_it)
+
         for item in self.items:
-            self.page("paper.html", f"items/{item['slug']}.html", "Research Feed", item=item)
+            prev_item, next_item = neighbors.get(item["id"], (None, None))
+            self.page("paper.html", f"items/{item['slug']}.html", "Research Feed", item=item,
+                      prev_item=prev_item, next_item=next_item)
         self.page("digest_index.html", "digest.html", "Digest", runs=self.runs,
                   lead_by_week=lead_by_week, top3_by_week=top3_by_week,
                   topic_counts_by_week=topic_counts_by_week)
-        for run in self.runs:
+        for idx, run in enumerate(self.runs):
             # Published items are never re-crawled (state/seen.json), so their latest occurrence is this run.
             top = [by_id[r["id"]] for r in run["items"] if r["rank"]]
+            telemetry_sources, telemetry_funnel = split_telemetry(run.get("stats"))
+            newer_week = self.runs[idx - 1]["week"] if idx > 0 else None
+            older_week = self.runs[idx + 1]["week"] if idx + 1 < len(self.runs) else None
             self.page("digest_week.html", f"digest/{run['week']}.html", "Digest", run=run, top=top,
-                      topic_counts=_topic_counts(top))
+                      topic_counts=_topic_counts(top), is_latest=(idx == 0),
+                      newer_week=newer_week, older_week=older_week,
+                      telemetry_sources=telemetry_sources, telemetry_funnel=telemetry_funnel)
         self.page("settings.html", "settings.html", "Settings")
 
 

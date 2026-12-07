@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% from "_macros.html" import topic_slug %}
-{% block title %}Colophon &amp; Configuration{% endblock %}
+{% block title %}Methodology &amp; Configuration{% endblock %}
 {% block content %}
 <header class="editorial-header">
   <div class="editorial-header-main">
-    <span class="kicker-accent">COLOPHON &amp; METHODOLOGY</span>
+    <span class="kicker-accent">METHODOLOGY &amp; PIPELINE</span>
     <h1 class="display-title">Pipeline Specification</h1>
     <p class="display-sub">Read-only view of <a class="inline-link" href="{{ site.repo_url }}/blob/main/config.yaml" target="_blank" rel="noopener">config.yaml</a> governing weekly collection, LLM triage, and 5-axis full-text scoring.</p>
   </div>
@@ -36,14 +36,13 @@
   </div>
 
   <div class="spec-col">
-    <h2 class="spec-heading">SCORING WEIGHTS</h2>
+    <h2 class="spec-heading">SCORING WEIGHTS <span class="spec-heading-sub">OF 100%</span></h2>
     <dl class="weight-bars">
-      {% set weight_max = cfg.weights.values() | max %}
       {% for c in criteria %}
         <div class="wb-row">
           <dt>{{ c | capitalize }}</dt>
           <dd>
-            <span class="wb-track" aria-hidden="true"><span class="wb-fill" style="width: {{ (cfg.weights[c] / weight_max * 100) | round(1) if weight_max else 0 }}%"></span></span>
+            <span class="wb-track" aria-hidden="true"><span class="wb-fill" style="width: {{ cfg.weights[c] }}%"></span></span>
             <span class="wb-val num">{{ cfg.weights[c] }}%</span>
           </dd>
         </div>
@@ -84,12 +83,13 @@
       <div class="source-row">
         <span class="source-name">{{ name }}</span>
         <span class="source-state{% if src.get('enabled') %} is-on{% endif %}">{{ "ENABLED" if src.get("enabled") else "DISABLED" }}</span>
-        {% if src.get("feeds") or src.get("categories") or src.get("topics") or src.get("pipeline_tags") %}
+        {% if src.get("feeds") or src.get("categories") or src.get("topics") or src.get("pipeline_tags") or source_scope_fallback.get(name) %}
           <span class="source-scope">
             {% if src.get("feeds") %}{{ src.feeds | length }} feeds: {{ src.feeds.keys() | join(", ") }}{% endif %}
             {% if src.get("categories") %}{{ (src.categories + src.get("keyword_categories", [])) | join(", ") }}{% endif %}
             {% if src.get("topics") %}{{ src.topics | join(", ") }}{% endif %}
             {% if src.get("pipeline_tags") %}{{ src.pipeline_tags | join(", ") }}{% endif %}
+            {% if not (src.get("feeds") or src.get("categories") or src.get("topics") or src.get("pipeline_tags")) %}{{ source_scope_fallback.get(name) }}{% endif %}
           </span>
         {% endif %}
       </div>

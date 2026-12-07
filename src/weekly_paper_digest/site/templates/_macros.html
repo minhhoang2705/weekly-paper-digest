@@ -11,15 +11,20 @@
 
 {% macro topic_slug(name) %}{{ (name or 'other') | lower | replace(' ', '-') }}{% endmacro %}
 
+{% macro score_summary_title(scores) -%}
+{% for c in criteria %}{{ c | capitalize }} {{ scores[c] }}/5{% if not loop.last %} · {% endif %}{% endfor %}
+{%- endmacro %}
+
 {% macro micro_bars(scores) %}
-<span class="vu-mini" aria-hidden="true">
+<span class="vu-mini" aria-hidden="true" title="{{ score_summary_title(scores) }}">
   {% for c in criteria %}<span class="vu-bar" title="{{ c | capitalize }}: {{ scores[c] }}/5" style="--v: {{ scores[c] }}"></span>{% endfor %}
 </span>
 {% endmacro %}
 
-{% macro topic_spectrum(topic_counts, total, base, dark=False) %}
+{% macro topic_spectrum(topic_counts, total, base, dark=False, label="") %}
 {% if topic_counts and total %}
-<div class="spectrum{% if dark %} spectrum-on-ink{% endif %}" aria-label="Topic distribution">
+<div class="spectrum{% if dark %} spectrum-on-ink{% endif %}" aria-label="{{ label or 'Topic distribution' }}">
+  {% if label %}<span class="spectrum-label">{{ label }}</span>{% endif %}
   <div class="spectrum-track" aria-hidden="true">
     {% for topic, cnt in topic_counts %}
       <span class="spectrum-seg topic-bg-{{ topic_slug(topic) }}" style="flex: {{ cnt }}" title="{{ topic }}: {{ cnt }}/{{ total }}"></span>
@@ -55,10 +60,9 @@
   {% endif %}
 
   <div class="cover-byline">
-    {{ dates(item) }}
+    <div class="byline-meta">{{ dates(item) }}</div>
     {% if item.authors %}
-      <span class="dot-sep" aria-hidden="true">·</span>
-      <span class="byline-authors">{{ item.authors[:6] | join(", ") }}{% if item.authors | length > 6 %} +{{ item.authors | length - 6 }} more{% endif %}</span>
+      <div class="byline-authors">{{ item.authors[:6] | join(", ") }}{% if item.authors | length > 6 %} +{{ item.authors | length - 6 }} more{% endif %}</div>
     {% endif %}
   </div>
 
@@ -127,7 +131,7 @@
       <span class="mono-tag">{{ kind_label[item.kind] | upper }}</span>
       {% if not item.get("fulltext") %}<span class="warn-tag">{{ item.basis }}</span>{% endif %}
     </div>
-    <div class="bs-score" aria-label="Score {{ '%.1f' | format(item.total) }} of 100">
+    <div class="bs-score" title="{{ score_summary_title(item.scores) }}" aria-label="Score {{ '%.1f' | format(item.total) }} of 100 ({{ score_summary_title(item.scores) }})">
       <span class="bs-score-val num">{{ "%.1f" | format(item.total) }}</span>
       {{ micro_bars(item.scores) }}
     </div>
@@ -135,9 +139,8 @@
   <h3 class="bs-title"><a href="{{ base }}items/{{ item.slug }}.html">{{ item.title | tex }}</a></h3>
   {% if item.summary %}<p class="bs-tldr">{{ item.summary.tldr | inline_md }}</p>{% endif %}
   <div class="bs-foot">
-    {{ dates(item) }}
-    {% if item.sources %}<span class="dot-sep" aria-hidden="true">·</span><span class="meta-text">{{ item.sources | join(", ") }}</span>{% endif %}
-    {% if item.authors %}<span class="dot-sep" aria-hidden="true">·</span><span class="bs-authors">{{ item.authors[:3] | join(", ") }}{% if item.authors | length > 3 %} +{{ item.authors | length - 3 }}{% endif %}</span>{% endif %}
+    <span class="foot-meta">{{ dates(item) }}{% if item.sources %}<span class="dot-sep" aria-hidden="true">·</span><span class="meta-text">{{ item.sources | join(", ") }}</span>{% endif %}</span>
+    {% if item.authors %}<span class="bs-authors">{{ item.authors[:3] | join(", ") }}{% if item.authors | length > 3 %} +{{ item.authors | length - 3 }}{% endif %}</span>{% endif %}
   </div>
 </article>
 {% endmacro %}
@@ -150,7 +153,7 @@
   data-week="{{ item.week }}"
   data-score="{{ item.total }}"
   data-date="{{ item.published or item.get('found') or '' }}"
-  data-text="{{ (item.title ~ ' ' ~ (item.authors | join(' ')) ~ ' ' ~ (item.sources | join(' ')) ~ ' ' ~ item.topic ~ ' ' ~ item.week) | lower }}">
+  data-text="{{ item.search_text }}">
   <div class="cat-top">
     <div class="cat-meta-left">
       <span class="mono-tag num">{{ item.week }}</span>
@@ -159,7 +162,7 @@
       <span class="mono-tag">{{ kind_label[item.kind] | upper }}</span>
       {% if not item.get("fulltext") %}<span class="warn-tag">{{ item.basis }}</span>{% endif %}
     </div>
-    <div class="cat-score" aria-label="Score {{ '%.1f' | format(item.total) }} of 100">
+    <div class="cat-score" title="{{ score_summary_title(item.scores) }}" aria-label="Score {{ '%.1f' | format(item.total) }} of 100 ({{ score_summary_title(item.scores) }})">
       <span class="cat-score-val num">{{ "%.1f" | format(item.total) }}</span>
       {{ micro_bars(item.scores) }}
     </div>
@@ -167,9 +170,8 @@
   <h2 class="cat-title"><a href="{{ base }}items/{{ item.slug }}.html">{{ item.title | tex }}</a></h2>
   {% if item.summary %}<p class="cat-tldr">{{ item.summary.tldr | inline_md }}</p>{% endif %}
   <div class="cat-foot">
-    {{ dates(item) }}
-    {% if item.sources %}<span class="dot-sep" aria-hidden="true">·</span><span class="meta-text">{{ item.sources | join(", ") }}</span>{% endif %}
-    {% if item.authors %}<span class="dot-sep" aria-hidden="true">·</span><span class="cat-authors">{{ item.authors[:4] | join(", ") }}{% if item.authors | length > 4 %} +{{ item.authors | length - 4 }}{% endif %}</span>{% endif %}
+    <span class="foot-meta">{{ dates(item) }}{% if item.sources %}<span class="dot-sep" aria-hidden="true">·</span><span class="meta-text">{{ item.sources | join(", ") }}</span>{% endif %}</span>
+    {% if item.authors %}<span class="cat-authors">{{ item.authors[:4] | join(", ") }}{% if item.authors | length > 4 %} +{{ item.authors | length - 4 }}{% endif %}</span>{% endif %}
   </div>
 </article>
 {% endmacro %}

@@ -6,6 +6,17 @@
   <a class="crumb-back" href="{{ base }}digest.html">{{ icon("arrow-left", 15) }}All Issues</a>
   <span class="strip-sep" aria-hidden="true">/</span>
   <span class="crumb-current num">{{ run.week }}</span>
+  {% if older_week or newer_week %}
+    <div class="crumb-pager">
+      {% if older_week %}
+        <a class="crumb-link num" href="{{ base }}digest/{{ older_week }}.html">{{ icon("arrow-left", 13) }}{{ older_week }}</a>
+      {% endif %}
+      {% if older_week and newer_week %}<span class="strip-sep" aria-hidden="true">·</span>{% endif %}
+      {% if newer_week %}
+        <a class="crumb-link num" href="{{ base }}digest/{{ newer_week }}.html">{{ newer_week }}{{ icon("arrow-right", 13) }}</a>
+      {% endif %}
+    </div>
+  {% endif %}
 </nav>
 
 <section class="cover-spread" aria-label="Issue {{ run.week }} cover">
@@ -15,7 +26,7 @@
   <aside class="cover-col-rail" aria-label="Issue telemetry and next ranked">
     <div class="ledger">
       <div class="ledger-head">
-        <span class="ledger-kicker">ARCHIVED ISSUE</span>
+        <span class="ledger-kicker">{{ "CURRENT ISSUE" if is_latest else "ARCHIVED ISSUE" }}</span>
         <span class="ledger-week num">{{ run.week }}</span>
         <p class="ledger-dates num">{{ run.since | date }} to {{ run.generated_at | date }} · {{ run.window_days }}d window</p>
       </div>
@@ -24,7 +35,7 @@
         <div><dt>In Scope</dt><dd class="num">{{ run.stats.get("LLM triage: liên quan", "-") }}</dd></div>
         <div><dt>Ranked</dt><dd class="num">{{ top | length }}</dd></div>
       </dl>
-      {{ topic_spectrum(topic_counts, top | length, base, dark=True) }}
+      {{ topic_spectrum(topic_counts, top | length, base, dark=True, label="TOP " ~ (top | length) ~ " BY TOPIC") }}
       <div class="ledger-actions">
         <a class="ledger-link" href="{{ site.repo_url }}/blob/main/digests/{{ run.week }}.md" target="_blank" rel="noopener">Open Markdown file {{ icon("arrow-up-right", 14) }}</a>
       </div>
@@ -53,7 +64,7 @@
   <header class="rule-header">
     <div>
       <h2 class="rule-title" id="top-h">Also in Issue {{ run.week }}</h2>
-      <p class="rule-sub">Ranked by weighted 5-dimension score. “=” marks a tie.</p>
+      <p class="rule-sub">Ranked by weighted 5-dimension score. “=” marks a tie; mini-bars show N · C · T · I · E.</p>
     </div>
   </header>
   <div class="broadsheet-grid">
@@ -62,17 +73,34 @@
 </section>
 {% endif %}
 
-<section class="broadsheet-section" aria-labelledby="run-h">
+<section class="broadsheet-section" id="telemetry" aria-labelledby="run-h">
   <header class="rule-header">
     <div>
       <h2 class="rule-title" id="run-h">Collector Telemetry</h2>
-      <p class="rule-sub">Pipeline stage counts recorded for {{ run.week }}.</p>
+      <p class="rule-sub">Upstream crawl volume and filtering funnel recorded for {{ run.week }}.</p>
     </div>
   </header>
-  <dl class="telemetry-grid">
-    {% for k, v in run.stats.items() %}
-      <div class="telemetry-cell"><dt>{{ k }}</dt><dd class="num">{{ v }}</dd></div>
-    {% endfor %}
-  </dl>
+  <div class="telemetry-groups">
+    {% if telemetry_sources %}
+    <div class="telemetry-group">
+      <h3 class="telemetry-subheading">RAW SOURCES CRAWLED</h3>
+      <dl class="telemetry-grid">
+        {% for k, v in telemetry_sources %}
+          <div class="telemetry-cell"><dt>{{ k }}</dt><dd class="num">{{ v }}</dd></div>
+        {% endfor %}
+      </dl>
+    </div>
+    {% endif %}
+    {% if telemetry_funnel %}
+    <div class="telemetry-group">
+      <h3 class="telemetry-subheading">PIPELINE FUNNEL</h3>
+      <dl class="telemetry-grid">
+        {% for k, v in telemetry_funnel %}
+          <div class="telemetry-cell"><dt>{{ k }}</dt><dd class="num">{{ v }}</dd></div>
+        {% endfor %}
+      </dl>
+    </div>
+    {% endif %}
+  </div>
 </section>
 {% endblock %}
