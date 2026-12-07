@@ -497,10 +497,19 @@ class Site:
             lstrip_blocks=True,
         )
         self.env.filters.update(markdown=markdown, inline_md=inline_md, tex=tex, plain_tex=plain_tex, date=fmt_date, url=safe_url)
+        asset_v = {
+            p.name: hashlib.sha1(p.read_bytes()).hexdigest()[:8]
+            for p in (HERE / "static").iterdir()
+            if p.is_file()
+        }
+        data_sig = "|".join(f"{r['week']}:{r.get('generated_at', '')}:{len(r.get('items') or [])}" for r in self.runs)
+        data_v = hashlib.sha1(f"{data_sig}|{len(self.items)}|{self.graph_payload['meta']['edge_count']}".encode()).hexdigest()[:8]
         self.env.globals.update(
             icon=icon, radar=radar_svg, cfg=cfg, site=cfg.site, nav=NAV, criteria=CRITERIA,
             kind_label=KIND_LABEL, excerpt_label=EXCERPT_LABEL,
             source_scope_fallback=SOURCE_SCOPE_FALLBACK,
+            asset_v=asset_v,
+            data_v=data_v,
             latest_week=self.runs[0]["week"] if self.runs else None,
             total_items_count=len(self.items),
             total_weeks_count=len(self.runs),

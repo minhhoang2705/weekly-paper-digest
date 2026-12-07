@@ -213,7 +213,8 @@
     }
   });
 
-  fetch(`${base}assets/compare-index.json`)
+  const dv = document.documentElement.dataset.v || "";
+  fetch(`${base}assets/compare-index.json${dv ? `?v=${dv}` : ""}`)
     .then((r) => r.json())
     .then((list) => {
       items = Array.isArray(list) ? list : [];

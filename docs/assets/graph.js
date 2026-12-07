@@ -38,6 +38,8 @@
   let visibleIds = new Set();
   let visibleEdges = [];
   let posMap = new Map(); // id -> {x, y} in logical canvas coords
+  let stageW = 760;
+  let stageH = 580;
 
   const topicColor = (topic) => {
     const cs = getComputedStyle(document.documentElement);
@@ -69,10 +71,12 @@
   const resize = () => {
     const rect = stage.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.max(300, Math.round(rect.width * dpr));
-    canvas.height = Math.max(360, Math.round(rect.height * dpr));
-    canvas.style.width = `${rect.width}px`;
-    canvas.style.height = `${rect.height}px`;
+    stageW = Math.max(300, Math.round(rect.width));
+    stageH = Math.max(420, Math.round(rect.height));
+    canvas.width = Math.round(stageW * dpr);
+    canvas.height = Math.round(stageH * dpr);
+    canvas.style.width = `${stageW}px`;
+    canvas.style.height = `${stageH}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     computePositions();
     draw();
@@ -168,8 +172,8 @@
   const computePositions = () => {
     posMap.clear();
     if (!data) return;
-    const w = stage.clientWidth || 760;
-    const h = stage.clientHeight || 580;
+    const w = stageW;
+    const h = stageH;
     const padX = 56;
     const padY = 48;
 
@@ -247,10 +251,13 @@
 
   const draw = () => {
     if (!data) return;
-    const w = stage.clientWidth || 760;
-    const h = stage.clientHeight || 580;
+    const w = stageW;
+    const h = stageH;
     const pal = themeColors();
-    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
     ctx.fillStyle = pal.sunken;
     ctx.fillRect(0, 0, w, h);
 
@@ -616,8 +623,8 @@
   for (const btn of zoomBtns) {
     btn.addEventListener("click", () => {
       const act = btn.dataset.graphZoom;
-      const w = stage.clientWidth || 760;
-      const h = stage.clientHeight || 580;
+      const w = stageW;
+      const h = stageH;
       if (act === "reset") { zoom = 1; panX = 0; panY = 0; }
       else {
         const before = toWorld(w / 2, h / 2);
@@ -645,7 +652,8 @@
   window.addEventListener("resize", resize);
 
   // Bootstrap.
-  fetch(`${base}assets/graph.json`)
+  const dv = document.documentElement.dataset.v || "";
+  fetch(`${base}assets/graph.json${dv ? `?v=${dv}` : ""}`)
     .then((r) => r.json())
     .then((payload) => {
       data = payload;

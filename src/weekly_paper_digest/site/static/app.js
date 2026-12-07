@@ -643,7 +643,8 @@
   const ensureIndex = async () => {
     if (searchIndex !== null) return searchIndex;
     if (!searchLoading) {
-      searchLoading = fetch(`${base}assets/search-index.json`)
+      const dv = document.documentElement.dataset.v || "";
+      searchLoading = fetch(`${base}assets/search-index.json${dv ? `?v=${dv}` : ""}`)
         .then((r) => (r.ok ? r.json() : []))
         .catch(() => [])
         .then((data) => { searchIndex = Array.isArray(data) ? data : []; return searchIndex; });

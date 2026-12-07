@@ -151,7 +151,8 @@ def test_built_site_covers_roadmap_phases_1_to_3(tmp_path: Path):
     # Phase 2: Graph + Compare pages and JSON payloads
     graph_html = (out / "graph.html").read_text(encoding="utf-8")
     assert "data-graph-canvas" in graph_html
-    assert "assets/graph.js" in graph_html
+    assert "assets/graph.js?v=" in graph_html
+    assert "assets/style.css?v=" in graph_html
     graph_data = json.loads((out / "assets/graph.json").read_text(encoding="utf-8"))
     assert graph_data["meta"]["node_count"] == 330
     assert graph_data["meta"]["edge_count"] > 100
@@ -160,7 +161,7 @@ def test_built_site_covers_roadmap_phases_1_to_3(tmp_path: Path):
 
     compare_html = (out / "compare.html").read_text(encoding="utf-8")
     assert "data-compare-root" in compare_html
-    assert "assets/compare.js" in compare_html
+    assert "assets/compare.js?v=" in compare_html
     compare_data = json.loads((out / "assets/compare-index.json").read_text(encoding="utf-8"))
     assert len(compare_data) == 330
 
