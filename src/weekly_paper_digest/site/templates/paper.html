@@ -44,6 +44,34 @@
   </div>
 </header>
 
+{% if item.scores %}
+<section class="mobile-score-strip" aria-label="Score summary: {{ '%.1f' | format(item.total) }} out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">{{ "%.1f" | format(item.total) }}</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    {% if item.rank %}
+      <span class="mss-rank num">#{{ item.rank_label | replace("=", "") }}{% if item.rank_label.startswith("=") %} TIED{% endif %}</span>
+    {% endif %}
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+    {% for c in criteria %}
+      <div class="mss-dim">
+        <dt>{{ c | capitalize }}</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+            {% for step in range(1, 6) %}<span class="cseg{% if step <= item.scores[c] %} is-on{% endif %}"></span>{% endfor %}
+          </span>
+          <span class="mss-val num">{{ item.scores[c] }}/5</span>
+        </dd>
+      </div>
+    {% endfor %}
+  </dl>
+</section>
+{% endif %}
+
 <div class="reader-layout">
   <aside class="reader-toc-col" aria-label="Table of contents">
     <div class="toc-sticky">
