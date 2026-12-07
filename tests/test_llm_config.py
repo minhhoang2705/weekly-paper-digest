@@ -97,3 +97,19 @@ def test_analyze_stage_forwards_thinking_level(monkeypatch: pytest.MonkeyPatch) 
     out = analyze(_StubLLM(), cfg, None, [item])  # type: ignore[arg-type]
     assert len(out) == 1
     assert calls == [{"model": "gemini-4-neon", "thinking_level": "medium", "schema": Analysis}]
+
+
+def test_analysis_prompt_has_length_bounds_and_impact_cap() -> None:
+    from weekly_paper_digest.stages import RUBRIC, _analysis_system
+
+    cfg = load_config(Path("config.yaml"))
+    prompt = _analysis_system(cfg)
+    assert "tldr: ~350-450 characters" in prompt
+    assert "Cap at 3 when there is no released code/weights" in RUBRIC
+    assert list(Summary.model_fields) == [
+        "tldr", "problem", "method", "setup", "results",
+        "limitations", "takeaways", "strengths", "weaknesses", "context",
+    ]
+    assert list(ScoreCard.model_fields) == [
+        "novelty", "credibility", "technical", "impact", "evidence",
+    ]

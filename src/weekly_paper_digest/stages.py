@@ -142,6 +142,9 @@ RUBRIC = """Score each criterion as an integer 1-5 (1 = very weak, 3 = typical g
 - credibility: trustworthiness of the source: author/lab track record, peer-reviewed venue, official release, reputable publisher.
 - technical: depth and rigor of the method or engineering (architecture, training recipe, systems design).
 - impact: expected effect on speech research or products; use adoption signals (HF upvotes, GitHub stars, likes) when given.
+  Cap at 3 when there is no released code/weights AND no public demo, streaming/real-time deployment, or concrete adoption
+  evidence (4 requires open code/weights or verified deployment/strong adoption; 5 requires both high practical effect and
+  open release or broad adoption).
 - evidence: strength of empirical support in the document: benchmarks against strong baselines, ablations, human evals,
   released code/weights. Claims without numbers score low.
 Judge from the full document, not the abstract's claims; when information is missing, score conservatively and say so."""
@@ -157,6 +160,12 @@ def _analysis_system(cfg: Config) -> str:
         "- Go beyond the abstract: explain the method concretely enough that a reader could sketch it.\n"
         "- If the document does not state something, write 'Không được nêu trong tài liệu'.\n"
         "- Markdown inside fields is allowed (bold, inline code, short lists).\n"
+        "- Keep the brief concise and high-signal (target ~5,000-6,200 characters total across all summary fields):\n"
+        "  * tldr: ~350-450 characters (2-3 tight sentences, max ~450 chars).\n"
+        "  * problem, limitations, takeaways: ~300-500 characters each (one compact paragraph).\n"
+        "  * method: ~1,300-1,700 characters (concrete architecture, objectives, key formulas; skip minor boilerplate).\n"
+        "  * setup: ~600-850 characters (datasets, baselines, metrics, compute/usage concisely).\n"
+        "  * results: 4-6 short bullets (~900-1,200 characters total), headline numbers and baselines only.\n"
         f"Scoring:\n{RUBRIC}"
     )
 
