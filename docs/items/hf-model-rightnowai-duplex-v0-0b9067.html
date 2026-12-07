@@ -128,10 +128,10 @@
   </div>
 </header>
 
-<section class="mobile-score-strip" aria-label="Score summary: 50.0 out of 100">
+<section class="mobile-score-strip" aria-label="Score summary: 55.0 out of 100">
   <div class="mss-head">
     <div class="mss-total">
-      <span class="mss-num num">50.0</span>
+      <span class="mss-num num">55.0</span>
       <span class="mss-max num">/100</span>
     </div>
     <a class="mss-jump" href="#ranking-h">Full dossier</a>
@@ -165,8 +165,8 @@
         <dt>Impact</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -203,7 +203,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>RightNow Duplex v0 là hệ sinh thái voice agent full-duplex mã nguồn mở cho phép tương tác trực tiếp với mô hình speech reasoning (Step-Audio R1.1) mà không cần push-to-talk. Hệ thống giải quyết bài toán turn-taking và khoảng trễ tư duy bằng cơ chế endpointing qua chính mô hình, phát câu dẫn nhập (lead-in) lấp khoảng lặng và hỗ trợ ngắt lời (interruption) có phân biệt backchannel.</p>
+        <p><strong>RightNow Duplex v0</strong> là hệ thống voice agent mã nguồn mở (Apache-2.0) bổ sung khả năng giao tiếp full-duplex cho mô hình speech reasoning <strong>Step-Audio R1.1</strong>. Hệ thống tự nhận biết khi người dùng nói xong, cho phép ngắt lời (barge-in) và phát câu dẫn ngắn sau khoảng 1.0 s để lấp khoảng trống trong lúc suy luận. Đây là bản preview có thể tự triển khai trên GPU riêng qua WebSocket, kèm trọng số bộ điều khiển phát hiện backchannel.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -229,41 +229,39 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Các mô hình speech reasoning hiện nay thường chỉ xử lý từng file ghi âm hoàn chỉnh đơn lẻ theo lượt. Trong hội thoại thời gian thực, hệ thống thiếu khả năng nhận biết thời điểm người nói kết thúc, không cho phép người dùng ngắt lời, và để lại khoảng lặng chết kéo dài gây khó chịu trong quá trình mô hình thực hiện reasoning.</p>
+              <div class="prose"><p>Các mô hình speech reasoning mới có thể suy luận trực tiếp trên âm thanh mà không cần qua bước phiên âm trung gian, đồng thời duy trì mạch hội thoại. Tuy nhiên, mô hình mã nguồn mở <strong>Step-Audio R1.1</strong> chỉ xử lý từng đoạn ghi âm đã hoàn chỉnh theo kiểu turn-by-turn, không thể tự biết khi nào người dùng dứt lời, không hỗ trợ ngắt lời tự nhiên và để người nghe chờ trong im lặng khi mô hình suy luận. RightNow AI xây dựng lớp điều phối full-duplex mã nguồn mở để lấp đầy khoảng trống này.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>Hệ thống xây dựng trên mô hình mã nguồn mở Step-Audio R1.1 (chạy qua vLLM) kết hợp bộ giải mã âm thanh Step-Audio 2. Quy trình full-duplex gồm các thành phần chính: (1) <strong>Endpointing</strong>: Sau 240 ms yên lặng, chính speech model được prompt để trả lời 1 token (yes/no) xác định người dùng đã nói xong chưa mà không cần train mô hình riêng. (2) <strong>Speculative Reply</strong>: Câu trả lời bắt đầu được sinh ngầm ngay lập tức; nếu người dùng tiếp tục nói, câu trả lời bị hủy trước khi phát ra. (3) <strong>Lead-in Fills</strong>: Sau khoảng 1.2 s im lặng kể từ âm thanh cuối, hệ thống phát một câu thoại ngắn dẫn nhập (ví dụ: &quot;Let me check if the argument is valid.&quot;) để lấp khoảng lặng trong khi mô hình thực hiện text reasoning. (4) <strong>Interruption &amp; Backchannel</strong>: Nhận diện 240 ms tiếng nói từ người dùng sẽ lập tức dừng phát âm thanh phản hồi; tùy chọn tích hợp hai mô hình nhỏ do tác giả huấn luyện gồm streaming audio encoder (38.7M parameters) và turn controller (89.0M parameters) để phân biệt tiếng đệm (&quot;mm-hm&quot;) với ngắt lời thật.</p>
+              <div class="prose"><p>Hệ thống bọc quanh mô hình <strong>Step-Audio R1.1</strong> (chạy nguyên bản qua vLLM image của StepFun) và bộ giải mã âm thanh <strong>Step-Audio 2</strong> (<code>stepfun-ai/Step-Audio2</code>, <code>stepfun-ai/Step-Audio-2-mini/token2wav</code>) bằng một WebSocket endpoint (<code>serving/server.py</code>) gồm 5 cơ chế chính: (1) <strong>End-of-turn detection không cần huấn luyện</strong>: sau 240 ms im lặng, hệ thống truy vấn trực tiếp chính Step-Audio R1.1 (<code>--judge-prompt v1</code>) để trả lời một token <code>yes</code> hoặc <code>no</code> nhằm xác định người dùng đã nói xong chưa. (2) <strong>Speculative silent reply</strong>: phản hồi được khởi tạo âm thầm ngay lập tức; nếu người dùng tiếp tục nói, phản hồi đang sinh bị hủy bỏ trước khi phát ra loa để tránh nói đè. (3) <strong>Think-first reasoning</strong> (<code>--think-first</code>): mô hình suy luận bằng văn bản trước, sau đó phần âm thanh được sinh ra dựa trên chuỗi suy luận đó. (4) <strong>Lead-in lấp khoảng lặng</strong> (<code>--lead-in</code>, <code>--lead-in-after-ms 1200</code>, <code>--lead-in-max-tokens 300</code>): sau 1.2 s im lặng tính từ âm thanh cuối cùng của người gọi, hệ thống phát một câu dẫn ngắn (ví dụ: <em>Let me check if the argument is valid.</em>) trong khi tiếp tục suy luận câu trả lời chính. (5) <strong>Barge-in &amp; Backchannel controller</strong>: 240 ms tiếng nói của người dùng sẽ ngắt câu trả lời hiện tại; tùy chọn bổ sung gồm 2 mô hình nhỏ do RightNow AI huấn luyện trên dữ liệu hội thoại tổng hợp — streaming audio encoder (38.7M tham số) và turn controller (89.0M tham số) — giúp phân biệt tín hiệu gật gù (<em>mm-hm</em>) với ý định ngắt lời thực sự. Kiến trúc mạng chi tiết và hàm mục tiêu huấn luyện của hai mô hình này không được nêu trong tài liệu.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Đo lường vào ngày 2026-11-30 trên 100 câu hỏi từ Big Bench Audio, chạy 4 caller đồng thời trên mỗi bản sao mô hình, cấu hình 1 GPU cho mỗi bản sao. Audio gửi vào dạng streaming thời gian thực qua WebSocket (frame 80 ms, 16 kHz 16-bit mono) và nhận về audio 24 kHz. Việc chấm điểm văn bản dựa trên parser tự xây dựng của tác giả thay vì leaderboard judge. Đánh giá controller trên tập hội thoại tổng hợp (synthetic dialogues) held-out với giọng và kịch bản chưa từng thấy lúc train. Ngôn ngữ hiện chỉ hỗ trợ tiếng Anh với caller là giọng tổng hợp.</p>
+              <div class="prose"><p>Đánh giá thực hiện ngày 2026-11-30 trên <strong>100 câu hỏi thuộc Big Bench Audio</strong> (chỉ tiếng Anh, người gọi tổng hợp), phát luồng âm thanh thời gian thực như micro, chạy 4 người gọi đồng thời trên mỗi bản sao mô hình và 1 GPU mỗi bản sao. Điểm đúng được chấm bằng parser nội bộ của nhóm (không phải judge của leaderboard) và kiểm tra bản ghi âm qua <strong>Whisper large-v3</strong>; độ trễ tính từ lúc kết thúc file câu hỏi. Bộ controller tùy chọn được đánh giá trên tập hội thoại tổng hợp held-out (giọng nói và kịch bản chưa thấy khi huấn luyện). Về sử dụng: kết nối WebSocket (<code>ws://127.0.0.1:8765/ws</code>), gửi frame 80 ms chuẩn 16 kHz 16-bit mono, nhận âm thanh 24 kHz kèm sự kiện transcript; hỗ trợ 2 prompt giọng tổng hợp trong <code>assets/</code>. Chi tiết loại GPU và chi phí huấn luyện không được nêu trong tài liệu.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Độ chính xác câu trả lời đọc từ text: 96/100 (so với 65/100 khi tắt cơ chế reasoning trước khi nói)</li>
-<li>Độ chính xác câu trả lời nghe qua transcription của Whisper large-v3: 86/100</li>
-<li>Độ trễ phát âm thanh đầu tiên (lead-in) sau khi caller dừng: median 1.0 s, phân vị thứ 90 là 1.3 s</li>
-<li>Độ trễ nhận được câu trả lời chính thức sau khi caller dừng: median 9.2 s</li>
-<li>Tỷ lệ câu hỏi bị lỗi nói chèn/bắt đầu sai (false start): 2/100</li>
-<li>Tỷ lệ lỗi từ (WER) trong phản hồi giọng nói theo Whisper: 1.4% trên tổng số 1,396 từ</li>
-<li>Bộ controller: Phân loại đúng tiếng đệm 'mm-hm' không phải ngắt lời đạt 871/989; bắt đúng ngắt lời đạt 507/566</li>
-<li>Khoảng lặng thực tế bị thiếu giữa lead-in và answer trên 4 mẫu test: từ 0.2 s đến 4.6 s</li>
+<li>Độ chính xác câu trả lời (đọc từ text phản hồi): <strong>96 of 100</strong> trên 100 câu Big Bench Audio, vượt trội so với cấu hình không suy luận trước khi nói (<strong>65 of 100</strong>).</li>
+<li>Độ chính xác câu trả lời (nghe qua âm thanh, phiên âm bằng Whisper large-v3): <strong>86 of 100</strong>; tỷ lệ lỗi từ (word errors) trên lời nói đầu ra là <strong>1.4% of 1,396 words</strong>.</li>
+<li>Độ trễ âm thanh đầu tiên (lead-in) sau khi người gọi dừng: trung vị <strong>1.0 s</strong>, phân vị thứ 90 (90th percentile) <strong>1.3 s</strong> (chờ 1.2 s im lặng từ âm cuối; file câu hỏi có đuôi im lặng ngắn).</li>
+<li>Độ trễ câu trả lời thực sự sau khi người gọi dừng: trung vị <strong>9.2 s</strong> (có khoảng lặng giữa câu dẫn và đáp án, ví dụ 0.2 s đến 4.6 s ở 4 mẫu nghe thử).</li>
+<li>Tỷ lệ khởi động sai (false start) mà người gọi nghe thấy: <strong>2 of 100</strong> câu hỏi.</li>
+<li>Hiệu năng controller tùy chọn trên dữ liệu tổng hợp held-out: không ngắt nhầm <strong>871 of 989</strong> lần <em>mm-hm</em>, bắt được <strong>507 of 566</strong> lần ngắt lời thực sự, nhưng kích hoạt sai ở <strong>258 of 580</strong> khoảng nghỉ giữa câu nếu dùng cho end-of-turn.</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Câu trả lời chính mất trung bình tới 9.2 s để bắt đầu nói; các câu trả lời ngắn 1 từ có âm lượng rất mỏng khiến ASR nhận diện sai (kéo độ chính xác từ 96% text xuống 86% audio); tải GPU rất nặng khi chỉ duy trì được 1 caller/GPU ở mức latency trên (2 caller xuất hiện khoảng ngắt nghe thấy được, 4 caller bị giật); controller không thể tự quyết định thời điểm bắt đầu nói do kích hoạt nhầm ở 258/580 khoảng dừng giữa câu; thử nghiệm chỉ giới hạn trên tiếng Anh và caller tổng hợp.</p>
+              <div class="prose"><p>Bản preview còn nhiều hạn chế: câu trả lời chính mất trung vị <strong>9.2 s</strong> tạo khoảng lặng sau lead-in; đáp án một từ (như <em>ten</em>) quá mỏng trong âm thanh làm giảm điểm từ 96 xuống 86; chỉ hỗ trợ mượt <strong>1 người gọi/GPU</strong> (2 luồng bị ngắt quãng, 4 luồng bị giật). Thử nghiệm mới chỉ dùng tiếng Anh, giọng tổng hợp, parser nội bộ và ngưỡng chờ 1.2 s chỉnh theo tập test; <code>--keep-interrupted</code> chưa được đo và suy luận khi đang nghe bị tắt do giảm độ chính xác.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Cung cấp một giải pháp kiến trúc hệ thống mẫu hữu ích (lead-in generation, speculative execution, yes/no prompt endpointing) để biến các mô hình speech reasoning nặng nề thành voice agent full-duplex, dù chi phí tính toán trên GPU và độ trễ sinh câu trả lời chính vẫn còn là nút thắt lớn cho môi trường production.</p>
+              <div class="prose"><p>RightNow Duplex v0 cung cấp một khung tham chiếu thực tế và sẵn sàng chạy để biến các mô hình speech reasoning thành voice agent full-duplex tự host. Kỹ thuật dùng chính LLM làm bộ phán đoán end-of-turn kết hợp speculative reply và câu dẫn ngắn là giải pháp kỹ thuật hiệu quả khi không thể huấn luyện lại mô hình gốc, dù vẫn cần tối ưu kernel và serving để giảm độ trễ câu trả lời (~9.2 s) và tăng mật độ người dùng trên mỗi GPU trước khi đưa vào sản xuất.</p>
 </div>
             </section>
         </div>
@@ -279,12 +277,12 @@
 
         <div class="dossier-score">
           <div class="dossier-score-line">
-            <span class="dossier-num num">50.0</span>
+            <span class="dossier-num num">55.0</span>
             <span class="dossier-max num">/100</span>
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="212.5" cy="120.94" r="3.5"/><circle class="radar-dot" cx="192.45" cy="182.66" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Tích hợp khéo léo các kỹ thuật đã có (speculative execution, filler audio, prompt endpointing, backchannel controller) trên nền Step-Audio R1.1 thay vì đưa ra kiến trúc nền tảng hoàn toàn mới.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 3/5: Xây dựng hệ thống phục vụ WebSocket hoàn chỉnh hỗ trợ streaming và huấn luyện thêm 2 mô hình encoder/controller nhỏ, dù phần lõi reasoning phụ thuộc hoàn toàn vào StepFun vLLM.</title>Technical <tspan class="radar-value">3</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 3/5: Đưa ra số liệu định lượng chi tiết về latency, độ chính xác, WER và hiệu quả controller trên 100 mẫu Big Bench Audio, dù sử dụng bộ parser tự tạo và quy mô test còn nhỏ.</title>Evidence <tspan class="radar-value">3</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Thu hút sự quan tâm tốt từ cộng đồng (421 likes, 1,250 downloads) cho mô hình voice agent reasoning, nhưng khả năng scale production còn hạn chế do tiêu tốn 1 GPU/caller.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Mã nguồn và checkpoints safetensors được công khai đầy đủ theo giấy phép Apache-2.0 bởi RightNow AI (YC-backed), nhưng chưa qua bình duyệt học thuật.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 212.5,120.94 192.45,182.66 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="212.5" cy="120.94" r="3.5"/><circle class="radar-dot" cx="192.45" cy="182.66" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Tài liệu tự xác nhận các kỹ thuật cốt lõi đều kế thừa từ công trình đã công bố (StepFun, SHANKS, Chronological Thinking); đóng góp mới nằm ở việc tích hợp mã nguồn mở thành hệ thống full-duplex hoàn chỉnh kèm controller phân biệt backchannel.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 3/5: Thiết kế hệ thống thực dụng kết hợp LLM judge end-of-turn, speculative silent reply, lead-in và bộ controller 38.7M + 89.0M tham số, nhưng tài liệu không trình bày kiến trúc mạng chi tiết hay công thức huấn luyện.</title>Technical <tspan class="radar-value">3</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 3/5: Cung cấp số liệu định lượng cụ thể trên 100 câu Big Bench Audio, ablation có/không reasoning (96/100 vs 65/100) và đánh giá controller trên tập held-out, nhưng thiếu so sánh với baseline full-duplex khác, không dùng judge chuẩn và chỉ thử nghiệm tiếng Anh tổng hợp.</title>Evidence <tspan class="radar-value">3</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Phát hành hoàn toàn mở (Apache-2.0) gồm mã triển khai WebSocket, trọng số controller và thu hút sự quan tâm tốt trên Hugging Face (421 likes, 1250 downloads, trending 60), giúp kỹ sư dễ dàng tự host voice agent full-duplex.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Phát hành bởi RightNow AI (YC-backed GPU research lab) kèm mã nguồn, checkpoint và script đánh giá công khai dưới giấy phép Apache-2.0, nhưng đây là bản preview chưa qua peer-review và tự chấm điểm bằng parser nội bộ.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
@@ -294,7 +292,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Tích hợp khéo léo các kỹ thuật đã có (speculative execution, filler audio, prompt endpointing, backchannel controller) trên nền Step-Audio R1.1 thay vì đưa ra kiến trúc nền tảng hoàn toàn mới.</dd>
+              <dd>Tài liệu tự xác nhận các kỹ thuật cốt lõi đều kế thừa từ công trình đã công bố (StepFun, SHANKS, Chronological Thinking); đóng góp mới nằm ở việc tích hợp mã nguồn mở thành hệ thống full-duplex hoàn chỉnh kèm controller phân biệt backchannel.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -303,7 +301,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Mã nguồn và checkpoints safetensors được công khai đầy đủ theo giấy phép Apache-2.0 bởi RightNow AI (YC-backed), nhưng chưa qua bình duyệt học thuật.</dd>
+              <dd>Phát hành bởi RightNow AI (YC-backed GPU research lab) kèm mã nguồn, checkpoint và script đánh giá công khai dưới giấy phép Apache-2.0, nhưng đây là bản preview chưa qua peer-review và tự chấm điểm bằng parser nội bộ.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -312,16 +310,16 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Xây dựng hệ thống phục vụ WebSocket hoàn chỉnh hỗ trợ streaming và huấn luyện thêm 2 mô hình encoder/controller nhỏ, dù phần lõi reasoning phụ thuộc hoàn toàn vào StepFun vLLM.</dd>
+              <dd>Thiết kế hệ thống thực dụng kết hợp LLM judge end-of-turn, speculative silent reply, lead-in và bộ controller 38.7M + 89.0M tham số, nhưng tài liệu không trình bày kiến trúc mạng chi tiết hay công thức huấn luyện.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Impact</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thu hút sự quan tâm tốt từ cộng đồng (421 likes, 1,250 downloads) cho mô hình voice agent reasoning, nhưng khả năng scale production còn hạn chế do tiêu tốn 1 GPU/caller.</dd>
+              <dd>Phát hành hoàn toàn mở (Apache-2.0) gồm mã triển khai WebSocket, trọng số controller và thu hút sự quan tâm tốt trên Hugging Face (421 likes, 1250 downloads, trending 60), giúp kỹ sư dễ dàng tự host voice agent full-duplex.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -330,22 +328,22 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Đưa ra số liệu định lượng chi tiết về latency, độ chính xác, WER và hiệu quả controller trên 100 mẫu Big Bench Audio, dù sử dụng bộ parser tự tạo và quy mô test còn nhỏ.</dd>
+              <dd>Cung cấp số liệu định lượng cụ thể trên 100 câu Big Bench Audio, ablation có/không reasoning (96/100 vs 65/100) và đánh giá controller trên tập held-out, nhưng thiếu so sánh với baseline full-duplex khác, không dùng judge chuẩn và chỉ thử nghiệm tiếng Anh tổng hợp.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Hệ thống speech reasoning full-duplex mã nguồn mở</li><li>Endpointing bằng prompt speech model, không cần train</li><li>Lead-in giúp giảm độ trễ phản hồi ban đầu xuống 1.0 s</li><li>Có controller nhỏ lọc backchannel tránh ngắt nhầm</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Mã nguồn mở hoàn toàn (Apache-2.0) kèm WebSocket</li><li>Bổ sung full-duplex trực tiếp cho Step-Audio R1.1</li><li>Độ trễ lead-in thấp (trung vị 1.0 s, 2% false start)</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Thời gian chờ câu trả lời chính khá lâu (~9.2 s)</li><li>Tốn compute lớn, chỉ ổn định ở mức 1 stream/GPU</li><li>Phát âm từ đơn quá ngắn gây tụt độ chính xác nghe</li><li>Controller chưa tự quyết định được điểm bắt đầu nói</li></ul>
+                <ul class="note-ul note-ul-con"><li>Độ trễ câu trả lời chính còn cao (9.2 s)</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Dự án preview release mã nguồn mở (Apache-2.0) từ RightNow AI, một GPU research lab được hậu thuẫn bởi Y Combinator.</p>
+                <p class="note-ctx">Phát hành bởi RightNow AI (YC-backed GPU research lab) dưới dạng preview mã nguồn mở trên Hugging Face (Apache-2.0), xây dựng trên Step-Audio R1.1 của StepFun.</p>
               </div>
           </div>
     </div>

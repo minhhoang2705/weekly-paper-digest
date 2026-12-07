@@ -165,16 +165,16 @@
         <dt>Impact</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
         </dd>
       </div>
       <div class="mss-dim">
         <dt>Evidence</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
   </dl>
@@ -203,7 +203,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>tiny-voca-de là mô hình Text-to-Speech (TTS) tiếng Đức siêu nhẹ với 4,5 triệu tham số và dung lượng chỉ khoảng 20 MB cho cả 2 giọng đọc. Mô hình đạt tốc độ suy luận tới 270x thời gian thực trên 4 luồng CPU (124x trên 1 lõi) mà không cần GPU hay neural vocoder riêng biệt, nhắm tới phong cách giao tiếp hội thoại tự nhiên.</p>
+        <p><strong>tiny-voca-de</strong> là mô hình German TTS mã nguồn mở (Apache-2.0) chỉ nặng 20 MB cho hai giọng nói (4.5 triệu tham số), chạy nhanh gấp 270 lần thời gian thực trên CPU (~14 ms/câu) mà không cần GPU hay cloud. Được huấn luyện hai giai đoạn kết hợp dữ liệu hội thoại tổng hợp từ Qwen3-TTS, mô hình tạo giọng nói tự nhiên kiểu đối thoại thay vì giọng đọc sách, hỗ trợ ONNX, Android (<code>sherpa-onnx</code>) và nhúng watermark tuân thủ EU AI Act.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -231,49 +231,38 @@ README: tiny-voca-de. A German text-to-speech model that fits in 20 MB and speak
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Phần lớn các mô hình TTS tiếng Đức chạy cục bộ (như Piper) thường có kích thước từ 60 MB trở lên mỗi giọng, tốc độ CPU ở mức vừa phải (~20x-60x) và mang ngữ điệu đọc sách (audiobook) thay vì giọng nói chuyện tự nhiên dùng trong đàm thoại hay trợ lý giọng nói.</p>
+              <div class="prose"><p>Các mô hình German TTS chạy cục bộ hiện có (như Piper) thường có kích thước lớn hơn nhiều (63 MB cho mỗi giọng) và mang âm hưởng giống đọc sách nói hơn là giao tiếp thực tế. Tác giả cần một bộ tổng hợp giọng nói tiếng Đức siêu nhẹ, độ trễ thấp chạy thuần CPU để phục vụ cuộc gọi thoại trong ứng dụng Bogen, đồng thời kế thừa tính tự nhiên của dự án <code>tiny-voca</code> tiếng Anh (4.5 triệu tham số) của n4ze3m.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>Kế thừa kiến trúc tiny-voca của tác giả n4ze3m, mô hình tổng hợp waveform trực tiếp từ pitch (cao độ), nhiễu (noise) và learned filter (bộ lọc học được) mà không cần neural vocoder chạy rời phía sau.</p>
-<ul>
-<li><strong>Frontend</strong>: Thay thế bảng âm vị tiếng Anh bằng bảng âm vị tiếng Đức của eSpeak NG (<code>de</code>, 45 phonemes). Để tối ưu độ trễ, thư viện eSpeak NG được nạp trực tiếp qua <code>espeakng-loader</code> trong tiến trình Python (~0,05 ms/cụm từ) thay vì chạy qua WebAssembly/Node.js (~20 ms/cụm từ). Tích hợp bộ chuẩn hóa văn bản cho số, ngày tháng, thời gian và từ viết tắt.</li>
-<li><strong>Quy trình huấn luyện 2 giai đoạn</strong>:
-<ol>
-<li><em>Khởi tạo &amp; đọc chuẩn</em>: Huấn luyện từ trọng số ngẫu nhiên qua 81.333 steps trên 22,2 giờ dữ liệu ghi âm tiếng Đức chuẩn (Thorsten-Voice TV-2022.10-Neutral và HUI-Audio-Corpus-German speaker Hokuspokus, đều CC0) với alignment từ wav2vec2.</li>
-<li><em>Hội thoại hoá (Conversational Fine-tuning)</em>: Thiết kế 2 giọng ảo (<code>DE-F</code> và <code>DE-M</code>) bằng Qwen3-TTS 1.7B VoiceDesign, sau đó dùng Qwen3-TTS 1.7B Base sinh 7,9 giờ giọng nói từ 4.491 câu thoại (1.692 câu đàm thoại đời thường dạng xưng hô 'du' và 2.799 câu đa dạng từ vựng). Fine-tune tiếp 23.000 steps trên tập này.</li>
-</ol>
-</li>
-<li><strong>Tối ưu suy luận</strong>: ONNX graph được định hình riêng cho CPU (loại bỏ padding/mask, gộp linear layer thành phép nhân ma trận đơn, biến đổi Fourier thành phép nhân ma trận). Hỗ trợ quantization INT8 cho acoustic layers.</li>
-<li><strong>Watermark AI</strong>: Tích hợp watermark phổ tần số 2–8 kHz mờ 22 dB dưới ngưỡng phổ năng lượng (tuân thủ Article 50(2) EU AI Act) mà không ảnh hưởng tốc độ suy luận.</li>
-</ul>
+              <div class="prose"><p>Mô hình kế thừa kiến trúc <code>tiny-voca</code> (4.5 triệu tham số, tần số lấy mẫu 24 kHz) và thay bảng âm vị tiếng Anh bằng 45 âm vị tiếng Đức của eSpeak NG (<code>de</code>). Thay vì dùng neural vocoder tách rời, mô hình tái tạo trực tiếp dạng sóng theo cơ chế source-filter từ pitch, noise và một learned filter. Quy trình huấn luyện gồm hai giai đoạn (alignment bằng <code>facebook/wav2vec2-lv-60-espeak-cv-ft</code>): (1) Huấn luyện từ trọng số ngẫu nhiên 81,333 bước trên 22.2 giờ giọng đọc tiếng Đức CC0 (Thorsten-Voice TV-2022.10-Neutral và HUI-Audio-Corpus-German speaker Hokuspokus) để học phát âm chuẩn; (2) Dùng Qwen3-TTS 1.7B VoiceDesign thiết kế hai giọng nhân tạo (<code>DE-F</code>, <code>DE-M</code>), sau đó dùng Qwen3-TTS 1.7B Base tổng hợp 4,491 câu (1,692 câu hội thoại tự soạn theo ngôi &quot;du&quot; và 2,799 câu từ Thorsten/HUI), lọc bằng Whisper small thu được 7.9 giờ dữ liệu rồi fine-tune thêm 23,000 bước. Để tối ưu tốc độ CPU, đồ thị ONNX bỏ padding/mask cho suy luận từng câu (tối đa 512 âm vị), gộp mỗi linear layer thành một phép nhân ma trận duy nhất và biểu diễn Fourier transform dưới dạng nhân ma trận; tùy chọn <code>--int8 acoustic</code> giảm kích thước và tăng tốc thêm ~20 %. Hệ thống nạp eSpeak NG trực tiếp qua <code>espeakng-loader</code> (~0.05 ms/cụm từ thay vì ~20 ms trên WebAssembly). Ngoài ra, repo bổ sung bộ lọc hậu xử lý Vocos thử nghiệm để giảm âm kim loại ở dải 2–5 kHz trên loa điện thoại, và nhúng watermark phổ cố định ở dải 2–8 kHz (thấp hơn đường bao phổ tiếng nói 22 dB, không tốn tốc độ) theo Điều 50(2) EU AI Act.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Đánh giá trên 30 câu đàm thoại kiểm thử chưa từng xuất hiện trong tập huấn luyện, chạy trên desktop CPU với ONNX Runtime 1.32. Tốc độ đo bằng số giây âm thanh tạo ra trên mỗi giây tính toán (real-time factor nghịch đảo). Độ rõ lời được đo bằng Word Error Rate (WER) phiên âm qua Whisper small tiếng Đức. So sánh với Piper medium (<code>de_DE-thorsten-medium</code>, <code>de_DE-kerstin-medium</code>) và apptor-tiny-tts (<code>F2</code>, <code>M2</code>). Hỗ trợ định dạng PyTorch, ONNX, export sang sherpa-onnx cho Android (SherpaTTS), cùng tuỳ chọn post-filter Vocos thử nghiệm.</p>
+              <div class="prose"><p><strong>Ngôn ngữ &amp; sử dụng</strong>: Chỉ hỗ trợ tiếng Đức (2 giọng <code>DE-F</code>, <code>DE-M</code>), có bộ chuẩn hóa số/ngày/giờ/đơn vị, hỗ trợ CLI (<code>tiny-voca-speak</code>), Python, ONNX Runtime, Android (<code>sherpa-onnx</code> 1.x / SherpaTTS 3.4) và kịch bản fine-tune giọng mới (~9 giờ trên Radeon RX 6800). <strong>Đánh giá</strong>: So sánh với <code>apptor-tiny-tts</code> (có/không có Vocos) và <code>Piper</code> medium (<code>de_DE-thorsten-medium</code>, <code>de_DE-kerstin-medium</code>) trên 30 câu hội thoại chưa từng thấy, chạy trên một desktop CPU với ONNX Runtime 1.32. <strong>Chỉ số</strong>: Tốc độ end-to-end (4 luồng và 1 nhân CPU), tốc độ riêng mô hình, dung lượng tệp và tỷ lệ lỗi từ (WER) đo bằng Whisper small (<code>faster-whisper</code>). Lưu ý <code>espeakng-loader</code> (GPL-3.0) cộng thêm ~21 MB ngoài tệp mô hình.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Tốc độ trên 4 CPU threads: tiny-voca-de đạt 269x-270x real-time (tính cả text-to-audio; 276x-280x với riêng model), nhanh hơn gấp ~4,5 lần so với Piper medium (58x-59x) và vượt trội so với apptor-tiny-tts có Vocos (108x). Một câu thông thường chỉ mất khoảng 14 ms xử lý.</li>
-<li>Tốc độ trên 1 CPU core: tiny-voca-de đạt 124x real-time, so với 20x-21x của Piper medium và 47x-48x của apptor-tiny-tts kèm Vocos.</li>
-<li>Kích thước mô hình: tiny-voca-de chiếm 19,5 MB chứa cả 2 giọng đọc (<code>DE-F</code> và <code>DE-M</code>), trong khi Piper medium chiếm 63,2 MB cho mỗi giọng đơn lẻ.</li>
-<li>Word Error Rate (Whisper small): tiny-voca-de đạt 5,4% cho cả 2 giọng, thấp hơn đáng kể so với Piper medium (8,5% ở giọng thorsten và 10,8% ở giọng kerstin) và cạnh tranh với apptor-tiny-tts (4,5% - 7,4%).</li>
-<li>Khả năng phát hiện Watermark AI: Phát hiện thành công 74/74 đoạn âm thanh (0,5–7s), giữ được 73/74 đoạn sau nén MP3 64 kbit/s, tỷ lệ báo động giả 0/1.440 trên các tập đối chứng.</li>
+<li><strong>Tốc độ &amp; kích thước (ONNX 4 luồng / 1 nhân)</strong>: <code>tiny-voca-de</code> (19.5 MB cho 2 giọng) đạt <strong>269x–270x</strong> (4 luồng, ~14 ms/câu) và <strong>124x</strong> (1 nhân), vượt xa <code>Piper</code> medium (63.2 MB/giọng, 58x–59x và 20x–21x) và <code>apptor-tiny-tts</code> (33.8–50.5 MB, 108x–178x và 47x–91x).</li>
+<li><strong>Độ chính xác nhận dạng (WER, Whisper small)</strong>: <code>tiny-voca-de</code> đạt <strong>5.4 %</strong> cho cả <code>DE-F</code> và <code>DE-M</code>, thấp hơn <code>Piper</code> medium (<strong>8.5 %</strong> và <strong>10.8 %</strong>) và tương đương/tốt hơn <code>apptor-tiny-tts</code> (<strong>4.5 %–7.4 %</strong>).</li>
+<li><strong>Vocos post-filter (PyTorch, 4 luồng, thử nghiệm)</strong>: <code>tiny-voca-de-vocos-small.pt</code> (8 MB) đạt 156–160x với WER 6.2 % / 7.4 %; <code>tiny-voca-de-vocos-big.pt</code> (54 MB) đạt 88–92x với WER giảm xuống <strong>4.5 % / 5.4 %</strong> (so với 209–222x và 5.4 % / 6.8 % khi không dùng post-filter trong cùng điều kiện đo).</li>
+<li><strong>Tích hợp <code>sherpa-onnx</code> 1.13 (Android)</strong>: Đạt <strong>216x</strong> (4 luồng) với WER <strong>4.5 %</strong> (<code>DE-F</code>) và <strong>5.4 %</strong> (<code>DE-M</code>); khớp 89 % văn bản và 99.7 % âm vị trên 4,491 câu so với frontend gốc.</li>
+<li><strong>Phát hiện watermark</strong>: Nhận diện đúng <strong>74/74</strong> clip (0.5–7 giây), <strong>73/74</strong> sau nén MP3 64 kbit/s và <strong>0</strong> báo động giả trên 1,440 clip không gắn dấu; với Vocos post-filter đạt <strong>60/60</strong> clip cả trước và sau nén MP3 64 kbit/s.</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Chỉ hỗ trợ tiếng Đức (từ tiếng Anh bị phát âm theo kiểu tiếng Đức). Chỉ đi kèm sẵn 2 giọng nói, việc thêm giọng mới bắt buộc phải thu âm và fine-tune lại (không hỗ trợ zero-shot voice cloning hay kiểm soát cảm xúc). Bộ tạo waveform siêu nhỏ có thể tạo tiếng vo ve (buzz) nhẹ hoặc âm sắc kim loại ở dải 2-5 kHz trên loa điện thoại (cần post-filter Vocos để giảm bớt nhưng tăng dung lượng/tính toán). Chưa hỗ trợ streaming audio chunk.</p>
+              <div class="prose"><p>Mô hình chỉ hỗ trợ tiếng Đức (từ tiếng Anh sẽ bị đọc theo âm tiếng Đức), chỉ phát hành sẵn 2 giọng và chưa hỗ trợ zero-shot voice cloning, điều khiển cảm xúc hay streaming. Bộ tạo sóng tích hợp đôi khi gây tiếng rè nhẹ hoặc âm kim loại ở dải 2–5 kHz trên loa điện thoại; Vocos post-filter mới ở giai đoạn thử nghiệm và chưa có bản xuất ONNX. Về đánh giá, tập kiểm thử chỉ gồm 30 câu và chưa có kiểm định cảm quan con người (MOS); <code>sherpa-onnx</code> 2.x không còn tích hợp eSpeak NG nên không chạy trực tiếp được.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Là lựa chọn xuất sắc cho các hệ thống đàm thoại tiếng Đức trên thiết bị biên (edge devices, Android, CPU thấp) yêu cầu độ trễ cực thấp, bộ nhớ dưới 20 MB và ngữ điệu tự nhiên, chứng minh pipeline chưng cất dữ liệu hội thoại từ Qwen3-TTS vào kiến trúc sub-5M thông số hoạt động hiệu quả.</p>
+              <div class="prose"><p>Dự án là một bản thiết kế mẫu xuất sắc cho bài toán edge/on-device TTS: chứng minh mô hình source-filter 4.5M tham số kết hợp dữ liệu hội thoại tổng hợp từ LLM-TTS lớn (Qwen3-TTS) có thể đạt giọng tự nhiên hơn dữ liệu đọc sách với chi phí huấn luyện thấp (~9 giờ fine-tune trên GPU phổ thông). Các kỹ thuật tối ưu ONNX (biểu diễn FFT thành nhân ma trận, bỏ padding), nhúng watermark phổ tuân thủ EU AI Act không tốn độ trễ và phân tách bản quyền GPL của eSpeak NG qua WASM rất đáng áp dụng trong sản xuất.</p>
 </div>
             </section>
         </div>
@@ -294,7 +283,7 @@ README: tiny-voca-de. A German text-to-speech model that fits in 20 MB and speak
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Mô hình ứng dụng lại kiến trúc tiny-voca sẵn có nhưng đóng góp pipeline tạo giọng đàm thoại tổng hợp qua Qwen3-TTS và nhúng watermark chuẩn EU AI Act.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Kỹ thuật tối ưu hóa CPU rất kỹ lưỡng (ONNX graph reshaping, in-process eSpeak NG binding, tích hợp watermark phổ tần và pipeline chuyển đổi sang sherpa-onnx).</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Kết quả benchmark chi tiết về RTF và WER trên tập test 30 câu so sánh trực tiếp với Piper và apptor-tiny-tts, đi kèm script kiểm tra watermark và tái lập số liệu.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Mô hình nhận được sự quan tâm của cộng đồng (109 stars) và có giá trị ứng dụng cao cho các ứng dụng giọng nói tiếng Đức trên thiết bị nhúng/CPU.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Repository cá nhân từ tác giả độc lập, cung cấp đầy đủ mã nguồn, checkpoint mở, script tái lập thực nghiệm và tài liệu chi tiết.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 192.45,182.66 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="192.45" cy="182.66" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Dự án chủ yếu chuyển thể kiến trúc tiny-voca sang tiếng Đức, nhưng có đóng góp thiết thực ở quy trình tổng hợp dữ liệu hội thoại bằng Qwen3-TTS, tối ưu đồ thị ONNX cho CPU và nhúng watermark phổ theo EU AI Act.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Kỹ thuật hệ thống và huấn luyện rất chỉn chu, từ huấn luyện 2 giai đoạn (22.2 giờ CC0 + 7.9 giờ hội thoại tổng hợp), tối ưu ONNX (FFT dạng nhân ma trận, không padding), xử lý độ trễ eSpeak NG đến Vocos post-filter và tích hợp sherpa-onnx.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 3/5: Tài liệu cung cấp benchmark so sánh trực tiếp với Piper và apptor-tiny-tts kèm kiểm thử watermark chi tiết và demo âm thanh, nhưng tập đánh giá chỉ gồm 30 câu và chưa có đo lường chủ quan từ người nghe (MOS).</title>Evidence <tspan class="radar-value">3</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Tác động thực tiễn cao cho TTS tiếng Đức chạy cục bộ trên CPU/Android với mã nguồn và trọng số mở hoàn toàn, tốc độ 270x và đã thu hút 109 GitHub stars.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Đây là dự án độc lập của một lập trình viên cá nhân không qua bình duyệt học thuật, nhưng độ tin cậy tốt nhờ phát hành đầy đủ mã nguồn, trọng số Apache-2.0, kịch bản tái lập và nêu rõ giới hạn đánh giá.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
@@ -304,7 +293,7 @@ README: tiny-voca-de. A German text-to-speech model that fits in 20 MB and speak
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Mô hình ứng dụng lại kiến trúc tiny-voca sẵn có nhưng đóng góp pipeline tạo giọng đàm thoại tổng hợp qua Qwen3-TTS và nhúng watermark chuẩn EU AI Act.</dd>
+              <dd>Dự án chủ yếu chuyển thể kiến trúc tiny-voca sang tiếng Đức, nhưng có đóng góp thiết thực ở quy trình tổng hợp dữ liệu hội thoại bằng Qwen3-TTS, tối ưu đồ thị ONNX cho CPU và nhúng watermark phổ theo EU AI Act.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -313,7 +302,7 @@ README: tiny-voca-de. A German text-to-speech model that fits in 20 MB and speak
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Repository cá nhân từ tác giả độc lập, cung cấp đầy đủ mã nguồn, checkpoint mở, script tái lập thực nghiệm và tài liệu chi tiết.</dd>
+              <dd>Đây là dự án độc lập của một lập trình viên cá nhân không qua bình duyệt học thuật, nhưng độ tin cậy tốt nhờ phát hành đầy đủ mã nguồn, trọng số Apache-2.0, kịch bản tái lập và nêu rõ giới hạn đánh giá.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -322,40 +311,40 @@ README: tiny-voca-de. A German text-to-speech model that fits in 20 MB and speak
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Kỹ thuật tối ưu hóa CPU rất kỹ lưỡng (ONNX graph reshaping, in-process eSpeak NG binding, tích hợp watermark phổ tần và pipeline chuyển đổi sang sherpa-onnx).</dd>
+              <dd>Kỹ thuật hệ thống và huấn luyện rất chỉn chu, từ huấn luyện 2 giai đoạn (22.2 giờ CC0 + 7.9 giờ hội thoại tổng hợp), tối ưu ONNX (FFT dạng nhân ma trận, không padding), xử lý độ trễ eSpeak NG đến Vocos post-filter và tích hợp sherpa-onnx.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Impact</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Mô hình nhận được sự quan tâm của cộng đồng (109 stars) và có giá trị ứng dụng cao cho các ứng dụng giọng nói tiếng Đức trên thiết bị nhúng/CPU.</dd>
+              <dd>Tác động thực tiễn cao cho TTS tiếng Đức chạy cục bộ trên CPU/Android với mã nguồn và trọng số mở hoàn toàn, tốc độ 270x và đã thu hút 109 GitHub stars.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Evidence</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Kết quả benchmark chi tiết về RTF và WER trên tập test 30 câu so sánh trực tiếp với Piper và apptor-tiny-tts, đi kèm script kiểm tra watermark và tái lập số liệu.</dd>
+              <dd>Tài liệu cung cấp benchmark so sánh trực tiếp với Piper và apptor-tiny-tts kèm kiểm thử watermark chi tiết và demo âm thanh, nhưng tập đánh giá chỉ gồm 30 câu và chưa có đo lường chủ quan từ người nghe (MOS).</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Tốc độ suy luận CPU vượt trội (tới 270x real-time)</li><li>Kích thước siêu nhỏ 19,5 MB cho cả 2 giọng</li><li>Chất giọng đàm thoại tự nhiên hơn các mô hình audiobook</li><li>Tích hợp sẵn watermark âm học chuẩn EU AI Act</li><li>Hỗ trợ export ONNX và sherpa-onnx cho Android</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Siêu nhẹ (20 MB, 4.5M tham số, 2 giọng)</li><li>Tốc độ CPU vượt trội (270x thời gian thực)</li><li>Quy trình tạo dữ liệu hội thoại rõ ràng, mở hoàn toàn</li><li>Sẵn sàng triển khai ONNX, Android và watermark EU AI Act</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Chỉ hỗ trợ tiếng Đức đơn ngữ</li><li>Không hỗ trợ zero-shot cloning hay kiểm soát cảm xúc</li><li>Có thể xuất hiện tiếng kim loại/buzz nhẹ trên loa nhỏ</li><li>Chưa có tính năng streaming</li></ul>
+                <ul class="note-ul note-ul-con"><li>Chỉ hỗ trợ tiếng Đức, chưa có streaming</li><li>Tập benchmark nhỏ (30 câu), thiếu đánh giá MOS</li><li>Âm thanh đôi khi hơi kim loại trên loa nhỏ</li><li>Phụ thuộc eSpeak NG (GPL-3.0) cho frontend mặc định</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Dự án mã nguồn mở do tác giả cá nhân marselnenaj phát triển và công bố trên GitHub, xây dựng dựa trên kiến trúc tiny-voca của n4ze3m.</p>
+                <p class="note-ctx">Phát triển bởi cá nhân marselnenaj (dựa trên <code>tiny-voca</code> của n4ze3m), phát hành mã nguồn mở Apache-2.0 trên GitHub (109 stars, 4 forks) kèm trọng số ONNX và Android.</p>
               </div>
           </div>
     </div>

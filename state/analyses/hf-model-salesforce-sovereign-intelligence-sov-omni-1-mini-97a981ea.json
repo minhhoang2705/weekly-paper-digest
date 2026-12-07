@@ -3,46 +3,45 @@
  "topic": "Voice Agent",
  "promise": 4,
  "scores": {
-  "novelty": 4,
+  "novelty": 3,
   "credibility": 4,
   "technical": 4,
   "impact": 4,
-  "evidence": 4
+  "evidence": 3
  },
  "reasons": {
-  "novelty": "Kết hợp hiệu quả kiến trúc audio-native với dynamic reasoning router theo từng lượt và quy trình RL (GRPO) trong môi trường giả lập tác vụ voice agent.",
-  "credibility": "Phát hành chính thức từ Salesforce Sovereign Intelligence với kết quả được ghi nhận trên các benchmark độc lập uy tín (Scale, Sierra, Artificial Analysis).",
-  "technical": "Thiết kế kỹ thuật hoàn chỉnh: 8× frame stacking, SwiGLU projector, chưng cất tri thức, tối ưu accent và quy trình 2 giai đoạn (SFT, DPO, GRPO).",
-  "impact": "Cung cấp mô hình voice agent mã nguồn mở 31.4B mạnh mẽ có khả năng tự host trên hạ tầng riêng, tạo ảnh hưởng lớn cho cộng đồng phát triển agent giọng nói.",
-  "evidence": "Báo cáo số liệu thực nghiệm đầy đủ trên 4 benchmark tiêu chuẩn (Audio MultiChallenge, Big Bench Audio, τ-Voice, VoiceBench) kèm cấu hình suy luận và code cookbook cụ thể."
+  "novelty": "Kiến trúc ghép Whisper, frame stacking, SwiGLU projector với LLM theo hướng Ultravox đã quen thuộc, nhưng việc kết hợp reasoning router dựa trên audio embeddings của EmbeddingGemma-2 cùng pipeline DPO/GRPO trong môi trường mô phỏng là điểm cải tiến kỹ thuật đáng chú ý.",
+  "credibility": "Bản phát hành open-weight chính thức từ Salesforce (Apache 2.0) đi kèm trọng số, cookbook và điểm số xác thực trên các bảng xếp hạng độc lập uy tín (Scale, Artificial Analysis, Sierra, VoiceBench), dù không phải bài báo phản biện khoa học.",
+  "technical": "Quy trình huấn luyện 2 giai đoạn chặt chẽ (bảo toàn LLM bằng distillation, tinh chỉnh accented English, sau đó Text/Speech SFT, environment-verified DPO và GRPO) cùng tích hợp gốc vLLM và router giảm độ trễ, chỉ thiếu chi tiết siêu tham số và ablation.",
+  "impact": "Phát hành open-weight Apache 2.0 chạy gọn trên 1 GPU 80 GB với hỗ trợ vLLM gốc, đạt top bảng xếp hạng voice agent và sớm thu hút chú ý (120 likes, trending #33 trên HF), dù phạm vi ứng dụng hiện còn giới hạn ở tiếng Anh và kiến trúc turn-based.",
+  "evidence": "Có kết quả mạnh trên 4 benchmark bên ngoài cùng trọng số và mã mẫu công khai, nhưng tài liệu không trình bày điểm của các baseline so sánh, thiếu ablation cho từng thành phần (router, DPO, GRPO) và chưa có số liệu đo latency thực tế."
  },
  "summary": {
-  "tldr": "SOV-Omni-1-Mini là mô hình ngôn ngữ trực tiếp nhận âm thanh (audio-native) trọng lượng mở 31.4B từ Salesforce, được thiết kế chuyên biệt cho voice agents. Mô hình loại bỏ tầng ASR trung gian để tiếp nhận trực tiếp biểu diễn âm thanh cùng ngữ cảnh văn bản và tạo ra phản hồi văn bản hoặc structured tool calls.",
-  "problem": "Phần lớn các trợ lý giọng nói hiện nay sử dụng kiến trúc phân tầng (cascade: ASR -> LLM -> TTS), khiến thông tin âm thanh bị suy hao khi chuyển đổi thành văn bản phiên âm và gặp khó khăn với các định danh đọc từng ký tự (email, mã tài khoản) hay giọng địa phương (accents). Ngoài ra, độ trễ và khả năng suy luận đa bước trong hội thoại giọng nói chưa được tối ưu theo từng lượt.",
-  "method": "Mô hình kết hợp bộ mã hóa âm thanh Whisper large-v3-turbo (kèm rank-8 LoRA), gom khung 8× (từ 50 fps xuống ~6.25 audio embeddings/giây, tương đương 375 token/phút), bộ chiếu SwiGLU (~53M tham số) và backbone Gemma 4 31B. Quy trình huấn luyện gồm 2 phần: (1) Học tiếp nhận âm thanh: đóng băng Gemma 31B, chỉ huấn luyện audio interface (~54M tham số) trên 150k mẫu tiếng Anh (100k phiên âm, 50k distillation qua transcription/continuation/spoken QA), thêm stage nhận diện email đánh vần (kèm LoRA nhỏ trong Gemma) và 76.6 giờ tiếng Anh đa accent; (2) Học hoàn thành tác vụ: huấn luyện rank-8 LoRA trên Gemma trong môi trường giả lập chăm sóc khách hàng qua SFT văn bản (~40k mẫu), SFT âm thanh (~74k mẫu, mở freeze projector), DPO (6,600 cặp lỗi) và RL bằng GRPO trên toàn bộ hội thoại. Mô hình đi kèm một reasoning router phân loại audio embedding từ EmbeddingGemma-2 để bật tắt suy luận (`enable_thinking`) linh hoạt theo từng lượt hội thoại.",
-  "setup": "Hỗ trợ tiếng Anh, context length 32k tokens (~87 phút audio). Yêu cầu phần cứng: 1 GPU 80 GB NVIDIA H100 hoặc H200 để chạy BF16 (trọng số chiếm 62.8 GB). Hỗ trợ suy luận qua vLLM (tích hợp sẵn UltravoxModel) và Hugging Face Transformers. Đầu vào: audio mono 16 kHz kèm prompt/tools/lịch sử dạng văn bản; giải mã khuyến nghị greedy decoding (`temperature=0`).",
+  "tldr": "**SOV-Omni-1-Mini** là mô hình audio-native language model mã nguồn mở (Apache 2.0, 31.4B tham số) của Salesforce dành cho voice agents, kết hợp Whisper large-v3-turbo và Gemma 4 31B. Mô hình nhận trực tiếp 16 kHz speech thành continuous audio embeddings (bỏ qua bước ASR transcript) cùng text context để sinh phản hồi text hoặc structured tool calls, kèm reasoning router giúp tối ưu độ trễ từng lượt thoại.",
+  "problem": "Đa số voice assistants hiện nay hoạt động theo kiến trúc cascade (ASR $\\rightarrow$ LLM $\\rightarrow$ TTS), trong đó bước chuyển giọng nói thành văn bản làm mất sắc thái âm thanh và dễ sai sót với các định danh đánh vần (email, mã tài khoản) hay giọng vùng miền (accents). Ngoài ra, bật extended reasoning giúp giải quyết tốt các câu hỏi nhiều bước nhưng lại làm tăng độ trễ trong hội thoại trực tiếp, đồng thời doanh nghiệp cần mô hình open-weight để tự triển khai và kiểm soát dữ liệu âm thanh.",
+  "method": "SOV-Omni-1-Mini sử dụng kiến trúc kiểu Ultravox gồm **Whisper large-v3-turbo** (+ rank-8 LoRA), cơ chế **8× frame stacking**, **SwiGLU audio projector** (53M tham số) và backbone **Gemma 4 31B**. Đầu vào 16 kHz qua encoder cho 50 frames/s, sau khi gộp 8 khung còn ~6.25 audio embeddings/s (375 audio tokens/phút), tổng giao diện âm thanh có ~54M tham số huấn luyện. Mô hình đi kèm **Reasoning router** — một bộ phân loại nhỏ chạy trên audio embeddings của `EmbeddingGemma-2` (huấn luyện trên synthetic speech) để quyết định theo từng lượt thoại xem có bật `enable_thinking` hay không. Quá trình huấn luyện gồm 2 phần: **Phần 1 (học nghe, giữ nguyên toàn bộ 31B tham số Gemma)** huấn luyện audio interface trên 150,000 mẫu tiếng Anh gồm 100k mẫu transcription (bảo toàn từ và tên riêng) và 50k mẫu distillation từ bản sao đóng băng của Gemma đọc transcript (transcription, open-ended continuation, spoken QA); tiếp theo là chặng ngắn trên synthetic spelled-out email addresses (lần đầu thêm một LoRA nhỏ vào Gemma) và tinh chỉnh trên 76.6 giờ tiếng Anh đa giọng (accented English từ dữ liệu hội thoại có bản quyền, public-domain và pipeline tổng hợp nội bộ). **Phần 2 (học hoàn thành tác vụ)** huấn luyện rank-8 LoRA trên Gemma trong môi trường chăm sóc khách hàng mô phỏng nội bộ (có policies, tools, databases): (1) Text SFT (~40,000 mẫu hành động tiếp theo), (2) Speech SFT (~74,000 mẫu, 1/3 có lượt khách hàng dạng audio, mở khóa projector), (3) DPO (6,600 cặp xây từ lỗi thực tế, câu trả lời tốt hơn được kiểm chứng qua replay trong môi trường), và (4) RL bằng **GRPO** trên toàn bộ hội thoại với phần thưởng chỉ cấp khi bộ kiểm tra môi trường xác nhận hoàn thành tác vụ.",
+  "setup": "Mô hình có tổng 31.4B tham số (trọng số BF16 chiếm 62.8 GB), chạy trên 1 GPU NVIDIA H100 hoặc H200 80 GB với context length 32k tokens (hỗ trợ tối đa ~87 phút audio trong một lượt nếu chưa trừ system prompt, tools và lịch sử). Hỗ trợ triển khai qua **vLLM** (`vllm>=0.32.0`, hỗ trợ gốc `UltravoxModel`, API tương thích OpenAI với `--tool-call-parser gemma4 --reasoning-parser gemma4`) và **Hugging Face Transformers** (`transformers>=5.14`), khuyến nghị greedy decoding (`temperature=0`). Hiện chỉ hỗ trợ **tiếng Anh**; repo cung cấp sẵn `router/` và `cookbook/` (VAD harness tối giản nối TTS). Đánh giá trên 4 bảng xếp hạng công khai: Audio MultiChallenge (Scale, one-pass agent), Big Bench Audio (Artificial Analysis), τ-Voice (Sierra — retail, airline, telecom) và VoiceBench. Chi phí tính toán huấn luyện và số liệu cụ thể của các baseline không được nêu trong tài liệu.",
   "results": [
-   "Audio MultiChallenge: Đạt 59.69 ± 4.13 điểm trên Scale AudioMC leaderboard với thiết lập one-pass agent.",
-   "Big Bench Audio: Đạt độ chính xác 97.0%, xếp hạng #1 trong nhóm open-weight tại Mỹ theo Artificial Analysis.",
-   "τ-Voice (Sierra leaderboard qua các miền retail, airline, telecom): Đạt tỷ lệ Pass^1 là 72.9%, đứng #1 open-weight.",
-   "VoiceBench: Đạt điểm tổng thể 90.60, xếp hạng #1 trên official VoiceBench leaderboard."
+   "**Audio MultiChallenge** (Scale leaderboard, Score $\\pm$ 95% CI): đạt **59.69 ± 4.13** (số liệu baseline so sánh không được nêu trong tài liệu).",
+   "**Big Bench Audio** (Artificial Analysis, Accuracy): đạt **97.0%**, xếp **#1 US-based open-weight** (không nêu điểm các baseline cụ thể).",
+   "**τ-Voice** (Sierra leaderboard — retail, airline, telecom, $\\text{Pass}^1$): đạt **72.9%**, xếp **#1 open-weight** (không nêu điểm các baseline cụ thể).",
+   "**VoiceBench** (VoiceBench leaderboard, Overall score): đạt **90.60**, xếp **#1** trên bảng xếp hạng (không nêu điểm các baseline cụ thể)."
   ],
-  "limitations": "Chỉ hỗ trợ tiếng Anh (chưa hỗ trợ đa ngôn ngữ); chỉ sinh text output (phải ghép nối với hệ thống TTS ngoài); hoạt động theo cơ chế turn-based chứ không phải full-duplex (chưa tự xử lý ngắt lời barge-in hay nói chồng chéo).",
-  "takeaways": "Cung cấp một giải pháp mã nguồn mở và trọng số mở mạnh mẽ (Apache 2.0) giúp doanh nghiệp tự triển khai voice agent có khả năng gọi tool trực tiếp từ giọng nói mà không cần qua ASR cascade, tích hợp cơ chế router tiết kiệm chi phí/độ trễ suy luận.",
+  "limitations": "Mô hình hiện chỉ hỗ trợ **tiếng Anh** (bản đa ngôn ngữ đang phát triển), chỉ sinh **text hoặc tool calls** chứ chưa tạo ra âm thanh trực tiếp (cần ghép thêm hệ thống TTS bên ngoài), và hoạt động theo cơ chế **turn-based**, chưa hỗ trợ full-duplex (barge-in và tiếng nói chồng chéo phải xử lý ở tầng harness bên ngoài). Về mặt tài liệu kỹ thuật, model card chưa công bố chi tiết các baseline so sánh, nghiên cứu ablation (hiệu quả của router, DPO, GRPO) cũng như số liệu đo độ trễ suy luận thực tế.",
+  "takeaways": "SOV-Omni-1-Mini cung cấp một công thức thực tế và hiệu quả cho kỹ sư xây dựng voice agents doanh nghiệp: đóng băng LLM backbone trong giai đoạn căn chỉnh âm thanh giúp bảo toàn năng lực ngôn ngữ, 8× frame stacking giữ tốc độ token thấp (~6.25 tokens/s) cho hội thoại dài, còn kết hợp environment-verified DPO/GRPO với reasoning router trên `EmbeddingGemma-2` giúp cân bằng tốt giữa độ chính xác tool-calling và độ trễ trên một GPU 80 GB duy nhất dưới giấy phép Apache 2.0.",
   "strengths": [
-   "Nhận diện trực tiếp âm thanh và gọi tool",
-   "Hiệu năng #1 trên nhiều bảng xếp hạng",
-   "Tích hợp reasoning router tối ưu độ trễ",
-   "Khung huấn luyện hoàn chỉnh gồm DPO và GRPO",
-   "Giấy phép mã nguồn mở Apache 2.0"
+   "Trọng số mở Apache 2.0, triển khai 1 GPU H100",
+   "Xếp hạng cao trên τ-Voice, VoiceBench, Big Bench Audio",
+   "Reasoning router tối ưu độ trễ theo từng lượt thoại",
+   "Quy trình huấn luyện tác vụ gồm DPO và GRPO",
+   "Hỗ trợ gốc vLLM và kèm voice agent cookbook"
   ],
   "weaknesses": [
-   "Chỉ hỗ trợ ngôn ngữ tiếng Anh",
-   "Không sinh trực tiếp audio output",
-   "Yêu cầu GPU dung lượng cao (80GB)",
-   "Chưa hỗ trợ cơ chế full-duplex"
+   "Chỉ hỗ trợ tiếng Anh, chưa có bản đa ngôn ngữ",
+   "Chưa sinh audio trực tiếp và chưa hỗ trợ full-duplex",
+   "Thiếu số liệu baseline, ablation và đo độ trễ thực tế"
   ],
-  "context": "Phát triển và công bố bởi nhóm Salesforce Sovereign Intelligence dưới dạng open-weight trên Hugging Face (Apache 2.0)."
+  "context": "Phát hành chính thức bởi Salesforce (`salesforce-sovereign-intelligence`) trên Hugging Face dưới giấy phép Apache 2.0, kèm launch blog, reasoning router và voice agent cookbook."
  },
  "fulltext_source": "model card",
  "fulltext": true,

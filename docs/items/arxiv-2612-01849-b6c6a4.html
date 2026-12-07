@@ -126,10 +126,10 @@
   </div>
 </header>
 
-<section class="mobile-score-strip" aria-label="Score summary: 66.2 out of 100">
+<section class="mobile-score-strip" aria-label="Score summary: 68.8 out of 100">
   <div class="mss-head">
     <div class="mss-total">
-      <span class="mss-num num">66.2</span>
+      <span class="mss-num num">68.8</span>
       <span class="mss-max num">/100</span>
     </div>
     <a class="mss-jump" href="#ranking-h">Full dossier</a>
@@ -139,16 +139,16 @@
         <dt>Novelty</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
       <div class="mss-dim">
         <dt>Credibility</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -163,8 +163,8 @@
         <dt>Impact</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -201,7 +201,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>DR.EMO là khung hậu huấn luyện (post-training) cho mô hình TTS cảm xúc, giải quyết sự sai lệch (misalignment) giữa mô hình nhận dạng cảm xúc giọng nói (SER) và cảm nhận của con người đối với giọng nói tổng hợp. Bằng việc xây dựng mô hình reward de-biased (Qwen2.5-Omni-SER) kết hợp thuật toán Multi-Objective GRPO, phương pháp giúp tăng tỷ lệ thể hiện cảm xúc thành công theo đánh giá người (ESR) lên trên 91% trên cả hai backbone CosyVoice2 và CosyVoice3 mà vẫn bảo toàn chất lượng tổng hợp tổng quát.</p>
+        <p><strong>Dr.EMO</strong> là framework hậu huấn luyện (post-training) cho emotional TTS kết hợp <strong>de-biased emotion reward model</strong> (<code>Qwen2.5-Omni-SER</code>) với <strong>multi-objective GRPO</strong>. Bằng cách thích nghi reward model trên dữ liệu tổng hợp đã lọc thủ công để khắc phục lệch phân phối của các mô hình SER truyền thống, Dr.EMO đạt tỷ lệ biểu cảm thành công (ESR) trên 91% ở cả <code>CosyVoice2</code> và <code>CosyVoice3</code> mà vẫn bảo toàn chất lượng TTS tổng quát.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -227,48 +227,38 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Các phương pháp RL cho TTS cảm xúc hiện nay thường sử dụng mô hình SER huấn luyện trên giọng người thật làm reward model. Do khoảng cách phân phối (distribution gap) giữa tiếng nói thực tế và giọng tổng hợp, các mô hình SER này đánh giá sai lệch đáng kể so với cảm nhận thực tế của con người (ví dụ: Emotion2vec chỉ đạt 58.7% độ đồng thuận với con người trên tập giọng tổng hợp, Qwen2.5-Omni chỉ đạt 36.4%). Điều này dẫn đến tín hiệu thưởng không đáng tin cậy, gây giới hạn độ biểu cảm hoặc tối ưu sai hướng.</p>
+              <div class="prose"><p>Các phương pháp học tăng cường (RL) cho emotional TTS thường dùng mô hình Speech Emotion Recognition (SER) huấn luyện trên giọng người thật (như <code>Emotion2vec</code>) làm reward model. Tuy nhiên, bài báo chỉ ra khoảng cách phân phối lớn giữa giọng thật và giọng tổng hợp: trên 1K câu tổng hợp bởi <code>CosyVoice2</code>, <code>Emotion2vec</code> chỉ đạt 58.7% đồng thuận với con người còn <code>Qwen2.5-Omni</code> chỉ đạt 36.4%. Tín hiệu reward bị bias này làm suy giảm hiệu quả tối ưu hóa biểu cảm và khiến các thước đo tự động (<code>E2V-Acc</code>, <code>E-SIM</code>) lệch khỏi cảm nhận thực tế.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>DR.EMO bao gồm hai giai đoạn chính:</p>
-<ol>
-<li><strong>Reward De-biasing</strong>: Tác giả chọn lọc thủ công bộ dữ liệu 8K câu tổng hợp có biểu cảm rõ ràng kết hợp 4K câu giọng người thật (cân bằng 5 cảm xúc: angry, happy, neutral, sad, surprised). Sau đó unfreeze bộ mã hóa Whisper và prediction head của Qwen2.5-Omni-3B để huấn luyện mô hình reward Qwen2.5-Omni-SER, nâng độ đồng thuận với con người lên 84.1%.</li>
-<li><strong>Multi-objective GRPO</strong>: Sử dụng Group Relative Policy Optimization trên <span class="math inline">K</span> mẫu sinh ra cho mỗi đầu vào với tổng reward <span class="math inline">R = R_{emo} + \lambda_{asr} R_{asr} + \lambda_{dur} R_{dur}</span>:</li>
-</ol>
-<ul>
-<li><em>De-biased Emotion Reward (<span class="math inline">R_{emo}</span>)</em>: Nhận <span class="math inline">+3</span> nếu mô hình SER dự đoán đúng cảm xúc đích <span class="math inline">C</span>, ngược lại <span class="math inline">-1</span>. Đặc biệt, nếu <span class="math inline">R_{asr} &lt; 0.5</span> (nội dung bị hỏng nặng), <span class="math inline">R_{emo}</span> bị ghi đè thành <span class="math inline">-2</span> để ngăn chặn việc tạo ra giọng giàu cảm xúc nhưng sai ngữ âm/nội dung.</li>
-<li><em>ASR Reward (<span class="math inline">R_{asr}</span>)</em>: Đo độ chính xác nội dung bằng SenseVoiceSmall thông qua <span class="math inline">R_{asr} = \max(0, 1 - \text{WER}(D_T, \hat{D}_T))</span>.</li>
-<li><em>Group-Relative Duration Reward (<span class="math inline">R_{dur}</span>)</em>: Ngăn chặn hiện tượng chính sách gian lận (nói chậm, kéo dài âm để ASR dễ nhận dạng) bằng công thức <span class="math inline">R_{dur}(D_S^{(k)}) = -\left|\frac{l_S^{(k)} - \tilde{l}_S}{\tilde{l}_S}\right|</span>, với <span class="math inline">\tilde{l}_S</span> là thời lượng trung vị của nhóm <span class="math inline">K</span> mẫu. Thiết lập hệ số <span class="math inline">\lambda_{asr} = 1.0, \lambda_{dur} = 1.0</span>.</li>
-</ul>
+              <div class="prose"><p>Dr.EMO gồm hai giai đoạn chính. <strong>1. Reward De-biasing (<code>Qwen2.5-Omni-SER</code>)</strong>: Nhóm tác giả xây dựng tập SFT gồm 8K câu tổng hợp từ <code>CosyVoice2</code> được lọc thủ công để đảm bảo biểu cảm rõ nét kết hợp 4K câu giọng người thật (cân bằng 5 cảm xúc: <em>angry, happy, neutral, sad, surprised</em>). Khi fine-tune, cả Whisper encoder của <code>Qwen2.5-Omni-3B</code> lẫn SER prediction head đều được mở khóa (unfreeze) để học đặc trưng ngữ điệu của giọng tổng hợp, giúp độ đồng thuận với con người tăng từ 36.4% lên 84.1% (+25.4 điểm so với <code>Emotion2vec</code>). <strong>2. Multi-objective GRPO</strong>: Với văn bản <span class="math inline">D_T</span> và nhãn cảm xúc <span class="math inline">C</span>, policy <span class="math inline">S_\theta</span> lấy mẫu <span class="math inline">K</span> ứng viên <span class="math inline">D_S^{(k)}\sim S_\theta(\cdot\mid D_T,C)</span>, tính lợi thế tương đối theo nhóm <span class="math inline">A^{(k)}=\frac{r^{(k)}-\mathrm{mean}(\{r^{(j)}\}_{j=1}^K)}{\mathrm{std}(\{r^{(j)}\}_{j=1}^K)}</span> và cập nhật theo hàm mục tiêu GRPO chuẩn (clipping + KL regularization). Tổng reward <span class="math inline">R=R_{\text{emo}}+\lambda_{\text{asr}}R_{\text{asr}}+\lambda_{\text{dur}}R_{\text{dur}}</span> (<span class="math inline">\lambda_{\text{asr}}=1, \lambda_{\text{dur}}=1.0</span>) gồm ba thành phần: (i) <strong>De-biased Emotion Reward</strong> rời rạc bất đối xứng từ <code>Qwen2.5-Omni-SER</code> (<span class="math inline">\hat{C}=\arg\max_c R_\phi(c\mid D_S)</span>) với <span class="math inline">R_{\text{emo}}=+3</span> nếu <span class="math inline">\hat{C}=C</span> và <span class="math inline">-1</span> nếu sai; (ii) <strong>ASR Reward</strong> dùng <code>SenseVoiceSmall</code> phiên âm <span class="math inline">\hat{D}_T=A(D_S)</span> với <span class="math inline">R_{\text{asr}}=\max(0,1-\mathrm{WER}(D_T,\hat{D}_T))</span>, đồng thời ghi đè <span class="math inline">R_{\text{emo}}=-2</span> nếu <span class="math inline">R_{\text{asr}}&lt;0.5</span> để chặn mẫu sai nội dung nặng; (iii) <strong>Group-relative Duration Reward</strong> chống shortcut nói chậm kéo dài câu, tính theo trung vị độ dài nhóm <span class="math inline">\tilde{l}_S=\mathrm{median}(\{l_S^{(j)}\}_{j=1}^K)</span> là <span class="math inline">R_{\text{dur}}(D_S^{(k)})=-|\frac{l_S^{(k)}-\tilde{l}_S}{\tilde{l}_S}|</span>.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Huấn luyện trên 2 backbone: CosyVoice2-0.5B và CosyVoice3-0.5B. Dữ liệu SFT reward gồm 8K mẫu tổng hợp từ CosyVoice2 (text từ LibriTTS-test, SeedTTS-test; audio prompt từ RAVDESS) và 4K mẫu thực tế từ TESS và CREMA-D. GRPO sử dụng 15K văn bản huấn luyện từ LibriTTS-train ghép với audio prompt từ RAVDESS. Đánh giá kiểm thử trên tập held-out 1K câu (200 văn bản <span class="math inline">\times</span> 5 cảm xúc), Seed-TTS-Eval và CV3-Eval. Các baseline so sánh gồm: checkpoint gốc, GRPO với Emotion2vec, GRPO với vanilla Qwen2.5-Omni, IndexTTS2, GPT-4o-TTS, và Gemini-2.5-Pro. Huấn luyện SFT chạy trên 4 GPU NVIDIA A800, GRPO chạy trên 2 GPU NVIDIA A800.</p>
+              <div class="prose"><p>Thử nghiệm trên 2 backbone <code>CosyVoice2-0.5B</code> và <code>CosyVoice3-0.5B</code>; so sánh với checkpoint gốc, các biến thể GRPO dùng <code>Emotion2vec</code> hoặc <code>Qwen2.5-Omni</code> gốc làm reward, cùng <code>IndexTTS2</code>, <code>GPT-4o-TTS</code>, <code>Gemini-2.5-Pro</code>. <strong>Dữ liệu</strong>: SFT reward model dùng 8K câu tổng hợp (văn bản <code>LibriTTS-test</code> &amp; <code>SeedTTS-test</code>, prompt <code>RAVDESS</code>) + 4K giọng thật (<code>TESS</code>, <code>CREMA-D</code>); GRPO dùng 15K train / 3K val từ <code>LibriTTS-train</code> ghép prompt <code>RAVDESS</code>; đánh giá cảm xúc trên 1K câu (200 văn bản held-out <span class="math inline">\times</span> 5 cảm xúc) và OOD trên <code>Seed-TTS-Eval</code> EN, <code>CV3-Eval</code> EN (standard &amp; hard). <strong>Metrics</strong>: WER (<code>Whisper-Large-V3</code>), SS (<code>WavLM-large</code>/<code>ERes2Net</code>), <code>DNSMOS</code>, <code>UTMOSv2</code>, <code>E-SIM</code>, <code>E2V-Acc</code>, <code>ADR</code>, <code>PSR</code>, cùng <strong>Human ESR</strong> (2 annotator mù + phân xử) và <strong>Human MOS</strong> (1,000 câu). <strong>Compute</strong>: SFT 20 epochs (batch 4, lr <span class="math inline">1\times 10^{-5}</span>, 4× A800); GRPO (global batch 32, lr <span class="math inline">1\times 10^{-6}</span>, 2× A800).</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Trên CosyVoice2-0.5B, DR.EMO đạt ESR do người đánh giá là 91.1% (tăng 29.6 điểm % so với checkpoint gốc 61.5%, vượt trội so với Emotion2vec reward 79.3% và vanilla Qwen2.5-Omni reward 32.2%), WER giảm xuống 3.15% (so với gốc 3.24%), Speaker Similarity đạt 48.9 (so với gốc 45.4).</li>
-<li>Trên CosyVoice3-0.5B, DR.EMO đạt ESR 91.7% (tăng 35.0 điểm % so với checkpoint gốc 56.7%), WER giảm mạnh từ 4.01% xuống 2.79% (thấp nhất trong tất cả các hệ thống được đánh giá), Speaker Similarity đạt 50.9 (so với gốc 48.8).</li>
-<li>Vượt qua các baseline thương mại và open-source ngoài về ESR: IndexTTS2 (60.5%), GPT-4o-TTS (41.2%), Gemini-2.5-Pro (77.7%).</li>
-<li>Độ đồng thuận OOD của reward model trên tiếng nói sinh ra từ các hệ thống chưa từng thấy (IndexTTS2, GPT-4o-TTS, Gemini-2.5-Pro): Qwen2.5-Omni-SER đạt 81.98%, vượt xa Emotion2vec (56.38%) và vanilla Qwen2.5-Omni (28.5%).</li>
-<li>Human MOS về độ tự nhiên (naturalness) giữ vững chất lượng: CosyVoice2 đạt 3.812 (so với gốc 3.792), CosyVoice3 đạt 3.840 (so with gốc 3.820).</li>
-<li>Ablation study cho thấy nếu chỉ tối ưu <span class="math inline">R_{emo}</span> mà không có <span class="math inline">R_{asr}</span>, WER vọt lên 78.95%; thêm <span class="math inline">R_{dur}</span> (<span class="math inline">\lambda_{dur}=1.0</span>) giảm tỷ lệ kéo dài bất thường (PSR) từ 7.7% về 0.0%.</li>
+<li><strong>Biểu cảm (Human ESR)</strong>: Dr.EMO đạt <strong>91.1%</strong> trên <code>CosyVoice2-0.5B</code> (+29.6 điểm so với gốc 61.5%; vượt biến thể <code>Emotion2vec</code> 79.3% và <code>Qwen2.5-Omni</code> 32.2%) và <strong>91.7%</strong> trên <code>CosyVoice3-0.5B</code> (+35.0 điểm so với gốc 56.7%; vượt <code>Emotion2vec</code> 83.7% và <code>Qwen2.5-Omni</code> 74.9%), vượt trội <code>Gemini-2.5-Pro</code> (77.7%), <code>IndexTTS2</code> (60.5%) và <code>GPT-4o-TTS</code> (41.2%). Trên <code>CosyVoice3</code>, lớp <em>happy</em> tăng 60.5 điểm (14.0% → 74.5%) và <em>surprised</em> tăng 66.0 điểm (31.0% → 97.0%).</li>
+<li><strong>Chất lượng giọng &amp; Naturalness</strong>: Dr.EMO cải thiện cả WER và speaker similarity trên 2 backbone (<code>CosyVoice2</code>: WER 3.24 → 3.15, SS 45.4 → 48.9; <code>CosyVoice3</code>: WER 4.01 → 2.79 thấp nhất bảng, SS 48.8 → 50.9). Dù <code>UTMOSv2</code> giảm nhẹ (3.48 → 3.21; 3.47 → 3.25), <strong>Human MOS</strong> lại tăng nhẹ +0.020 (3.792 → 3.812; 3.820 → 3.840).</li>
+<li><strong>Nghịch lý của metric SER tự động</strong>: Trên <code>CosyVoice3</code>, biến thể <code>Emotion2vec</code> đạt <code>E2V-Acc</code> cao hơn Dr.EMO (96.1% vs. 82.0%) nhưng Human ESR thấp hơn rõ rệt (83.7% vs. 91.7%); <code>E-SIM</code> gần như bất biến (95.8–96.1) dù ESR dao động 32.2%–91.1%.</li>
+<li><strong>Khả năng tổng quát của RM (OOD)</strong>: Trên 949 câu positive từ 3 hệ thống chưa thấy (<code>IndexTTS2</code>, <code>GPT-4o-TTS</code>, <code>Gemini-2.5-Pro</code>), <code>Qwen2.5-Omni-SER</code> đạt 81.98% đồng thuận so với 56.38% của <code>Emotion2vec</code> (riêng <em>sad</em> 73.0% vs. 46.5%, <em>surprised</em> 80.5% vs. 12.5%, nhưng kém hơn ở <em>happy</em>: 57.7% vs. 65.8%).</li>
+<li><strong>Bảo toàn TTS tổng quát &amp; Ablation</strong>: Trên <code>Seed-TTS-Eval</code> và <code>CV3-Eval</code> (gồm hard sets), WER giảm ở hầu hết thiết lập (vd. <code>CV3-Eval</code> TTS-EN Hard: <code>CosyVoice3</code> 10.19% → 7.88%, <code>CosyVoice2</code> 14.3% → 13.7%), <code>DNSMOS</code> lệch trong <span class="math inline">\pm 0.01</span>. Bỏ <span class="math inline">R_{\text{asr}}</span> khiến WER tăng vọt lên 78.95%; thêm <span class="math inline">R_{\text{dur}}</span> (<span class="math inline">\lambda_{\text{dur}}=1.0</span>) đưa <code>PSR</code> từ 7.7% về 0.0% và <code>ADR</code> từ 1.16 về 1.13.</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Dữ liệu tiếng nói tổng hợp để de-bias reward model chỉ được tạo từ một hệ thống sinh duy nhất (CosyVoice2). Khả năng nhận diện cảm xúc 'happy' của Qwen2.5-Omni-SER trên dữ liệu out-of-domain vẫn thấp hơn Emotion2vec (57.7% so với 65.8%). Specificity của reward model còn thấp (54.3%), cho thấy mô hình vẫn gặp khó khăn trong việc loại bỏ hoàn toàn các biểu cảm không đạt yêu cầu. Phạm vi mới chỉ giới hạn ở 5 nhãn cảm xúc cơ bản.</p>
+              <div class="prose"><p>Nghiên cứu chỉ thử nghiệm trên tiếng Anh với 5 nhãn cảm xúc rời rạc, chưa xét điều khiển cảm xúc bằng ngôn ngữ tự nhiên phức tạp hay cường độ liên tục. <code>Qwen2.5-Omni-SER</code> vẫn có độ đặc hiệu (specificity) thấp (54.3% trên held-out set) và yếu hơn <code>Emotion2vec</code> ở cảm xúc <em>happy</em> trên dữ liệu OOD (57.7% vs. 65.8%). Ngoài ra, dữ liệu tổng hợp de-bias chỉ sinh từ duy nhất <code>CosyVoice2</code>, đánh giá OOD của RM chỉ xét tập positive (chưa kiểm tra mẫu thất bại), và bài báo chưa phân tích chi phí thời gian huấn luyện/suy luận hay cơ chế rollout của sensitivity/specificity.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Không nên sử dụng trực tiếp mô hình SER huấn luyện trên tiếng người thật làm hàm thưởng RL cho TTS vì sai lệch phân phối lớn. Bổ sung một lượng nhỏ dữ liệu tiếng nói tổng hợp đã qua lọc người thẩm định (human-verified synthetic data) để de-bias reward model giúp cải thiện vượt bậc hiệu quả RL. Khi tối ưu RL cho TTS, cần thiết kế multi-objective gồm emotion reward rời rạc, cơ chế phạt ASR override khi rách tiếng, và relative duration reward để ngăn chính sách rơi vào bẫy kéo dài thời lượng.</p>
+              <div class="prose"><p>Kỹ sư xây dựng emotional TTS bằng RL không nên dùng trực tiếp SER off-the-shelf (<code>Emotion2vec</code>) làm reward hay thước đo nghiệm thu mà cần thích nghi reward model đa phương thức bằng dữ liệu tổng hợp có kiểm duyệt con người. Công thức kết hợp emotion reward rời rạc bất đối xứng, ASR reward có ngưỡng phạt cứng (<span class="math inline">R_{\text{asr}}&lt;0.5</span>) và duration reward chuẩn hóa theo trung vị nhóm là mẫu thiết kế thực tiễn giúp tránh reward hacking, tăng mạnh độ biểu cảm mà không làm hỏng WER hay tốc độ nói.</p>
 </div>
             </section>
         </div>
@@ -284,31 +274,31 @@
 
         <div class="dossier-score">
           <div class="dossier-score-line">
-            <span class="dossier-num num">66.2</span>
+            <span class="dossier-num num">68.8</span>
             <span class="dossier-max num">/100</span>
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Bài báo đặt vấn đề mới mẻ và chuẩn xác về khoảng cách phân phối giữa SER trên giọng người thật và giọng tổng hợp trong RL post-training, đề xuất quy trình de-biasing reward hiệu quả.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kỹ thuật sâu sát và giải quyết trọn vẹn các lỗi thường gặp trong RL TTS: cơ chế override khi ASR lỗi, group-relative duration reward để chống gian lận độ dài, và tinh chỉnh Whisper encoder.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Thực nghiệm bài bản trên 2 backbone lớn, so sánh với cả mô hình thương mại hàng đầu (GPT-4o, Gemini-2.5-Pro), có ablation study chi tiết và đánh giá người kiểm định độc lập cho cả ESR lẫn MOS.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Cung cấp một hướng tiếp cận mẫu mực cho việc căn chỉnh RL trong TTS cảm xúc, dù mức độ đón nhận thực tế từ cộng đồng cần thêm thời gian kiểm chứng.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Bài báo là bản preprint trên arXiv từ nhóm nghiên cứu đại học kèm liên kết mã nguồn GitHub, chưa qua xuất bản bình duyệt tại hội nghị chuyên ngành.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Ý tưởng de-bias reward model cho giọng tổng hợp kết hợp multi-objective GRPO rất sát thực tiễn, nhưng cơ chế GRPO và duration reward chủ yếu kế thừa từ các công trình trước đó (Gao et al., 2025b; Ge et al., 2026) thay vì đề xuất kiến trúc hay thuật toán RL mới.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Phân tích sâu về lệch phân phối và mất cân bằng lớp (BA, sensitivity, specificity), thiết kế hệ 3 reward chống reward hacking chặt chẽ kèm ablation định lượng rõ ràng và phân tích phổ/F_0 thuyết phục.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Bằng chứng thực nghiệm mạnh với 2 backbone, đối chiếu các hệ thống thương mại/mã nguồn mở lớn (Gemini-2.5-Pro, GPT-4o-TTS, IndexTTS2), có đánh giá con người mù (ESR + 1,000 câu MOS) và kiểm thử OOD (Seed-TTS-Eval, CV3-Eval), chỉ hạn chế ở phạm vi tiếng Anh và 5 cảm xúc.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Giải quyết trực tiếp điểm nghẽn reward bias của RL cho emotional TTS với mức tăng &gt;29 điểm ESR trên các backbone phổ biến (CosyVoice2/3), đi kèm phát hành repo GitHub và tập dữ liệu 8K câu tổng hợp mở nguồn.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Nhóm tác giả từ Northeastern University có nền tảng uy tín, thiết kế quy trình chấm điểm mù có phân xử minh bạch và thẳng thắn nêu hạn chế (kể cả specificity thấp và AI use statement), dù tài liệu hiện là preprint arXiv chưa qua bình duyệt.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Novelty</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Bài báo đặt vấn đề mới mẻ và chuẩn xác về khoảng cách phân phối giữa SER trên giọng người thật và giọng tổng hợp trong RL post-training, đề xuất quy trình de-biasing reward hiệu quả.</dd>
+              <dd>Ý tưởng de-bias reward model cho giọng tổng hợp kết hợp multi-objective GRPO rất sát thực tiễn, nhưng cơ chế GRPO và duration reward chủ yếu kế thừa từ các công trình trước đó (Gao et al., 2025b; Ge et al., 2026) thay vì đề xuất kiến trúc hay thuật toán RL mới.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Credibility</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Bài báo là bản preprint trên arXiv từ nhóm nghiên cứu đại học kèm liên kết mã nguồn GitHub, chưa qua xuất bản bình duyệt tại hội nghị chuyên ngành.</dd>
+              <dd>Nhóm tác giả từ Northeastern University có nền tảng uy tín, thiết kế quy trình chấm điểm mù có phân xử minh bạch và thẳng thắn nêu hạn chế (kể cả specificity thấp và AI use statement), dù tài liệu hiện là preprint arXiv chưa qua bình duyệt.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -317,16 +307,16 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thiết kế kỹ thuật sâu sát và giải quyết trọn vẹn các lỗi thường gặp trong RL TTS: cơ chế override khi ASR lỗi, group-relative duration reward để chống gian lận độ dài, và tinh chỉnh Whisper encoder.</dd>
+              <dd>Phân tích sâu về lệch phân phối và mất cân bằng lớp (BA, sensitivity, specificity), thiết kế hệ 3 reward chống reward hacking chặt chẽ kèm ablation định lượng rõ ràng và phân tích phổ/<span class="math inline">F_0</span> thuyết phục.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Impact</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Cung cấp một hướng tiếp cận mẫu mực cho việc căn chỉnh RL trong TTS cảm xúc, dù mức độ đón nhận thực tế từ cộng đồng cần thêm thời gian kiểm chứng.</dd>
+              <dd>Giải quyết trực tiếp điểm nghẽn reward bias của RL cho emotional TTS với mức tăng &gt;29 điểm ESR trên các backbone phổ biến (<code>CosyVoice2/3</code>), đi kèm phát hành repo GitHub và tập dữ liệu 8K câu tổng hợp mở nguồn.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -335,22 +325,22 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thực nghiệm bài bản trên 2 backbone lớn, so sánh với cả mô hình thương mại hàng đầu (GPT-4o, Gemini-2.5-Pro), có ablation study chi tiết và đánh giá người kiểm định độc lập cho cả ESR lẫn MOS.</dd>
+              <dd>Bằng chứng thực nghiệm mạnh với 2 backbone, đối chiếu các hệ thống thương mại/mã nguồn mở lớn (<code>Gemini-2.5-Pro</code>, <code>GPT-4o-TTS</code>, <code>IndexTTS2</code>), có đánh giá con người mù (ESR + 1,000 câu MOS) và kiểm thử OOD (<code>Seed-TTS-Eval</code>, <code>CV3-Eval</code>), chỉ hạn chế ở phạm vi tiếng Anh và 5 cảm xúc.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Chỉ ra chính xác lỗ hổng SER bias</li><li>ESR đạt mức vượt trội &gt;91%</li><li>Thiết kế multi-objective reward chặt chẽ</li><li>Reward model tổng quát tốt trên OOD generator</li><li>Đánh giá người blinded nghiêm ngặt</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Chỉ rõ và lượng hóa bias của SER trên giọng tổng hợp</li><li>Cải thiện Human ESR &gt;29 điểm trên hai backbone</li><li>Đánh giá kỹ: Human ESR mù, Human MOS và OOD</li><li>Mở nguồn tập 8K câu tổng hợp và mã nguồn</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Dữ liệu de-biasing chỉ từ một TTS</li><li>Cảm xúc happy nhận diện OOD chưa cao</li><li>Mới đánh giá 5 cảm xúc cơ bản</li><li>Độ đặc hiệu reward model còn thấp</li></ul>
+                <ul class="note-ul note-ul-con"><li>Chỉ hỗ trợ tiếng Anh và 5 cảm xúc cơ bản</li><li>Specificity của Qwen2.5-Omni-SER còn thấp (54.3%)</li><li>Dữ liệu de-bias chỉ tạo từ một hệ thống (CosyVoice2)</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Nghiên cứu từ Đại học Đông Bắc (Northeastern University) và Đại học Khoa học và Công nghệ Côn Minh (Trung Quốc); công bố dạng preprint trên arXiv (mã lưu trữ arXiv:2612.01849) kèm mã nguồn mở trên GitHub.</p>
+                <p class="note-ctx">Haishu Zhao, Yuan Ge, Tong Xiao và cộng sự (Northeastern University &amp; Kunming University of Science and Technology); preprint arXiv:2612.01849 (kèm repo GitHub mở nguồn).</p>
               </div>
           </div>
     </div>

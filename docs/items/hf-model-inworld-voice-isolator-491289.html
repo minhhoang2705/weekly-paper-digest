@@ -129,10 +129,10 @@
   </div>
 </header>
 
-<section class="mobile-score-strip" aria-label="Score summary: 65.0 out of 100">
+<section class="mobile-score-strip" aria-label="Score summary: 53.8 out of 100">
   <div class="mss-head">
     <div class="mss-total">
-      <span class="mss-num num">65.0</span>
+      <span class="mss-num num">53.8</span>
       <span class="mss-max num">/100</span>
     </div>
     <a class="mss-jump" href="#ranking-h">Full dossier</a>
@@ -142,8 +142,8 @@
         <dt>Novelty</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -158,8 +158,8 @@
         <dt>Technical</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -204,7 +204,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>Inworld Voice Isolator là bộ đôi mô hình mã nguồn mở (Apache-2.0) thực hiện tách giọng nói chất lượng cao ở tần số 48 kHz cho cả xử lý offline và streaming thời gian thực. Kiến trúc kết hợp mạng dual-path chia băng tần (band-split) đan xen giữa RoPE Transformer attention và Mamba, hỗ trợ trích xuất giọng nói tiền cảnh và âm thanh nền nguyên bản.</p>
+        <p><strong>Inworld Voice Isolator v1</strong> là bộ mô hình tách giọng nói (voice isolation / denoising) full-band 48 kHz mã nguồn mở theo giấy phép Apache-2.0, gồm hai checkpoint dùng chung kiến trúc lai Attention–Mamba: <code>voice-isolator-v1</code> (64.0M tham số, offline) và <code>voice-isolator-v1-realtime</code> (58.2M tham số, streaming độ trễ thuật toán 63 ms ở look-ahead 20 ms). Mô hình hữu ích trực tiếp cho xử lý dữ liệu TTS, cuộc gọi thời gian thực và lọc tạp âm bảo toàn danh tính người nói.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -220,7 +220,7 @@
       <div class="analysis-bar">
         <div>
           <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
-            <p class="chapter-meta">Reused from 2026-W48 · model card</p>
+            <p class="chapter-meta">Analyzed <time class="num">Dec 7, 2026</time> · model card</p>
         </div>
           <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
             <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
@@ -230,36 +230,38 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Khử ồn và tách giọng nói từ các bản ghi âm chất lượng cao hoặc luồng âm thanh trực tiếp (live calls/streams) thường làm méo danh tính người nói, mất các âm phi ngôn ngữ (thở, cười) hoặc có độ trễ cao không đáp ứng được yêu cầu thời gian thực 48 kHz full-band.</p>
+              <div class="prose"><p>Các hệ thống xử lý tiếng nói, làm sạch bản ghi xuất bản, xây dựng tập dữ liệu huấn luyện (như TTS) và đường ống thoại thời gian thực cần tách giọng nói sạch ở tần số lấy mẫu full-band 48 kHz mà vẫn giữ nguyên danh tính người nói, cường độ, thời gian và các âm phi ngôn ngữ tự nhiên (tiếng cười, hơi thở, tiếng thở dài). Nhiều hệ thống tăng cường giọng nói hiện có hoặc không hỗ trợ streaming độ trễ thấp ở 48 kHz, hoặc làm méo/tự sinh thêm thành phần không có trong bản ghi gốc, hoặc bị ràng buộc giấy phép đóng.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>Kiến trúc sử dụng STFT (<span class="math inline">n\_fft=2048</span>, <span class="math inline">hop=480</span> ở 48 kHz, frame 10 ms) và mạng band-split dual-path chia phổ thành 46 băng tần (hẹp ở dải thấp, rộng ở dải cao), mỗi token tương ứng một băng và một frame với chiều ẩn (width) 512. Mạng gồm 7 khối tinh chế đan xen: 4 khối chạy time attention (kèm rotary position RoPE và exclusive self-attention) tiếp nối bởi band attention, và 3 khối chạy Mamba dọc thời gian tiếp nối bởi Mamba qua các băng tần (state size 16). Đầu ra là per-band heads tạo ra một complex mask có chặn (bounded complex mask) và per-bin residual có chặn được cộng lại vào phổ đầu vào trước khi qua iSTFT. Có 2 checkpoint: bản offline <code>voice-isolator-v1</code> (64.0M tham số, nhìn toàn bộ chunk 8 s chồng lấn 2 s) và bản realtime <code>voice-isolator-v1-realtime</code> (58.2M tham số, causal blocks, hỗ trợ look-ahead 0, 20 hoặc 40 ms, độ trễ thuật toán 63 ms ở 20 ms look-ahead). Huấn luyện trên khoảng 10.000 giờ âm thanh đa dạng ngôn ngữ, tiếng thì thầm, hát, tạp âm môi trường và xung đáp ứng phòng.</p>
+              <div class="prose"><p>Mô hình là mạng band-split dual-path hoạt động trực tiếp trên miền STFT của tín hiệu mono 48 kHz (không qua bước tách hay tổng hợp trước) với <span class="math inline">n_{\text{fft}}=2048</span> và <span class="math inline">\text{hop}=480</span> (tương ứng khung 10 ms). Phổ mỗi khung được chia thành 46 dải tần (hẹp ở tần số thấp và rộng ở tần số cao), ánh xạ thành 1 token cho mỗi cặp (dải tần, khung thời gian) với chiều biểu diễn 512. Xương sống gồm 7 khối dual-path xen kẽ hai loại: 4 khối dùng time attention với rotary position và exclusive self attention rồi đến attention xuyên dải tần; 3 khối dùng Mamba theo trục thời gian rồi Mamba xuyên dải tần với kích thước trạng thái (state) bằng 16. Các head theo từng dải tần dự đoán đồng thời một complex mask bị chặn (bounded complex mask) và một phần dư theo từng bin bị chặn (bounded per-bin residual) để cộng vào phổ đầu vào trước khi biến đổi ngược iSTFT. Hai checkpoint khác nhau ở tính nhân quả: <code>voice-isolator-v1</code> (64.0M tham số) xử lý hai chiều trên toàn bộ đoạn 8 s (audio dài được cắt đoạn 8 s, chồng lấn 2 s); <code>voice-isolator-v1-realtime</code> (58.2M tham số) dùng các khối nhân quả kèm look-ahead embedding được huấn luyện cho 0, 20 hoặc 40 ms (độ trễ thuật toán 63 ms tại look-ahead 20 ms). Dữ liệu huấn luyện gồm khoảng 10,000 giờ audio duy nhất (đa ngôn ngữ, giọng đọc/hội thoại, biểu cảm, thì thầm, hát, âm phi ngôn ngữ) phối trộn với tạp âm môi trường, nhạc, giọng nói xen kẽ, đáp ứng xung phòng đo thực tế/mô phỏng, suy giảm telephony/codec và bản ghi thực song song. Hàm mất mát chi tiết và siêu tham số tối ưu hóa: Không được nêu trong tài liệu.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Cài đặt qua thư viện Python <code>inworld-voice-isolation</code> hoặc CLI <code>voice-isolate</code>. Yêu cầu đầu vào mono 48 kHz, hỗ trợ xuất file float32 WAV kèm residual nền (<span class="math inline">wav - voice</span>). Chạy trên PyTorch với GPU NVIDIA (Ampere, Hopper, Blackwell: A100, H100, B200, B300), Apple Metal (MPS trên PyTorch <span class="math inline">\ge 2.6</span>) và CPU.</p>
+              <div class="prose"><p>Cài đặt qua <code>pip install inworld-voice-isolation</code> hoặc từ kho GitHub <code>inworld-ai/voice-isolator</code>, đi kèm CLI (<code>voice-isolate</code>, <code>voice-isolate-doctor</code>), API Python cho cả offline và streaming (<code>live.stream()</code> với <code>push</code> từng đoạn 960 mẫu / 20 ms và <code>flush</code>), cùng bản demo tương tác (hỗ trợ thu mic tối đa 60 s). Đầu ra mặc định là WAV float32 48 kHz giữ nguyên mức âm lượng; phần nền tách ra (<code>wav - voice</code>) cộng với giọng sạch tái tạo lại đúng tín hiệu mono đầu vào. Hỗ trợ chạy trên CUDA, Apple Silicon <code>mps</code> (PyTorch 2.6+) và CPU; đã kiểm thử trên GPU NVIDIA A100, H100, B200, B300 và CPU (chưa kiểm thử GPU nhỏ hơn). Về đánh giá, tác giả giới thiệu bảng xếp hạng nội bộ Inworld VIBE (Voice Isolation Benchmark and Evals) ở 48 kHz tách riêng nhánh denoising và restoration (hệ thống bơm thêm hơn 10 dB năng lượng phía trên băng thông của tín hiệu giới hạn băng thông bị chuyển sang nhánh restoration), nhưng tập đánh giá không được công bố và các baseline/chỉ số cụ thể không được liệt kê trong văn bản.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Không có số liệu benchmark định lượng dạng số cụ thể được liệt kê trong văn bản tài liệu (chỉ dẫn chiếu hình ảnh bảng xếp hạng Inworld VIBE benchmark và tập đánh giá nội bộ không phân phối)</li>
-<li>Độ trễ thuật toán (algorithmic latency) của bản realtime đạt 63 ms khi sử dụng look-ahead 20 ms</li>
-<li>Kích thước tham số mô hình: 64.0M tham số cho bản offline và 58.2M tham số cho bản realtime</li>
+<li>Tài liệu chỉ nhúng biểu đồ SVG cho bảng xếp hạng Inworld VIBE mà không ghi số liệu định lượng hay điểm số so sánh với các baseline trong văn bản; tập kiểm thử nội bộ cũng không được phát hành.</li>
+<li>Checkpoint offline <code>voice-isolator-v1</code>: 64.0M tham số, ngữ cảnh 8 s (chồng lấn 2 s cho audio dài), đầu vào/đầu ra mono 48 kHz float32.</li>
+<li>Checkpoint streaming <code>voice-isolator-v1-realtime</code>: 58.2M tham số, hỗ trợ look-ahead 0, 20 hoặc 40 ms; đạt độ trễ thuật toán 63 ms tại mức look-ahead 20 ms (cung cấp mẫu từng khung 960 mẫu = 20 ms).</li>
+<li>Quy mô dữ liệu huấn luyện: khoảng 10,000 giờ audio duy nhất kết hợp dữ liệu tổng hợp đa điều kiện và bản ghi thực sạch/trong phòng.</li>
+<li>Mức độ tiếp nhận cộng đồng trên Hugging Face: 915 lượt thích (<code>hf_likes=915</code>), 50,971 lượt tải (<code>hf_downloads=50971</code>) và hạng 26 xu hướng (<code>hf_trending=26</code>).</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Chưa hỗ trợ phục hồi dải tần bị mất (restoration/bandwidth extension, dự kiến ở v2); không hoạt động như một bộ chọn người nói (speaker selector - chỉ giữ người nói to hơn hoặc cả hai nếu âm lượng tương đương); chưa thử nghiệm trên các GPU cỡ nhỏ hơn phân khúc máy chủ/Blackwell; tập dữ liệu đánh giá VIBE là nội bộ không công khai.</p>
+              <div class="prose"><p>Mô hình phiên bản v1 chỉ thực hiện denoising (lọc nhiễu), không phải bộ chọn người nói mục tiêu (speaker selector) và không có khả năng phục hồi (restoration) băng thông hay chi tiết đã mất của bản ghi (dự kiến có ở v2). Khi hai người nói cùng lúc ở mức âm lượng tương đương, mô hình thường giữ lại cả hai thay vì tách riêng một người. Ngoài ra, tập đánh giá VIBE là nội bộ không công khai, không có số liệu benchmark, độ đo khách quan (PESQ/SI-SDR/DNSMOS), tốc độ suy luận (RTF) hay thử nghiệm trên GPU tầm trung/nhỏ trong tài liệu.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Là giải pháp mã nguồn mở Apache-2.0 tối ưu cho pipeline tiền xử lý giọng nói 48 kHz (ASR, TTS curation, voice agent, live calling) với sự kết hợp hiệu quả giữa Transformer attention và Mamba giúp giảm độ trễ cho streaming.</p>
+              <div class="prose"><p>Kỹ sư TTS và xử lý tiếng nói có thể tích hợp ngay <code>voice-isolator-v1</code> vào bước tiền xử lý dữ liệu để loại bỏ nhạc nền, tiếng ồn và đuôi vang phòng mà vẫn giữ nguyên hơi thở, tiếng cười và âm sắc tự nhiên của người nói nhờ giấy phép Apache-2.0. Với ứng dụng voice agent hoặc đàm thoại trực tiếp, <code>voice-isolator-v1-realtime</code> cung cấp giải pháp streaming 48 kHz với độ trễ thuật toán 63 ms, nhưng cần tự benchmark RTF và chất lượng trên tập dữ liệu thực tế cũng như phần cứng triển khai do thiếu số liệu đánh giá công khai.</p>
 </div>
             </section>
         </div>
@@ -275,22 +277,22 @@
 
         <div class="dossier-score">
           <div class="dossier-score-line">
-            <span class="dossier-num num">65.0</span>
+            <span class="dossier-num num">53.8</span>
             <span class="dossier-max num">/100</span>
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 181.63,167.77 116.74,197.54 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="181.63" cy="167.77" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Kết hợp kiến trúc band-split dual-path đan xen giữa RoPE exclusive attention và Mamba cùng cơ chế bounded complex mask + residual cho cả streaming 48 kHz là thiết kế rất mới mẻ.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Mô tả chi tiết và sâu sắc về kiến trúc dual-path, cơ chế streaming look-ahead, 46 bands STFT và thiết kế luồng xử lý audio chuyên nghiệp.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 2/5: Văn bản tài liệu không cung cấp các chỉ số đo lường thực nghiệm cụ thể (SDR, PESQ hay điểm VIBE chi tiết) mà chỉ dẫn chiếu tới hình ảnh và tập test nội bộ.</title>Evidence <tspan class="radar-value">2</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Thu hút hơn 600 lượt thích trên Hugging Face và giải quyết trực tiếp nhu cầu voice isolation 48 kHz mã nguồn mở cho cả hệ thống offline lẫn thời gian thực.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Phát hành chính thức bởi Inworld AI kèm mã nguồn, tài liệu hướng dẫn và trọng số mở hoàn toàn theo giấy phép Apache-2.0.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 212.5,120.94 181.63,167.77 116.74,197.54 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="212.5" cy="120.94" r="3.5"/><circle class="radar-dot" cx="181.63" cy="167.77" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Kiến trúc kết hợp band-split STFT dual-path với các khối xen kẽ RoPE/exclusive self-attention và Mamba hỗ trợ look-ahead đa mức (0/20/40 ms) ở 48 kHz là thiết kế hiện đại và hợp lý, nhưng không phải mô thức hoàn toàn mới.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 3/5: Tài liệu mô tả khá cụ thể kiến trúc mạng (STFT, 46 dải tần, 7 khối Attention/Mamba, mask phức + residual, streaming 63 ms) và đóng gói kỹ thuật tốt, nhưng thiếu hoàn toàn công thức hàm mất mát, chi tiết huấn luyện và thông số hiệu năng phần cứng.</title>Technical <tspan class="radar-value">3</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 2/5: Dù công khai mã và trọng số để tự kiểm chứng, tài liệu không đưa ra bất kỳ con số đánh giá định lượng, so sánh baseline, ablation hay kiểm thử RTF nào trong văn bản và tập benchmark VIBE không được công bố.</title>Evidence <tspan class="radar-value">2</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Phát hành mở Apache-2.0 cho bài toán tách giọng 48 kHz có streaming thực tế cùng mức độ tiếp nhận mạnh trên Hugging Face (915 likes, 50,971 downloads, trending #26) mang lại giá trị ứng dụng cao cho pipeline TTS và thoại trực tiếp.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Là bản phát hành chính thức từ Inworld với mã nguồn, trọng số Apache-2.0 có kiểm tra checksum và mô tả trung thực giới hạn (không làm restoration), dù chưa qua bình duyệt học thuật và dùng tập đánh giá nội bộ.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Novelty</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Kết hợp kiến trúc band-split dual-path đan xen giữa RoPE exclusive attention và Mamba cùng cơ chế bounded complex mask + residual cho cả streaming 48 kHz là thiết kế rất mới mẻ.</dd>
+              <dd>Kiến trúc kết hợp band-split STFT dual-path với các khối xen kẽ RoPE/exclusive self-attention và Mamba hỗ trợ look-ahead đa mức (0/20/40 ms) ở 48 kHz là thiết kế hiện đại và hợp lý, nhưng không phải mô thức hoàn toàn mới.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -299,16 +301,16 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Phát hành chính thức bởi Inworld AI kèm mã nguồn, tài liệu hướng dẫn và trọng số mở hoàn toàn theo giấy phép Apache-2.0.</dd>
+              <dd>Là bản phát hành chính thức từ Inworld với mã nguồn, trọng số Apache-2.0 có kiểm tra checksum và mô tả trung thực giới hạn (không làm restoration), dù chưa qua bình duyệt học thuật và dùng tập đánh giá nội bộ.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Technical</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Mô tả chi tiết và sâu sắc về kiến trúc dual-path, cơ chế streaming look-ahead, 46 bands STFT và thiết kế luồng xử lý audio chuyên nghiệp.</dd>
+              <dd>Tài liệu mô tả khá cụ thể kiến trúc mạng (STFT, 46 dải tần, 7 khối Attention/Mamba, mask phức + residual, streaming 63 ms) và đóng gói kỹ thuật tốt, nhưng thiếu hoàn toàn công thức hàm mất mát, chi tiết huấn luyện và thông số hiệu năng phần cứng.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -317,7 +319,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thu hút hơn 600 lượt thích trên Hugging Face và giải quyết trực tiếp nhu cầu voice isolation 48 kHz mã nguồn mở cho cả hệ thống offline lẫn thời gian thực.</dd>
+              <dd>Phát hành mở Apache-2.0 cho bài toán tách giọng 48 kHz có streaming thực tế cùng mức độ tiếp nhận mạnh trên Hugging Face (915 likes, 50,971 downloads, trending #26) mang lại giá trị ứng dụng cao cho pipeline TTS và thoại trực tiếp.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -326,22 +328,22 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">2/5</span>
               </dt>
-              <dd>Văn bản tài liệu không cung cấp các chỉ số đo lường thực nghiệm cụ thể (SDR, PESQ hay điểm VIBE chi tiết) mà chỉ dẫn chiếu tới hình ảnh và tập test nội bộ.</dd>
+              <dd>Dù công khai mã và trọng số để tự kiểm chứng, tài liệu không đưa ra bất kỳ con số đánh giá định lượng, so sánh baseline, ablation hay kiểm thử RTF nào trong văn bản và tập benchmark VIBE không được công bố.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Mã nguồn mở Apache-2.0 hoàn chỉnh</li><li>Hỗ trợ full-band 48 kHz streaming độ trễ thấp</li><li>Kiến trúc lai Transformer và Mamba hiệu quả</li><li>Trích xuất bảo toàn âm thanh nền chuẩn xác</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Giấy phép Apache-2.0 cho cả mã và trọng số</li><li>Hỗ trợ full-band 48 kHz cả offline lẫn streaming</li><li>Kiến trúc lai Attention-Mamba gọn nhẹ (58M-64M)</li><li>Giữ nguyên âm phi ngôn ngữ và mức âm lượng</li><li>Đóng gói pip, CLI, API streaming và demo hoàn chỉnh</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Thiếu số liệu đo lường định lượng công khai</li><li>Chưa hỗ trợ tái tạo dải tần bị mất</li><li>Chưa benchmark trên GPU phổ thông cỡ nhỏ</li></ul>
+                <ul class="note-ul note-ul-con"><li>Không có số liệu benchmark và baseline trong tài liệu</li><li>Tập đánh giá VIBE nội bộ không công khai</li><li>Thiếu thông tin hàm mất mát và tốc độ RTF</li><li>Chưa kiểm thử trên GPU tầm trung hoặc nhỏ</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Phát hành bởi Inworld AI dưới dạng mã nguồn mở trên GitHub và checkpoint trên Hugging Face kèm thư viện `inworld-voice-isolation`.</p>
+                <p class="note-ctx">Phát triển bởi Inworld (Inworld AI), phát hành công khai mã nguồn và trọng số Apache-2.0 trên Hugging Face (<code>inworld/voice-isolator</code>) và GitHub (<code>inworld-ai/voice-isolator</code>).</p>
               </div>
           </div>
     </div>

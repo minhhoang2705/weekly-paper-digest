@@ -128,10 +128,10 @@
   </div>
 </header>
 
-<section class="mobile-score-strip" aria-label="Score summary: 66.2 out of 100">
+<section class="mobile-score-strip" aria-label="Score summary: 65.0 out of 100">
   <div class="mss-head">
     <div class="mss-total">
-      <span class="mss-num num">66.2</span>
+      <span class="mss-num num">65.0</span>
       <span class="mss-max num">/100</span>
     </div>
     <a class="mss-jump" href="#ranking-h">Full dossier</a>
@@ -141,8 +141,8 @@
         <dt>Novelty</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -165,8 +165,8 @@
         <dt>Impact</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -203,7 +203,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>VoiceBag là ứng dụng máy trạm giọng nói đa mô hình chạy hoàn toàn offline trên Android (ARM64), hỗ trợ voice cloning zero-shot chỉ với khoảng 5 giây âm thanh mẫu mà không cần kết nối mạng hay GPU máy tính bàn. Dự án tích hợp các mô hình TTS mã nguồn mở lớn (GPT-SoVITS, Ming-TTS, Qwen3-TTS, VoxCPM, CosyVoice3, OmniVoice) và tối ưu hóa sâu trên phần cứng Qualcomm Snapdragon qua WebGPU, Vulkan, OpenCL cùng NPU Hexagon/QNN.</p>
+        <p>VoiceBag (v1.3.0) là ứng dụng Android mã nguồn mở (AGPL-3.0) tích hợp 6 mô hình TTS và voice cloning hiện đại chạy hoàn toàn offline trên điện thoại, không cần cloud hay GPU desktop. Nhờ kiến trúc modular và tăng tốc dị thể GPU + NPU (Qualcomm QNN/Hexagon HTP), hầu hết mô hình đạt RTF &lt; 1.0 trên Snapdragon 8 Gen 3, hỗ trợ streaming playback và local HTTP API.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -231,39 +231,38 @@ README: VoiceBag On-device multi-model speech workstation for Android Run open-s
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Việc chạy các mô hình Text-to-Speech (TTS) và voice cloning mã nguồn mở hiện đại chất lượng cao thường phụ thuộc vào GPU rời trên máy tính bàn hoặc dịch vụ đám mây tốn kém, thiếu tính riêng tư và khó tích hợp trực tiếp vào thiết bị di động cá nhân.</p>
+              <div class="prose"><p>Các mô hình zero-shot TTS và voice cloning mã nguồn mở thường đòi hỏi GPU desktop hoặc dịch vụ cloud, gây rào cản về chi phí, độ trễ mạng và quyền riêng tư. Việc triển khai đa mô hình lên Android gặp nhiều thách thức về dung lượng APK, bộ nhớ, nhiệt độ thiết bị và tối ưu suy luận trên phần cứng di động dị thể để đạt tốc độ thời gian thực.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>VoiceBag triển khai kiến trúc backend dạng mô-đun (modular), tách rời vỏ ứng dụng (app shell) với các runtime bridge và gói tài nguyên mô hình có thể tải/xóa độc lập. Dự án sử dụng đa dạng runtime suy luận gồm custom ONNX Runtime, MNN, <code>ggml</code>, <code>cosyvoice.cpp</code>, <code>VoxCPM.cpp</code>. Để tăng tốc phần cứng offline, VoiceBag kết hợp tính toán dị thể (heterogeneous compute): các tác vụ được phân bổ linh hoạt giữa CPU (như kernel <code>int8mm</code>), GPU (WebGPU, Vulkan, OpenCL, QNN GPU) và NPU Qualcomm (QNN / Hexagon HTP). Ngoài ra, ứng dụng cung cấp bộ chuyển đổi trực tiếp trên điện thoại cho các định dạng trọng số <code>.ckpt</code>, <code>.pth</code>, <code>.safetensors</code>, hỗ trợ phát trực tuyến (streaming playback), gửi tin nhắn âm thanh gốc trên QQ và tích hợp máy chủ local HTTP API (<code>127.0.0.1</code>).</p>
+              <div class="prose"><p>VoiceBag áp dụng kiến trúc backend modular tách biệt app shell khỏi các inference bridge và gói mô hình tải theo nhu cầu (<strong>on-demand model packs</strong>), dùng chung thư viện giọng, streaming playback, gửi tin nhắn thoại QQ (qua Wireless debugging) và local HTTP API (<code>127.0.0.1</code>, hỗ trợ ADB port forwarding). Hệ thống kết hợp nhiều runtime (<code>ONNX Runtime</code> tùy biến có WebGPU, <code>ggml</code>, <code>MNN</code>) và lập lịch dị thể CPU + GPU + NPU (Qualcomm QNN / Hexagon HTP): <strong>GPT-SoVITS</strong> (V2 Pro/Plus, V4, V5 Turbo) dùng CPU + WebGPU + HTP, trong đó V4 (4-step) chạy 3 bước HTP và 1 bước WebGPU cho mỗi acoustic chunk; <strong>Qwen3-TTS-0.6B (<code>Q4_K_M</code>)</strong> chạy Talker trên 4 luồng CPU (<code>int8mm</code>), codec trên Vulkan (<code>Vulkan0</code>) và offload lớp DAC sang Hexagon v75 (<code>HTP0</code>); <strong>VoxCPM 1.5 (<code>Q8_0</code>, 44.1 kHz)</strong> giải mã audio bằng Adreno OpenCL và offload LocDiT sang HTP (giảm median latency mỗi patch từ <code>111.11 ms</code> xuống <code>42.33 ms</code>); <strong>CosyVoice3-0.5B (<code>Q4</code>)</strong> chạy LLM qua <code>cosyvoice.cpp</code>/<code>ggml</code>, Flow trên Adreno OpenCL (MNN) và tùy chọn offload một phần HiFT decoder sang HTP; <strong>Ming-TTS 0.5B</strong> và <strong>OmniVoice (<code>FP16</code>)</strong> kết hợp WebGPU hoặc QNN GPU với QNN/HTP (OmniVoice dùng graph <code>b384</code>). Ngoài ra, app hỗ trợ chuyển đổi trọng số trực tiếp trên điện thoại (<code>.ckpt</code>/<code>.pth</code>, <code>.safetensors</code>) và các điều khiển cảm xúc, phương ngữ, CFG, tốc độ tùy mô hình.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Đánh giá benchmark thực hiện trên điện thoại Xiaomi 14 (Qualcomm Snapdragon 8 Gen 3, 16 GB RAM), Android 11+ (một số mô hình yêu cầu Android 12+), kiến trúc ARM64-v8a. Đo đạc gồm câu ngắn tiếng Trung (~3.5–5 s) và đoạn văn dài (~19–26 s), chạy 10 lần ở nhiệt độ môi trường bình thường khi đã warm-up. Đánh giá tính toán qua Real-Time Factor (RTF), ASR Agreement (nhận diện offline bằng SenseVoice, tính qua tỷ lệ khoảng cách chỉnh sửa ký tự <code>(1 − character edit distance ÷ reference length) × 100%</code>), và RMS error.</p>
+              <div class="prose"><p><strong>Yêu cầu &amp; hỗ trợ</strong>: Android 11+ (<code>arm64-v8a</code>); riêng VoxCPM 1.5, CosyVoice3-0.5B và OmniVoice cần Android 12+ (OmniVoice bắt buộc Snapdragon QNN GPU). Ứng dụng tối ưu riêng cho Qualcomm Snapdragon; MediaTek Dimensity chưa được tối ưu. Build từ mã nguồn yêu cầu JDK 21, Android SDK 37 (NDK, CMake), Python 3.12+. Hỗ trợ đa ngôn ngữ tùy mô hình (Qwen3-TTS: 10 ngôn ngữ; CosyVoice3 &amp; OmniVoice: 9 ngôn ngữ; VoxCPM 1.5: Trung/Anh; GPT-SoVITS: cross-lingual cloning với 3–10 s audio mẫu). <strong>Thiết lập benchmark</strong>: Đo trên <strong>Xiaomi 14 (Snapdragon 8 Gen 3, 16 GB RAM)</strong> với 1 câu tiếng Trung ngắn (~3.5–5 s) và 1 đoạn dài (~19–26 s), chạy 10 lần warm ở nhiệt độ phòng không thermal throttling (mean ± std). Baseline desktop cho GPT-SoVITS: RTX 3070 Ti Laptop (8 GB VRAM). Metrics gồm RTF, End-to-End/First PCM latency, SenseVoice ASR Agreement <span class="math inline">(1-\frac{\text{character edit distance}}{\text{reference length}})\times 100\%</span> và Relative RMS error so với PyTorch FP32.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>VoxCPM 1.5 (GPU + NPU): Đạt RTF câu ngắn 0.504 ± 0.006 và RTF câu dài 0.462 ± 0.004 (giảm 46.6% so với chỉ GPU), ASR agreement đạt 100.00%.</li>
-<li>Ming-TTS 0.5B (GPU + NPU): Đạt RTF câu dài 0.574 ± 0.009 (giảm 45.5% RTF và rút ngắn thời gian end-to-end từ 25.70 s xuống 16.42 s), ASR agreement đạt 99.89%.</li>
-<li>CosyVoice3-0.5B (GPU thuần Adreno OpenCL): Chạy nhanh hơn khi không dùng NPU với RTF ngắn 0.730 ± 0.004 và RTF dài 0.610 ± 0.006 (khi bật HTP, RTF tăng +19.0% ngắn và +6.5% dài), ASR agreement đạt 100.00%.</li>
-<li>OmniVoice (GPU + NPU): Hexagon HTP giúp tăng tốc 3.32× trên câu ngắn (RTF từ 2.917 giảm xuống 0.879) và 3.37× trên câu dài (RTF từ 3.436 giảm xuống 1.019), ASR agreement đạt 100.00%.</li>
-<li>Qwen3-TTS-0.6B (GPU + NPU): Đạt RTF ngắn 0.991 ± 0.017 và RTF dài 0.707 ± 0.026 (giảm 9.5% RTF dài so với GPU thuần), độ trễ First PCM đạt 1.48 ± 0.01 s, ASR agreement đạt 100.00%.</li>
-<li>GPT-SoVITS V4 (4-step, GPU + NPU): Giảm short RTF 36.4% (1.992 xuống 1.267) và long RTF 49.1% (1.822 xuống 0.927, nhanh hơn thời gian thực); V2 Pro Plus có sai số dạng sóng so với PyTorch FP32 trên desktop với RMS error ngắn là 0.2323% và dài là 0.2351%.</li>
+<li><strong>VoxCPM 1.5 (<code>Q8_0</code>, 44.1 kHz)</strong> đạt tốc độ nhanh nhất trên GPU+NPU với Short RTF <code>0.504 ± 0.006</code> (giảm <strong>41.5%</strong> so với GPU <code>0.861</code>), Long RTF <code>0.462 ± 0.004</code> (giảm <strong>46.6%</strong> so với GPU <code>0.865</code>), First PCM <code>0.93 s</code> / <code>1.11 s</code> và ASR Agreement <code>100.00%</code>.</li>
+<li><strong>GPT-SoVITS</strong>: V2 Pro Plus trên GPU+NPU đạt Long RTF <code>0.511</code> so với <code>0.265</code> trên RTX 3070 Ti Laptop, sai số RMS <code>0.2323%</code> (ngắn) / <code>0.2351%</code> (dài) và ASR <code>99.72%</code> (vs <code>99.06%</code> CUDA). Bản V4 (4-step) dùng GPU+NPU giảm Long RTF <strong>49.1%</strong> (<code>1.822</code> xuống <code>0.927</code>, nhanh hơn real-time).</li>
+<li><strong>OmniVoice (<code>FP16</code>)</strong> đạt mức tăng tốc HTP cao nhất: giảm Short RTF <strong>3.32×</strong> (<code>2.917</code> xuống <code>0.879</code>) và Long RTF <strong>3.37×</strong> (<code>3.436</code> xuống <code>1.019</code>), ASR Agreement <code>100.00%</code> trên cả 40 clip.</li>
+<li><strong>Qwen3-TTS-0.6B (<code>Q4_K_M</code>)</strong> trên GPU+NPU đạt Short RTF <code>0.991</code> và Long RTF <code>0.707</code> (giảm <strong>9.5%</strong> so với GPU <code>0.781</code>), First PCM <code>1.48 s</code> khi cloning (hoặc <code>0.307 s</code> khi direct synthesis warm), ASR Agreement <code>100.00%</code> trên cả 44 clip.</li>
+<li><strong>Ming-TTS 0.5B</strong> giảm Long RTF <strong>45.5%</strong> nhờ NPU (<code>1.055</code> xuống <code>0.574</code>, End-to-End <code>25.70 s</code> xuống <code>16.42 s</code>, ASR <code>99.89%</code>). Ngược lại, <strong>CosyVoice3-0.5B (<code>Q4</code>)</strong> chạy thuần GPU nhanh hơn (<code>0.730</code> ngắn / <code>0.610</code> dài) so với GPU+NPU (<code>0.868</code> / <code>0.650</code>, chậm hơn <code>19.0%</code> / <code>6.5%</code>), ASR <code>100.00%</code>.</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Ứng dụng được tinh chỉnh chuyên biệt cho vi xử lý Qualcomm Snapdragon; tác giả tuyên bố không tối ưu cho chip MediaTek Dimensity do không có thiết bị. Một số mô hình (VoxCPM 1.5, CosyVoice3-0.5B, OmniVoice) yêu cầu Android 12+, riêng OmniVoice bắt buộc có Snapdragon QNN GPU. Đường dẫn NPU HTP trên VoxCPM 1.5 có thể bị văng tiến trình (crash) nếu file âm thanh tham chiếu cực ngắn (~100 ms) hoặc bị cắt cụt.</p>
+              <div class="prose"><p>Phụ thuộc chặt vào chip Qualcomm Snapdragon (Adreno/Hexagon HTP); thiết bị MediaTek Dimensity chưa được tối ưu và OmniVoice bắt buộc QNN GPU. Chất lượng âm thanh mới đánh giá bằng SenseVoice ASR tiếng Trung và sai số RMS (trên 2 bản GPT-SoVITS), thiếu đánh giá chủ quan MOS, speaker similarity (SIM), benchmark đa ngôn ngữ và thiết bị tầm trung. Tồn tại độ trễ khởi động lạnh/biên dịch cache đáng kể (CosyVoice3 OpenCL warmup <code>44.27 s</code>, Ming-TTS NPU compile <code>17.53 s</code>), lỗi crash HTP với clip mẫu quá ngắn (~100 ms ở VoxCPM 1.5) và giới hạn từ giấy phép AGPL-3.0.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>VoiceBag chứng minh tính khả thi thực tế của việc chạy các mô hình Zero-shot TTS 0.5B–0.6B ngay trên điện thoại Snapdragon thế hệ mới với RTF &lt; 1.0 (nhanh hơn thời gian thực) nhờ phân chia hợp lý giữa GPU và Hexagon NPU. Đối với các kỹ sư triển khai edge AI, việc chuyển đổi mô-đun và tối ưu hóa runtime lai (MNN/ggml/ORT) là bài học thiết kế đáng giá.</p>
+              <div class="prose"><p>VoiceBag chứng minh các mô hình zero-shot TTS 0.5B–0.6B và flow/diffusion TTS hiện đại có thể chạy offline nhanh hơn thời gian thực trên flagship Android nhờ lượng tử hóa (<code>Q4</code>/<code>Q8</code>) kết hợp lập lịch dị thể GPU+NPU. Với kỹ sư speech/edge-AI, repo là tham khảo thực tế giá trị về custom ONNX Runtime WebGPU, kết hợp <code>ggml</code>/MNN/QNN, đồng thời cho thấy offload NPU không phải lúc nào cũng nhanh hơn GPU (như HiFT trên CosyVoice3).</p>
 </div>
             </section>
         </div>
@@ -279,22 +278,22 @@ README: VoiceBag On-device multi-model speech workstation for Android Run open-s
 
         <div class="dossier-score">
           <div class="dossier-score-line">
-            <span class="dossier-num num">66.2</span>
+            <span class="dossier-num num">65.0</span>
             <span class="dossier-max num">/100</span>
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Dự án tiên phong tích hợp đồng thời nhiều mô hình TTS/Voice Cloning mã nguồn mở thế hệ mới (Qwen3-TTS, CosyVoice3, OmniVoice, GPT-SoVITS) chạy suy luận offline với khả năng tăng tốc lai trên NPU di động.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Kỹ thuật tối ưu hóa hệ thống rất sâu sắc, kết hợp đồng thời custom ONNX Runtime WebGPU, MNN OpenCL, ggml và Qualcomm QNN/HTP trên Android NDK.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Cung cấp bảng benchmark thực nghiệm cực kỳ chi tiết trên Xiaomi 14 với 10 lần lặp, độ lệch chuẩn, đo đạc RTF, RMS error, ASR agreement qua SenseVoice và giám sát nhiệt độ phần cứng.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Dự án nhận được 604 stars và 51 forks trên GitHub, mang lại giá trị ứng dụng thực tiễn cao cho cộng đồng người dùng Android và edge-TTS.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Dự án mã nguồn mở từ nhà phát triển độc lập trên GitHub, chưa qua bình duyệt học thuật nhưng có mã nguồn mở hoàn chỉnh, bản phát hành APK và nhật ký đo kiểm rõ ràng.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 203.26,197.54 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Không đề xuất mô hình TTS mới nhưng nổi bật về mặt tích hợp hệ thống khi gom 6 kiến trúc TTS hiện đại với lập lịch dị thể GPU+Hexagon HTP vào một ứng dụng Android offline.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Kỹ thuật triển khai edge-AI sâu và bài bản: kiến trúc modular bridge, custom ONNX Runtime WebGPU, phối hợp đa runtime (ggml, MNN, Vulkan, OpenCL, QNN/HTP) và chuyển đổi weights trên thiết bị.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Cung cấp benchmark có hệ thống (10 lần chạy, mean ± std, RTF, First PCM, nhiệt độ, ASR Agreement, RMS error, baseline RTX 3070 Ti), chỉ trừ điểm vì thiếu MOS/SIM, đa ngôn ngữ và nhiều thiết bị.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Có mã nguồn mở, APK phát hành công khai, 604 GitHub stars và local HTTP API giúp cộng đồng và ứng dụng Android dùng trực tiếp zero-shot TTS chất lượng cao hoàn toàn offline.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Dự án mã nguồn mở cá nhân không qua phản biện học thuật, nhưng có độ minh bạch cao với mã nguồn đầy đủ, bản phát hành APK và báo cáo cả các trường hợp HTP chậm hơn hoặc gây crash.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Novelty</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Dự án tiên phong tích hợp đồng thời nhiều mô hình TTS/Voice Cloning mã nguồn mở thế hệ mới (Qwen3-TTS, CosyVoice3, OmniVoice, GPT-SoVITS) chạy suy luận offline với khả năng tăng tốc lai trên NPU di động.</dd>
+              <dd>Không đề xuất mô hình TTS mới nhưng nổi bật về mặt tích hợp hệ thống khi gom 6 kiến trúc TTS hiện đại với lập lịch dị thể GPU+Hexagon HTP vào một ứng dụng Android offline.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -303,7 +302,7 @@ README: VoiceBag On-device multi-model speech workstation for Android Run open-s
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Dự án mã nguồn mở từ nhà phát triển độc lập trên GitHub, chưa qua bình duyệt học thuật nhưng có mã nguồn mở hoàn chỉnh, bản phát hành APK và nhật ký đo kiểm rõ ràng.</dd>
+              <dd>Dự án mã nguồn mở cá nhân không qua phản biện học thuật, nhưng có độ minh bạch cao với mã nguồn đầy đủ, bản phát hành APK và báo cáo cả các trường hợp HTP chậm hơn hoặc gây crash.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -312,16 +311,16 @@ README: VoiceBag On-device multi-model speech workstation for Android Run open-s
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Kỹ thuật tối ưu hóa hệ thống rất sâu sắc, kết hợp đồng thời custom ONNX Runtime WebGPU, MNN OpenCL, ggml và Qualcomm QNN/HTP trên Android NDK.</dd>
+              <dd>Kỹ thuật triển khai edge-AI sâu và bài bản: kiến trúc modular bridge, custom ONNX Runtime WebGPU, phối hợp đa runtime (ggml, MNN, Vulkan, OpenCL, QNN/HTP) và chuyển đổi weights trên thiết bị.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Impact</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Dự án nhận được 604 stars và 51 forks trên GitHub, mang lại giá trị ứng dụng thực tiễn cao cho cộng đồng người dùng Android và edge-TTS.</dd>
+              <dd>Có mã nguồn mở, APK phát hành công khai, 604 GitHub stars và local HTTP API giúp cộng đồng và ứng dụng Android dùng trực tiếp zero-shot TTS chất lượng cao hoàn toàn offline.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -330,22 +329,22 @@ README: VoiceBag On-device multi-model speech workstation for Android Run open-s
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Cung cấp bảng benchmark thực nghiệm cực kỳ chi tiết trên Xiaomi 14 với 10 lần lặp, độ lệch chuẩn, đo đạc RTF, RMS error, ASR agreement qua SenseVoice và giám sát nhiệt độ phần cứng.</dd>
+              <dd>Cung cấp benchmark có hệ thống (10 lần chạy, mean ± std, RTF, First PCM, nhiệt độ, ASR Agreement, RMS error, baseline RTX 3070 Ti), chỉ trừ điểm vì thiếu MOS/SIM, đa ngôn ngữ và nhiều thiết bị.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Hỗ trợ 6 mô hình TTS tiên tiến hoàn toàn offline</li><li>Tối ưu NPU Hexagon/GPU Snapdragon sâu sắc (RTF &lt; 1.0)</li><li>Kiến trúc mô-đun hóa, chuyển đổi trọng số on-device</li><li>Tích hợp local HTTP API và gửi voice tin nhắn QQ</li><li>Số liệu đo đạc chi tiết, nhiệt độ ổn định không giật lag</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Tích hợp 6 mô hình TTS offline hiện đại</li><li>Tăng tốc dị thể GPU + Hexagon HTP hiệu quả</li><li>Benchmark chi tiết, minh bạch cả kết quả âm</li><li>Hỗ trợ streaming, HTTP API và đổi weights tại chỗ</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Gần như chỉ dành riêng cho chip Qualcomm Snapdragon</li><li>Yêu cầu phần cứng cao (Snapdragon 8 Gen 3, RAM lớn)</li><li>Đường dẫn NPU có thể crash với âm thanh mẫu quá ngắn</li><li>Một số mô hình chạy GPU thuần nhanh hơn bật NPU</li></ul>
+                <ul class="note-ul note-ul-con"><li>Phụ thuộc mạnh vào chip Qualcomm Snapdragon</li><li>Thiếu đánh giá MOS, SIM và đa ngôn ngữ</li><li>Chỉ benchmark trên một máy Xiaomi 14</li><li>Độ trễ warmup/biên dịch cache lần đầu cao</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Dự án mã nguồn mở do nhà phát triển Renakoni phát hành trên GitHub dưới giấy phép GNU AGPL-3.0.</p>
+                <p class="note-ctx">Phát triển bởi tác giả độc lập Renakoni, phát hành mã nguồn mở trên GitHub (AGPL-3.0, bản v1.3.0, 604 stars, 51 forks).</p>
               </div>
           </div>
     </div>

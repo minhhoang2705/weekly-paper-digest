@@ -3,45 +3,49 @@
  "topic": "TTS",
  "promise": 3,
  "scores": {
-  "novelty": 4,
+  "novelty": 3,
   "credibility": 4,
-  "technical": 4,
+  "technical": 3,
   "impact": 4,
   "evidence": 2
  },
  "reasons": {
-  "novelty": "Kết hợp kiến trúc band-split dual-path đan xen giữa RoPE exclusive attention và Mamba cùng cơ chế bounded complex mask + residual cho cả streaming 48 kHz là thiết kế rất mới mẻ.",
-  "credibility": "Phát hành chính thức bởi Inworld AI kèm mã nguồn, tài liệu hướng dẫn và trọng số mở hoàn toàn theo giấy phép Apache-2.0.",
-  "technical": "Mô tả chi tiết và sâu sắc về kiến trúc dual-path, cơ chế streaming look-ahead, 46 bands STFT và thiết kế luồng xử lý audio chuyên nghiệp.",
-  "impact": "Thu hút hơn 600 lượt thích trên Hugging Face và giải quyết trực tiếp nhu cầu voice isolation 48 kHz mã nguồn mở cho cả hệ thống offline lẫn thời gian thực.",
-  "evidence": "Văn bản tài liệu không cung cấp các chỉ số đo lường thực nghiệm cụ thể (SDR, PESQ hay điểm VIBE chi tiết) mà chỉ dẫn chiếu tới hình ảnh và tập test nội bộ."
+  "novelty": "Kiến trúc kết hợp band-split STFT dual-path với các khối xen kẽ RoPE/exclusive self-attention và Mamba hỗ trợ look-ahead đa mức (0/20/40 ms) ở 48 kHz là thiết kế hiện đại và hợp lý, nhưng không phải mô thức hoàn toàn mới.",
+  "credibility": "Là bản phát hành chính thức từ Inworld với mã nguồn, trọng số Apache-2.0 có kiểm tra checksum và mô tả trung thực giới hạn (không làm restoration), dù chưa qua bình duyệt học thuật và dùng tập đánh giá nội bộ.",
+  "technical": "Tài liệu mô tả khá cụ thể kiến trúc mạng (STFT, 46 dải tần, 7 khối Attention/Mamba, mask phức + residual, streaming 63 ms) và đóng gói kỹ thuật tốt, nhưng thiếu hoàn toàn công thức hàm mất mát, chi tiết huấn luyện và thông số hiệu năng phần cứng.",
+  "impact": "Phát hành mở Apache-2.0 cho bài toán tách giọng 48 kHz có streaming thực tế cùng mức độ tiếp nhận mạnh trên Hugging Face (915 likes, 50,971 downloads, trending #26) mang lại giá trị ứng dụng cao cho pipeline TTS và thoại trực tiếp.",
+  "evidence": "Dù công khai mã và trọng số để tự kiểm chứng, tài liệu không đưa ra bất kỳ con số đánh giá định lượng, so sánh baseline, ablation hay kiểm thử RTF nào trong văn bản và tập benchmark VIBE không được công bố."
  },
  "summary": {
-  "tldr": "Inworld Voice Isolator là bộ đôi mô hình mã nguồn mở (Apache-2.0) thực hiện tách giọng nói chất lượng cao ở tần số 48 kHz cho cả xử lý offline và streaming thời gian thực. Kiến trúc kết hợp mạng dual-path chia băng tần (band-split) đan xen giữa RoPE Transformer attention và Mamba, hỗ trợ trích xuất giọng nói tiền cảnh và âm thanh nền nguyên bản.",
-  "problem": "Khử ồn và tách giọng nói từ các bản ghi âm chất lượng cao hoặc luồng âm thanh trực tiếp (live calls/streams) thường làm méo danh tính người nói, mất các âm phi ngôn ngữ (thở, cười) hoặc có độ trễ cao không đáp ứng được yêu cầu thời gian thực 48 kHz full-band.",
-  "method": "Kiến trúc sử dụng STFT ($n\\_fft=2048$, $hop=480$ ở 48 kHz, frame 10 ms) và mạng band-split dual-path chia phổ thành 46 băng tần (hẹp ở dải thấp, rộng ở dải cao), mỗi token tương ứng một băng và một frame với chiều ẩn (width) 512. Mạng gồm 7 khối tinh chế đan xen: 4 khối chạy time attention (kèm rotary position RoPE và exclusive self-attention) tiếp nối bởi band attention, và 3 khối chạy Mamba dọc thời gian tiếp nối bởi Mamba qua các băng tần (state size 16). Đầu ra là per-band heads tạo ra một complex mask có chặn (bounded complex mask) và per-bin residual có chặn được cộng lại vào phổ đầu vào trước khi qua iSTFT. Có 2 checkpoint: bản offline `voice-isolator-v1` (64.0M tham số, nhìn toàn bộ chunk 8 s chồng lấn 2 s) và bản realtime `voice-isolator-v1-realtime` (58.2M tham số, causal blocks, hỗ trợ look-ahead 0, 20 hoặc 40 ms, độ trễ thuật toán 63 ms ở 20 ms look-ahead). Huấn luyện trên khoảng 10.000 giờ âm thanh đa dạng ngôn ngữ, tiếng thì thầm, hát, tạp âm môi trường và xung đáp ứng phòng.",
-  "setup": "Cài đặt qua thư viện Python `inworld-voice-isolation` hoặc CLI `voice-isolate`. Yêu cầu đầu vào mono 48 kHz, hỗ trợ xuất file float32 WAV kèm residual nền ($wav - voice$). Chạy trên PyTorch với GPU NVIDIA (Ampere, Hopper, Blackwell: A100, H100, B200, B300), Apple Metal (MPS trên PyTorch $\\ge 2.6$) và CPU.",
+  "tldr": "**Inworld Voice Isolator v1** là bộ mô hình tách giọng nói (voice isolation / denoising) full-band 48 kHz mã nguồn mở theo giấy phép Apache-2.0, gồm hai checkpoint dùng chung kiến trúc lai Attention–Mamba: `voice-isolator-v1` (64.0M tham số, offline) và `voice-isolator-v1-realtime` (58.2M tham số, streaming độ trễ thuật toán 63 ms ở look-ahead 20 ms). Mô hình hữu ích trực tiếp cho xử lý dữ liệu TTS, cuộc gọi thời gian thực và lọc tạp âm bảo toàn danh tính người nói.",
+  "problem": "Các hệ thống xử lý tiếng nói, làm sạch bản ghi xuất bản, xây dựng tập dữ liệu huấn luyện (như TTS) và đường ống thoại thời gian thực cần tách giọng nói sạch ở tần số lấy mẫu full-band 48 kHz mà vẫn giữ nguyên danh tính người nói, cường độ, thời gian và các âm phi ngôn ngữ tự nhiên (tiếng cười, hơi thở, tiếng thở dài). Nhiều hệ thống tăng cường giọng nói hiện có hoặc không hỗ trợ streaming độ trễ thấp ở 48 kHz, hoặc làm méo/tự sinh thêm thành phần không có trong bản ghi gốc, hoặc bị ràng buộc giấy phép đóng.",
+  "method": "Mô hình là mạng band-split dual-path hoạt động trực tiếp trên miền STFT của tín hiệu mono 48 kHz (không qua bước tách hay tổng hợp trước) với $n_{\\text{fft}}=2048$ và $\\text{hop}=480$ (tương ứng khung 10 ms). Phổ mỗi khung được chia thành 46 dải tần (hẹp ở tần số thấp và rộng ở tần số cao), ánh xạ thành 1 token cho mỗi cặp (dải tần, khung thời gian) với chiều biểu diễn 512. Xương sống gồm 7 khối dual-path xen kẽ hai loại: 4 khối dùng time attention với rotary position và exclusive self attention rồi đến attention xuyên dải tần; 3 khối dùng Mamba theo trục thời gian rồi Mamba xuyên dải tần với kích thước trạng thái (state) bằng 16. Các head theo từng dải tần dự đoán đồng thời một complex mask bị chặn (bounded complex mask) và một phần dư theo từng bin bị chặn (bounded per-bin residual) để cộng vào phổ đầu vào trước khi biến đổi ngược iSTFT. Hai checkpoint khác nhau ở tính nhân quả: `voice-isolator-v1` (64.0M tham số) xử lý hai chiều trên toàn bộ đoạn 8 s (audio dài được cắt đoạn 8 s, chồng lấn 2 s); `voice-isolator-v1-realtime` (58.2M tham số) dùng các khối nhân quả kèm look-ahead embedding được huấn luyện cho 0, 20 hoặc 40 ms (độ trễ thuật toán 63 ms tại look-ahead 20 ms). Dữ liệu huấn luyện gồm khoảng 10,000 giờ audio duy nhất (đa ngôn ngữ, giọng đọc/hội thoại, biểu cảm, thì thầm, hát, âm phi ngôn ngữ) phối trộn với tạp âm môi trường, nhạc, giọng nói xen kẽ, đáp ứng xung phòng đo thực tế/mô phỏng, suy giảm telephony/codec và bản ghi thực song song. Hàm mất mát chi tiết và siêu tham số tối ưu hóa: Không được nêu trong tài liệu.",
+  "setup": "Cài đặt qua `pip install inworld-voice-isolation` hoặc từ kho GitHub `inworld-ai/voice-isolator`, đi kèm CLI (`voice-isolate`, `voice-isolate-doctor`), API Python cho cả offline và streaming (`live.stream()` với `push` từng đoạn 960 mẫu / 20 ms và `flush`), cùng bản demo tương tác (hỗ trợ thu mic tối đa 60 s). Đầu ra mặc định là WAV float32 48 kHz giữ nguyên mức âm lượng; phần nền tách ra (`wav - voice`) cộng với giọng sạch tái tạo lại đúng tín hiệu mono đầu vào. Hỗ trợ chạy trên CUDA, Apple Silicon `mps` (PyTorch 2.6+) và CPU; đã kiểm thử trên GPU NVIDIA A100, H100, B200, B300 và CPU (chưa kiểm thử GPU nhỏ hơn). Về đánh giá, tác giả giới thiệu bảng xếp hạng nội bộ Inworld VIBE (Voice Isolation Benchmark and Evals) ở 48 kHz tách riêng nhánh denoising và restoration (hệ thống bơm thêm hơn 10 dB năng lượng phía trên băng thông của tín hiệu giới hạn băng thông bị chuyển sang nhánh restoration), nhưng tập đánh giá không được công bố và các baseline/chỉ số cụ thể không được liệt kê trong văn bản.",
   "results": [
-   "Không có số liệu benchmark định lượng dạng số cụ thể được liệt kê trong văn bản tài liệu (chỉ dẫn chiếu hình ảnh bảng xếp hạng Inworld VIBE benchmark và tập đánh giá nội bộ không phân phối)",
-   "Độ trễ thuật toán (algorithmic latency) của bản realtime đạt 63 ms khi sử dụng look-ahead 20 ms",
-   "Kích thước tham số mô hình: 64.0M tham số cho bản offline và 58.2M tham số cho bản realtime"
+   "Tài liệu chỉ nhúng biểu đồ SVG cho bảng xếp hạng Inworld VIBE mà không ghi số liệu định lượng hay điểm số so sánh với các baseline trong văn bản; tập kiểm thử nội bộ cũng không được phát hành.",
+   "Checkpoint offline `voice-isolator-v1`: 64.0M tham số, ngữ cảnh 8 s (chồng lấn 2 s cho audio dài), đầu vào/đầu ra mono 48 kHz float32.",
+   "Checkpoint streaming `voice-isolator-v1-realtime`: 58.2M tham số, hỗ trợ look-ahead 0, 20 hoặc 40 ms; đạt độ trễ thuật toán 63 ms tại mức look-ahead 20 ms (cung cấp mẫu từng khung 960 mẫu = 20 ms).",
+   "Quy mô dữ liệu huấn luyện: khoảng 10,000 giờ audio duy nhất kết hợp dữ liệu tổng hợp đa điều kiện và bản ghi thực sạch/trong phòng.",
+   "Mức độ tiếp nhận cộng đồng trên Hugging Face: 915 lượt thích (`hf_likes=915`), 50,971 lượt tải (`hf_downloads=50971`) và hạng 26 xu hướng (`hf_trending=26`)."
   ],
-  "limitations": "Chưa hỗ trợ phục hồi dải tần bị mất (restoration/bandwidth extension, dự kiến ở v2); không hoạt động như một bộ chọn người nói (speaker selector - chỉ giữ người nói to hơn hoặc cả hai nếu âm lượng tương đương); chưa thử nghiệm trên các GPU cỡ nhỏ hơn phân khúc máy chủ/Blackwell; tập dữ liệu đánh giá VIBE là nội bộ không công khai.",
-  "takeaways": "Là giải pháp mã nguồn mở Apache-2.0 tối ưu cho pipeline tiền xử lý giọng nói 48 kHz (ASR, TTS curation, voice agent, live calling) với sự kết hợp hiệu quả giữa Transformer attention và Mamba giúp giảm độ trễ cho streaming.",
+  "limitations": "Mô hình phiên bản v1 chỉ thực hiện denoising (lọc nhiễu), không phải bộ chọn người nói mục tiêu (speaker selector) và không có khả năng phục hồi (restoration) băng thông hay chi tiết đã mất của bản ghi (dự kiến có ở v2). Khi hai người nói cùng lúc ở mức âm lượng tương đương, mô hình thường giữ lại cả hai thay vì tách riêng một người. Ngoài ra, tập đánh giá VIBE là nội bộ không công khai, không có số liệu benchmark, độ đo khách quan (PESQ/SI-SDR/DNSMOS), tốc độ suy luận (RTF) hay thử nghiệm trên GPU tầm trung/nhỏ trong tài liệu.",
+  "takeaways": "Kỹ sư TTS và xử lý tiếng nói có thể tích hợp ngay `voice-isolator-v1` vào bước tiền xử lý dữ liệu để loại bỏ nhạc nền, tiếng ồn và đuôi vang phòng mà vẫn giữ nguyên hơi thở, tiếng cười và âm sắc tự nhiên của người nói nhờ giấy phép Apache-2.0. Với ứng dụng voice agent hoặc đàm thoại trực tiếp, `voice-isolator-v1-realtime` cung cấp giải pháp streaming 48 kHz với độ trễ thuật toán 63 ms, nhưng cần tự benchmark RTF và chất lượng trên tập dữ liệu thực tế cũng như phần cứng triển khai do thiếu số liệu đánh giá công khai.",
   "strengths": [
-   "Mã nguồn mở Apache-2.0 hoàn chỉnh",
-   "Hỗ trợ full-band 48 kHz streaming độ trễ thấp",
-   "Kiến trúc lai Transformer và Mamba hiệu quả",
-   "Trích xuất bảo toàn âm thanh nền chuẩn xác"
+   "Giấy phép Apache-2.0 cho cả mã và trọng số",
+   "Hỗ trợ full-band 48 kHz cả offline lẫn streaming",
+   "Kiến trúc lai Attention-Mamba gọn nhẹ (58M-64M)",
+   "Giữ nguyên âm phi ngôn ngữ và mức âm lượng",
+   "Đóng gói pip, CLI, API streaming và demo hoàn chỉnh"
   ],
   "weaknesses": [
-   "Thiếu số liệu đo lường định lượng công khai",
-   "Chưa hỗ trợ tái tạo dải tần bị mất",
-   "Chưa benchmark trên GPU phổ thông cỡ nhỏ"
+   "Không có số liệu benchmark và baseline trong tài liệu",
+   "Tập đánh giá VIBE nội bộ không công khai",
+   "Thiếu thông tin hàm mất mát và tốc độ RTF",
+   "Chưa kiểm thử trên GPU tầm trung hoặc nhỏ"
   ],
-  "context": "Phát hành bởi Inworld AI dưới dạng mã nguồn mở trên GitHub và checkpoint trên Hugging Face kèm thư viện `inworld-voice-isolation`."
+  "context": "Phát triển bởi Inworld (Inworld AI), phát hành công khai mã nguồn và trọng số Apache-2.0 trên Hugging Face (`inworld/voice-isolator`) và GitHub (`inworld-ai/voice-isolator`)."
  },
  "fulltext_source": "model card",
  "fulltext": true,
- "analyzed_week": "2026-W48"
+ "analyzed_week": "2026-W50"
 }

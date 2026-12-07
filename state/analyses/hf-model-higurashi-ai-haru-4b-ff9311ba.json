@@ -5,42 +5,46 @@
  "scores": {
   "novelty": 4,
   "credibility": 3,
-  "technical": 4,
+  "technical": 3,
   "impact": 4,
   "evidence": 2
  },
  "reasons": {
-  "novelty": "Thiết kế full-duplex cộng gộp user latent, model text và audio latent vào cùng một vị trí LM kết hợp sinh âm thanh continuous bằng MeanFlow 1 bước là kiến trúc rất mới mẻ và khác biệt so với trường phái discrete audio token.",
-  "credibility": "Tài liệu là một model card phát hành mã nguồn mở từ higurashi-ai kèm mã nguồn GitHub, chưa qua bình duyệt học thuật (peer-reviewed).",
-  "technical": "Mô tả chi tiết cấu trúc kiến trúc (Qwen3.5-4B, VibeVoice codec causal 24 kHz, 4-layer MLP head MeanFlow) và cơ chế xử lý khung thời gian 133 ms.",
-  "impact": "Mô hình full-duplex mã nguồn mở Apache 2.0 kèm hỗ trợ MLX và vLLM-Omni nhận được sự chú ý lớn từ cộng đồng voice agent (hơn 300 upvotes HF).",
-  "evidence": "Tài liệu cung cấp code sử dụng và cấu hình trọng số nhưng hoàn toàn không có bảng số liệu benchmark định lượng hay đánh giá thực nghiệm (WER, MOS, latency thực tế)."
+  "novelty": "Kết hợp cộng gộp đồng thời user/model continuous audio latent 7.5 Hz và text token trên một vị trí duy nhất của Qwen3.5-4B cùng 1-step MeanFlow MLP head là thiết kế full-duplex gọn gàng và có tính mới rõ rệt so với hướng discrete audio token truyền thống.",
+  "credibility": "Trọng số Apache 2.0, mã nguồn đa nền tảng và technical blog được công khai minh bạch với mức đón nhận cao, nhưng tài liệu chỉ là model card từ tổ chức độc lập chưa qua bình duyệt (peer-review).",
+  "technical": "Thiết kế hệ thống và kiến trúc suy luận rõ ràng, tối ưu tốt cho thực tế (PyTorch, MLX, vLLM-Omni, ~12 GB VRAM), nhưng tài liệu thiếu hoàn toàn công thức huấn luyện, hàm loss và pipeline dữ liệu nên chấm thận trọng.",
+  "impact": "Phát hành mở hoàn toàn theo Apache 2.0, hỗ trợ 9 ngôn ngữ với khả năng chạy real-time trên GPU phổ thông và đã đạt mức quan tâm lớn (1,325 HF likes, 17,063 downloads, trending 87).",
+  "evidence": "Dù có trọng số và mã nguồn mở để tự kiểm chứng, tài liệu hoàn toàn không cung cấp benchmark định lượng, so sánh baseline, ablation hay đánh giá con người cho các tuyên bố về chất lượng hội thoại và độ trễ thấp."
  },
  "summary": {
-  "tldr": "Haru-4B là foundation model đối thoại bằng giọng nói liên tục dạng full-duplex (vừa nghe vừa nói đồng thời) độ trễ thấp và hỗ trợ đa ngôn ngữ. Mô hình sử dụng backbone Qwen3.5-4B kết hợp biểu diễn âm thanh liên tục (continuous latent) được tạo ra qua 1 bước lấy mẫu MeanFlow mà không cần discrete audio token.",
-  "problem": "Các hệ thống hội thoại bằng giọng nói truyền thống thường hoạt động dạng bán song công (half-duplex) tuần tự theo lượt (turn-taking) hoặc phụ thuộc vào discrete audio tokens với audio transformer riêng biệt, dẫn đến độ trễ lớn và không thể đồng thời nghe - nói tự nhiên như cuộc gọi của con người.",
-  "method": "Mô hình vận hành native full-duplex ở tần số $7.5\\text{ Hz}$ (chu kỳ $133\\text{ ms}$ mỗi frame):\\n- **Cơ chế biểu diễn và ghép kênh**: Mỗi bước $133\\text{ ms}$, latent giọng nói của người dùng, token văn bản trước đó của mô hình và latent giọng nói trước đó của mô hình được cộng gộp trực tiếp vào cùng một vị trí trong language model, cho phép nghe và nói song song mà không phải chờ đợi.\\n- **Language Model**: Backbone là Qwen3.5-4B gồm 32 layers, hidden size $2560$.\\n- **Audio Codec**: VibeVoice acoustic tokenizer nhân quả (causal), tần số lấy mẫu $24\\text{ kHz}$, tương ứng $3200$ mẫu âm thanh cho mỗi latent $64$ chiều.\\n- **Audio Head**: Mạng MLP 4 lớp kết hợp cơ chế lấy mẫu MeanFlow với đúng 1 bước (guidance scale từ $1$ đến $2$, mặc định $1.5$) để dự đoán latent âm thanh tiếp theo từ hidden state của LM, loại bỏ hoàn toàn discrete token và audio transformer riêng biệt.\\n- **Điều khiển**: Nhận diện tính cách qua character card dạng văn bản và định hình giọng nói qua đoạn reference clip ngắn ($3$ giây đến $3$ phút).",
-  "setup": "Mô hình hỗ trợ 9 ngôn ngữ: English, Spanish, Portuguese, German, French, Chinese, Japanese, Russian, Korean. Yêu cầu phần cứng khoảng $12\\text{ GB}$ VRAM trên NVIDIA GPU. Cung cấp mã nguồn triển khai PyTorch (kèm web demo), MLX (native macOS app), và plugin phục vụ trên vLLM-Omni. Âm thanh đầu vào/ra xử lý $3200$ samples ở tần số $24\\text{ kHz}$ cho mỗi frame.",
+  "tldr": "Haru-4B (higurashi-ai) là foundation model hội thoại giọng nói full-duplex liên tục, đa ngôn ngữ (9 ngôn ngữ) phát hành theo giấy phép Apache 2.0. Mô hình dùng backbone Qwen3.5-4B ở tốc độ 7.5 Hz (133 ms/frame), kết hợp trực tiếp continuous audio latent 64 chiều với MeanFlow MLP head 1 bước lấy mẫu, cho phép nghe và nói đồng thời trên GPU ~12 GB VRAM.",
+  "problem": "Các hệ thống hội thoại giọng nói truyền thống thường xử lý luân phiên (half-duplex) hoặc cần audio transformer riêng cùng discrete audio tokens, gây tăng độ trễ và độ phức tạp kiến trúc. Haru-4B giải quyết bài toán xây dựng một spoken dialogue foundation model native full-duplex độ trễ thấp, có thể nghe và nói đồng thời giống cuộc gọi điện thoại thực tế, hỗ trợ đa ngôn ngữ và tùy biến nhân vật lẫn giọng nói chỉ từ một đoạn âm thanh tham chiếu ngắn.",
+  "method": "Haru-4B áp dụng kiến trúc single-stream native full-duplex vận hành ở frame rate **7.5 Hz** (mỗi frame dài **133 ms**, tương ứng **3200 samples** ở tần số lấy mẫu **24 kHz**). **Audio codec (`codec.*`)**: sử dụng **VibeVoice acoustic tokenizer** dạng causal, nén mỗi 3200 samples âm thanh 24 kHz thành một vector continuous latent **64 chiều**, loại bỏ hoàn toàn discrete audio tokens. **Language model backbone (`lm.*`)**: dùng **Qwen3.5-4B** text backbone gồm **32 layers**, **hidden size 2560**. Tại mỗi bước thời gian 133 ms, ba thành phần gồm user speech latent (qua `user_audio_proj.*`), model previous speech latent (qua `model_audio_proj.*`) và model previous text token được cộng gộp (summed) vào cùng một vị trí đầu vào duy nhất của language model, giúp quá trình nghe và nói chạy song song không phải chờ nhau. **Audio head (`head.*`)**: thay vì dùng audio transformer tách biệt, mô hình gắn một **4-layer MLP** áp dụng **MeanFlow** để sinh continuous speech latent tiếp theo trực tiếp từ hidden state của LM chỉ trong **1 sampling step**, hỗ trợ guidance scale từ **1 đến 2** (mặc định **1.5**), đồng thời đầu ra LM dự đoán song song next text token. **Điều khiển nhân vật và giọng nói**: system prompt nhận character card theo định dạng cố định, còn giọng nói được clone từ reference audio clip sạch của một người nói dài từ **3 giây đến 3 phút**. Chi tiết về hàm mục tiêu huấn luyện (training objectives), công thức loss, tập dữ liệu và quy trình huấn luyện không được nêu trong tài liệu.",
+  "setup": "**Ngôn ngữ hỗ trợ (9 ngôn ngữ)**: English (`en`), Spanish (`es`), Portuguese (`pt`), German (`de`), French (`fr`), Chinese (`zh`), Japanese (`ja`), Russian (`ru`) và Korean (`ko`). **Tệp phát hành**: `model.safetensors` lưu toàn bộ trọng số ở định dạng `bfloat16` (`lm.*`, `model_audio_proj.*`, `user_audio_proj.*`, `head.*`, `codec.*`), `config.json` và `tokenizer.json` theo giấy phép **Apache 2.0**. **Triển khai & phần cứng**: mã nguồn tại `github.com/higurashi-ai/Haru` cung cấp bản PyTorch kèm web demo (`localhost:8998`), bản MLX kèm ứng dụng macOS native, và plugin phục vụ qua **vLLM-Omni**; chạy trên NVIDIA GPU khoảng **12 GB** bộ nhớ. API Python dùng `DuplexSession` gọi `session.start()` và lặp `session.step(user_audio)` (vào/ra 3200 samples ở 24 kHz). Khuyến nghị dùng tai nghe và micro có dây vì Bluetooth cộng thêm từ **100 ms** độ trễ trở lên. Dữ liệu huấn luyện, tập benchmark, baseline và cấu hình compute huấn luyện không được nêu trong tài liệu.",
   "results": [
-   "Không được nêu trong tài liệu (model card không công bố số liệu benchmark định lượng cụ thể về WER, MOS, độ trễ đo đạc thực tế hoặc so sánh trực tiếp với các baseline khác)."
+   "Tài liệu là model card nên **không công bố bất kỳ kết quả định lượng benchmark nào** (WER, MOS, độ chính xác hội thoại, turn-taking hay so sánh với baseline).",
+   "Thông số kiến trúc vận hành thực tế: frame step **133 ms** (**7.5 Hz**), sinh audio liên tục **64 chiều** trong **1 sampling step** với MeanFlow (guidance scale mặc định **1.5**), yêu cầu khoảng **12 GB** VRAM ở `bfloat16`.",
+   "Độ trễ đầu-cuối (end-to-end latency) đo thực tế không được nêu; tài liệu chỉ lưu ý thiết bị Bluetooth làm tăng thêm **100 ms** hoặc hơn.",
+   "Tín hiệu đón nhận từ cộng đồng trên Hugging Face: **1,325** likes, **17,063** downloads và thứ hạng trending **87**."
   ],
-  "limitations": "Là base model tiền huấn luyện dành cho nghiên cứu, không phải là nguồn thông tin chính xác đáng tin cậy và không tuân thủ chỉ dẫn như một trợ lý ảo. Tiềm ẩn rủi ro mạo danh giọng nói từ reference clip nếu bị lạm dụng.",
-  "takeaways": "Haru-4B cung cấp một hướng tiếp cận tinh gọn cho voice agent full-duplex: thay vì sinh discrete tokens phức tạp, việc kết hợp trực tiếp continuous latents vào LM và sinh âm thanh qua 1-step MeanFlow MLP giúp giảm tải tính toán, vận hành mượt mà ở 7.5 Hz với 12 GB VRAM.",
+  "limitations": "Haru-4B là pretrained base model phát hành cho mục đích nghiên cứu: mô hình có thể duy trì hội thoại tự nhiên nhưng không phải nguồn thông tin thực tế đáng tin cậy và không tuân thủ chỉ thị (instruction following) như một trợ lý hoàn chỉnh. Mô hình có khả năng giả giọng từ reference clip (nguy cơ lạm dụng voice cloning; người dùng chỉ được dùng giọng có quyền sử dụng và gói phát hành không kèm sẵn voice clip). Ngoài ra, model card thiếu hoàn toàn thông tin về dữ liệu huấn luyện, phương pháp đánh giá và số liệu benchmark định lượng.",
+  "takeaways": "Kiến trúc của Haru-4B mang lại tham khảo thực tiễn rất đáng chú ý cho kỹ sư xây dựng voice agent full-duplex: cộng gộp trực tiếp user/model continuous audio latents (7.5 Hz) cùng text token vào một text LLM backbone sẵn có và dùng MeanFlow 1-step MLP head giúp tránh chi phí của audio transformer thứ hai lẫn discrete codec. Nhờ giấy phép Apache 2.0, yêu cầu VRAM thấp (~12 GB) và hệ sinh thái sẵn có (PyTorch, MLX, vLLM-Omni), nhóm kỹ thuật có thể tải về kiểm thử thực tế ngay hoặc lấy làm base model để post-train cho bài toán trợ lý giọng nói chuyên biệt.",
   "strengths": [
-   "Full-duplex tự nhiên ở 7.5 Hz",
-   "Sinh latent âm thanh 1 bước MeanFlow",
-   "Không cần discrete audio tokens",
-   "Hỗ trợ đa ngôn ngữ (9 ngôn ngữ)",
-   "Mã nguồn mở Apache 2.0"
+   "Kiến trúc full-duplex 7.5 Hz gọn nhẹ",
+   "Continuous latent với MeanFlow 1 bước lấy mẫu",
+   "Trọng số Apache 2.0, chạy tốt trên 12 GB VRAM",
+   "Hỗ trợ đa ngôn ngữ và PyTorch/MLX/vLLM-Omni",
+   "Tín hiệu đón nhận cộng đồng rất mạnh"
   ],
   "weaknesses": [
-   "Thiếu số liệu đánh giá định lượng",
-   "Không tuân thủ chỉ dẫn như assistant",
-   "Chưa đảm bảo độ chính xác thực tế"
+   "Không có benchmark hay số liệu đánh giá định lượng",
+   "Thiếu chi tiết dữ liệu và quy trình huấn luyện",
+   "Base model chưa theo chỉ thị và kém tin cậy sự thật",
+   "Rủi ro lạm dụng voice cloning từ clip ngắn"
   ],
-  "context": "higurashi-ai phát hành dưới dạng model weights mã nguồn mở (Apache-2.0) trên Hugging Face kèm repository mã nguồn GitHub."
+  "context": "Phát triển bởi higurashi-ai; phát hành công khai trọng số pretrained model (Apache 2.0) trên Hugging Face kèm mã nguồn GitHub và technical blog."
  },
  "fulltext_source": "model card",
  "fulltext": true,
- "analyzed_week": "2026-W47"
+ "analyzed_week": "2026-W50"
 }

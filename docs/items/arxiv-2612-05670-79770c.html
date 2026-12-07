@@ -126,10 +126,10 @@
   </div>
 </header>
 
-<section class="mobile-score-strip" aria-label="Score summary: 75.0 out of 100">
+<section class="mobile-score-strip" aria-label="Score summary: 70.0 out of 100">
   <div class="mss-head">
     <div class="mss-total">
-      <span class="mss-num num">75.0</span>
+      <span class="mss-num num">70.0</span>
       <span class="mss-max num">/100</span>
     </div>
     <a class="mss-jump" href="#ranking-h">Full dossier</a>
@@ -163,8 +163,8 @@
         <dt>Impact</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -201,7 +201,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>Nghiên cứu phân tích chuyên sâu điểm nghẽn cận ngôn ngữ (paralinguistic bottleneck) trong các mô hình ngôn ngữ tiếng nói (SLMs) qua 3 giai đoạn: perception, decision và realization, chỉ ra rằng thông tin cận ngôn ngữ bị suy giảm mạnh ở các lớp sinh tiếng nói cuối cùng. Để khắc phục mà không cần reward model ngoài hay nhãn con người, nhóm tác giả đề xuất Warning-Elicited DPO—sử dụng chính phản hồi do mô hình tự sinh dưới các quy tắc cảnh báo hành vi (behavior-warning guidelines) làm cặp dữ liệu ưu tiên (preference data), giúp mô hình inference một lượt (single-pass) mà vẫn đạt hiệu quả vượt trội.</p>
+        <p>Bài báo chẩn đoán nguyên nhân khiến Spoken Language Models (SLMs) phản hồi kém phù hợp về mặt cận ngôn ngữ (paralinguistic) trong giao tiếp speech-to-speech (S2S), chỉ ra nút thắt nằm ở quyết định phản hồi (decision) và hiện thực hóa giọng nói ở các lớp cuối (realization). Từ đó, nhóm đề xuất Warning-Elicited DPO (WE-DPO) dùng chính phản hồi được gợi mở bằng quy tắc cảnh báo lỗi của mô hình để huấn luyện ưu tiên, giúp tăng mạnh win-rate trên SpeechParaling-Bench (37.0% lên 58.1%) và EchoMind (33.2% lên 53.6%) chỉ với suy luận một lượt (single-pass).</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -227,55 +227,38 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Các mô hình ngôn ngữ tiếng nói đầu-cuối (end-to-end SLMs) hiện nay gặp khó khăn trong việc phản hồi phù hợp về mặt cận ngôn ngữ (cảm xúc, thái độ, tuổi tác, mỉa mai, biểu cảm phi ngôn ngữ). Các nghiên cứu trước chỉ đánh giá kết quả đầu ra tổng thể, chưa xác định rõ lỗi phát sinh từ khâu nhận biết đặc trưng âm thanh (perception), khâu lập kế hoạch phản hồi (decision), hay khâu hiện thực hóa thành âm thanh/chữ viết (realization). Ngoài ra, các giải pháp căn chỉnh hiện tại thường phụ thuộc vào dữ liệu gán nhãn thủ công tốn kém hoặc reward model chưng cất phức tạp.</p>
+              <div class="prose"><p>Các SLM đầu cuối vẫn gặp khó khăn khi tạo phản hồi S2S phù hợp cả về nội dung (content) lẫn cách thể hiện giọng nói (delivery) theo cảm xúc, thái độ, tuổi tác hay sự mỉa mai của người nói. Các benchmark hiện tại chỉ đánh giá đầu ra cuối cùng nên chưa xác định được lỗi xảy ra ở khâu nhận diện (perception), quyết định (decision) hay hiện thực hóa (realization). Các giải pháp khắc phục trước đây thường đòi hỏi dữ liệu mẫu được tuyển chọn công phu, mô hình giáo viên mạnh hơn hoặc reward model tách biệt.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>Quy trình gồm 2 phần chính: chẩn đoán điểm nghẽn và huấn luyện Warning-Elicited DPO:</p>
-<ul>
-<li><strong>Chẩn đoán 3 giai đoạn</strong>:
-<ol>
-<li><em>Perception</em>: Dùng linear probing trên hidden states ở các vị trí speech-token và bài kiểm tra trắc nghiệm nhận diện cận ngôn ngữ; kiểm soát probe capacity bằng permuted-label control.</li>
-<li><em>Decision</em>: Yêu cầu mô hình ngoại hiện kế hoạch phản hồi <span class="math inline">z = (z_C, z_D)</span> gồm nội dung (<span class="math inline">z_C</span>) và cách truyền đạt giọng nói (<span class="math inline">z_D</span>), sau đó chấm điểm bằng LALM judge.</li>
-<li><em>Realization</em>: Đo đạc Effective Separation qua Effective Cosine Distance (COS-D) trên hidden states giữa các tầng và Symmetric KL divergence trên phân phối token đầu ra cho các cặp tương phản cận ngôn ngữ (attribute-contrast pairs), trừ đi biến sai cùng thuộc tính để kiểm soát nội dung từ vựng.</li>
-</ol>
-</li>
-<li><strong>Warning-Elicited DPO (WE-DPO)</strong>:
-<ul>
-<li><em>Rút trích Behavior-Warning Guidelines</em>: Phân tích các ca thất bại của mô hình base (Step-Audio2-mini) trước baseline cố định bằng MLLM judge có cung cấp lý do (rationale), sau đó gom nhóm thành 6 quy tắc cảnh báo hành vi cố định (<span class="math inline">s_{\text{warn}}</span>).</li>
-<li><em>Sinh dữ liệu preference tự thân</em>: Thu thập rollout được sinh từ điều kiện cảnh báo (+Warn hoặc +Warn+Plan) làm mẫu chosen (<span class="math inline">y^w</span>) và từ prompt gốc (<span class="math inline">s_0</span>) làm mẫu rejected (<span class="math inline">y^l</span>). Biến thể <strong>DPO-Mixed</strong> lấy mẫu chosen từ +Warn cho nhánh Attitude/Sarcasm và +Warn+Plan cho các khía cạnh còn lại (tổng cộng 3038 mẫu train, 97 mẫu val).</li>
-<li><em>Tối ưu hóa</em>: Huấn luyện sequence-level DPO trên chuỗi token xen kẽ (interleaved text, speech, control tokens) với trọng số đồng đều, neo chính sách tham chiếu <span class="math inline">\pi_{\text{ref}}</span> bằng mô hình base cố định (tắt LoRA adapter), cho phép inference trực tiếp dưới prompt <span class="math inline">s_0</span> mà không cần bước lập kế hoạch 2 lượt.</li>
-</ul>
-</li>
-</ul>
+              <div class="prose"><p>Nhóm tác giả thực hiện hai phần chính: chẩn đoán ba giai đoạn và huấn luyện <strong>Warning-Elicited DPO</strong>. <strong>1. Chẩn đoán nút thắt:</strong> (a) <em>Perception</em>: linear probe trên hidden states tầng 24 (tại các vị trí speech token với phần hoàn thiện cố định) cho thấy thuộc tính cận ngôn ngữ giải mã tuyến tính tốt (macro AUC 0.798–0.991, AUC-selectivity 0.272–0.514). (b) <em>Decision</em>: cho trước nhãn thuộc tính và yêu cầu lập kế hoạch văn bản <span class="math inline">z=(z_C, z_D)</span>, prompt cảnh báo hành vi (+Warn) tăng điểm content mạnh (+0.67) nhưng delivery chỉ tăng nhẹ (+0.28). (c) <em>Realization</em>: đo <strong>Effective Separation</strong> <span class="math inline">\Delta_d[f]=\mathbb{E}_{a\neq a'}f(h_a,h_{a'})-\mathbb{E}_{a=a'}f(h_a,h_{a'})</span> bằng khoảng cách cosine (COS-D) và symmetric KL divergence trên chuỗi xen kẽ text:speech tỷ lệ 1:4; độ tách biệt kênh speech suy giảm mạnh ở các lớp cuối (từ 7.8 ở tầng 20 xuống 0.3 ở tầng 28, <span class="math inline">\times 10^{-4}</span>) và prompting không cải thiện được KL đầu ra kênh speech. <strong>2. Warning-Elicited DPO (WE-DPO):</strong> Tự động rút trích 6 quy tắc cảnh báo hành vi cố định (<span class="math inline">s_{\text{warn}}</span>, 5 quy tắc về content và 1 về delivery) từ các lỗi của mô hình gốc trên tập dev thông qua phân tích lý do của MLLM judge và một LLM khác họ. Sau đó sinh rollout với 3 điều kiện: <code>Base</code> (<span class="math inline">[s_0]</span>), <code>+Warn</code> (<span class="math inline">[s_0,s_{\text{warn}}]</span>) và <code>+Warn+Plan</code> (<span class="math inline">[s_0,s_{\text{warn}},z]</span>, chạy 2 lượt). Tạo cặp ưu tiên <span class="math inline">(y^w,y^l)</span> không cần judge chấm từng cặp: <span class="math inline">y^l</span> lấy từ <code>Base</code>, còn <span class="math inline">y^w</span> (biến thể <code>Mixed</code>) lấy từ <code>+Warn</code> cho Attitude/Sarcasm và <code>+Warn+Plan</code> cho các chiều còn lại. Tối ưu mục tiêu context-stripped DPO: <span class="math inline">\mathcal{L}_{\text{WE-DPO}}=-\mathbb{E}\log\sigma[\beta(\Delta_w-\Delta_l)]</span> với <span class="math inline">\Delta_\cdot=\log\pi_\theta(y^\cdot|x,s_0)-\log\pi_{\text{ref}}(y^\cdot|x,s_0)</span>, tính tổng log-likelihood đồng đều trên text, speech và control tokens dưới prompt gốc <span class="math inline">s_0</span> bằng LoRA (<span class="math inline">r=64,\alpha=128</span>). Nhờ đó, mô hình suy luận single-pass dưới <span class="math inline">s_0</span> mà không cần prompt phụ hay reward model.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Mô hình chính được huấn luyện là Step-Audio2-mini sử dụng LoRA (rank 64, <span class="math inline">\alpha = 128</span>, learning rate <span class="math inline">5 \times 10^{-6}</span>, <span class="math inline">\beta = 0.1</span>, 1 epoch / 379 steps). So sánh với các baseline prompting (+Warn, +Warn+Plan), SFT, và On-Policy Self-Distillation (OPSD). Kiểm tra tính chuyển giao của bộ guideline cảnh báo trên GLM-4-Voice, Kimi-Audio và Qwen2.5-Omni. Đánh giá trên Situational Adaptation của SpeechParaling-Bench (SPB) và EchoMind Level 3 Conversation (EM) thông qua MLLM judge (gemini-3.1-pro) đối đầu với mô hình tham chiếu cố định (gemini-2.5-flash-audio). Kiểm tra năng lực tổng quát qua VoiceBench (9 tác vụ).</p>
+              <div class="prose"><p><strong>Mô hình &amp; Baselines:</strong> Post-training áp dụng trên <code>Step-Audio2-mini</code> (LoRA trên cả 7 linear projections mỗi lớp decoder; DPO dùng <span class="math inline">\beta=0.1</span>, lr <span class="math inline">5\times 10^{-6}</span>, 1 epoch/379 bước; WE-SFT và WE-OPSD với <span class="math inline">\text{JSD}_{0.5}</span> dùng lr <span class="math inline">5\times 10^{-5}</span>). So sánh với inference prompting (<code>Base</code>, <code>+Warn</code>, <code>+Warn+Plan</code>) và kiểm tra khả năng chuyển giao của <span class="math inline">s_{\text{warn}}</span> trên <code>GLM-4-Voice</code>, <code>Kimi-Audio</code>, <code>Qwen2.5-Omni</code>. <strong>Dữ liệu:</strong> Tự xây dựng ~3K câu (3,038 train, 97 val) qua 4 bước (sinh văn bản theo chủ đề bằng LLM, lọc tính hợp lý/trung tính, sàng lọc nhiễm dữ liệu benchmark, tổng hợp giọng bằng instruction-following TTS) phủ 5 chiều (Emotion, Attitude, Age, Sarcasm, Gender). <strong>Benchmarks &amp; Đánh giá:</strong> Đánh giá trên <code>SpeechParaling-Bench</code> (SPB, tập Situational Adaptation), <code>EchoMind</code> (EM, Level 3 Conversation, 7 chiều cận ngôn ngữ, giải mã với cả prompt gốc và prompt SPB) và <code>VoiceBench</code> (9 thành phần năng lực chung). Chấm điểm so sánh cặp với tham chiếu cố định <code>gemini-2.5-flash-audio</code> bằng judge <code>gemini-3.1-pro</code> (đảo thứ tự, phân tích trước phán quyết, gắn timestamp; judge nghe 2 audio phản hồi và đọc transcript + nhãn người dùng). Báo cáo win-rate và điểm tuyệt đối (0–3) cho Paralinguistic Alignment (<code>Para.</code>), Content Relevance (<code>Cont.</code>), Fluency (<code>Flu.</code>), trung bình 3 seeds. <strong>Tài nguyên tính toán:</strong> Không được nêu trong tài liệu.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Khâu Perception &amp; Realization: Thuộc tính cận ngôn ngữ có thể giải mã tuyến tính tốt ở tầng 24 (macro AUC 0.798–0.991, AUC-selectivity 0.272–0.514), nhưng Effective COS-D của speech channel suy giảm mạnh từ tầng 20 (7.8 <span class="math inline">\times 10^{-4}</span>) xuống tầng 28 (0.3 <span class="math inline">\times 10^{-4}</span>); Effective KL phân phối speech-token rất nhỏ (<span class="math inline">0.335 \times 10^{-3}</span>) và không tăng khi thêm prompt cảnh báo (<span class="math inline">0.306 \times 10^{-3}</span>).</li>
-<li>Khâu Decision: Prompting cảnh báo (+Warn) tăng mạnh điểm nội dung từ 1.75 lên 2.42 (+0.67), nhưng điểm phong cách phát âm (delivery) chỉ tăng nhẹ từ 1.26 lên 1.54 (+0.28).</li>
-<li>Win-rate tổng thể trên SpeechParaling-Bench: DPO-Mixed đạt 58.1%, vượt trội so với Base (37.0%), +Warn (47.5%), +Warn+Plan 2 lượt (52.1%), SFT (45.5%) và OPSD (46.8%–50.0%).</li>
-<li>Win-rate trên EchoMind (native prompt): DPO-Mixed đạt 53.6%, vượt Base (33.2%), +Warn+Plan (49.6%), SFT (41.4%) và OPSD (40.5%–40.9%).</li>
-<li>Phục hồi biểu diễn sau huấn luyện DPO-Mixed: Effective KL phân phối speech-token tăng lên 0.461 <span class="math inline">\times 10^{-3}</span> (<span class="math inline">1.376\times</span>), layerwise COS-D tầng 28 tăng từ 0.3 lên 0.8 <span class="math inline">\times 10^{-4}</span> (<span class="math inline">2.67\times</span>).</li>
-<li>Khả năng tổng quát: Điểm trung bình VoiceBench của DPO-Mixed được bảo toàn ở mức 66.14 so với 65.76 của Base, trong đó AdvBench tăng từ 89.62 lên 96.92.</li>
+<li><strong>Vượt trội prompting 2 lượt và các mục tiêu post-training khác (Table 4):</strong> Trên SPB, <code>DPO-Mixed</code> đạt overall win-rate <strong>58.1%</strong> (<code>Para.</code> 58.9%, <code>Cont.</code> 56.2%, <code>Flu.</code> 42.5%; điểm tuyệt đối <code>Para.</code> 1.92, <code>Cont.</code> 2.36), vượt xa <code>Base</code> (37.0%), <code>+Warn</code> (47.5%), <code>+Warn+Plan</code> 2 lượt (52.1%), <code>WE-SFT</code> (45.5%) và <code>WE-OPSD Plan-D</code> (50.0%).</li>
+<li><strong>Tổng quát hóa sang benchmark và prompt mới (Table 4, 17, 22):</strong> Trên <code>EchoMind</code> (prompt gốc), <code>DPO-Mixed</code> đạt <strong>53.6%</strong> overall win-rate (<code>Para.</code> 51.6%, <code>Cont.</code> 49.6%) so với <code>Base</code> (33.2%), <code>+Warn+Plan</code> (49.6%) và <code>WE-OPSD Plan-D</code> (40.9%), và đạt <strong>60.4%</strong> dưới prompt SPB. Trên nhóm non-linguistic vocalizations (NLV) không có trong tập train, win-rate tăng <strong>+21.3 điểm</strong> (37.9% lên 59.2%).</li>
+<li><strong>Cải thiện đúng khâu delivery mà prompting bị nghẽn (§6.3):</strong> So với <code>+Warn+Plan</code>, <code>DPO-Mixed</code> tăng thêm điểm tuyệt đối <code>Para.</code> thêm <strong>+0.20</strong> (SPB) và <strong>+0.13</strong> (EM), trong khi <code>Cont.</code> chỉ tăng nhẹ (+0.03 và +0.02) vì prompting đã gần bão hòa nội dung (~2.33/3).</li>
+<li><strong>Tăng độ tách biệt kênh speech và bảo toàn năng lực chung (§7.1, §7.2):</strong> <code>DPO-Mixed</code> tăng pooled effective KL lên <strong>1.38x</strong> ở kênh speech (<span class="math inline">0.335\to 0.461\times 10^{-3}</span>) và <strong>1.78x</strong> ở kênh text (<span class="math inline">2.412\to 4.282\times 10^{-2}</span>); COS-D tầng 28 kênh speech tăng <strong>2.67x</strong> (<span class="math inline">0.3\to 0.8\times 10^{-4}</span>). Trên <code>VoiceBench</code>, điểm tổng tăng nhẹ từ 65.76 lên <strong>66.14</strong> (+0.38; <code>WildVoice</code> +2.98, <code>AdvBench</code> +7.30, <code>MMSU</code> giảm nhẹ -1.02).</li>
+<li><strong>Tính chuyển giao của Behavior-Warning Guidelines (Table 14):</strong> Prompt <code>+Warn</code> giúp cải thiện overall win-rate trên SPB cho cả 3 backbone khác: <code>Kimi-Audio</code> (+13.1 điểm, 32.6% lên 45.7%), <code>GLM-4-Voice</code> (+8.4 điểm, 40.0% lên 48.4%) và <code>Qwen2.5-Omni</code> (+7.5 điểm, 37.9% lên 45.4%).</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Dữ liệu huấn luyện 3K mẫu được tổng hợp từ hệ thống TTS điều khiển bằng chỉ dẫn (instruction-guided TTS) chứ không phải giọng nói tự nhiên tự phát. Đánh giá realization qua COS-D và KL divergence mang tính gián tiếp trên không gian biểu diễn chứ chưa đo đạc trực tiếp các chỉ số âm học (acoustic features). Các thí nghiệm post-training mới chỉ được thực hiện trên một kiến trúc duy nhất là Step-Audio2-mini tiếng Anh.</p>
+              <div class="prose"><p>Phân tích realization chỉ dựa trên độ đo gián tiếp (effective KL và COS-D) chứ chưa đo trực tiếp đặc trưng âm học của giọng nói đầu ra. MLLM judge không nghe trực tiếp audio người dùng (chỉ nhận transcript và nhãn thuộc tính), nên khả năng thích nghi âm học trực tiếp (như âm lượng, tốc độ nói) chỉ được đánh giá gián tiếp. Dữ liệu huấn luyện được tổng hợp bằng TTS (biểu đạt có chỉ dẫn thay vì tự phát), chưa có đánh giá bởi con người (human evaluation), và toàn bộ thí nghiệm post-training chỉ mới chạy trên một kiến trúc tiếng Anh duy nhất (<code>Step-Audio2-mini</code>). Ngoài ra, suy giảm COS-D ở các lớp cuối kênh speech vẫn chưa được loại bỏ hoàn toàn và điểm <code>Para.</code> vẫn thấp hơn đáng kể so với <code>Cont.</code>.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Prompting ở thời điểm inference chỉ chủ yếu tác động lên nội dung văn bản mà thất bại trong việc truyền tải phong cách âm thanh do hiện tượng triệt tiêu biểu diễn cận ngôn ngữ ở các tầng cuối. Kỹ sư có thể tận dụng chính các prompt cảnh báo lỗi để mô hình tự sinh dữ liệu chosen-rejected cho sequence-level DPO, giúp mô hình đạt khả năng phản hồi cận ngôn ngữ tự nhiên chỉ trong 1 lượt sinh duy nhất mà không làm giảm năng lực đàm thoại tổng quát.</p>
+              <div class="prose"><p>Kỹ sư xây dựng SLM có thể áp dụng chẩn đoán tách biệt perception/decision/realization để biết khi nào prompting đã kịch trần và cần chuyển sang post-training. Việc dùng context-stripped DPO trên rollout tự gợi mở bằng quy tắc cảnh báo lỗi là một công thức tiết kiệm chi phí (không cần reward model hay chấm nhãn từng cặp, chỉ ~3K mẫu và LoRA 1 epoch) để đẩy chất lượng thể hiện giọng nói vào suy luận single-pass mà không làm suy giảm năng lực hội thoại chung. Hướng mở giàu tiềm năng là tăng trọng số riêng cho speech tokens trong hàm mất mát DPO nhằm xử lý triệt để hơn nút thắt lớp cuối.</p>
 </div>
             </section>
         </div>
@@ -291,12 +274,12 @@
 
         <div class="dossier-score">
           <div class="dossier-score-line">
-            <span class="dossier-num num">75.0</span>
+            <span class="dossier-num num">70.0</span>
             <span class="dossier-max num">/100</span>
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Bài báo đề xuất khung chẩn đoán lỗi phân tầng độc đáo và chỉ ra hiện tượng suy giảm biểu diễn cận ngôn ngữ ở các tầng sinh tiếng nói cuối, đồng thời thiết kế cơ chế tự tạo preference từ guideline cảnh báo mà không cần RM.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kỹ thuật sâu sắc, bao gồm các phép đo Effective Separation trừ kiểm soát nội dung (control-subtracted), probing kiểm soát permuted labels và tối ưu hóa DPO đa kênh token đồng nhất.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Kết quả thực nghiệm toàn diện trên 2 benchmark cận ngôn ngữ lớn, đối chiếu nhiều baseline (SFT, OPSD, prompt), phân tích layerwise rõ ràng và kiểm chứng tính toàn vẹn trên VoiceBench.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Cung cấp giải pháp thiết thực cho kỹ sư phát triển SLM: chuyển hóa lợi ích của multi-pass prompting thành mô hình single-pass nhanh gọn với khả năng căn chỉnh cận ngôn ngữ vượt trội.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Nghiên cứu đến từ nhóm tác giả uy tín (GS. Hung-yi Lee, NTU và Abdelrahman Mohamed, Meta), phương pháp thực nghiệm chặt chẽ với kiểm soát ngẫu nhiên, timestamp grounding và bootstrap confidence intervals.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 127.55,182.66 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Phân rã nút thắt cận ngôn ngữ theo 3 giai đoạn kèm phát hiện suy giảm tách biệt kênh speech ở lớp cuối và phương pháp context-stripped WE-DPO dựa trên quy tắc cảnh báo lỗi tự rút trích là đóng góp mới mẻ và sắc sảo.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Kỹ thuật chẩn đoán chặt chẽ (linear probe có đối chứng nhãn hoán vị, effective COS-D/KL trừ nhiễu cùng thuộc tính) và thực nghiệm post-training bài bản (so sánh WE-DPO, WE-SFT, WE-OPSD và phân tích lỗi lặp từ).</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Chứng cứ thực nghiệm mạnh trên 2 benchmark S2S, VoiceBench, kiểm tra chuyển giao 3 backbone và khoảng tin cậy bootstrap 95%, nhưng vẫn thiếu đánh giá con người và chỉ post-train trên một mô hình với dữ liệu TTS.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Ý tưởng thực tiễn cao cho tối ưu SLM single-pass không cần reward model, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn, trọng số, dữ liệu hay bản demo công khai.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Tác giả từ nhóm nghiên cứu uy tín về speech LLM (NTU, Hung-yi Lee và Abdelrahman Mohamed) với thiết kế kiểm soát chặt chẽ (selectivity, bootstrap CI, sàng lọc nhiễm dữ liệu), dù mới ở dạng arXiv preprint chưa qua bình duyệt.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
@@ -306,7 +289,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Bài báo đề xuất khung chẩn đoán lỗi phân tầng độc đáo và chỉ ra hiện tượng suy giảm biểu diễn cận ngôn ngữ ở các tầng sinh tiếng nói cuối, đồng thời thiết kế cơ chế tự tạo preference từ guideline cảnh báo mà không cần RM.</dd>
+              <dd>Phân rã nút thắt cận ngôn ngữ theo 3 giai đoạn kèm phát hiện suy giảm tách biệt kênh speech ở lớp cuối và phương pháp context-stripped WE-DPO dựa trên quy tắc cảnh báo lỗi tự rút trích là đóng góp mới mẻ và sắc sảo.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -315,7 +298,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Nghiên cứu đến từ nhóm tác giả uy tín (GS. Hung-yi Lee, NTU và Abdelrahman Mohamed, Meta), phương pháp thực nghiệm chặt chẽ với kiểm soát ngẫu nhiên, timestamp grounding và bootstrap confidence intervals.</dd>
+              <dd>Tác giả từ nhóm nghiên cứu uy tín về speech LLM (NTU, Hung-yi Lee và Abdelrahman Mohamed) với thiết kế kiểm soát chặt chẽ (selectivity, bootstrap CI, sàng lọc nhiễm dữ liệu), dù mới ở dạng arXiv preprint chưa qua bình duyệt.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -324,16 +307,16 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thiết kế kỹ thuật sâu sắc, bao gồm các phép đo Effective Separation trừ kiểm soát nội dung (control-subtracted), probing kiểm soát permuted labels và tối ưu hóa DPO đa kênh token đồng nhất.</dd>
+              <dd>Kỹ thuật chẩn đoán chặt chẽ (linear probe có đối chứng nhãn hoán vị, effective COS-D/KL trừ nhiễu cùng thuộc tính) và thực nghiệm post-training bài bản (so sánh WE-DPO, WE-SFT, WE-OPSD và phân tích lỗi lặp từ).</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Impact</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Cung cấp giải pháp thiết thực cho kỹ sư phát triển SLM: chuyển hóa lợi ích của multi-pass prompting thành mô hình single-pass nhanh gọn với khả năng căn chỉnh cận ngôn ngữ vượt trội.</dd>
+              <dd>Ý tưởng thực tiễn cao cho tối ưu SLM single-pass không cần reward model, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn, trọng số, dữ liệu hay bản demo công khai.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -342,22 +325,22 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Kết quả thực nghiệm toàn diện trên 2 benchmark cận ngôn ngữ lớn, đối chiếu nhiều baseline (SFT, OPSD, prompt), phân tích layerwise rõ ràng và kiểm chứng tính toàn vẹn trên VoiceBench.</dd>
+              <dd>Chứng cứ thực nghiệm mạnh trên 2 benchmark S2S, VoiceBench, kiểm tra chuyển giao 3 backbone và khoảng tin cậy bootstrap 95%, nhưng vẫn thiếu đánh giá con người và chỉ post-train trên một mô hình với dữ liệu TTS.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Chẩn đoán 3 tầng perception-decision-realization mạch lạc, thuyết phục</li><li>Phát hiện suy giảm biểu diễn cận ngôn ngữ ở các tầng cuối</li><li>DPO tự thân không cần reward model hay nhãn ngoài</li><li>Inference 1 lượt vượt trội cả prompting 2 lượt</li><li>Bảo toàn tốt năng lực tổng quát trên VoiceBench</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Chẩn đoán rõ ràng 3 giai đoạn perception-decision-realization</li><li>WE-DPO tự giám sát không cần reward model</li><li>Suy luận single-pass vượt prompting 2 lượt</li><li>Bảo toàn năng lực chung trên VoiceBench</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Post-training chỉ thử nghiệm trên Step-Audio2-mini</li><li>Dữ liệu huấn luyện từ TTS tổng hợp</li><li>Đánh giá realization chưa đo đạc trực tiếp tín hiệu âm học</li></ul>
+                <ul class="note-ul note-ul-con"><li>Post-training chỉ thử trên một mô hình tiếng Anh</li><li>Dữ liệu train từ TTS, thiếu đánh giá con người</li><li>Chưa phát hành mã nguồn, trọng số hay dữ liệu</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Nghiên cứu được thực hiện bởi Đại học Quốc gia Đài Loan (National Taiwan University) kết hợp với Meta Superintelligence Lab, phát hành dưới dạng preprint trên arXiv (tháng 12/2026).</p>
+                <p class="note-ctx">Hsiao-Ying Huang (National Taiwan University), Abdelrahman Mohamed (Meta Superintelligence Lab; thực hiện hoàn toàn tại NTU), Hung-yi Lee (NTU) — arXiv preprint (arXiv:2612.05670v1, 12/2026).</p>
               </div>
           </div>
     </div>

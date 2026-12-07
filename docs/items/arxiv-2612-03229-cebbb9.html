@@ -126,10 +126,10 @@
   </div>
 </header>
 
-<section class="mobile-score-strip" aria-label="Score summary: 66.2 out of 100">
+<section class="mobile-score-strip" aria-label="Score summary: 55.0 out of 100">
   <div class="mss-head">
     <div class="mss-total">
-      <span class="mss-num num">66.2</span>
+      <span class="mss-num num">55.0</span>
       <span class="mss-max num">/100</span>
     </div>
     <a class="mss-jump" href="#ranking-h">Full dossier</a>
@@ -139,8 +139,8 @@
         <dt>Novelty</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -171,8 +171,8 @@
         <dt>Evidence</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
   </dl>
@@ -201,7 +201,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>SHEMA là phương pháp thích ứng tập trung vào quá trình nghe (listening-centric) cho các mô hình SpeechLLM đang bị đóng băng hoàn toàn cả encoder lẫn LLM decoder. Thay vì can thiệp vào suy luận của LLM, SHEMA tạo ra các prefix phụ thuộc vào tọa độ thời gian và độ sâu tầng encoder thông qua một bộ sinh prefix siêu nhẹ, giúp cải thiện đáng kể biểu diễn âm thanh truyền tới LLM.</p>
+        <p>SHEMA là framework thích nghi theo hướng &quot;lắng nghe&quot; cho các streaming SpeechLLM đóng băng, điều hướng biểu diễn tiếng nói trung gian theo cả vị trí thời gian và độ sâu tầng encoder bằng các prefix siêu nhẹ. Chỉ huấn luyện một bộ sinh prefix chung bằng loss phản hồi đầu ra trong khi giữ nguyên cả speech encoder lẫn LLM decoder, SHEMA vượt encoder LoRA cùng số tham số trên cả 6 cấu hình thử nghiệm và cung cấp phân tích sâu về cơ chế nhiễu đa chiều.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -227,47 +227,38 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Các phương pháp thích ứng cho SpeechLLM hiện nay chủ yếu tập trung vào việc tinh chỉnh phía language model (LLM decoder) hoặc áp dụng LoRA/prompt tuning cố định trên toàn bộ các vị trí thời gian của speech encoder. Cách tiếp cận này bỏ qua bản chất năng động của quá trình nghe (con người liên tục thay đổi cách tiếp nhận âm thanh khi câu nói diễn tiến) và không phân biệt được các biểu diễn âm thanh streaming theo trục thời gian.</p>
+              <div class="prose"><p>Các phương pháp thích nghi SpeechLLM hiện nay chủ yếu tinh chỉnh phía LLM để cải thiện suy luận, hoặc áp dụng LoRA và prompt tuning cố định theo từng tầng encoder mà bỏ qua diễn biến thời gian khi tiếng nói đến theo luồng (streaming). Tương tự cách con người lắng nghe linh hoạt theo từng đoạn lời nói, chất lượng phản hồi phụ thuộc lớn vào cách biểu diễn tiếng nói trước khi vào LLM. Bài báo đặt câu hỏi liệu có thể cải thiện phản hồi bằng cách điều chỉnh động cách một speech encoder đóng băng &quot;lắng nghe&quot; theo thời gian mà không sửa trọng số gốc.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>SHEMA giữ đông cứng toàn bộ tham số pretrained của audio encoder <span class="math inline">\theta_E</span>, modality projector <span class="math inline">\theta_P</span>, và language decoder <span class="math inline">\theta_D</span>, chỉ huấn luyện bộ sinh prefix <span class="math inline">G_\phi</span> bằng hàm mất mát downstream cross-entropy <span class="math inline">\mathcal{L}_{\text{resp}}</span>.</p>
-<ul>
-<li><strong>Tạo Prefix theo Thời gian và Độ sâu:</strong> Gộp <span class="math inline">g</span> cửa sổ âm thanh liên tiếp thành nhóm thời gian <span class="math inline">t = \lfloor i/g \rfloor</span>. Mỗi nhóm <span class="math inline">t</span> và tầng encoder <span class="math inline">l</span> có embedding học được <span class="math inline">e_t^{\text{time}}</span> và <span class="math inline">e_l^{\text{layer}}</span> (<span class="math inline">d_e = 64</span>), kết hợp thành <span class="math inline">e_{t,l} = e_t^{\text{time}} + e_l^{\text{layer}}</span>. Bộ sinh <span class="math inline">G_\phi</span> (MLP 2 tầng) chuyển <span class="math inline">e_{t,l}</span> thành <span class="math inline">K=4</span> vector prefix <span class="math inline">P_{t,l} \in \mathbb{R}^{K \times d_a}</span>.</li>
-<li><strong>Cơ chế Prepend-and-Strip:</strong> Tại tầng <span class="math inline">l</span>, prefix <span class="math inline">P_{t,l}</span> được ghép tạm thời trước các speech token <span class="math inline">\tilde{H}_{t,l} = [P_{t,l}; H_{t,l}]</span> để tham gia tính self-attention, sau đó bị loại bỏ ngay sau tầng computation (<span class="math inline">H_{t,l+1} = \tilde{H}_{t,l+1}[K:]</span>). Thao tác này giúp giữ nguyên độ dài chuỗi token mà vẫn truyền tiếp được tác động biểu diễn sang các tầng kế tiếp.</li>
-</ul>
+              <div class="prose"><p>Cho một streaming SpeechLLM đóng băng gồm audio encoder <span class="math inline">E</span>, projector <span class="math inline">P</span> và decoder <span class="math inline">D</span> với tham số cố định <span class="math inline">\theta=\{\theta_E,\theta_P,\theta_D\}</span>, SHEMA chỉ huấn luyện bộ sinh prefix <span class="math inline">G_\phi</span> bằng loss hồi quy tự động chuẩn trên phản hồi đích: <span class="math inline">\mathcal{L}_{\text{resp}}=-\sum_{i=1}^{M}\log p_{\theta,\phi}(y_i|y_{&lt;i},x)</span>. Chuỗi âm thanh đầu vào <span class="math inline">x=\{x_1,\dots,x_T\}</span> được xử lý theo các cửa sổ streaming gốc; <span class="math inline">g</span> cửa sổ liên tiếp được gom vào cùng nhóm thời gian <span class="math inline">t(i)=\lfloor i/g\rfloor</span> để kiểm soát độ mịn biến thiên. Với mỗi cặp tọa độ thời gian–độ sâu <span class="math inline">(t,l)</span>, SHEMA gán vector nhúng học được <span class="math inline">e_t^{\text{time}}</span> và <span class="math inline">e_l^{\text{layer}}</span> (<span class="math inline">d_e=64</span>), cộng lại thành <span class="math inline">e_{t,l}=e_t^{\text{time}}+e_l^{\text{layer}}</span>, rồi đưa qua một MLP 2 tầng dùng chung (Linear–GELU–Linear) để sinh <span class="math inline">K=4</span> vector prefix: <span class="math inline">P_{t,l}=G_\phi(e_{t,l})\in\mathbb{R}^{K\times d_a}</span>. Khác với prompt tuning cố định theo tầng hay biến thể phụ thuộc nội dung, <span class="math inline">G_\phi</span> không nhận nội dung âm thanh làm đầu vào nên tránh phụ thuộc tuần tự và tiết kiệm tham số (<span class="math inline">d_h=467</span> cho Qwen2.5-Omni, <span class="math inline">d_h=376</span> cho Freeze-Omni). Tại mọi tầng encoder <span class="math inline">l</span>, prefix được chèn theo cơ chế prepend-and-strip cục bộ trong self-attention: <span class="math inline">\widetilde{H}_{t,l}=[P_{t,l};H_{t,l}]</span>, <span class="math inline">\widetilde{H}_{t,l+1}=E_l(\widetilde{H}_{t,l})</span>, <span class="math inline">H_{t,l+1}=\widetilde{H}_{t,l+1}[K:]</span>, giúp sửa đổi tương tác token tiếng nói mà vẫn giữ nguyên độ dài chuỗi qua các tầng. Tác giả còn phân tích cơ chế qua nhiễu tương đối <span class="math inline">\delta_{w,l}=H_{w,l}^{\text{method}}-H_{w,l}^{\text{frozen}}</span>, hạng hiệu dụng <span class="math inline">r_{\text{eff}}(\Delta H)=\frac{(\sum_i\sigma_i)^2}{\sum_i\sigma_i^2}</span> và độ khuếch đại chuẩn <span class="math inline">R_{\text{norm}}(k)=\frac{\|\Delta H_k\|_F}{\|\Delta H_0\|_F}</span>.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><ul>
-<li><strong>Backbones:</strong> Qwen2.5-Omni (mã hóa audio dạng block 2s, <span class="math inline">d_h=467</span>) và Freeze-Omni (streaming encoder trạng thái với chunk 160ms, <span class="math inline">d_h=376</span>).</li>
-<li><strong>Datasets:</strong> Chuẩn hóa 2.000 train / 100 dev / 200 test mẫu trên 3 tác vụ: HITOM (Theory of Mind reasoning, Kokoro TTS), SocialMaze (social reasoning, Kokoro TTS), và SLUE-SQA5 (spoken QA thực tế từ Spoken Wikipedia).</li>
-<li><strong>Baselines:</strong> Encoder LoRA (<span class="math inline">r=8, \alpha=16</span> đồng ngân sách tham số ~1,57M-2,62M; <span class="math inline">r=16</span> gấp đôi tham số), Deep Prompt Tuning (DPT), LLM LoRA, và mô hình gốc (Raw/Frozen).</li>
-<li><strong>Đo lường &amp; Huấn luyện:</strong> Đánh giá bằng token-level F1 và Exact Match (EM). Huấn luyện bằng AdamW (<span class="math inline">lr=1 \times 10^{-4}</span>, weight decay 0.01, 2 epochs).</li>
-</ul>
+              <div class="prose"><p><strong>Backbones:</strong> Hai streaming SpeechLLM khác kiến trúc là <strong>Qwen2.5-Omni</strong> (mã hóa theo khối 2s; quét <span class="math inline">g\in\{1,2,3,4\}</span>, tương ứng 2s–8s) và <strong>Freeze-Omni</strong> (streaming encoder có trạng thái, chunk 160ms, LLM đóng băng; quét <span class="math inline">g\in\{4,8,12,16\}</span>). <strong>Datasets:</strong> Chuẩn hóa 2,000/100/200 mẫu train/dev/test trên <strong>HITOM</strong> (suy luận theory-of-mind), <strong>SocialMaze</strong> (cấu hình easy, suy luận xã hội) — cả hai tổng hợp giọng bằng <strong>Kokoro TTS</strong> — và <strong>SLUE-SQA5</strong> (giọng thật từ Spoken Wikipedia). <strong>Baselines:</strong> Raw/Frozen backbone, encoder LoRA <span class="math inline">r=8</span> (<span class="math inline">\alpha=16</span>, tương đương ngân sách tham số: ~2.43M–2.62M trên Qwen, ~1.57M trên Freeze), encoder LoRA <span class="math inline">r=16</span> (gấp đôi tham số), LLM LoRA (<span class="math inline">r=8</span> trên Qwen, <span class="math inline">r=5</span> trên Freeze), cùng biến thể time-only, layer-only (DPT) và content-aware. <strong>Metrics &amp; Huấn luyện:</strong> SQuAD-style token-level F1 và EM (trung bình 3 seed 0, 1, 2); AdamW, lr <span class="math inline">1\times 10^{-4}</span>, 2 epoch, grad accumulation 8. Phần cứng/compute không được nêu trong tài liệu.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Trên Qwen2.5-Omni, SHEMA vượt trội Encoder LoRA (r=8) trên cả 3 tác vụ: SocialMaze F1/EM đạt 0.937/0.873 (so với LoRA r=8 0.910/0.820 và r=16 0.931/0.850); HITOM đạt 0.927/0.908 (so với LoRA r=8 0.889/0.830 và r=16 0.862/0.817); SLUE-SQA5 đạt 0.631/0.537 (so với LoRA r=8 0.607/0.510 và r=16 0.626/0.530).</li>
-<li>Trên Freeze-Omni, SHEMA vượt trội Encoder LoRA (r=8): SocialMaze đạt 0.925/0.850 (so với LoRA r=8 0.907/0.813); HITOM đạt 0.786/0.710 (so với LoRA r=8 0.718/0.608); SLUE-SQA5 đạt 0.509/0.418 (so với LoRA r=8 0.477/0.390).</li>
-<li>SHEMA đánh bại Encoder LoRA r=16 ở 5/6 cấu hình thử nghiệm dù chỉ sử dụng khoảng một nửa số lượng tham số huấn luyện (khoảng 1,57M - 2,43M tham số).</li>
-<li>Phân tích can thiệp tại inference cho thấy việc tráo đổi tầng (layer-shuffled) làm sụt giảm F1 nghiêm trọng nhất (giảm từ 8.33 đến 33.09 điểm F1), chứng minh sự kết hợp đồng thời giữa thời gian và độ sâu tầng là cốt lõi chức năng.</li>
-<li>Về hình học biểu diễn, SHEMA tạo ra rank hiệu dụng (effective rank) tại đầu ra encoder (<span class="math inline">H_E</span>) cao nhất ở cả 6 thiết lập (đạt tới 160.64-195.28 trên Freeze-Omni), và duy trì rank cao hơn LoRA xuyên suốt các tầng decoder của LLM.</li>
+<li><strong>Qwen2.5-Omni (F1/EM):</strong> SHEMA vượt encoder LoRA <span class="math inline">r=8</span> và <span class="math inline">r=16</span> trên cả 3 tác vụ: SocialMaze đạt <code>.937/.873</code> (4s) vs <code>.910/.820</code> (<span class="math inline">r=8</span>) và <code>.931/.850</code> (<span class="math inline">r=16</span>); HITOM đạt <code>.927/.908</code> (6s) vs <code>.889/.830</code> và <code>.862/.817</code>; SLUE-SQA5 đạt <code>.631/.537</code> (8s) vs <code>.607/.510</code> và <code>.626/.530</code> (Raw: <code>.723/.445</code>, <code>.662/.560</code>, <code>.537/.415</code>).</li>
+<li><strong>Freeze-Omni (F1/EM):</strong> SHEMA vượt LoRA <span class="math inline">r=8</span> trên 3/3 tác vụ và vượt LoRA <span class="math inline">r=16</span> trên 2/3 tác vụ: HITOM đạt <code>.786/.710</code> (<span class="math inline">12\times</span>) vs <code>.718/.608</code> (<span class="math inline">r=8</span>) và <code>.760/.677</code> (<span class="math inline">r=16</span>); SLUE-SQA5 đạt <code>.509/.418</code> (<span class="math inline">8\times</span>) vs <code>.477/.390</code> và <code>.503/.410</code>; SocialMaze đạt <code>.925/.850</code> (<span class="math inline">8\times</span>) vs <code>.907/.813</code> (<span class="math inline">r=8</span>) và <code>.930/.870</code> (<span class="math inline">r=16</span>).</li>
+<li><strong>So với LLM LoRA:</strong> LLM LoRA vẫn dẫn đầu ở cả 6 cấu hình (ví dụ Qwen/HITOM <code>.940/.920</code>, Freeze/HITOM <code>.892/.875</code>, Freeze/SLUE <code>.622/.535</code>), nhưng SHEMA tiệm cận tốt trên Qwen2.5-Omni dù giữ LLM hoàn toàn đóng băng.</li>
+<li><strong>Ablation &amp; Can thiệp (F1):</strong> Điều kiện hóa kết hợp thời gian–độ sâu vượt time-only, layer-only (DPT) và content-aware trên cả 6 cấu hình (ví dụ Freeze/HITOM <code>.786</code> vs <code>.687</code>/<code>.704</code>/<code>.708</code>). Trộn tầng (layer-shuffled) làm giảm F1 mạnh nhất (-8.33 đến -33.09 điểm %), còn đảo ngược thời gian (-2.00 đến -16.35 điểm %) gây hại hơn trộn ngẫu nhiên (-1.04 đến -9.75 điểm %).</li>
+<li><strong>Hình học biểu diễn:</strong> SHEMA đạt hạng hiệu dụng <span class="math inline">r_{\text{eff}}</span> cao hơn LoRA ở đầu ra encoder <span class="math inline">H_E</span> (6/6), đầu vào LLM <span class="math inline">H_P</span> (5/6) và đầu ra decoder đóng băng <span class="math inline">r_L</span> (6/6, ví dụ Qwen/HITOM <code>507.3</code> vs <code>461.2</code>) dù độ khuếch đại chuẩn <span class="math inline">R_{\text{norm}}</span> thấp hơn (<code>6.75</code> vs <code>10.23</code>). Cắt cụt về rank-1 làm SHEMA tụt mạnh hơn LoRA ở 5/6 cấu hình (Qwen/SocialMaze <code>-0.340</code> vs <code>-0.070</code>), xác nhận vai trò chức năng của nhiễu đa chiều.</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>2 trong số 3 tập dữ liệu (HITOM và SocialMaze) sử dụng giọng đọc tổng hợp bằng Kokoro TTS chứ không phải giọng nói tự nhiên hoàn toàn. Prefix chỉ phụ thuộc vào tọa độ thời gian và độ sâu tầng chứ chưa phụ thuộc vào ngữ cảnh/nội dung âm thanh (content-agnostic). Mô hình được thiết kế chủ yếu cho streaming encoder, việc áp dụng cho non-streaming encoder đòi hỏi phân đoạn rõ ràng gây giảm hiệu suất.</p>
+              <div class="prose"><p>Đánh giá chỉ giới hạn ở 2 backbone và 3 tác vụ với tập dữ liệu nhỏ (2,000 train / 200 test), trong đó 2/3 tác vụ (HITOM, SocialMaze) dùng giọng tổng hợp từ Kokoro TTS nên hạn chế khả năng tổng quát sang môi trường thực. Prefix chỉ phụ thuộc chỉ số thời gian và tầng mà không phụ thuộc nội dung âm thanh, nên chưa đạt lắng nghe thích nghi ngữ cảnh thực thụ; kích thước nhóm <span class="math inline">g</span> tối ưu phải quét riêng theo từng tác vụ. Ngoài ra, phương pháp hướng tới streaming encoder gốc, vẫn kém LLM LoRA ở mọi cấu hình, thiếu đo đạc độ trễ suy luận và chưa công bố mã nguồn.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Không nhất thiết phải tinh chỉnh LLM decoder hoặc can thiệp nặng nề vào trọng số encoder để nâng cao năng lực suy luận tiếng nói; việc định hướng biểu diễn đa chiều (multidimensional representation steering) theo trục thời gian - độ sâu bên trong frozen encoder là giải pháp PEFT vừa nhẹ vừa rất hiệu quả cho streaming SpeechLLMs.</p>
+              <div class="prose"><p>Khi cần giữ nguyên hoàn toàn trọng số LLM và speech encoder (ví dụ triển khai đa tác vụ với một mô hình nền dùng chung), điều hướng biểu diễn theo tọa độ thời gian–độ sâu là lựa chọn thay thế hiệu quả hơn encoder LoRA và deep prompt tuning về mặt tham số. Phân tích hạng hiệu dụng và can thiệp suy luận cũng gợi ý rằng tạo ra biến thiên biểu diễn đa chiều dọc theo tiến trình âm thanh quan trọng hơn việc khuếch đại mạnh theo vài hướng cố định.</p>
 </div>
             </section>
         </div>
@@ -283,22 +274,22 @@
 
         <div class="dossier-score">
           <div class="dossier-score-line">
-            <span class="dossier-num num">66.2</span>
+            <span class="dossier-num num">55.0</span>
             <span class="dossier-max num">/100</span>
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Ý tưởng điều khiển động các biểu diễn âm thanh streaming theo tọa độ thời gian - độ sâu thông qua prefix tạm thời (prepend-and-strip) bên trong frozen encoder là độc đáo và khác biệt so với prompt tuning truyền thống.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kỹ thuật thanh lịch (sử dụng generator chia sẻ tham số, prepend-and-strip không làm tăng chiều dài chuỗi) cùng các phân tích hình học biểu diễn (effective rank, rank truncation, can thiệp nhân quả) rất chặt chẽ.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Đánh giá thực nghiệm vững chắc trên 2 backbone streaming phổ biến, so sánh chặt chẽ với encoder LoRA (r=8 và r=16), DPT, kèm các nghiên cứu ablation và phân tích can thiệp chi tiết.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Đưa ra hướng tiếp cận PEFT hứa hẹn cho các hệ thống omni-modal streaming SpeechLLM, tuy nhiên hiện chưa có thông tin phát hành mã nguồn mở công khai.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Bản tiền ấn phẩm arXiv từ phòng thí nghiệm thuộc Đại học Sungkyunkwan; phương pháp luận chi tiết, rõ ràng nhưng chưa trải qua bình duyệt tại hội nghị chuyên ngành.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 192.45,182.66 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="192.45" cy="182.66" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Ý tưởng điều kiện hóa prefix theo đồng thời chỉ số cửa sổ thời gian và độ sâu tầng encoder bằng MLP dùng chung, huấn luyện hoàn toàn từ response loss của LLM đóng băng là bước mở rộng sáng sủa nhưng mang tính cải tiến dần từ deep prompt/prefix tuning.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Kiến trúc prepend-and-strip gom cửa sổ theo thời gian rất gọn nhẹ và đi kèm hệ thống phân tích cơ chế chặt chẽ qua 3 câu hỏi nghiên cứu (can thiệp nhân quả, hạng hiệu dụng, cắt cụt hạng và quỹ đạo qua decoder).</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 3/5: Kết quả có trung bình 3 seed, đối sánh công bằng về tham số và ablation kỹ trên 2 streaming backbone khác biệt, song 2/3 tác vụ là giọng TTS, tập test nhỏ (200 mẫu), chọn g tối ưu theo từng tác vụ và thiếu đo đạc chi phí suy luận.</title>Evidence <tspan class="radar-value">3</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Có giá trị tham khảo tốt cho bài toán thích nghi streaming SpeechLLM khi phải giữ LLM đóng băng, nhưng bị giới hạn tối đa ở mức 3 do chưa công bố mã nguồn/trọng số, thiếu demo/triển khai thực tế và vẫn kém LLM LoRA trên mọi cấu hình.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Công trình từ nhóm nghiên cứu Sungkyunkwan University với thiết kế thực nghiệm rõ ràng và nêu đầy đủ hạn chế, nhưng hiện mới là bản thảo arXiv chưa qua bình duyệt và chưa có mã nguồn công khai.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Novelty</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Ý tưởng điều khiển động các biểu diễn âm thanh streaming theo tọa độ thời gian - độ sâu thông qua prefix tạm thời (prepend-and-strip) bên trong frozen encoder là độc đáo và khác biệt so với prompt tuning truyền thống.</dd>
+              <dd>Ý tưởng điều kiện hóa prefix theo đồng thời chỉ số cửa sổ thời gian và độ sâu tầng encoder bằng MLP dùng chung, huấn luyện hoàn toàn từ response loss của LLM đóng băng là bước mở rộng sáng sủa nhưng mang tính cải tiến dần từ deep prompt/prefix tuning.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -307,7 +298,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Bản tiền ấn phẩm arXiv từ phòng thí nghiệm thuộc Đại học Sungkyunkwan; phương pháp luận chi tiết, rõ ràng nhưng chưa trải qua bình duyệt tại hội nghị chuyên ngành.</dd>
+              <dd>Công trình từ nhóm nghiên cứu Sungkyunkwan University với thiết kế thực nghiệm rõ ràng và nêu đầy đủ hạn chế, nhưng hiện mới là bản thảo arXiv chưa qua bình duyệt và chưa có mã nguồn công khai.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -316,7 +307,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thiết kế kỹ thuật thanh lịch (sử dụng generator chia sẻ tham số, prepend-and-strip không làm tăng chiều dài chuỗi) cùng các phân tích hình học biểu diễn (effective rank, rank truncation, can thiệp nhân quả) rất chặt chẽ.</dd>
+              <dd>Kiến trúc prepend-and-strip gom cửa sổ theo thời gian rất gọn nhẹ và đi kèm hệ thống phân tích cơ chế chặt chẽ qua 3 câu hỏi nghiên cứu (can thiệp nhân quả, hạng hiệu dụng, cắt cụt hạng và quỹ đạo qua decoder).</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -325,31 +316,31 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Đưa ra hướng tiếp cận PEFT hứa hẹn cho các hệ thống omni-modal streaming SpeechLLM, tuy nhiên hiện chưa có thông tin phát hành mã nguồn mở công khai.</dd>
+              <dd>Có giá trị tham khảo tốt cho bài toán thích nghi streaming SpeechLLM khi phải giữ LLM đóng băng, nhưng bị giới hạn tối đa ở mức 3 do chưa công bố mã nguồn/trọng số, thiếu demo/triển khai thực tế và vẫn kém LLM LoRA trên mọi cấu hình.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Evidence</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Đánh giá thực nghiệm vững chắc trên 2 backbone streaming phổ biến, so sánh chặt chẽ với encoder LoRA (r=8 và r=16), DPT, kèm các nghiên cứu ablation và phân tích can thiệp chi tiết.</dd>
+              <dd>Kết quả có trung bình 3 seed, đối sánh công bằng về tham số và ablation kỹ trên 2 streaming backbone khác biệt, song 2/3 tác vụ là giọng TTS, tập test nhỏ (200 mẫu), chọn g tối ưu theo từng tác vụ và thiếu đo đạc chi phí suy luận.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Giữ đông cứng cả encoder lẫn LLM</li><li>Vượt trội encoder LoRA ở cùng tham số</li><li>Hiệu quả trên nhiều kiến trúc streaming</li><li>Phân tích biểu diễn sâu sắc và thuyết phục</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Thiết kế prefix thời gian–độ sâu gọn nhẹ</li><li>Vượt encoder LoRA r=8 trên cả 6 cấu hình</li><li>Thắng LoRA r=16 (5/6) với nửa số tham số</li><li>Phân tích hình học biểu diễn và can thiệp sâu</li><li>Giữ nguyên hoàn toàn trọng số encoder và LLM</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Phần lớn dữ liệu dùng TTS tổng hợp</li><li>Chưa điều kiện hóa theo nội dung âm thanh</li><li>Chỉ tối ưu cho kiến trúc streaming</li></ul>
+                <ul class="note-ul note-ul-con"><li>2/3 bộ dữ liệu dùng giọng TTS, tập test nhỏ</li><li>Chưa vượt LLM LoRA ở bất kỳ cấu hình nào</li><li>Chưa công bố mã nguồn và trọng số mô hình</li><li>Chưa đánh giá độ trễ và phụ thuộc chọn g</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Yunsu Kim và Eunil Park từ Đại học Sungkyunkwan (SKKU), công bố trên arXiv (arXiv:2612.03229).</p>
+                <p class="note-ctx">Yunsu Kim và Eunil Park (Sungkyunkwan University); bản thảo arXiv (<code>arXiv:2612.03229v1</code>, 12/2026), chưa công bố mã nguồn.</p>
               </div>
           </div>
     </div>

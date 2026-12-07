@@ -105,7 +105,7 @@
 
 <header class="article-hero">
   <div class="article-kicker">
-<span class="kicker-accent num">RANK #4 · 2026-W50</span><span class="topic-label topic-fg-speech-llm">Speech LLM</span>    <span class="mono-tag">PAPER</span>
+<span class="kicker-accent num">RANK #1 · 2026-W50</span><span class="topic-label topic-fg-speech-llm">Speech LLM</span>    <span class="mono-tag">PAPER</span>
 <span class="mono-tag">arXiv</span>  </div>
 
   <h1 class="article-title">LFM3 Technical Report</h1>
@@ -126,13 +126,13 @@
   </div>
 </header>
 
-<section class="mobile-score-strip" aria-label="Score summary: 85.0 out of 100">
+<section class="mobile-score-strip" aria-label="Score summary: 90.0 out of 100">
   <div class="mss-head">
     <div class="mss-total">
-      <span class="mss-num num">85.0</span>
+      <span class="mss-num num">90.0</span>
       <span class="mss-max num">/100</span>
     </div>
-      <span class="mss-rank num">#4</span>
+      <span class="mss-rank num">#1</span>
     <a class="mss-jump" href="#ranking-h">Full dossier</a>
   </div>
   <dl class="mss-dims">
@@ -164,8 +164,8 @@
         <dt>Impact</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span>          </span>
+          <span class="mss-val num">5/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -202,7 +202,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>LFM3 là thế hệ mô hình nền tảng thứ ba từ Liquid AI gồm 6 biến thể kích thước 2B (Base, Text, VL, Audio, Omni, Decision) cùng chia sẻ một backbone tri-hybrid hiệu quả. Mô hình được tối ưu hóa toàn diện bằng hardware-in-the-loop search kết hợp kiến trúc gated short convolution, sliding-window attention và global attention, mang lại khả năng xử lý đa phương thức (văn bản, thị giác, âm thanh thời gian thực) trực tiếp trên thiết bị biên (edge devices) với trọng lượng mở.</p>
+        <p><strong>LFM3</strong> là thế hệ thứ ba của Liquid Foundation Models gồm 6 mô hình lớp 2B (text, vision, audio, omni-modal và 2 decision models) dùng chung backbone 1.73B được thiết kế bằng hardware-in-the-loop search cho thiết bị edge. Điểm nhấn với mảng speech là causal audio encoder trạng thái cố định, codec streaming <strong>LiquidCodec</strong> (87<span class="math inline">\times</span> real-time trên 1 luồng CPU) và parallel depth decoder 3 bước, đạt SOTA về multilingual ASR, TTS naturalness và audio-visual trên thiết bị biên với open weights.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -228,46 +228,38 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Các mô hình đa phương thức on-device ngày nay phải đối mặt với giới hạn nghiêm ngặt về bộ nhớ và độ trễ: chi phí tính toán encoder ảnh hưởng trực tiếp tới Time to First Token (TTFT); video làm nhân độ phức tạp theo số khung hình; âm thanh đòi hỏi streaming thời gian thực với bộ nhớ giới hạn; tác vụ agentic khiến KV cache phình to trên ngữ cảnh dài. Các kiến trúc Transformer thuần thường quá nặng để chạy cục bộ trên điện thoại, laptop hay robot mà không cần offload lên server.</p>
+              <div class="prose"><p>Triển khai multimodal AI và agent trên điện thoại, laptop hay robot gặp nút cổ chai nghiêm trọng mà mô hình text không có: vision encoder làm tăng trực tiếp time-to-first-token (TTFT), audio cần mã hóa streaming với bộ nhớ không tăng theo thời lượng, speech synthesis phải giải mã nhanh hơn real-time trên cùng phần cứng, còn agent đòi hỏi KV cache nhỏ ở ngữ cảnh dài. LFM2 chỉ tối ưu backbone và ghép các encoder/codec sẵn có (SigLIP2, FastConformer, Mimi); LFM3 mở rộng thiết kế hardware-aware ra toàn bộ stack đa phương thức.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>LFM3 giải quyết các nút thắt trên bằng cách tối ưu toàn bộ hệ thống qua hardware-in-the-loop search trên 14 cấu hình thiết bị:</p>
-<ul>
-<li><strong>Tri-Hybrid Backbone</strong>: 24 tầng gồm 13 tầng gated short convolution (<span class="math inline">k=7</span>), 5 tầng sliding-window GQA (<span class="math inline">W=256</span>) và 6 tầng global GQA (partial RoPE với cơ số <span class="math inline">10^6</span> chỉ xoay một nửa số chiều). Kết cấu này giúp chỉ có 6 tầng global duy trì KV cache mở rộng theo context (<span class="math inline">12\text{ KiB}</span>/token ở 16-bit, cần chỉ <span class="math inline">1.6\text{ GB}</span> KV cache cho <span class="math inline">128\text{K}</span> tokens). Mạng dùng sandwich RMSNorm và head-wise sigmoid attention gating.</li>
-<li><strong>Liquid Vision Encoder (164M)</strong>: Xen kẽ 8 tầng gated 2D depthwise convolution (<span class="math inline">3\times 3</span>) và 6 tầng bidirectional GQA; xử lý cặp khung hình video đồng thời (<span class="math inline">2\times 16\times 16</span>), giảm <span class="math inline">2.2\times</span> FLOPs so với Qwen3.5-2B vision encoder.</li>
-<li><strong>Causal Audio Encoder (17 tầng, 768-dim)</strong>: 10 tầng gated short convolution (<span class="math inline">k=3</span>) và 7 tầng causal attention (cửa sổ <span class="math inline">2.56\text{ s}</span> / 32 tokens). Đầu vào log-mel 128-bin được downsample 8x thành token <span class="math inline">80\text{ ms}</span> (<span class="math inline">12.5\text{ Hz}</span>). Bộ nhớ encoder bị chặn, cho phép prefill vào backbone ngay khi người dùng đang nói (TTFT sau dứt lời có thể chỉ <span class="math inline">50\text{ ms}</span>).</li>
-<li><strong>LiquidCodec (74M) &amp; Parallel Depth Decoder</strong>: Codec dòng đối xứng 24 kHz dùng Grouped Finite Scalar Quantization (GFSQ, 12 nhóm, bitrate danh định <span class="math inline">1.65\text{ kbps}</span>, <span class="math inline">12.5\text{ Hz}</span>). Depth decoder 3 tầng dự đoán 12 codebook tokens song song theo kiểu MaskGIT qua 3 lượt (passes), thay vì 12 bước tự hồi quy tuần tự.</li>
-<li><strong>Huấn luyện</strong>: Pre-training trên 22T tokens (mở rộng context tới 256K). Post-training trải qua SFT (khử lặp bằng Antidoom/FTPO), Mixed RL (GRPO không chia std, có length bonus), MOPD (Multi-Domain On-Policy Distillation từ các giáo viên chuyên biệt), và Agentic RL / Task Arithmetic Merging.</li>
-</ul>
+              <div class="prose"><p><strong>1. Hardware-in-the-loop search &amp; Tri-Hybrid Backbone</strong>: Tối ưu trên 14 cấu hình phần cứng (Galaxy S26 Ultra, OnePlus 15, Raspberry Pi 5, M4 Max, Ryzen AI, CPU/GPU, Qualcomm Hexagon NPU). Backbone <code>LFM3-1.7B-Base</code> gồm 24 layer (<span class="math inline">d_{\text{model}}=2048</span>, SwiGLU 7680, vocab 128K BPE hỗ trợ 16 ngôn ngữ text): 13 gated short convolutions (<span class="math inline">k=7</span>) tính <span class="math inline">(\mathbf{B},\mathbf{C},\tilde{\mathbf{h}})=\text{Linear}_{\text{in}}(\mathbf{h})</span>, <span class="math inline">\mathbf{z}=\text{Conv}_k(\mathbf{B}\odot\tilde{\mathbf{h}})</span>, <span class="math inline">\mathbf{o}=\text{Linear}_{\text{out}}(\mathbf{C}\odot\mathbf{z})</span>; 5 sliding-window GQA (<span class="math inline">W=256</span>, full RoPE <span class="math inline">b=10^4</span>); 6 global GQA (partial RoPE <span class="math inline">\rho=0.5,b=10^6</span>). Tất cả attention dùng <span class="math inline">H=16,G=4,d_h=128</span>, QK-Norm, sandwich RMSNorm và head-wise sigmoid gate <span class="math inline">\gamma_t^{(h)}=\sigma(\mathbf{w}_h^\top\mathbf{x}_t)</span> giúp giảm outlier khi lượng tử hóa. Chỉ 6 global layer tăng KV cache (12 KiB/token FP16, tức 1.6 GB ở 128K context). <strong>2. Speech &amp; Multimodal Stack</strong>: <em>Causal Audio Encoder</em> nhận 16 kHz log-mel 128-bin (không chuẩn hóa toàn đoạn), qua 3 stride-2 conv (1 token/80 ms = 12.5 Hz) và 17 LFM layer (10 conv <span class="math inline">k=3</span>, 7 causal attention cửa sổ 2.56 s), cho phép prefill ngay khi người dùng đang nói (TTFT sau kết thúc câu tới 50 ms). <em>LiquidCodec</em> (74M, 24 kHz) dùng encoder/decoder đối xứng 8 LFM3 block (5 conv, 3 attention), STFT/iSTFT 75 Hz <span class="math inline">\to</span> 12.5 Hz và Grouped FSQ (12 nhóm <span class="math inline">\times</span> 4 chiều, mức <span class="math inline">(8,7,6,6)</span> <span class="math inline">\to</span> 12 codebook <span class="math inline">\times</span> 2,016 mã, <span class="math inline">\approx</span>1.65 kbps). <em>Parallel Depth Decoder</em> (3 layer bidirectional) sinh 12 mã/frame qua 3 bước MaskGIT song song (4 mã/bước). <em>Liquid Vision Encoder</em> (164M, 8 gated 2D conv <span class="math inline">3\times 3</span> + 6 bidirectional GQA 2D RoPE) ghép cặp 2 frame video. <strong>3. Huấn luyện</strong>: Backbone pre-train ~22T token (mở rộng 4K <span class="math inline">\to</span> 256K). <code>LFM3-Audio-2B</code> qua audio adaptation, mid-training (~1.1M giờ audio + 20% text, loss 0.6 text + 0.4 depth-decoder), SFT (kèm QAT Q4_0), chạy song song Audio GRPO (dùng sequence-level ratio trên log-likelihood của text và <span class="math inline">K</span> bước depth-decoder, kèm Audio Agentic RL trên 2,635 task) và Text RL rồi merge bằng task arithmetic (<span class="math inline">\lambda_a=0.6,\lambda_t=0.9</span>). <code>LFM3-Omni-2B</code> khởi tạo từ audio mid-training, xen kẽ frame video và audio đồng bộ thời gian, train 3 nhánh RL (audio+omni, text, vision) và merge (<span class="math inline">\lambda_a=0.75,\lambda_t=\lambda_v=0.25</span>). <code>LFM3-1.7B</code> dùng SFT + Antidoom FTPO (giảm lặp 20.5% <span class="math inline">\to</span> 0.4%) + Mixed RL + MOPD từ 6 teacher + Agentic RL.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Đánh giá hiệu năng suy luận biên trên llama.cpp (lượng hóa Q4_0 với QAD): AMD Ryzen AI Max+ 395, Apple M5 Max, iPhone 17 Pro (A19 Pro). GPU serving trên NVIDIA B200/B300 (SGLang/RIPL vs vLLM). Đánh giá ASR trên 8 tập dữ liệu tiếng Anh (Open ASR Leaderboard) và FLEURS 9 ngôn ngữ. Đánh giá TTS trên Seed-TTS-eval English (đo UTMOSv2 và WER của Whisper). Đánh giá âm thanh trên VoiceBench, MMAR, MMAU, MMSU. Đánh giá thị giác trên 62 benchmarks; đánh giá omni-modal trên Daily-Omni, WorldSense, OmniBench.</p>
+              <div class="prose"><p><strong>Dữ liệu &amp; Ngôn ngữ</strong>: Backbone hỗ trợ 16 ngôn ngữ text; <code>LFM3-Audio-2B</code> hỗ trợ ASR/TTS/translation cho 18 ngôn ngữ (19 locale), nhưng interleaved voice chat và live transcription chỉ hỗ trợ tiếng Anh. LiquidCodec pre-train 264,000 giờ (107 ngôn ngữ), fine-tune 55,000 giờ (<span class="math inline">\ge</span>24 kHz) với adversarial critics và QAT. <code>LFM3-Omni-2B</code> bổ sung 9.3M cross-modal chats. <strong>Baselines &amp; Metrics</strong>: Đánh giá trên Open ASR Leaderboard (8 bộ, WER), FLEURS (9 ngôn ngữ, WER/CER), Seed-TTS-eval (UTMOSv2, WER), VoiceBench, MMAU/MMAU-Pro/MMAR/MMSU, Daily-Omni/WorldSense/AV-SpeakerBench/OmniBench, 29 benchmark text (vs Qwen3.5-4B/9B, MiniCPM5-2B, Gemma 4 E4B) và 62 benchmark vision (vs Qwen3.5-2B/4B, Gemma 4 12B, GPT-5.6 Luna, Gemini 3.5 Flash Lite). <strong>Triển khai</strong>: Open weights (LFM Open License v1.0) định dạng BF16, FP8, NVFP4, GGUF (<code>llama.cpp</code> b11960+, có QAD-Q4_0 cho Text/VL), MLX, ONNX; hỗ trợ vLLM, SGLang, Transformers.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>LFM3-1.7B đạt trung bình 49.37 điểm trên 29 benchmark agent/coding/reasoning/long-context, vượt qua Qwen3.5-9B (47.24) dù kích thước nhỏ hơn 5 lần.</li>
-<li>Về tốc độ biên (bối cảnh 32K, llama.cpp Q4_0), LFM3-1.7B prefill nhanh hơn 2.51–2.80x, decode nhanh hơn 1.85–2.77x và dùng ít bộ nhớ hơn 1.40–1.66x so với baseline tốt nhất (đạt 43.7 tokens/s decode trên iPhone 17 Pro so với 15.8 của Qwen3.5-4B).</li>
-<li>LiquidCodec giải mã ở tốc độ 87x real-time và mã hóa ở 361x real-time trên 1 luồng CPU Apple M4 Max (nhanh hơn Mimi 13x khi encode và 2.9x khi decode).</li>
-<li>LFM3-Audio-2B đạt WER/CER trung bình đa ngôn ngữ thấp nhất trên FLEURS 9 ngôn ngữ với 6.03% (so với 6.43% của NVIDIA Audex 2B và 6.55% của Gemma 4 E4B), và chất lượng TTS cao nhất trên Seed-TTS-eval English với UTMOSv2 đạt 3.83 (WER 1.41%).</li>
-<li>LFM3-Omni-2B (2.17B) dẫn đầu benchmark nghe-nhìn Daily-Omni với 70.09 điểm, vượt mô hình lớn hơn Qwen2.5-Omni-7B (61.32 điểm) tới 8.8 điểm.</li>
-<li>LFM3-VL-2B đạt điểm trung bình 71.4 trên 62 benchmark thị giác, vượt Qwen3.5-2B (64.0) và đứng thứ nhất ở 3 hạng mục: Visual Grounding (77.3), Embodied Reasoning (64.4) và GUI Understanding (83.1).</li>
+<li><strong>LFM3-Audio-2B (2B) dẫn đầu Multilingual ASR &amp; TTS</strong>: Đạt WER/CER trung bình thấp nhất <strong>6.03%</strong> trên FLEURS 9 ngôn ngữ (vs NVIDIA Audex 2B 6.43%, Gemma 4 E4B 6.55%, Qwen2.5-Omni-3B 7.57%) và chất lượng TTS cao nhất trên Seed-TTS-eval với <strong>UTMOSv2 3.83 / WER 1.41%</strong> (vs Qwen2.5-Omni-3B 3.42 / 3.19%, LFM2.5-Audio-1.5B 3.22 / 1.90%). Trên VoiceBench đạt <strong>73.13</strong> (+18.0 so với LFM2.5-Audio-1.5B), MMAR <strong>50.60</strong> (+24.8), English ASR 8 bộ đạt <strong>6.23% WER</strong> (sau Kimi-Audio-7B 5.34% và Voxtral Mini 3B 5.51%).</li>
+<li><strong>LiquidCodec tốc độ vượt trội &amp; dễ học cho TTS</strong>: Trên 1 luồng CPU Apple M4 Max (FP32), đạt RTF encode <strong>0.0028</strong> (361<span class="math inline">\times</span> real-time) và decode <strong>0.0115</strong> (87<span class="math inline">\times</span> real-time), nhanh hơn Mimi <strong>13<span class="math inline">\times</span></strong> khi encode và <strong>2.9<span class="math inline">\times</span></strong> khi decode. Trong TTS ablation có kiểm soát (101k giờ, LFM3-1.7B), LiquidCodec BF16 đạt UTMOSv2 cao nhất trên cả 8 tập test (Seed-TTS EN <strong>3.39</strong> vs NanoCodec 3.29, X-Codec 2 3.24, Mimi 2.98).</li>
+<li><strong>LFM3-Omni-2B (2.17B) vượt trội audio-visual video</strong>: Dẫn đầu 6/10 benchmark cross-modal, bao gồm cả 3 bộ video+audio: <strong>Daily-Omni 70.09</strong> (hơn Qwen2.5-Omni-7B 10.7B tới <strong>8.8 điểm</strong>, 61.32), <strong>WorldSense 47.10</strong> và <strong>AV-SpeakerBench 46.79</strong>; EmbSpatial spoken VQA đạt <strong>67.59</strong> (+8.1 điểm).</li>
+<li><strong>Hiệu năng suy luận edge (<code>llama.cpp</code>, Q4_0)</strong>: <code>LFM3-Audio-2B</code> trên Galaxy S26 Ultra (CPU) đạt <strong>216 tok/s</strong> prefill (3.79<span class="math inline">\times</span> baseline tốt nhất), <strong>43.8 tok/s</strong> decode (2.22<span class="math inline">\times</span>) và <strong>2.22 GB</strong> RAM (ít hơn 2.00<span class="math inline">\times</span>). <code>LFM3-1.7B</code> trên iPhone 17 Pro (32K ctx) decode <strong>43.7 tok/s</strong> (2.77<span class="math inline">\times</span>) và chạy tới 256K ctx (5.24 GB RAM) trong khi mọi baseline bị kill ở 128K.</li>
+<li><strong>Text, Vision &amp; Decision</strong>: <code>LFM3-1.7B</code> đạt trung bình <strong>49.37</strong> trên 29 điểm (vượt Qwen3.5-9B <strong>47.24</strong>); <code>LFM3-VL-2B</code> đạt <strong>71.4</strong> trên 62 benchmark (vượt Qwen3.5-2B 64.0 và Gemini 3.5 Flash Lite 70.0), với vision encoder giảm <strong>2.2<span class="math inline">\times</span></strong> FLOPs (1.3 vs 2.8 TFLOPs). <code>d1-2B</code> đạt <strong>70.2</strong> vs <code>d1-3B</code> 65.4; <code>d1-Omni-2B</code> đạt <strong>92.5</strong> effective accuracy nhận diện 43 ngôn ngữ trên FLEURS với độ trễ <strong>5.8 ms</strong> trên H100.</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Mô hình 1.7B vẫn bị giới hạn năng lực kiến thức chuyên sâu thuần túy (GPQA Diamond chỉ đạt 63.37 so với 80.40 của Qwen3.5-9B; HLE không dùng tool chỉ đạt 7.17%). Khả năng agentic coding phức tạp (SWE-bench, Terminal-Bench) và retrieval RULER 128K vẫn yếu hơn các mô hình lớn. LFM3-Audio-2B chỉ hỗ trợ voice chat xen kẽ và live transcription bằng tiếng Anh. LFM3-Omni-2B bị giới hạn ngữ cảnh ở mức 32K tokens và không suy luận (thinking) từng bước trước khi trả lời.</p>
+              <div class="prose"><p>Ở cỡ 1.7B–2B, <code>LFM3-1.7B</code> vẫn kém mô hình lớn trên tác vụ nặng kiến thức (GPQA Diamond 63.37 vs 80.40), agentic coding (SWE-bench/Terminal-Bench) và RULER 128K (65.56 vs 87.11). Với mảng speech, <code>LFM3-Audio-2B</code> chỉ hỗ trợ interleaved voice chat và live transcription bằng tiếng Anh, chưa có bản QAD GGUF, và English ASR (6.23%) nhỉnh hơn nhẹ so với LFM2.5-Audio-1.5B (6.13%). LiquidCodec kém NanoCodec về PESQ và CER tái tạo. <code>LFM3-Omni-2B</code> không có reasoning, giới hạn context 32K và hy sinh một phần điểm VoiceBench/tool-calling/vision math so với mô hình chuyên biệt. <code>d1-Omni-2B</code> suy giảm mạnh trên đoạn nói dài (Belebele giảm 41.8 điểm).</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>LFM3 chứng minh kiến trúc lai tri-hybrid (Gated Convolutions + Sliding Window Attention + rất ít Global Attention) là lựa chọn tối ưu cho mô hình đa phương thức on-device, giảm kích thước KV cache xuống mức tối thiểu mà không hy sinh năng lực mô hình. Kỹ thuật GFSQ kết hợp Parallel Depth Decoder và Causal Audio Encoder cung cấp công thức chuẩn xác cho các hệ thống đàm thoại bằng giọng nói toàn phần (full-duplex / speech-to-speech) thời gian thực trên CPU thiết bị di động.</p>
+              <div class="prose"><p>LFM3 chứng minh rằng tối ưu đồng thời kiến trúc toàn stack (conv/SWA/global + causal encoder + GFSQ codec + MaskGIT 3-pass depth decoder) mở khóa trợ lý giọng nói và omni-modal thời gian thực ngay trên điện thoại với ~2 GB RAM. Các kỹ sư speech có thể tận dụng ngay <strong>LiquidCodec</strong> độc lập để giảm mạnh tải CPU/độ trễ khi tạo giọng nói, hoặc dùng <code>LFM3-Audio-2B</code>/<code>LFM3-Omni-2B</code> kèm <code>d1-Omni-2B</code> (routing/classification 1 forward pass) cho pipeline voice agent on-device; tuy nhiên cần lưu ý giới hạn tiếng Anh ở chế độ voice chat xen kẽ và cân nhắc retrieval cho tác vụ cần tri thức rộng.</p>
 </div>
             </section>
         </div>
@@ -283,13 +275,13 @@
 
         <div class="dossier-score">
           <div class="dossier-score-line">
-            <span class="dossier-num num">85.0</span>
+            <span class="dossier-num num">90.0</span>
             <span class="dossier-max num">/100</span>
           </div>
-            <span class="dossier-rank num">#4 IN 2026-W50</span>
+            <span class="dossier-rank num">#1 IN 2026-W50</span>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 247.5,109.57 214.08,212.43 116.74,197.54 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="247.5" cy="109.57" r="3.5"/><circle class="radar-dot" cx="214.08" cy="212.43" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Ứng dụng triệt để phương pháp hardware-in-the-loop search để đồng thiết kế toàn bộ stack: backbone tri-hybrid, 2D conv-attention vision encoder, causal audio encoder và GFSQ codec kèm parallel depth decoder.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 5/5: Mô tả kiến trúc, công thức toán học, chi tiết KV cache, thiết kế lượng hóa QAD/QAT và quy trình huấn luyện đa giai đoạn (MOPD, Mixed RL, Agentic RL) với độ sâu kỹ thuật xuất sắc.</title>Technical <tspan class="radar-value">5</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 5/5: Hệ thống bảng biểu thực nghiệm khổng lồ bao quát text, vision (62 benchmarks), audio (ASR, TTS, VoiceBench), omni, robot embodied AI, cùng số liệu profile latency/memory trên hàng loạt phần cứng thực tế.</title>Evidence <tspan class="radar-value">5</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Cung cấp một giải pháp SLM đa phương thức 2B thực dụng chạy cục bộ trên điện thoại, PC và robot với trọng số mở, tối ưu sâu cho llama.cpp và MLX.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Báo cáo kỹ thuật chính thức từ đội ngũ Liquid AI với danh sách tác giả và kiểm thử đo lường phần cứng thực tế rất rõ ràng, đi kèm phát hành mã nguồn/trọng số mở trên Hugging Face.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 247.5,109.57 214.08,212.43 105.92,212.43 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="247.5" cy="109.57" r="3.5"/><circle class="radar-dot" cx="214.08" cy="212.43" r="3.5"/><circle class="radar-dot" cx="105.92" cy="212.43" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Mở rộng hardware-in-the-loop search xuyên suốt backbone tri-hybrid, vision/causal audio encoder, GFSQ LiquidCodec và parallel depth decoder 3 bước trong cùng một họ mô hình 2B là đóng góp kiến trúc hệ thống rất mạch lạc, dù các thành phần riêng lẻ kế thừa từ SWA, GFSQ, MaskGIT và MOPD.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 5/5: Độ sâu kỹ thuật và kỹ nghệ hệ thống xuất sắc từ thiết kế toán học (partial RoPE, head-wise gate, GFSQ, sequence-level GRPO trên multi-pass depth decoder), Antidoom FTPO, MOPD, hạ tầng async RL token-in/token-out đến QAD-Q4_0 và ứng dụng robot.</title>Technical <tspan class="radar-value">5</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 5/5: Thực nghiệm cực kỳ toàn diện trên hàng trăm benchmark text, vision, ASR/TTS/audio, omni và decision so với các baseline mạnh (Qwen3.5, Gemma 4, Qwen2.5-Omni, Kimi-Audio, NanoCodec, Mimi), đi kèm ablation TTS có kiểm soát, đánh giá theo từng giai đoạn huấn luyện và benchmark tốc độ/bộ nhớ trên thiết bị thật.</title>Evidence <tspan class="radar-value">5</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 5/5: Phát hành đầy đủ open weights cho cả 6 mô hình, base model và LiquidCodec độc lập ở nhiều định dạng (GGUF, MLX, ONNX, FP8, NVFP4) kèm hỗ trợ upstream llama.cpp, tạo tác động thực tiễn rất lớn cho speech và multimodal AI trên thiết bị biên.</title>Impact <tspan class="radar-value">5</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Báo cáo chính thức từ Liquid AI với 63 tác giả, mã trọng số mở trên Hugging Face, tích hợp sẵn vào llama.cpp/vLLM/SGLang và phân tích hạn chế minh bạch, nhưng hiện vẫn là arXiv preprint chưa qua peer-review.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
@@ -299,7 +291,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Ứng dụng triệt để phương pháp hardware-in-the-loop search để đồng thiết kế toàn bộ stack: backbone tri-hybrid, 2D conv-attention vision encoder, causal audio encoder và GFSQ codec kèm parallel depth decoder.</dd>
+              <dd>Mở rộng hardware-in-the-loop search xuyên suốt backbone tri-hybrid, vision/causal audio encoder, GFSQ LiquidCodec và parallel depth decoder 3 bước trong cùng một họ mô hình 2B là đóng góp kiến trúc hệ thống rất mạch lạc, dù các thành phần riêng lẻ kế thừa từ SWA, GFSQ, MaskGIT và MOPD.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -308,7 +300,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Báo cáo kỹ thuật chính thức từ đội ngũ Liquid AI với danh sách tác giả và kiểm thử đo lường phần cứng thực tế rất rõ ràng, đi kèm phát hành mã nguồn/trọng số mở trên Hugging Face.</dd>
+              <dd>Báo cáo chính thức từ Liquid AI với 63 tác giả, mã trọng số mở trên Hugging Face, tích hợp sẵn vào llama.cpp/vLLM/SGLang và phân tích hạn chế minh bạch, nhưng hiện vẫn là arXiv preprint chưa qua peer-review.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -317,16 +309,16 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span>                </span>
                 <span class="crit-val num">5/5</span>
               </dt>
-              <dd>Mô tả kiến trúc, công thức toán học, chi tiết KV cache, thiết kế lượng hóa QAD/QAT và quy trình huấn luyện đa giai đoạn (MOPD, Mixed RL, Agentic RL) với độ sâu kỹ thuật xuất sắc.</dd>
+              <dd>Độ sâu kỹ thuật và kỹ nghệ hệ thống xuất sắc từ thiết kế toán học (partial RoPE, head-wise gate, GFSQ, sequence-level GRPO trên multi-pass depth decoder), Antidoom FTPO, MOPD, hạ tầng async RL token-in/token-out đến QAD-Q4_0 và ứng dụng robot.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Impact</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span>                </span>
+                <span class="crit-val num">5/5</span>
               </dt>
-              <dd>Cung cấp một giải pháp SLM đa phương thức 2B thực dụng chạy cục bộ trên điện thoại, PC và robot với trọng số mở, tối ưu sâu cho llama.cpp và MLX.</dd>
+              <dd>Phát hành đầy đủ open weights cho cả 6 mô hình, base model và LiquidCodec độc lập ở nhiều định dạng (GGUF, MLX, ONNX, FP8, NVFP4) kèm hỗ trợ upstream llama.cpp, tạo tác động thực tiễn rất lớn cho speech và multimodal AI trên thiết bị biên.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -335,22 +327,22 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span>                </span>
                 <span class="crit-val num">5/5</span>
               </dt>
-              <dd>Hệ thống bảng biểu thực nghiệm khổng lồ bao quát text, vision (62 benchmarks), audio (ASR, TTS, VoiceBench), omni, robot embodied AI, cùng số liệu profile latency/memory trên hàng loạt phần cứng thực tế.</dd>
+              <dd>Thực nghiệm cực kỳ toàn diện trên hàng trăm benchmark text, vision, ASR/TTS/audio, omni và decision so với các baseline mạnh (Qwen3.5, Gemma 4, Qwen2.5-Omni, Kimi-Audio, NanoCodec, Mimi), đi kèm ablation TTS có kiểm soát, đánh giá theo từng giai đoạn huấn luyện và benchmark tốc độ/bộ nhớ trên thiết bị thật.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Bộ nhớ KV cache cực nhỏ nhờ chỉ 6 tầng global</li><li>Tốc độ encode/decode âm thanh vượt trội (87x real-time)</li><li>Năng lực đa phương thức toàn diện dưới 2.2B tham số</li><li>Quy trình post-training MOPD và Agentic RL bài bản</li><li>Phát hành trọng số mở và hỗ trợ đa dạng định dạng (llama.cpp, MLX)</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Thiết kế hardware-in-the-loop xuyên suốt toàn bộ stack đa phương thức</li><li>LiquidCodec cực nhanh (87x RT CPU) và dễ học cho TTS</li><li>Causal audio encoder streaming, TTFT thấp tới 50 ms</li><li>Hiệu năng edge/long-context vượt trội, mở đầy đủ weights và format</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Năng lực giải bài toán tri thức khó còn hạn chế</li><li>Chế độ Live transcription/interleaved audio chỉ hỗ trợ tiếng Anh</li><li>Context của Audio và Omni bị giới hạn ở mức 32K</li></ul>
+                <ul class="note-ul note-ul-con"><li>Interleaved voice chat và live transcription chỉ hỗ trợ tiếng Anh</li><li>LFM3-Omni-2B không có reasoning và giới hạn context 32K</li><li>LiquidCodec tái tạo PESQ/CER kém NanoCodec</li><li>LFM3-Audio-2B chưa có checkpoint lượng tử hóa QAD</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Liquid AI; Báo cáo kỹ thuật phát hành mở (arXiv:2612.00514, tháng 11/2026) kèm trọng số mở trên Hugging Face.</p>
+                <p class="note-ctx">Liquid AI Team (63 tác giả, Liquid AI); báo cáo kỹ thuật arXiv:2612.00514v1 (30/11/2026), phát hành open weights dưới LFM Open License v1.0 trên Hugging Face.</p>
               </div>
           </div>
     </div>

@@ -126,10 +126,10 @@
   </div>
 </header>
 
-<section class="mobile-score-strip" aria-label="Score summary: 60.0 out of 100">
+<section class="mobile-score-strip" aria-label="Score summary: 63.7 out of 100">
   <div class="mss-head">
     <div class="mss-total">
-      <span class="mss-num num">60.0</span>
+      <span class="mss-num num">63.7</span>
       <span class="mss-max num">/100</span>
     </div>
     <a class="mss-jump" href="#ranking-h">Full dossier</a>
@@ -147,8 +147,8 @@
         <dt>Credibility</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -201,7 +201,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>Nghiên cứu đề xuất gMuVAP (Guided Speaker Embedding-based MuVAP), mô hình dự đoán turn-taking trong hội thoại đa bên kết hợp face embedding và audio speaker profile từ monaural mixture speech. Bằng cơ chế tự cập nhật speaker profile qua VAD nội bộ và kỹ thuật identifier dropout, gMuVAP duy trì hiệu năng tương đương khi nhìn thấy mặt và vượt trội đáng kể khi mất hoàn toàn tín hiệu thị giác.</p>
+        <p>Bài báo đề xuất <strong>gMuVAP</strong> (Guided Speaker Embedding-based MuVAP), mô hình dự đoán turn-taking đa người nói từ âm thanh đơn kênh kết hợp face embeddings và speaker profiles trích xuất bằng Guided Speaker Embedding. Nhờ cơ chế tự cập nhật profile theo thời gian thực qua VAD head nội tại và <strong>identifier dropout</strong>, gMuVAP giữ nguyên hiệu năng khi thấy mặt đồng thời tăng mạnh độ bền nhận diện người nói khi mất hình ảnh.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -227,37 +227,38 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Mô hình MuVAP trước đây cho phép dự đoán turn-taking đa bên trên một kênh âm thanh duy nhất bằng cách gán định danh người nói qua face embedding từ mô hình Active Speaker Detection (ASD). Tuy nhiên, khi khuôn mặt bị che khuất, người nói quay đầu hoặc di chuyển ra ngoài khung hình camera, MuVAP mất toàn bộ định danh, khiến độ chính xác theo dõi lượt lời suy giảm nghiêm trọng.</p>
+              <div class="prose"><p>Mô hình turn-taking đa người nói trước đó là MuVAP hoạt động trên âm thanh hỗn hợp đơn kênh với số người nói tùy ý, nhưng chỉ dựa vào face embeddings từ Active Speaker Detection (ASD) để định danh từng người tham gia. Khi khuôn mặt bị che khuất, quay đi, ra khỏi khung hình camera hoặc lỗi phát hiện mặt, manh mối định danh bị mất hoàn toàn, dẫn đến sụt giảm nghiêm trọng khả năng theo dõi trạng thái lượt nói (turn-state tracking).</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>gMuVAP tích hợp thêm Guided Speaker Embedding trích xuất đặc trưng âm thanh của từng người nói từ luồng âm thanh trộn monaural, sử dụng nhãn voice activity của người nói đích và người không phải đích làm điều kiện hướng dẫn. Để xử lý streaming, hàm pooling được thay bằng phép tính trung bình cộng dồn (cumulative average) trên các đoạn voice activity của từng người nói up to thời điểm <span class="math inline">t</span> nhằm tạo speaker profile <span class="math inline">z_{spk,t}^{(n)}</span>, sau đó ghép nối (concatenate) với face embedding <span class="math inline">z_{face,t}^{(n)}</span>. Trong suy luận, thay vì dùng diarization ngoài, mô hình bổ sung một VAD head được huấn luyện qua loss <span class="math inline">\mathcal{L}_{vad}</span> để tự dự đoán voice activity và tự cập nhật profile lặp (self-guided loop). Tổng loss huấn luyện là <span class="math inline">\mathcal{L} = \mathcal{L}_{gvap} + \mathcal{L}_{svap} + \mathcal{L}_{vad}</span>. Kỹ thuật Identifier Dropout (gồm Face Dropout và Speaker Profile Dropout) được áp dụng trong quá trình huấn luyện để tránh mô hình phụ thuộc hoàn toàn vào một modal.</p>
+              <div class="prose"><p>Kế thừa khung <strong>Role-Relative Projection</strong> của MuVAP, mô hình dùng đặc trưng âm thanh hỗn hợp <span class="math inline">X\in\mathbb{R}^{T\times D}</span> từ causal speech encoder (Mimi), đặc trưng hội thoại <span class="math inline">z_{\text{vap},t}=g_{\text{vap}}(X_{1:t})</span> và face embedding <span class="math inline">z^{(n)}_{\text{face},t}=g_{\text{asd}}(X_{1:t},F^{(n)}_{1:t})</span> từ causal TalkNet-based ASD. MuVAP dùng Speaker VAP (SVAP) phân loại nhị phân hoạt động nói của từng người trong <span class="math inline">K=4</span> bins thuộc 2 giây kế tiếp (loss <span class="math inline">\mathcal{L}_{\text{svap}}</span>) để chọn current holder và next holder, rồi dùng Global VAP (GVAP) phân loại trạng thái chung của hai holder thành <span class="math inline">C</span> lớp rời rạc trên cửa sổ 2 giây trước/sau (loss <span class="math inline">\mathcal{L}_{\text{gvap}}</span>). Để khắc phục lỗi mất mặt, <strong>gMuVAP</strong> bổ sung <strong>Guided Speaker Embedding (GSE)</strong>: tính đặc trưng khung <span class="math inline">v=f(X,\ell_{\text{tar}},\ell_{\text{n-tar}})\in\mathbb{R}^{T\times D}</span> và <span class="math inline">z_{\text{spk}}=p(v,\ell_{\text{tar}})\in\mathbb{R}^{D}</span> có điều kiện trên voice activity của target (<span class="math inline">\ell_{\text{tar}}</span>) và non-target (<span class="math inline">\ell_{\text{n-tar}}</span>) để tránh nhiễu khi nói chồng lấn. Để chạy streaming, pooling <span class="math inline">p</span> được thay bằng trung bình tích lũy trên các đoạn hoạt động của người <span class="math inline">n</span> đến bước <span class="math inline">t</span>, tạo profile <span class="math inline">z^{(n)}_{\text{spk},t}</span> (dùng teacher forcing khi train) rồi nối với <span class="math inline">z^{(n)}_{\text{face},t}</span> làm đầu vào định danh. Khi suy luận, thay vì dùng diarization ngoài, mô hình thêm VAD head (<span class="math inline">g_{\text{activity}}</span>) huấn luyện bằng BCE loss <span class="math inline">\mathcal{L}_{\text{vad}}</span> (tổng <span class="math inline">\mathcal{L}=\mathcal{L}_{\text{gvap}}+\mathcal{L}_{\text{svap}}+\mathcal{L}_{\text{vad}}</span>) để tự dự đoán voice activity tại bước <span class="math inline">t</span> từ profile đến <span class="math inline">t-1</span> rồi cập nhật lại profile (chế độ <code>loop</code>). Cuối cùng, <strong>identifier dropout</strong> (gồm face dropout và speaker profile dropout) được áp dụng lúc train để tránh phụ thuộc đơn lẻ vào một modality.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Guided speaker embedding xây dựng trên causal ReDimNet2 huấn luyện bằng AAM-softmax trên VoxCeleb1&amp;2 dev sets. Turn-taking model huấn luyện và đánh giá trên AMI Corpus (15 cuộc họp ở eval set), sử dụng speech encoder Mimi, cùng các pretrained models VAP và ASD đóng băng từ MuVAP. Đánh giá kiểm thử giả lập face drop ratio từ 0.0 đến 1.0 (sau mốc <span class="math inline">T_0</span> khi mỗi người nói tích lũy đủ 1 giây phát biểu) và các trường hợp mất mặt tự nhiên (Seen vs Unseen). Các chỉ số gồm GVAP F1 (trạng thái hold/shift), Cur. (độ chính xác định danh người đang nói trước điểm quyết định), S/H (độ chính xác định danh người nói lượt kế tiếp trung bình trên Shift và Hold), và VAD F1.</p>
+              <div class="prose"><p><strong>Dữ liệu</strong>: VoxCeleb1&amp;2 (dev sets) huấn luyện GSE; AMI Corpus huấn luyện và đánh giá turn-taking (15 cuộc họp AMI eval set). <strong>Mô hình</strong>: Mimi làm speech encoder; VAP và ASD lấy từ MuVAP công khai; causal speaker encoder cho GSE dựa trên ReDimNet2 bỏ temporal downsampling strides, huấn luyện với AAM-softmax (tất cả đóng băng khi train turn-taking). Face dropout (10 đoạn 0.2–1.0s xác suất 0.4; toàn cửa sổ xác suất 0.6) áp dụng cho cả baseline MuVAP và gMuVAP; gMuVAP thêm profile dropout (xác suất 0.3). <strong>Đánh giá</strong>: So sánh <code>loop</code> (tự cập nhật VAD) và <code>oracle</code> (ground-truth VAD). Sau mốc <span class="math inline">T_0</span> (khi mọi người đã nói đủ 1s và thấy mặt), bỏ mặt theo đoạn liên tục với drop ratio 0.0–1.0 (bước 0.1; trung bình 5 seeds cho 0.1–0.9). <strong>Thước đo</strong>: GVAP macro F1, Cur., S/H (Shift/Hold), VAD F1; kiểm định permutation test cấp cuộc họp (<span class="math inline">p&lt;0.05</span>). <strong>Compute</strong>: Không được nêu trong tài liệu.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Ở tỷ lệ mất mặt hoàn toàn (Drop 1.0), gMuVAP (loop) đạt Cur. 52.0% và S/H 46.6% (Hold 51.9%), vượt trội có ý nghĩa thống kê so với baseline MuVAP (Cur. 26.3%, S/H 31.3%, Hold 26.1%).</li>
-<li>Ở điều kiện bình thường không mất mặt (Drop 0.0), gMuVAP (loop) duy trì hiệu năng tương đương MuVAP: F1 73.7% vs 72.1%, Cur. 91.5% vs 90.4%, S/H 76.6% vs 75.8%.</li>
-<li>Khi khuôn mặt bị che khuất tự nhiên nhưng đã từng được nhìn thấy trước đó (Seen condition), gMuVAP (loop) vượt trội rõ rệt MuVAP: Cur. đạt 85.5% vs 75.0% và S/H đạt 83.5% vs 76.4%.</li>
-<li>Trong thử nghiệm ablation, loại bỏ speaker profile dropout khiến Cur. của mô hình loop giảm từ 74.7% xuống 68.4% và VAD F1 giảm từ 74.1% xuống 68.9%.</li>
+<li><strong>Đủ hình ảnh (Drop 0.0)</strong>: gMuVAP (<code>loop</code>) đạt F1 73.7%, Cur. 91.5%, S/H 76.6% (Shift 62.6%/Hold 90.6%), tương đương MuVAP (72.1%, 90.4%, 75.8% [62.3%/89.3%]); bản <code>oracle</code> vượt trội có ý nghĩa với Cur. 95.3% và S/H 80.9% (Hold 96.1%).</li>
+<li><strong>Mất mặt hoàn toàn sau <span class="math inline">T_0</span> (Drop 1.0)</strong>: gMuVAP (<code>loop</code>) cải thiện có ý nghĩa so với MuVAP ở Cur. (52.0% vs 26.3%) và S/H (46.6% vs 31.3%; Hold 51.9% vs 26.1%), còn <code>oracle</code> đạt Cur. 78.9% và S/H 60.9% (Hold 80.7%).</li>
+<li><strong>Mất mặt một nửa (Drop 0.5)</strong>: gMuVAP (<code>loop</code>) đạt Cur. 77.6%, Hold 76.9%, F1 73.4% so với MuVAP (Cur. 72.6%, Hold 74.9%, F1 71.7%), trong khi <code>oracle</code> đạt Cur. 87.2% và Hold 87.9% (vượt trội có ý nghĩa).</li>
+<li><strong>Mất mặt tự nhiên trên AMI eval</strong>: Ở nhóm Seen (76 sự kiện, mặt từng xuất hiện), <code>loop</code> vượt MuVAP với Cur. 85.5% vs 75.0% và S/H 83.5% vs 76.4%. Ngược lại, ở Unseen (37 sự kiện, mặt chưa từng xuất hiện), <code>loop</code> giảm xuống Cur. 48.6%, S/H 37.4% so với MuVAP (55.4%, 43.9%), trong khi <code>oracle</code> đạt 89.2% và 77.8%.</li>
+<li><strong>Ablation identifier dropout (gộp mọi drop ratio)</strong>: Ở chế độ <code>loop</code>, bỏ profile dropout làm giảm có ý nghĩa Cur. (74.7% xuống 68.4%), Hold (75.1% xuống 66.0%) và VAD F1 (74.1% xuống 68.9%), nhưng tăng Shift (51.3% lên 55.5%). Ở <code>oracle</code>, bỏ face dropout làm giảm mạnh Cur. (87.5% xuống 77.0%) và S/H (71.0% xuống 65.8%).</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Mô hình loop suy giảm hiệu năng khi gặp người chưa từng nhìn thấy mặt trong hội thoại (Unseen condition: Cur. giảm còn 48.6% so với 55.4% của MuVAP) do thiếu tín hiệu ban đầu để kích hoạt cập nhật speaker profile. Speaker embedding cũng không giúp ích nhiều cho việc dự đoán người nói kế tiếp trong các pha chuyển giao lượt lời (Shift).</p>
+              <div class="prose"><p>Thiết kế hiện tại không xử lý được người nói chưa từng xuất hiện trong khung hình (Unseen) ở chế độ <code>loop</code> do thiếu cả face embedding lẫn profile ban đầu để ước lượng VAD. Khoảng cách giữa <code>loop</code> và <code>oracle</code> vẫn lớn (ví dụ Drop 1.0: Cur. 52.0% vs 78.9%) do lỗi VAD nội tại (VAD F1 74.1%) và độ nhạy với lỗi VAD khi dùng profile dropout. Ngoài ra, speaker embedding ít cải thiện dự đoán Shift hay GVAP F1; nghiên cứu mới thử trên 15 cuộc họp AMI eval, chưa báo cáo độ trễ thực tế hay thử nghiệm triển khai thực địa.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Kết hợp audio speaker profile tự trích xuất và visual face embedding cùng cơ chế tự phản hồi VAD nội bộ giúp hệ thống đàm thoại đa bên full-duplex duy trì nhận diện lượt lời ổn định trước các sự cố che khuất camera thực tế mà không cần thêm hệ thống diarization cồng kềnh.</p>
+              <div class="prose"><p>Tích hợp Guided Speaker Embedding dạng streaming vào mô hình turn-taking đa phương thức cùng cơ chế tự cập nhật VAD và identifier dropout là giải pháp gọn nhẹ, tránh phụ thuộc diarization ngoài và giúp hệ thống hội thoại/robot bám sát người đang nói (Cur./Hold) khi mất hình ảnh. Để đưa vào sản phẩm thực tế và tiệm cận mức <code>oracle</code>, kỹ sư cần tập trung cải thiện chất lượng VAD nội tại và bổ sung cơ chế khởi tạo profile cho người nói ngoài khung hình.</p>
 </div>
             </section>
         </div>
@@ -273,12 +274,12 @@
 
         <div class="dossier-score">
           <div class="dossier-score-line">
-            <span class="dossier-num num">60.0</span>
+            <span class="dossier-num num">63.7</span>
             <span class="dossier-max num">/100</span>
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Kết hợp khéo léo Guided Speaker Embedding với mô hình MuVAP sẵn có và đề xuất vòng lặp self-guided VAD cùng identifier dropout.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế hệ thống streaming streaming hợp lý với cumulative pooling, VAD head tự đóng vòng lặp và chiến lược dropout đối phó mất modal chặt chẽ.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Thực nghiệm đa dạng qua nhiều drop ratio, phân tích trường hợp tự nhiên Seen/Unseen, kiểm định thống kê permutation test và ablation chi tiết.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Cung cấp giải pháp thiết thực cho robot xã hội và hệ thống đối thoại đa bên thực tế, dù hiện tại mới kiểm chứng offline trên AMI Corpus.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Nghiên cứu từ Đại học Osaka thuộc dự án cấp quốc gia FRONTia (METI/NEDO), công bố mã nguồn mở công khai.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 203.26,197.54 127.55,182.66 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Kết hợp khéo léo Guided Speaker Embedding, vòng lặp tự cập nhật VAD và identifier dropout vào khung MuVAP sẵn có, mang tính mở rộng thực dụng hơn là tạo ra paradigm mới.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Chuyển đổi GSE sang dạng streaming bằng trung bình tích lũy hợp lý, thiết kế vòng lặp tự hướng dẫn qua VAD head tránh phụ thuộc ngoài, và phân tích cơ chế bổ trợ của hai loại identifier dropout chặt chẽ.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Thực nghiệm bài bản trên 15 cuộc họp AMI eval qua 11 mức drop ratio (5 seeds), có topline oracle, phân tích Seen/Unseen tự nhiên, ablation và permutation test; chỉ thiếu đa dạng bộ dữ liệu và benchmark thời gian thực.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Giải quyết trực tiếp điểm yếu thực tế của MuVAP khi mất hình ảnh và có mã nguồn mở, nhưng hiệu quả chủ yếu ở Cur./Hold, còn khoảng cách lớn so với oracle và chưa có số liệu độ trễ hay triển khai thực địa.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Nhóm tác giả uy tín về hệ thống hội thoại tại The University of Osaka/AIST (chương trình FRONTia), phương pháp trình bày minh bạch, có kiểm định thống kê và công bố mã nguồn công khai dù mới ở dạng arXiv preprint.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
@@ -288,16 +289,16 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Kết hợp khéo léo Guided Speaker Embedding với mô hình MuVAP sẵn có và đề xuất vòng lặp self-guided VAD cùng identifier dropout.</dd>
+              <dd>Kết hợp khéo léo Guided Speaker Embedding, vòng lặp tự cập nhật VAD và identifier dropout vào khung MuVAP sẵn có, mang tính mở rộng thực dụng hơn là tạo ra paradigm mới.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Credibility</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Nghiên cứu từ Đại học Osaka thuộc dự án cấp quốc gia FRONTia (METI/NEDO), công bố mã nguồn mở công khai.</dd>
+              <dd>Nhóm tác giả uy tín về hệ thống hội thoại tại The University of Osaka/AIST (chương trình FRONTia), phương pháp trình bày minh bạch, có kiểm định thống kê và công bố mã nguồn công khai dù mới ở dạng arXiv preprint.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -306,7 +307,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thiết kế hệ thống streaming streaming hợp lý với cumulative pooling, VAD head tự đóng vòng lặp và chiến lược dropout đối phó mất modal chặt chẽ.</dd>
+              <dd>Chuyển đổi GSE sang dạng streaming bằng trung bình tích lũy hợp lý, thiết kế vòng lặp tự hướng dẫn qua VAD head tránh phụ thuộc ngoài, và phân tích cơ chế bổ trợ của hai loại identifier dropout chặt chẽ.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -315,7 +316,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Cung cấp giải pháp thiết thực cho robot xã hội và hệ thống đối thoại đa bên thực tế, dù hiện tại mới kiểm chứng offline trên AMI Corpus.</dd>
+              <dd>Giải quyết trực tiếp điểm yếu thực tế của MuVAP khi mất hình ảnh và có mã nguồn mở, nhưng hiệu quả chủ yếu ở Cur./Hold, còn khoảng cách lớn so với oracle và chưa có số liệu độ trễ hay triển khai thực địa.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -324,22 +325,22 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thực nghiệm đa dạng qua nhiều drop ratio, phân tích trường hợp tự nhiên Seen/Unseen, kiểm định thống kê permutation test và ablation chi tiết.</dd>
+              <dd>Thực nghiệm bài bản trên 15 cuộc họp AMI eval qua 11 mức drop ratio (5 seeds), có topline oracle, phân tích Seen/Unseen tự nhiên, ablation và permutation test; chỉ thiếu đa dạng bộ dữ liệu và benchmark thời gian thực.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Tự cập nhật profile không phụ thuộc mô hình ngoài</li><li>Xử lý streaming monaural không phụ thuộc số người nói</li><li>Cải thiện độ chính xác vượt trội khi mất mặt</li><li>Mã nguồn mở đầy đủ trên GitHub</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Giải pháp tự chủ, không cần diarization ngoài</li><li>Cải thiện rõ Cur./Hold khi mất khuôn mặt</li><li>Thiết kế streaming gọn nhẹ bằng trung bình tích lũy</li><li>Đánh giá kỹ lưỡng với ablation và kiểm định thống kê</li><li>Công bố mã nguồn công khai trên GitHub</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Kém hiệu quả khi gặp người hoàn toàn chưa thấy mặt</li><li>Không cải thiện được độ chính xác Shift prediction</li><li>Độ nhạy phụ thuộc vào sai số dự đoán VAD</li></ul>
+                <ul class="note-ul note-ul-con"><li>Suy giảm khi người nói chưa từng thấy mặt (Unseen)</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Hien Ohnaka và Koichiro Yoshino (Đại học Osaka, Nhật Bản), thực hiện trong khuôn khổ chương trình quốc gia FRONTia của METI/NEDO; bản preprint arXiv công bố năm 2026 kèm mã nguồn GitHub.</p>
+                <p class="note-ctx">Hien Ohnaka và Koichiro Yoshino (The University of Osaka; một phần thực hiện cùng AIST trong chương trình quốc gia FRONTia của METI/NEDO, Nhật Bản); arXiv preprint (arXiv:2612.03513v1, 2 Dec 2026), công bố mã nguồn tại https://github.com/OU-sigma-dis/gmuvap.</p>
               </div>
           </div>
     </div>

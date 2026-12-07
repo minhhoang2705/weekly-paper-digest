@@ -126,10 +126,10 @@
   </div>
 </header>
 
-<section class="mobile-score-strip" aria-label="Score summary: 66.2 out of 100">
+<section class="mobile-score-strip" aria-label="Score summary: 51.2 out of 100">
   <div class="mss-head">
     <div class="mss-total">
-      <span class="mss-num num">66.2</span>
+      <span class="mss-num num">51.2</span>
       <span class="mss-max num">/100</span>
     </div>
     <a class="mss-jump" href="#ranking-h">Full dossier</a>
@@ -155,8 +155,8 @@
         <dt>Technical</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -171,8 +171,8 @@
         <dt>Evidence</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">2/5</span>
         </dd>
       </div>
   </dl>
@@ -201,7 +201,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>LlaSep là mô hình phân tách giọng nói (speaker separation) tự hồi quy đầu tiên hoạt động hoàn toàn trên miền token âm thanh rời rạc, hỗ trợ tối đa 4 người nói trong một lượt giải mã duy nhất. Phương pháp sử dụng backbone LLaSA-1B kết hợp điều kiện ngữ nghĩa từ Whisper và bộ mã hóa XCodec2, được huấn luyện trên 15.000 giờ hội thoại đa ngữ tổng hợp MLSEE-Conversation.</p>
+        <p>LlaSep là mô hình speaker separation tự hồi quy hoạt động hoàn toàn trên discrete audio token, dùng LLaSA-1B-Multilingual (XCodec2) kết hợp đặc trưng Whisper-small để sinh tuần tự luồng token cho tối đa 4 người nói trong một lượt giải mã. Huấn luyện trên 15k giờ dữ liệu tổng hợp MLSEE-Conversation, LlaSep vượt PixIT, SepFormer và SepReformer về DER lẫn chất lượng âm thanh trên LibriCSS và CallHome zero-shot.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -227,43 +227,37 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Các phương pháp tách nguồn tiếng nói truyền thống (như Conv-TasNet, SepFormer, PixIT) đều hoạt động trên biểu diễn thời gian - tần số hoặc dạng sóng liên tục, phụ thuộc vào việc ước lượng mặt nạ (masking) và hàm mục tiêu hoán vị (PIT). Cách tiếp cận này thường gây rò rỉ âm thanh (leakage), xuất hiện nhiễu artifact xử lý và bị giới hạn bởi số lượng kênh đầu ra cố định. Việc ứng dụng mô hình ngôn ngữ nhân quả (causal LM) để giải quyết phân tách đa người nói mà không cần embedding mẫu giọng (blind separation) trước đây vẫn chưa được khám phá.</p>
+              <div class="prose"><p>Các hệ thống speaker separation truyền thống (Conv-TasNet, SepFormer, TS-SEP) vận hành trên biểu diễn liên tục với mask estimation, PIT và clustering, dễ lọt nhiễu dư, tạo artifact và thường bị cố định số kênh đầu ra. Trong khi đó, các hướng discrete token như TokenSplit phải huấn luyện từ đầu còn TSELM yêu cầu speaker enrollment cho từng người nói, bỏ ngỏ bài toán blind multi-speaker separation bằng causal speech LM tiền huấn luyện.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>LlaSep chuyển đổi bài toán phân tách nguồn thành bài toán sinh chuỗi token tự hồi quy qua ba thành phần chính:</p>
-<ul>
-<li><strong>Bộ mã hóa âm thanh (Audio Tokenizer)</strong>: Sử dụng XCodec2 với từ vựng <span class="math inline">V = 65\,536</span>, tần số trích xuất 50 Hz trên âm thanh 16 kHz (mỗi đoạn 8 giây tương ứng 400 token). Cả hỗn hợp đầu vào và các luồng âm thanh từng người nói đều được mã hóa độc lập.</li>
-<li><strong>Điều kiện ngữ nghĩa (Semantic Conditioning)</strong>: Nhúng biểu diễn từ Whisper-small encoder (được đóng băng trọng số) qua một lớp chiếu tuyến tính học được: <span class="math inline">h_{\text{sem}} = W_{\text{proj}} \cdot \text{Whisper}(x)</span>. Trong huấn luyện, Whisper nhận tổng các nguồn sạch; khi suy luận, nhận trực tiếp tín hiệu hỗn hợp.</li>
-<li><strong>Backbone Mô hình Ngôn ngữ</strong>: Dựa trên LLaSA-1B-Multilingual (decoder-only Transformer). Bộ từ vựng được bổ sung các token phân cách (delimiter) đặc biệt đại diện cho vùng xuất của từng người nói (tối đa <span class="math inline">K=4</span>).</li>
-<li><strong>Huấn luyện Supervised Fine-Tuning</strong>: Tối ưu hóa hàm mất mát cross-entropy tiêu chuẩn trên chuỗi token nguồn mục tiêu: <span class="math inline">L_{\text{SFT}} = -\sum_{k=1}^{K} \sum_{t=1}^{T} \log p_\theta(s_t^k \mid s_{&lt;t}^k, c)</span>, trong đó các token của hỗn hợp và nhúng Whisper ở tiền tố được che (mask) khỏi hàm mất mát.</li>
-</ul>
+              <div class="prose"><p>LlaSep quy bài toán blind multi-speaker separation (tối đa <span class="math inline">K=4</span> người nói) về sinh chuỗi token tự hồi quy gồm 3 thành phần chính: (1) <strong>Audio Tokenization</strong>: dùng XCodec2 (single-codebook, <span class="math inline">V=65\,536</span>, tần số 50 Hz, 16 kHz) mã hóa độc lập hỗn hợp đầu vào và từng nguồn sạch; mỗi đoạn 8 giây tương ứng 400 token/nguồn và được XCodec2 decoder tái tạo lại waveform khi suy luận. (2) <strong>Semantic Conditioning</strong>: trích xuất đặc trưng từ Whisper-small encoder đóng băng và chiếu về chiều ẩn của LM qua lớp tuyến tính học được <span class="math inline">\mathbf{h}_{\text{sem}}=\mathbf{W}_{\text{proj}}\cdot\text{Whisper}(\mathbf{x})</span> (huấn luyện nhận tổng các nguồn sạch, suy luận nhận trực tiếp hỗn hợp). (3) <strong>LM Backbone</strong>: dùng LLaSA-1B-Multilingual (decoder-only Transformer dựa trên LLaMA vốn tương thích XCodec2), chỉ mở rộng embedding với các token phân tách người nói (<code>&lt;spk 1&gt;</code> đến <code>&lt;spk 4&gt;</code>). Prefix gồm Whisper embeddings và chuỗi token hỗn hợp, sau đó mô hình sinh tuần tự tối đa <span class="math inline">K=4</span> luồng token theo thứ tự thời điểm bắt đầu nói (onset time) nhằm tránh PIT. Mô hình huấn luyện bằng SFT với cross-entropy loss chỉ tính trên các token đầu ra của người nói (mask prefix): <span class="math block">\mathcal{L}_{\text{SFT}}=-\sum_{k=1}^{K}\sum_{t=1}^{T}\log p_{\theta}(s_t^k\mid s_{&lt;t}^k,\mathbf{c})</span> Dữ liệu huấn luyện <strong>MLSEE-Conversation</strong> gồm hơn 15k giờ (~6.8M–6.9M mẫu 8 giây; 14k giờ train/19k người nói và 1k giờ test/5k người nói tách biệt) tổng hợp từ MLS (89.0%), Emilia (7.5%) và EuroSpeech (3.5%) trên 7 ngôn ngữ (French 17.5%, English 17.0%, German 16.3%, Italian 13.4%, Portuguese 13.3%, Spanish 11.8%, Dutch 10.8%; 98.9% đơn ngữ) với 4 kịch bản hội thoại: Normal (55.1%), Erlang (21.4%), Main+interrupts (16.6%) và Full overlap (6.9%), tỷ lệ 1/2/3/4 người nói lần lượt là 15.5%/69.3%/7.8%/7.4%.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Huấn luyện trong 3 epoch bằng AdamW trên tập dữ liệu tổng hợp MLSEE-Conversation (15.000 giờ, 6,8 triệu mẫu 8 giây tạo từ MLS 89%, Emilia 7,5%, EuroSpeech 3,5% qua 7 ngôn ngữ). Đánh giá trên 3 benchmark: tập test MLSEE-Conversation, LibriCSS và CallHome (tập con tiếng Anh và tiếng Đức). So sánh với PixIT, SepFormer và SepReformer. Tín hiệu được phân đoạn cố định qua SileroVAD (8 giây cho LlaSep/SepFormer/SepReformer, 5 giây cho PixIT). Khi suy luận, LlaSep sinh 20 mẫu và lấy trung bình để xử lý tính bất định của sampling.</p>
+              <div class="prose"><p><strong>Benchmarks</strong>: held-out test split của MLSEE-Conversation (tập con ≤2 và ≤4 người nói), LibriCSS (các mức overlap 0S, 0L, 10–40%) và CallHome (tập tiếng Anh và tiếng Đức, đánh giá zero-shot). <strong>Baselines</strong>: PixIT (joint diarization &amp; separation, chunk 5s), SepReformer và SepFormer (mask-based cố định 2 đầu ra, chunk 8s); LlaSep chạy trên chunk 8s, toàn bộ phân đoạn bằng SileroVAD. <strong>Metrics</strong>: DER (%) ↓, DNSMOS (SIG, BAK, OVRL, P.808) ↑, ScoreQ-NR ↑ và ScoreQ-Ref ↓ (bỏ qua ScoreQ-Ref trên CallHome do thiếu nguồn sạch gốc). <strong>Huấn luyện &amp; suy luận</strong>: đóng băng Whisper-small, cập nhật lớp chiếu tuyến tính và LM bằng AdamW trong 3 epoch; khi suy luận sinh 20 mẫu rồi lấy trung bình. Tài nguyên tính toán (GPU, thời gian huấn luyện, độ trễ suy luận) không được nêu trong tài liệu.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Trên LibriCSS (trung bình các mức chồng lấn): LlaSep đạt DER 23.43% (vượt trội hơn PixIT đạt 32.65%, SepFormer 117.99%, SepReformer 87.81%); DNSMOS-OVRL đạt 3.13 (so với PixIT 2.56, SepFormer 2.46, SepReformer 2.65); ScoreQ-NR đạt 3.95 (so với PixIT 2.13); ScoreQ-Ref đạt 0.37 (thấp hơn/tốt hơn so với PixIT 1.17, SepReformer 0.95).</li>
-<li>Trên CallHome (zero-shot, thoại thực tế): LlaSep đạt DER 24.84% (PixIT đạt 30.20%, SepFormer 79.61%, SepReformer 65.98%); DNSMOS-OVRL đạt 3.09 (vượt trội so với PixIT 2.26, SepFormer 2.14, SepReformer 2.17); ScoreQ-NR đạt 2.80 (so với PixIT 1.64).</li>
-<li>Trên test set MLSEE-Conversation (tối đa 2 người nói): LlaSep đạt DER 28.11% (so với PixIT 63.80%, SepFormer 99.21%, SepReformer 136.19%); DNSMOS-OVRL đạt 3.04 (so với PixIT 2.23, SepFormer 2.41).</li>
-<li>Trên test set MLSEE-Conversation (tối đa 4 người nói): LlaSep đạt DER 43.79% (vượt PixIT ở mức 58.22%); DNSMOS-OVRL đạt 2.99 (so với PixIT 2.45).</li>
+<li><strong>LibriCSS (trung bình 0S, 0L, 10–40% overlap)</strong>: LlaSep đạt DER <strong>23.43%</strong> (vượt PixIT 32.65%, SepReformer 87.81%, SepFormer 117.99%), DNSMOS-OVRL <strong>3.13</strong> (vs 2.56 / 2.65 / 2.46), ScoreQ-NR <strong>3.95</strong> (vs 2.13 / 2.34 / 1.87) và ScoreQ-Ref <strong>0.37</strong> (vs 1.17 / 0.95 / 1.14).</li>
+<li><strong>MLSEE-Conversation test (≤2 người nói)</strong>: LlaSep đạt DER <strong>28.11%</strong> (vs PixIT 63.80%, SepFormer 99.21%, SepReformer 136.19%), DNSMOS-OVRL <strong>3.04</strong> (vs 2.23 / 2.41 / 2.30), ScoreQ-NR <strong>3.41</strong> (vs 1.44 / 1.58 / 1.37), ScoreQ-Ref <strong>0.42</strong> (vs 1.21 / 0.98 / 1.09); riêng DNSMOS-P.808 đạt <strong>3.34</strong>, thấp hơn SepFormer (3.41).</li>
+<li><strong>MLSEE-Conversation test (≤4 người nói)</strong>: LlaSep giữ ưu thế trước PixIT với DER <strong>43.79%</strong> vs 58.22%, DNSMOS-OVRL <strong>2.99</strong> vs 2.45, ScoreQ-NR <strong>3.41</strong> vs 1.36 và ScoreQ-Ref <strong>0.56</strong> vs 1.18, dù DER tăng mạnh so với kịch bản ≤2 người nói.</li>
+<li><strong>CallHome zero-shot (EN &amp; DE)</strong>: dù chỉ huấn luyện trên dữ liệu tổng hợp, LlaSep đạt DER <strong>24.84%</strong> (vs PixIT 30.20%, SepReformer 65.98%, SepFormer 79.61%), DNSMOS-OVRL <strong>3.09</strong> (vs 2.26 / 2.17 / 2.14) và ScoreQ-NR <strong>2.80</strong> (vs 1.64 / 1.68 / 1.68).</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Âm thanh sinh ra từ mô hình không phải là bản sao tái tạo nguyên gốc dạng sóng (non-literal reproduction) mà phụ thuộc hoàn toàn vào độ chính xác token của LM và chất lượng bộ giải mã XCodec2. Hiệu năng suy giảm khi số lượng người nói tăng (DER từ 28.11% ở 2 người nói lên 43.79% ở 4 người nói) do chuỗi tự hồi quy dài hơn tích lũy lỗi. Quá trình suy luận đòi hỏi lấy mẫu 20 lần rồi tính trung bình, làm tăng chi phí tính toán.</p>
+              <div class="prose"><p>Do tái sinh âm thanh từ token thay vì lọc waveform gốc, bài báo thiếu đánh giá WER, speaker similarity hay SI-SDR để kiểm chứng độ trung thực nội dung và rủi ro hallucination. Hiệu năng giảm khi tăng số người nói (DER từ 28.11% lên 43.79% với 4 người) do tích lũy lỗi tự hồi quy. Nghiên cứu cũng thiếu ablation (vai trò Whisper, sampling), thiếu số liệu compute/độ trễ khi phải lấy mẫu 20 lần, chưa so với baseline diarization chuyên dụng hay TokenSplit/TS-SEP, và chưa công bố link code/checkpoint/dữ liệu.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Khẳng định mô hình ngôn ngữ âm thanh tự hồi quy là một hướng đi khả thi cho bài toán multi-speaker separation và diarization, giúp loại bỏ các hạn chế cố định kênh đầu ra của kiến trúc mask-based và tạo ra tín hiệu tái tạo sạch nhiễu nền.</p>
+              <div class="prose"><p>LlaSep chứng minh fine-tune một causal speech LM tiền huấn luyện (LLaSA-1B + XCodec2) trên dữ liệu hội thoại tổng hợp đa kịch bản có thể xử lý blind separation cho số người nói linh hoạt và chuyển miền tốt sang hội thoại điện thoại thực tế mà không cần kiến trúc mask/PIT chuyên biệt. Với kỹ sư triển khai thực tế, hướng generative này rất hấp dẫn về độ sạch âm thanh, nhưng cần kiểm chứng chặt chẽ WER/bảo toàn nội dung và tối ưu hóa chi phí giải mã tự hồi quy trước khi dùng cho ASR downstream hay streaming.</p>
 </div>
             </section>
         </div>
@@ -279,12 +273,12 @@
 
         <div class="dossier-score">
           <div class="dossier-score-line">
-            <span class="dossier-num num">66.2</span>
+            <span class="dossier-num num">51.2</span>
             <span class="dossier-max num">/100</span>
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Tài liệu đề xuất hướng đi mới khi lần đầu tiên đưa bài toán blind multi-speaker separation lên mô hình ngôn ngữ nhân quả tự hồi quy hoàn toàn trên miền token rời rạc.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kỹ thuật chặt chẽ, kết hợp LLaSA-1B, Whisper prefix conditioning và đóng góp bộ dữ liệu tổng hợp 15k giờ đa ngôn ngữ với các kịch bản chồng lấn đa dạng.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Tài liệu cung cấp đầy đủ kết quả thực nghiệm định lượng trên 3 tập dữ liệu (LibriCSS, CallHome, MLSEE) với nhiều chỉ số chuẩn (DER, DNSMOS, ScoreQ) so với các baseline mạnh.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Mở ra hướng nghiên cứu ứng dụng LLM cho bài toán tách nguồn âm thanh, tuy nhiên rào cản tính toán tự hồi quy (phải sample 20 lần) có thể hạn chế ứng dụng thời gian thực.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Nghiên cứu đến từ nhóm tác giả uy tín tại ETH Zurich nhưng hiện là bản thảo preprint trên arXiv chưa công bố tại hội nghị bình duyệt.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 212.5,120.94 181.63,167.77 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="212.5" cy="120.94" r="3.5"/><circle class="radar-dot" cx="181.63" cy="167.77" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Là một trong những công trình đầu tiên khai thác causal speech LM tiền huấn luyện (LLaSA-1B + XCodec2) để giải bài toán blind multi-speaker separation không cần enrollment trong một lượt giải mã tự hồi quy.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 3/5: Thiết kế kiến trúc gọn gàng và quy trình tổng hợp 15k giờ MLSEE-Conversation bài bản, nhưng thiếu chi tiết siêu tham số, phương pháp suy diễn DER từ luồng sinh, độ trễ suy luận và hoàn toàn không có nghiên cứu ablation.</title>Technical <tspan class="radar-value">3</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 2/5: Dù vượt PixIT, SepFormer và SepReformer trên 3 benchmark (gồm CallHome zero-shot), tài liệu thiếu các thước đo cốt lõi cho tách âm thanh tạo sinh như WER hay speaker similarity, thiếu ablation và chưa so sánh với các baseline diarization/discrete-token mạnh hơn.</title>Evidence <tspan class="radar-value">2</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Hướng tiếp cận generative tách người nói bằng speech LM rất tiềm năng cho xử lý hội thoại đa người nói, nhưng bị giới hạn điểm do chưa phát hành công khai link code/weights/demo và chưa có phân tích triển khai thời gian thực.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Thực hiện bởi nhóm nghiên cứu uy tín tại ETH Zürich với công bố minh bạch về việc dùng GenAI, nhưng mới là preprint trên arXiv chưa qua bình duyệt và chưa kèm đường dẫn tới mã nguồn hay dữ liệu.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
@@ -294,7 +288,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Tài liệu đề xuất hướng đi mới khi lần đầu tiên đưa bài toán blind multi-speaker separation lên mô hình ngôn ngữ nhân quả tự hồi quy hoàn toàn trên miền token rời rạc.</dd>
+              <dd>Là một trong những công trình đầu tiên khai thác causal speech LM tiền huấn luyện (LLaSA-1B + XCodec2) để giải bài toán blind multi-speaker separation không cần enrollment trong một lượt giải mã tự hồi quy.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -303,16 +297,16 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Nghiên cứu đến từ nhóm tác giả uy tín tại ETH Zurich nhưng hiện là bản thảo preprint trên arXiv chưa công bố tại hội nghị bình duyệt.</dd>
+              <dd>Thực hiện bởi nhóm nghiên cứu uy tín tại ETH Zürich với công bố minh bạch về việc dùng GenAI, nhưng mới là preprint trên arXiv chưa qua bình duyệt và chưa kèm đường dẫn tới mã nguồn hay dữ liệu.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Technical</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Thiết kế kỹ thuật chặt chẽ, kết hợp LLaSA-1B, Whisper prefix conditioning và đóng góp bộ dữ liệu tổng hợp 15k giờ đa ngôn ngữ với các kịch bản chồng lấn đa dạng.</dd>
+              <dd>Thiết kế kiến trúc gọn gàng và quy trình tổng hợp 15k giờ MLSEE-Conversation bài bản, nhưng thiếu chi tiết siêu tham số, phương pháp suy diễn DER từ luồng sinh, độ trễ suy luận và hoàn toàn không có nghiên cứu ablation.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -321,31 +315,31 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Mở ra hướng nghiên cứu ứng dụng LLM cho bài toán tách nguồn âm thanh, tuy nhiên rào cản tính toán tự hồi quy (phải sample 20 lần) có thể hạn chế ứng dụng thời gian thực.</dd>
+              <dd>Hướng tiếp cận generative tách người nói bằng speech LM rất tiềm năng cho xử lý hội thoại đa người nói, nhưng bị giới hạn điểm do chưa phát hành công khai link code/weights/demo và chưa có phân tích triển khai thời gian thực.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Evidence</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">2/5</span>
               </dt>
-              <dd>Tài liệu cung cấp đầy đủ kết quả thực nghiệm định lượng trên 3 tập dữ liệu (LibriCSS, CallHome, MLSEE) với nhiều chỉ số chuẩn (DER, DNSMOS, ScoreQ) so với các baseline mạnh.</dd>
+              <dd>Dù vượt PixIT, SepFormer và SepReformer trên 3 benchmark (gồm CallHome zero-shot), tài liệu thiếu các thước đo cốt lõi cho tách âm thanh tạo sinh như WER hay speaker similarity, thiếu ablation và chưa so sánh với các baseline diarization/discrete-token mạnh hơn.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Xử lý hoàn toàn trong miền discrete token</li><li>Xử lý linh hoạt số lượng người nói</li><li>Chất lượng âm thanh cảm nhận vượt trội</li><li>Bộ dữ liệu tổng hợp 15k giờ MLSEE</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Tách mù tới 4 người trên discrete token</li><li>Chuyển miền zero-shot mạnh sang CallHome thực tế</li><li>Chất lượng âm thanh DNSMOS/ScoreQ vượt trội baseline</li><li>Bộ dữ liệu tổng hợp đa ngôn ngữ 15k giờ</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Chi phí tính toán cao do sinh 20 lần</li><li>Tích lũy lỗi khi tăng số người nói</li><li>Chưa đánh giá downstream ASR bằng WER</li></ul>
+                <ul class="note-ul note-ul-con"><li>Không đánh giá WER hay bảo toàn nội dung</li><li>Thiếu ablation, chi phí tính toán và độ trễ</li><li>Chưa có link code, checkpoint hay dữ liệu</li><li>DER suy giảm mạnh khi tăng lên 4 người nói</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Nghiên cứu từ ETH Zurich (Thụy Sĩ) bởi Luca Lanzendörfer, Constantin Pinkl, Florian Grötschla và Roger Wattenhofer; công bố trên arXiv (arXiv:2612.01470v1) vào tháng 12/2026 kèm cam kết mã nguồn mở codebase, checkpoint và dataset.</p>
+                <p class="note-ctx">Luca Lanzendörfer, Constantin Pinkl, Florian Grötschla và Roger Wattenhofer (ETH Zürich, Thụy Sĩ); tiền ấn phẩm arXiv:2612.01470v1 (cs.SD, tháng 12/2026), chưa công bố đường dẫn mã nguồn.</p>
               </div>
           </div>
     </div>

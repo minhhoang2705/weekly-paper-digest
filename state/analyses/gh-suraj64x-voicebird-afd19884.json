@@ -6,44 +6,47 @@
   "novelty": 2,
   "credibility": 2,
   "technical": 3,
-  "impact": 2,
-  "evidence": 2
+  "impact": 3,
+  "evidence": 1
  },
  "reasons": {
-  "novelty": "Dự án đóng gói và tích hợp các engine TTS mã nguồn mở có sẵn cùng giao diện người dùng chứ không giới thiệu kiến trúc mô hình mới.",
-  "credibility": "Dự án mã nguồn mở độc lập từ tác giả cá nhân trên GitHub, chưa qua bình duyệt học thuật hay có báo cáo kỹ thuật chính thức.",
-  "technical": "Kỹ thuật đóng gói ứng dụng hoàn chỉnh từ giao diện web, backend, quản lý nhiều engine mô hình TTS và tự động thiết lập môi trường.",
-  "impact": "Dự án mới với mức độ tương tác khiêm tốn (76 GitHub stars, 0 forks), chủ yếu phục vụ người sáng tạo nội dung cá nhân.",
-  "evidence": "Chỉ cung cấp số liệu thô về tốc độ sinh âm thanh trên phần cứng tham chiếu, không có benchmark chuẩn hoá hay kiểm thử MOS/WER."
+  "novelty": "Dự án không đề xuất mô hình hay thuật toán TTS mới mà chủ yếu tích hợp 5 engine mã nguồn mở sẵn có vào giao diện tạo voice-over cục bộ cho creator.",
+  "credibility": "Đây là repository cá nhân (Suraj64x) chưa có tổ chức nghiên cứu hay phản biện khoa học đứng sau, dù có mã nguồn công khai và bộ cài phát hành trên GitHub Releases.",
+  "technical": "Thiết kế hệ thống và đóng gói sản phẩm thực dụng (FastAPI, React, Inno Setup + uv không cần admin, tự phát hiện GPU, cơ chế Repair giữ dữ liệu, đa engine và chỉnh tone hậu kỳ tức thì), nhưng tài liệu không trình bày sâu kiến trúc kỹ thuật bên trong.",
+  "impact": "Sản phẩm có mã nguồn mở và bộ cài chạy ngay giải quyết nhu cầu voice-over offline miễn phí, nhưng độ phủ còn khiêm tốn (77 stars, 0 forks) và chỉ hỗ trợ Windows.",
+  "evidence": "Tài liệu chỉ đưa ra bảng ước lượng tốc độ suy luận sơ bộ (~1 s đến ~4 s) trên GPU 4 GB/CPU và hoàn toàn thiếu benchmark chất lượng âm thanh, so sánh baseline hay đánh giá người dùng."
  },
  "summary": {
-  "tldr": "VoiceBird là một ứng dụng mã nguồn mở trên máy tính cho phép sao chép giọng nói (voice cloning) từ một đoạn âm thanh ngắn và tạo giọng đọc cho YouTube hoàn toàn cục bộ (100% offline). Dự án tích hợp sẵn nhiều engine TTS mã nguồn mở khác nhau cùng giao diện studio quản lý script, tạo nhiều bản thử nghiệm (takes) và xử lý hậu kỳ âm thanh.",
-  "problem": "Người sáng tạo nội dung cần tạo voice-over chất lượng cao, giữ được cảm xúc và âm sắc riêng mà không muốn phụ thuộc vào các dịch vụ đám mây tốn phí theo phút hoặc gây lo ngại về quyền riêng tư dữ liệu âm thanh.",
-  "method": "VoiceBird đóng gói quy trình tổng hợp giọng nói thành ứng dụng chạy cục bộ: giao diện web (React) phục vụ tại `http://localhost:7878`, backend quản lý các engine mô hình AI thông qua Python/FastAPI và FFmpeg. Hệ thống hỗ trợ sao chép giọng bằng cách cung cấp mẫu giọng sạch từ 10 giây đến 5 phút; kịch bản được phân đoạn theo dòng (dòng trống tạo khoảng dừng); cho phép ghi âm nhiều 'mood samples' (calm, excited, soft) để điều khiển cảm xúc giọng đọc. Phần hậu kỳ hỗ trợ đổi tone tức thì (Soft, Warm, Bright, Broadcast, Deep) mà không cần sinh lại âm thanh từ mô hình.",
-  "setup": "Hệ điều hành Windows 10 hoặc 11 (bộ cài đặt tự động qua `VoiceBird-Setup.exe` không cần quyền admin; mã nguồn yêu cầu Node 20+, `uv`, Inno Setup). Yêu cầu phần cứng khuyến nghị là GPU NVIDIA với 4 GB VRAM (hỗ trợ CPU). Ngôn ngữ hỗ trợ cụ thể không được nêu chi tiết ngoài trừ việc hỗ trợ kịch bản và phụ đề.",
+  "tldr": "VoiceBird là ứng dụng cục bộ (local-first, offline) trên Windows giúp clone giọng nói từ clip ngắn và tạo voice-over chuẩn YouTube từ kịch bản. Dự án đóng gói 5 engine TTS mã nguồn mở (Qwen3-TTS 0.6B, Chatterbox, VoxCPM, Sopro) vào giao diện web chạy tại localhost với quy trình quản lý take, chỉnh tone tức thì và xuất file kèm phụ đề, loại bỏ chi phí cloud và rào cản cài đặt cho người sáng tạo nội dung.",
+  "problem": "Các dịch vụ tạo voice-over AI phổ biến thường chạy trên cloud, yêu cầu tài khoản, tính phí theo phút và gây lo ngại về quyền riêng tư khi tải giọng nói lên máy chủ ngoài. Ngược lại, tự chạy các mô hình TTS và voice cloning mã nguồn mở trên máy cá nhân lại phức tạp về môi trường (Python, FFmpeg, GPU) và thiếu workflow chuyên dụng cho creator như so sánh nhiều bản thu (takes), sửa riêng từng câu hay xuất âm thanh chuẩn âm lượng YouTube.",
+  "method": "VoiceBird là một ứng dụng ghép nối giao diện web **React** (thư mục `ui/`) với backend **FastAPI** (theo metadata dự án), phục vụ cục bộ tại `http://localhost:7878` và tích hợp sẵn Python, FFmpeg, thành phần speech recognition cùng các mô hình TTS. Về đóng gói hệ thống, bộ cài `VoiceBird-Setup.exe` (xây dựng bằng Inno Setup, `uv` và PowerShell `installer/build.ps1`) không yêu cầu quyền admin, tự động nhận diện GPU NVIDIA và kiểm tra từng thành phần khi cài; công cụ **Repair VoiceBird** cho phép cài lại riêng phần thiếu hoặc lỗi và tách file cấu hình hỏng sang một bên mà vẫn giữ nguyên dữ liệu giọng nói và dự án. Quy trình sản xuất gồm 3 bước: (1) tải lên hoặc ghi âm 10 giây đến 5 phút giọng nói sạch để tạo voice profile (kèm hộp thoại xác nhận quyền sử dụng giọng nói); (2) dán kịch bản với dòng trống tự động chuyển thành khoảng nghỉ; (3) sinh âm thanh, so sánh các **Takes**, tạo lại từng dòng riêng lẻ mà giữ nguyên phần còn lại và xuất định dạng WAV/MP3 đã master âm lượng YouTube kèm phụ đề. Hệ thống cung cấp **Mood samples** (ghi âm giọng mẫu theo trạng thái calm, excited, soft), **Styles** (preset một chạm cho mood, pace, pitch, tone và cho phép tự lưu), trình phát bền vững khi đổi dự án (phím `Space`) và điều chỉnh tỉ lệ giao diện 90%–150%. Bộ lọc **Tone** (Soft, Warm, Bright, Broadcast, Deep) thay đổi âm sắc tức thì mà không cần sinh lại âm thanh. Về lõi tổng hợp, dự án tích hợp 5 engine cho phép sử dụng thương mại: **Qwen3-TTS 0.6B** (mặc định, sát giọng nhất), **Chatterbox Nano** (nhanh nhất), **Chatterbox 0.5B** (điều khiển cường độ cảm xúc thực), **VoxCPM 0.5B** (mạnh về âm sắc và giọng địa phương) và **Sopro** (chạy thuần CPU). Chi tiết thuật toán hậu kỳ tone, chuẩn loudness YouTube cụ thể và mô hình ASR tạo phụ đề không được nêu trong tài liệu.",
+  "setup": "Ứng dụng hỗ trợ **Windows 10** và **Windows 11**, khuyến nghị GPU NVIDIA dung lượng **4 GB** VRAM (được bộ cài tự nhận diện) và vẫn chạy được trên CPU với tốc độ chậm hơn. Người dùng cài đặt trực tiếp qua `VoiceBird-Setup.exe` từ GitHub Releases (không cần quyền admin) để tự động tải Python, FFmpeg, speech recognition và các mô hình giọng nói, sau đó khởi chạy từ Desktop hoặc Start menu trên trình duyệt tại `http://localhost:7878`. Để build từ mã nguồn cần **Node 20+**, `uv` và **Inno Setup** (chạy `npm install && npm run build` trong `VoiceBird/ui`, `node ../installer/art.mjs` và `installer/build.ps1`, hoặc `installer/setup.ps1 -Mode install` để cài tại chỗ). Danh sách ngôn ngữ hỗ trợ, giấy phép mã nguồn chi tiết và bộ dữ liệu kiểm thử không được nêu trong tài liệu (tài liệu chỉ dẫn link tới `docs/GUIDE.md#engines` cho giấy phép và điểm kiểm thử của các engine).",
   "results": [
-   "Tốc độ trên GPU 4 GB với engine Qwen3-TTS 0.6B: ~2 s cho mỗi giây âm thanh",
-   "Tốc độ trên GPU 4 GB với engine Chatterbox Nano: dưới 1 s",
-   "Tốc độ trên GPU 4 GB với engine Chatterbox 0.5B: ~4 s",
-   "Tốc độ trên GPU 4 GB với engine VoxCPM 0.5B: ~4 s",
-   "Tốc độ trên CPU với engine Sopro: ~1 s"
+   "**Qwen3-TTS 0.6B** (engine mặc định, bám sát giọng mẫu nhất): tốc độ ~2 s trên mỗi giây âm thanh (~2 s per second of audio) trên GPU 4 GB.",
+   "**Chatterbox Nano** (nhanh nhất): tốc độ dưới 1 s (under 1 s) trên mỗi giây âm thanh trên GPU 4 GB.",
+   "**Chatterbox 0.5B** (hỗ trợ điều khiển cường độ cảm xúc thực): tốc độ ~4 s trên mỗi giây âm thanh trên GPU 4 GB.",
+   "**VoxCPM 0.5B** (tối ưu âm sắc và giọng địa phương): tốc độ ~4 s trên mỗi giây âm thanh trên GPU 4 GB.",
+   "**Sopro** (không cần card đồ họa): tốc độ ~1 s trên CPU.",
+   "Mức độ đón nhận trên GitHub đạt **77 stars** và **0 forks**; các chỉ số chất lượng TTS định lượng (WER, MOS, speaker similarity) không được nêu trong tài liệu."
   ],
-  "limitations": "Không công bố các chỉ số đánh giá khách quan về chất lượng tổng hợp (như MOS, WER, speaker similarity). Tài liệu không nêu danh sách ngôn ngữ hỗ trợ chính thức và hiện chỉ cung cấp bộ cài đặt hoàn chỉnh cho Windows.",
-  "takeaways": "VoiceBird là một ví dụ điển hình về việc đóng gói các mô hình TTS mã nguồn mở dạng vừa và nhỏ (0.5B - 0.6B) thành một công cụ studio hoàn chỉnh, chạy cục bộ trên máy tính cá nhân cấu hình tầm trung (GPU 4 GB hoặc CPU).",
+  "limitations": "Tài liệu chỉ là README giới thiệu sản phẩm nên hoàn toàn thiếu số liệu đánh giá chất lượng âm thanh (MOS, WER, độ tương đồng giọng nói) cũng như không nêu rõ các ngôn ngữ được hỗ trợ hay mô hình ASR dùng tạo phụ đề. Ứng dụng hiện bị giới hạn ở Windows 10/11 (chưa hỗ trợ macOS hay Linux) và cần GPU NVIDIA 4 GB để đạt tốc độ khả dụng cho phần lớn engine. Biện pháp chống lạm dụng voice cloning chỉ dừng ở bước yêu cầu người dùng tự xác nhận quyền sử dụng cho từng giọng.",
+  "takeaways": "Với kỹ sư speech và nhà phát triển công cụ âm thanh, VoiceBird là ví dụ thực tế tốt về cách đóng gói nhiều mô hình TTS mã nguồn mở nhẹ (0.5B–0.6B trên GPU 4 GB và Sopro trên CPU) thành trải nghiệm desktop hoàn chỉnh: cài đặt không cần admin, tự sửa lỗi môi trường, quản lý take theo từng dòng và tách hậu kỳ tone để phản hồi tức thì. Tuy nhiên, kỹ sư cần kiểm tra trực tiếp `docs/GUIDE.md` và mã nguồn để xác minh chất lượng âm thanh thực tế, giấy phép từng thành phần và khả năng hỗ trợ ngôn ngữ mục tiêu trước khi áp dụng.",
   "strengths": [
-   "Hoạt động 100% cục bộ và bảo mật",
-   "Hỗ trợ đa dạng engine TTS mã nguồn mở",
-   "Tính năng studio tiện lợi với takes và tone",
-   "Yêu cầu phần cứng vừa phải (4 GB GPU)"
+   "Đóng gói 5 engine TTS cục bộ dùng thương mại",
+   "Bộ cài Windows tự động, không cần admin",
+   "Workflow creator đầy đủ: takes, styles, subtitles",
+   "Chỉnh tone tức thì không cần sinh lại",
+   "Hỗ trợ chạy thuần CPU qua engine Sopro"
   ],
   "weaknesses": [
-   "Thiếu đánh giá định lượng MOS và WER",
-   "Chỉ hỗ trợ bộ cài đặt trên Windows",
-   "Chưa rõ thông tin hỗ trợ đa ngôn ngữ"
+   "Thiếu hoàn toàn số liệu chất lượng âm thanh",
+   "Chỉ hỗ trợ hệ điều hành Windows 10/11",
+   "Chưa nêu ngôn ngữ và mô hình ASR",
+   "Mức độ đón nhận ban đầu còn nhỏ"
   ],
-  "context": "Dự án cá nhân do tác giả Suraj64x phát hành dưới dạng kho lưu trữ mã nguồn mở trên GitHub."
+  "context": "Dự án mã nguồn mở cá nhân do Suraj64x phát triển và phát hành trên GitHub kèm bộ cài Windows tại GitHub Releases."
  },
  "fulltext_source": "README",
  "fulltext": true,
- "analyzed_week": "2026-W48"
+ "analyzed_week": "2026-W50"
 }

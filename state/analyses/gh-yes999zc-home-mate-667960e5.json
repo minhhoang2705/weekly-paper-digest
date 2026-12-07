@@ -3,48 +3,46 @@
  "topic": "Voice Agent",
  "promise": 3,
  "scores": {
-  "novelty": 4,
+  "novelty": 3,
   "credibility": 3,
   "technical": 4,
   "impact": 3,
-  "evidence": 3
+  "evidence": 2
  },
  "reasons": {
-  "novelty": "Dự án tiên phong nén toàn bộ voice core (VAD, KWS, Web UI, Agent) viết bằng Rust để chạy trực tiếp trên các loa thương mại hạn chế RAM (256 MB) mà không làm hỏng firmware gốc.",
-  "credibility": "Dự án mã nguồn mở cá nhân (119 stars), chưa qua bình duyệt học thuật nhưng có tài liệu kiến trúc, hướng dẫn triển khai và mã nguồn rất chi tiết, minh bạch về các hạn chế phần cứng.",
-  "technical": "Kỹ thuật nhúng và xử lý hệ thống rất sâu sắc: cross-compile musl armv7/aarch64, quản lý bộ nhớ tmpfs ngặt nghèo, tích hợp AEC/VAD/KWS, cập nhật OTA bảo mật Ed25519 và phân tách giao thức gateway chặt chẽ.",
-  "impact": "Có sức ảnh hưởng thực tế cao trong cộng đồng tự làm nhà thông minh (Smart Home / Home Assistant) và tái sử dụng loa cũ, dù tập người dùng hiện tại ở mức dự án DIY.",
-  "evidence": "Cung cấp đầy đủ số liệu kích thước gói nhị phân, cấu hình bộ nhớ và script kiểm thử thực tế, dù thiếu các bảng đo lường chuẩn hóa học thuật về WER hay độ trễ pipeline chi tiết."
+  "novelty": "Dự án kết hợp tốt các thành phần đã biết (sherpa-onnx, Silero VAD, Home Assistant, S2S realtime) thành một kiến trúc pure-Rust đa gateway hoàn chỉnh kế thừa từ Rhasspy/Wyoming/rui, mang tính tích hợp hệ thống cao hơn là đột phá thuật toán mới.",
+  "credibility": "Tác giả độc lập yes999zc duy trì hệ sinh thái đa repo có cấu trúc rõ ràng, phát hành nhị phân ký sẵn, giấy phép minh bạch (AGPL-3.0 và Apache-2.0) cùng tuyên bố miễn trừ phần cứng rõ ràng, dù không thuộc phòng lab nghiên cứu hay hội nghị phản biện.",
+  "technical": "Chiều sâu kỹ thuật hệ thống nổi bật: lõi pure-Rust chạy độc lập trên loa 256–512 MB RAM, giao thức Northbound v2 với trọng tài đa phòng và ngưỡng KWS theo dòng thiết bị, triệt vọng HW-ref AEC/STFT-ERB, A/B OTA ký Ed25519 và cài đặt R1 qua ADB 1 giây + HTTP thuần.",
+  "impact": "Mã nguồn mở cùng các gói cài đặt zero-compile (Docker, APK, Web Flasher) giúp dễ tiếp cận cho cộng đồng self-hosted, nhưng mức độ phổ biến thực tế vẫn ở giai đoạn đầu (132 GitHub stars, 17 forks) và tập trung vào ngách phần cứng DIY.",
+  "evidence": "Tài liệu chỉ dừng ở hướng dẫn cài đặt và mô tả tính năng, không cung cấp bất kỳ bảng benchmark, số liệu độ trễ, WER, độ chính xác KWS/AEC hay đánh giá so sánh định lượng nào."
  },
  "summary": {
-  "tldr": "Home Mate (XiaoRui / 小瑞) là một hệ thống voice agent mã nguồn mở viết hoàn toàn bằng Rust, có khả năng chạy độc lập (sovereign edge brain) trực tiếp trên phần cứng loa thông minh thương mại (Amazon Echo Dot 2, Xiaomi LX06 256 MB) hoặc triển khai dưới dạng Docker đa phòng trên NAS. Dự án hỗ trợ phân tán xử lý giữa edge brain và household master agent, cô lập phiên đa gateway và tích hợp sâu với Home Assistant.",
-  "problem": "Các nền tảng trợ lý giọng nói thông minh thương mại thường phụ thuộc hoàn toàn vào cloud của nhà sản xuất, hạn chế khả năng tùy biến, thiếu bảo mật riêng tư và khó tích hợp các LLM/agent tự host. Ngoài ra, việc tái sử dụng phần cứng loa thông minh cũ (như Echo Dot 2 hay Xiaomi LX06) gặp rào cản lớn về dung lượng RAM cực kỳ hạn chế (128 MB - 256 MB) và firmware đóng.",
-  "method": "Kiến trúc gồm 3 lớp triển khai bằng Rust và Vue 3:\n- **On-Speaker Sovereign Edge Brain (`hm-core`) / NAS Docker Hub**: Đóng gói toàn bộ runtime giọng nói (`hm-core`, Web Console Vue 3 cổng `:8930`, `hm-gateway`, và `hm-kws` dùng Zipformer cùng Silero VAD v4 16 kHz ONNX dung lượng 643,854 byte) chạy 100% trên loa ARM64/armv7 mà không cần server streaming ngoài, hoặc chạy Full Docker trên NAS (`linux/amd64`, `linux/arm64`) quản lý nhiều gateway mỏng qua UDP `:8933` và TCP `:8932`.\n- **Master Brain / Family Agent Orchestration**: Loa cục bộ xử lý đánh thức độ trễ thấp, hỏi đáp nhanh, phát âm thanh và điều khiển Home Assistant khép kín (bắt buộc kiểm tra readback trạng thái). Các tác vụ phức tạp, đa công cụ được ủy quyền bất đồng bộ tới Master Brain Agent (tương thích Hermes / OpenAI).\n- **Cô lập Multi-Gateway (Giao thức Northbound v2)**: Quản lý phiên độc lập cho từng thiết bị; ngưỡng nhạy KWS phân tách theo từng dòng phần cứng (Dot 2: `0.32 / 2.50`, LX06: `0.20 / 2.50`, Android: `0.22 / 3.00`); hỗ trợ cắt lệnh oneshot (`wake_dur_ms`), tail bridging cho âm báo thức, ngắt cục bộ mili-giây, cùng xác thực Bearer Token và cơ chế `lan_gateway_exempt`.\n- **Cơ chế âm thanh & Firmware**: Echo Dot 2 chạy trên userspace tối giản `emOS` với thuật ngữ MediaTek kernel 3.18, hỗ trợ 7-mic, AEC 160 ms và 10-band EQ. Xiaomi LX06 áp dụng Scheme A không sửa đổi phân vùng SquashFS gốc (`mtd4`/`mtd5`), giải nén gói `<= 6.0 MiB` vào RAM `/tmp` tmpfs để hỗ trợ dual-wake song song với Tiểu Ái (\"XiaoAi TongXue\"). Android Gateway hỗ trợ KWS ngoại tuyến qua Sherpa-ONNX JNI và AEC PBFDAF ngắt tiếng giữa lúc phát nhạc.",
-  "setup": "Yêu cầu phần cứng và triển khai theo 4 Track:\n- **Track A (Xiaomi LX06)**: Chip A113X aarch64, mở Root SSH qua `open-xiaoai`. Bản 256 MB (`MemTotal >= 180,000 kB`) chạy 100% on-speaker dual-wake; bản 128 MB dùng chế độ `--thin` (kết nối NAS) hoặc `--standalone-asr`.\n- **Track B (Amazon Echo Dot 2 RS03QR)**: Mở khóa bootrom bằng `firebreak` (sao lưu `p10`), flash `emOS` từ `EchoMuse`, kết nối Wi-Fi qua `em-wifi`, nạp firmware ký số Ed25519 qua `./tools/hm-provision.sh`.\n- **Track C (NAS Docker)**: Image `ghcr.io/yes999zc/home-mate:latest` mở cổng 8930, 8932, 8933/udp.\n- **Track D (Android 5–16)**: Cài APK (bản `full-arm64` ~13 MB, `universal` ~21 MB, hoặc `slim` ~225 KB).\n- Dịch vụ AI hỗ trợ: ASR (OpenAI-compatible `/v1/audio/transcriptions` như SenseVoiceSmall, Whisper), TTS (Volcano Engine `seed-tts-2.0` hoặc OpenAI-compatible `omni` / CosyVoice2), LLM (DeepSeek, OpenAI, Ollama). Mặc định tương tác half-duplex có hỗ trợ barge-in (full-duplex đang trong giai đoạn phát triển).",
+  "tldr": "**Home Mate (小瑞)** (`yes999zc/home-mate`, v0.7.0) là hệ thống trợ lý giọng nói biên (edge voice brain) viết bằng **pure-Rust** kế nhiệm `rui`, cho phép triển khai hoàn toàn cục bộ trên loa thông minh ARM64 (Echo Dot 2, Xiaomi LX06 256 MB), Android/Phicomm R1 hoặc Docker hub. Dự án nổi bật với kiến trúc cô lập đa gateway (`Northbound Protocol v2`), chế độ mặc định bán song công kết hợp chuyển đổi tức thì sang **Full-Duplex S2S**, và cơ chế ủy thác tác vụ dài hạn sang Household Master Agent.",
+  "problem": "Các hệ thống trợ lý giọng nói gia đình tự vận hành (self-hosted) thường gặp khó khăn khi quản lý đồng thời nhiều thiết bị đầu cuối không đồng nhất (loa Linux tài nguyên hạn chế 128–512 MB RAM, vi điều khiển ESP32-S3, thiết bị Android) mà vẫn đảm bảo độ trễ thấp, trọng tài đánh thức đa phòng (multi-room wake arbitration), chống tự nghe lại khi đang phát (playback self-hear veto) và tách biệt lịch sử hội thoại. Đồng thời, hội thoại thời gian thực full-duplex tốn chi phí cao cho các lệnh thường ngày, trong khi tác vụ nghiên cứu phức tạp dễ gây nghẽn luồng thoại tại biên.",
+  "method": "Home Mate xây dựng kiến trúc ba tầng xoay quanh lõi **Sovereign Edge Brain (`hm-core`)** viết bằng pure-Rust (Tokio, Axum, Rusqlite, Symphonia, RustCrypto) kèm Web Console **Vue 3** (`:8930`): **(1) Edge Voice Pipeline**: Tích hợp xử lý âm thanh và nhận diện từ khóa cục bộ qua `sherpa-onnx`, Microsoft ONNX Runtime, `silero-vad` và `speexdsp`. Pipeline hỗ trợ phân loại từ khóa (wake / shortcut / retreat), cắt lệnh một lượt (`oneshot wake_dur_ms` command slicing), cơ chế từ chối tự nghe khi phát (`playback self-hear veto`), giảm âm lượng riêng cho media (`media-only ducking`), và cân bằng âm thanh (EQ) độc lập từng thiết bị có lưu lịch sử cấu hình. Mặc định hệ thống chạy **half-duplex** cho các lượt hỏi đáp nhanh và điều khiển Home Assistant khép kín (bắt buộc đọc lại trạng thái sau thực thi); khi cần, người dùng ra lệnh giọng nói (\"开启聊天模式\" / \"开启全双工\", thoát bằng \"退下吧\") để chuyển sang **Full-Duplex S2S** (Volcengine Doubao Realtime Voice 3.0 `1.2.6.1` hoặc máy chủ tương thích OpenAI-Realtime), kết hợp triệt vọng tham chiếu phần cứng (**HW-ref AEC**) và **STFT-ERB** trên phần cứng hỗ trợ (Echo Dot 2 7-mic, ESP32-S3). **(2) Multi-Gateway Isolation (`Northbound Protocol v2`)**: Đặc tả giao thức cấp phép Apache-2.0 (`frames.rs`, `negotiation.rs`, cổng TCP `:8932`, khám phá LAN UDP `:8933`) cho phép một `hm-core` quản lý đồng thời node Linux, ESP32-S3 và Android với phiên hội thoại tách biệt, ngưỡng nhạy KWS riêng theo từng dòng phần cứng và trọng tài đánh thức đa phòng. **(3) Household Master Brain**: Ủy thác bất đồng bộ tác vụ dài hạn (nghiên cứu, điểm tin, kiểm tra đội thiết bị `skills/home-mate-fleet`) sang Master Agent (Hermes hoặc OpenAI-compatible) qua `brain.delegate / status / steer / cancel` mà không chặn luồng thoại biên.",
+  "setup": "Hệ thống hỗ trợ triển khai zero-compile qua Docker (`ghcr.io/yes999zc/home-mate:latest`, đa kiến trúc `linux/amd64` + `linux/arm64`, chạy non-root UID 1000 / GID 1001, cổng `8930/tcp`, `8932/tcp`, `8933/udp`), APK ký sẵn cho Android 5–16 và Phicomm R1 (`HomeMate-R1-Installer-v2.6.3.zip` dùng ADB 1 giây đẩy `hm-dl.dex` 25 KB rồi cài qua HTTP thuần), Web Flasher (`harness.fan/en/flash/`) cho ESP32-S3 (yêu cầu tối thiểu **16 MB QIO Flash + 8 MB OPI PSRAM**, `ESP-IDF 6.1`), và script SSH cho Xiaomi LX06 hoặc build Rust/Zig + `emOS` + `firebreak` cho Echo Dot 2. Các dịch vụ thoại cấu hình qua Web Console hỗ trợ API chuẩn OpenAI-compatible hoặc cục bộ: **ASR** (`openai-asr`, ví dụ `FunAudioLLM/SenseVoiceSmall`, `whisper-1`), **TTS** (`volc` `seed-tts-2.0` hoặc `omni` như `tts-1`, `CosyVoice2-0.5B`), **LLM** (DeepSeek, OpenAI, Ollama) và **S2S** tùy chọn. Từ khóa mặc định là `你好小瑞` (R1/Android/Linux) và `你好小智` (ESP32-S3 WakeNet9). Bảo mật gồm Household Bearer Token, khóa loopback mặc định cho node độc lập, và A/B OTA ký Ed25519 trên Linux.",
   "results": [
-   "Kích thước gói bundle on-speaker LX06 (Scheme A): nén trong file tar.xz dung lượng <= 6.0 MiB, giải nén vào RAM tmpfs 120.9 MiB mà không ghi vào SquashFS gốc (0 bytes modified).",
-   "Kích thước gói Thin Gateway cho LX06 128 MB: `hm-lx06-thin.tar.xz` đạt dung lượng ~607 KB compressed.",
-   "Kích thước mô hình Silero VAD v4 ONNX tích hợp: 643,854 bytes (được xác thực mã băm SHA-256 qua công cụ ký `hm-release`).",
-   "Kích thước ứng dụng Android Universal Client: bản `full-arm64` khoảng 13 MB, bản `universal` khoảng 21 MB, và bản `slim` không kèm KWS ngoại tuyến khoảng 225 KB.",
-   "Ngưỡng KWS mặc định được tinh chỉnh độc lập theo từng dòng phần cứng: Echo Dot 2 là `0.32 / 2.50`, Xiaomi LX06 là `0.20 / 2.50`, Android Gateway là `0.22 / 3.00`."
+   "Tài liệu là README hướng dẫn triển khai; **không công bố bất kỳ benchmark định lượng nào** về WER, MOS, độ trễ end-to-end, RTF, tỷ lệ báo động giả KWS (FAR/FRR) hay hiệu năng triệt vọng AEC (ERLE) so với các baseline.",
+   "**Ràng buộc tài nguyên phần cứng thực nghiệm**: `hm-core` chạy độc lập hoàn toàn trên loa **Echo Dot 2 (512 MB RAM)** và **Xiaomi LX06 bản 256 MB** (`MemTotal >= 180,000 kB`) với dual-wake; trên **LX06 bản 128 MB** (`< 180,000 kB`), chế độ thử nghiệm `--standalone-asr` chỉ còn **~51 MiB free RAM** (độ trễ cao, chỉ để thử nghiệm) và khuyến nghị chạy `--thin` nối về NAS Core.",
+   "**Hệ sinh thái đa nền tảng đã phát hành**: Gồm `home-mate` (`v0.7.0`), `home-mate-gateway-android` (`v2.6.3`, Android 5–16, kèm Xiao Rui 48×48 Pixel Desktop Pet), `home-mate-gateway-linux` (`v0.3.2`) và `home-mate-gateway-esp32` (`v0.2.0`, 3 bo mạch CHD 3.5\" / CubeBox 1.54\" / Headless).",
+   "**Tín hiệu cộng đồng trên GitHub**: Kho mã nguồn đạt **132 stars** và **17 forks**, có đóng góp xác thực phần cứng thực tế từ cộng đồng cho lô LX06 128 MB (`@jiantongzh`)."
   ],
-  "limitations": "Chế độ Full-Duplex vẫn đang phát triển (gán nhãn 'In Dev'). Bản Xiaomi LX06 128 MB chưa được tác giả kiểm thử trực tiếp trên phần cứng vật lý, bị cảnh báo nguy cơ lag, tải CPU cao và dễ tràn bộ nhớ do XiaoAi gốc chỉ chừa lại ~51 MiB RAM trống. Echo Dot 2 đòi hỏi quy trình unlock bootrom can thiệp phần cứng và flash kernel tương đối phức tạp.",
-  "takeaways": "Dự án là hình mẫu kỹ thuật xuất sắc về việc tối ưu hóa runtime giọng nói bằng Rust để đưa cả VAD, KWS, Web Console và kết nối LLM/ASR/TTS chạy trực tiếp trên các thiết bị nhúng cực kỳ eo hẹp bộ nhớ (<=256 MB RAM), đồng thời cung cấp kiến trúc phân tầng kết hợp linh hoạt giữa edge speaker và NAS.",
+  "limitations": "Tài liệu thiếu hoàn toàn đánh giá thực nghiệm định lượng (độ trễ từng chặng VAD/ASR/LLM/TTS, độ chính xác trọng tài đánh thức đa phòng, mức tiêu thụ CPU/RAM khi tải nhiều gateway). Việc tận dụng loa thương mại đòi hỏi thao tác phần cứng phức tạp (mở vỏ + cáp USB-TTL UART trên LX06; mở khóa Bootrom bằng `firebreak` trên Echo Dot 2) và chỉ hỗ trợ Wi-Fi 2.4 GHz. Bản LX06 128 MB phải bỏ `hm-kws` cục bộ và phụ thuộc hoàn toàn vào luồng VAD → ASR để kích hoạt, trong khi phần lớn mô hình ASR/LLM/TTS vẫn dựa vào API đám mây hoặc máy chủ ngoài.",
+  "takeaways": "Với kỹ sư hệ thống thoại nhúng, Home Mate là tham chiếu kiến trúc thực tiễn tốt về cách xây dựng lõi điều phối giọng nói gọn nhẹ bằng **pure-Rust** vận hành ổn định trong ngưỡng 256–512 MB RAM và chuẩn hóa giao tiếp đa thiết bị qua giao thức tách biệt (`Northbound Protocol v2`, Apache-2.0). Thiết kế lai **half-duplex mặc định + on-demand Full-Duplex S2S** kết hợp ủy thác tác vụ bất đồng bộ sang Master Agent là mẫu kiến trúc đáng tham khảo để cân bằng chi phí API, tính ổn định khi điều khiển nhà thông minh và trải nghiệm hội thoại tự nhiên.",
   "strengths": [
-   "Runtime Pure-Rust tối ưu bộ nhớ cực tốt",
-   "Chạy 100% on-device trên loa cũ (Dot2/LX06)",
-   "Bảo tồn SquashFS gốc, dual-wake không brick",
-   "Hệ sinh thái đa gateway (Linux, Docker, Android)",
-   "Quy trình release ký số an toàn bằng Ed25519"
+   "Lõi pure-Rust nhẹ chạy trên loa 256 MB",
+   "Kiến trúc đa gateway cô lập (Northbound v2)\"",
+   "Chuyển đổi linh hoạt Half-Duplex và S2S Full-Duplex",
+   "Triển khai zero-compile qua Docker, APK, Web Flasher"
   ],
   "weaknesses": [
-   "Hỗ trợ LX06 128 MB chưa ổn định/chưa verify",
-   "Tính năng Full-Duplex vẫn đang thử nghiệm",
-   "Đòi hỏi kiến thức unlock phần cứng chuyên sâu"
+   "Không có số liệu benchmark độ trễ, WER, AEC",
+   "Phụ thuộc loa bên thứ ba cần mở khóa phức tạp",
+   "Giấy phép AGPL-3.0 hạn chế tích hợp đóng"
   ],
-  "context": "Dự án mã nguồn mở phát triển bởi yes999zc (chủ sở hữu repo rui trước đây), phát hành theo giấy phép AGPL-3.0 (đặc tả giao thức Northbound v2 dùng Apache-2.0)."
+  "context": "Phát triển bởi tác giả độc lập yes999zc (website chính thức harness.fan); phát hành mã nguồn mở trên GitHub (v0.7.0, giấy phép AGPL-3.0 cho lõi và Apache-2.0 cho đặc tả Northbound Protocol v2)."
  },
  "fulltext_source": "README",
  "fulltext": true,
- "analyzed_week": "2026-W49"
+ "analyzed_week": "2026-W50"
 }

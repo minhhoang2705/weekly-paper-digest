@@ -105,7 +105,7 @@
 
 <header class="article-hero">
   <div class="article-kicker">
-<span class="kicker-accent num">RANK #7 · 2026-W50</span><span class="topic-label topic-fg-voice-agent">Voice Agent</span>    <span class="mono-tag">PAPER</span>
+<span class="kicker-accent num">RANK #5 TIED · 2026-W50</span><span class="topic-label topic-fg-voice-agent">Voice Agent</span>    <span class="mono-tag">PAPER</span>
 <span class="mono-tag">arXiv</span>  </div>
 
   <h1 class="article-title">AudioAgentBench: Evaluating Multi-Turn Voice Agents on Real-World Tasks</h1>
@@ -126,13 +126,13 @@
   </div>
 </header>
 
-<section class="mobile-score-strip" aria-label="Score summary: 76.2 out of 100">
+<section class="mobile-score-strip" aria-label="Score summary: 71.2 out of 100">
   <div class="mss-head">
     <div class="mss-total">
-      <span class="mss-num num">76.2</span>
+      <span class="mss-num num">71.2</span>
       <span class="mss-max num">/100</span>
     </div>
-      <span class="mss-rank num">#7</span>
+      <span class="mss-rank num">#5 TIED</span>
     <a class="mss-jump" href="#ranking-h">Full dossier</a>
   </div>
   <dl class="mss-dims">
@@ -172,8 +172,8 @@
         <dt>Evidence</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span>          </span>
-          <span class="mss-val num">5/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
         </dd>
       </div>
   </dl>
@@ -202,7 +202,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>AudioAgentBench là bộ benchmark trace cố định gồm 6 tác vụ hội thoại nhiều lượt (221 lượt audio) kèm golden tool calls, tool schemas và knowledge bases để đánh giá voice agent thời gian thực trên cả audio TTS lẫn giọng người thật. Bài báo giới thiệu giao thức chấm điểm chẩn đoán từng lượt sử dụng LLM judge kết hợp category-aware gating, cross-turn realignment và conditional penalty absorption nhằm tránh thổi phồng điểm và loại bỏ hiệu ứng phạt dồn (cascading errors). Kết quả trên 7 hệ thống realtime cho thấy tool use thực tế (action-bearing) là điểm nghẽn nghiêm trọng nhất (chỉ đạt tối đa 61.4%), đồng thời cấu trúc trạng thái của tác vụ ảnh hưởng đến độ suy giảm hiệu năng mạnh hơn độ dài hội thoại.</p>
+        <p>AudioAgentBench là bộ benchmark fixed-trace gồm 6 tác vụ voice agent đa lượt (221 lượt audio ghi sẵn, có cả bản TTS và người nói thật) đi kèm giao thức chấm điểm chẩn đoán từng lượt bằng LLM judge. Đánh giá 7 hệ thống realtime voice agent trên 420 phiên liên tục cho thấy tool use trên các lượt có hành động là nút thắt lớn nhất (tối đa 61.4%), lỗi lan truyền tới <span class="math inline">3.15\times</span> ở tác vụ giàu trạng thái, và cách chấm ngây thơ làm thổi phồng điểm tool use thêm 22–44 điểm phần trăm.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -228,39 +228,38 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Các benchmark đánh giá voice agent hiện nay thường chỉ chấm điểm trạng thái database cuối cùng hoặc độ chính xác trung bình trên từng tool call độc lập. Cách tiếp cận này che giấu điểm gãy đầu tiên (first failure point) khi một lỗi phát sinh từ lượt sớm lan truyền (cascade) thành chuỗi lỗi xuyên suốt phần còn lại của hội thoại, đồng thời không phân biệt được lỗi suy giảm năng lực của mô hình với các tạo tác chấm điểm (scoring artifacts).</p>
+              <div class="prose"><p>Các realtime voice agent thương mại cần đồng thời nghe hiểu, gọi tool chính xác, bám sát knowledge base, duy trì trạng thái qua nhiều lượt và phục hồi sau khi người dùng sửa lỗi. Tuy nhiên, các benchmark hiện có thường chỉ chấm trạng thái database cuối hội thoại (như <span class="math inline">\tau</span>-Voice) hoặc chấm độc lập từng lần gọi tool, khiến việc xác định điểm gãy đầu tiên khi lỗi lan truyền (cascading errors) trở nên khó khăn và dễ trộn lẫn nhiễu chấm điểm với lỗi thực của mô hình.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>AudioAgentBench sử dụng trace hội thoại cố định dài từ 25 đến 75 lượt qua 6 lĩnh vực dịch vụ khách hàng (ConversationBench, AppointmentBench, AssistantBench, EventBench, GroceryBench, ProductBench), với audio được tạo bằng OpenAI <code>tts-1</code> (giọng alloy) song song cùng bản thu âm người thật trên điện thoại trong môi trường tự nhiên. Đánh giá được thực hiện qua pipeline Pipecat ở chế độ continuous-session (giữ state hội thoại) hoặc rehydrated (reset lại golden context trước mỗi lượt). Giao thức chấm điểm chẩn đoán từng lượt (mặc định dùng Claude Opus 4.5, kiểm toán bằng Gemini 3.1 Pro và GPT-5.5) gồm 3 cơ chế: (1) <strong>Category-aware dimension scoping/gating</strong>: chỉ chấm các chiều mở rộng (<code>state_tracking</code>, <code>ambiguity_handling</code>) ở những lượt được gán tag tương ứng, và chỉ chấm <code>tool_use_correct</code> ở những action-bearing turns (lượt có gọi hoặc kỳ vọng gọi tool); (2) <strong>Cross-turn realignment</strong>: ghi nhận điểm thành công cho tool call bị trễ ở đúng lượt mô hình thực hiện, trong khi vẫn lưu lỗi thiếu hành động ở lượt kỳ vọng; (3) <strong>Conditional penalty absorption</strong>: hấp thụ các lỗi downstream phụ thuộc vào một tool call bị lỡ ở lượt trước nếu mô hình trả lời trung thực rằng không tìm thấy bản ghi, nhưng vẫn phạt nếu mô hình bịa đặt thông tin (hallucination).</p>
+              <div class="prose"><p><strong>Bộ benchmark:</strong> Gồm 6 tác vụ hội thoại liên tục (25–75 lượt, tổng 221 lượt) kèm golden expectations, tool schemas, mock tool results và domain knowledge base: <em>ConversationBench</em> (75 lượt, 9 tools, 937 dòng KB, mở rộng từ aiewf-eval), <em>AppointmentBench</em> (25 lượt, 4 tools, tên dễ nhầm Daniel/Danielle Nolan, Dr. Perry/Barry), <em>AssistantBench</em> (31 lượt, 7 tools, đa ý định), <em>EventBench</em> (29 lượt, 6 tools, sửa ngược), <em>GroceryBench</em> (30 lượt, 5 tools, đồng âm flower/flour, fifteen/fifty) và <em>ProductBench</em> (31 lượt, 6 tools, cộng dồn giảm giá). Mỗi tác vụ có hai phiên bản audio song song: TTS sạch (<code>OpenAI tts-1</code>, giọng <code>alloy</code>) và người nói thật ghi bằng điện thoại trong môi trường nhiễu (đường phố, quán cà phê, công viên). <strong>Pipeline thực thi:</strong> Điều phối bằng Pipecat theo thời gian thực, chặn tool call để trả về golden mock result, hỗ trợ chế độ <em>continuous-session</em> (mô hình tự giữ trạng thái) và <em>rehydrated</em> (đặt lại ngữ cảnh về golden trước mỗi lượt). <strong>Giao thức chấm điểm 2 pha:</strong> LLM judge (mặc định Claude Opus 4.5) chấm 5 chiều mỗi lượt: 3 chiều cốt lõi (<code>instruction_following</code>, <code>kb_grounding</code> mọi lượt; <code>tool_use_correct</code> chỉ trên lượt có hành động kỳ vọng hoặc thực tế) và 2 chiều mở rộng kích hoạt theo thẻ (<code>state_tracking</code>, <code>ambiguity_handling</code>). Pha 1 chấm cục bộ; Pha 2 rà soát toàn hội thoại để áp dụng ba cơ chế chống thiên lệch: (1) <em>Category-aware gating</em> loại bỏ lượt không hành động khỏi mẫu số tool use; (2) <em>Cross-turn realignment</em> ghi nhận tool call gọi trễ tại lượt thực hiện nhưng giữ 1 lỗi bỏ lỡ ở lượt kỳ vọng thay vì phạt đúp; (3) <em>Conditional penalty absorption</em> hấp thụ lỗi dây chuyền phía sau nếu mô hình báo trung thực không có bản ghi, nhưng vẫn phạt nếu mô hình bịa đặt (hallucination).</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Đánh giá 7 hệ thống realtime voice agents (GPT Realtime, Gemini 2.5 Flash Live, Gemini 3.1 Flash Live, Grok Realtime, Ultravox v0.7, Nova Sonic 2, GLM Realtime Flash) qua 420 lượt chạy continuous-session (6 tác vụ, 10 lượt chạy/cặp gồm 5 TTS và 5 human audio; 408 lượt chạy diagnostic với 14,907 lượt được chấm). Baseline bổ sung gồm các text LLM (GPT-4o, Gemini 2.5 Flash, Qwen2.5-72B-Instruct) trên text gốc hoặc transcript Whisper large-v3-turbo (270 lượt chạy) và mô hình audio open-weight cục bộ Step-Audio-2-mini (60 lượt chạy). Đo lường độ trễ qua server TTFB và voice-to-voice latency với Silero VAD.</p>
+              <div class="prose"><p>Đánh giá 7 hệ thống realtime voice agent: GPT Realtime, Gemini 2.5 Flash Live, Gemini 3.1 Flash Live, Grok Realtime, Ultravox v0.7, Nova Sonic 2 và GLM Realtime Flash trên 420 phiên liên tục (10 lượt chạy/cặp mô hình–tác vụ: 5 TTS, 5 người thật). Phân tích chẩn đoán từng lượt dùng tập con 408 phiên hoàn chỉnh (14,907 lượt; 12 phiên không sinh lượt chấm được). Bổ sung 270 phiên text/ASR baseline (GPT-4o, Gemini 2.5 Flash, Qwen2.5-72B-Instruct trên text gốc và transcript từ Whisper large-v3-turbo), 60 phiên open-weight local (Step-Audio-2-mini) và 30 phiên rehydrated (1,105 lượt). Các thước đo chính: pass rate tổng thể và từng chiều, độ sụt giảm nửa đầu–nửa sau, cascade lift <span class="math inline">P(\text{fail}_{N+1}\mid\text{fail}_N)/P(\text{fail}_{N+1}\mid\text{pass}_N)</span>, TTFB và audit đồng thuận judge (Gemini 3.1 Pro, GPT-5.5 và 100 lượt người chấm). Mã nguồn và dữ liệu được công bố trên GitHub và Hugging Face.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Top 4 mô hình voice realtime bám sát nhau ở tỷ lệ pass toàn diện (Ultravox v0.7: 80.3 ± 2.3%, Gemini 2.5 Flash: 78.2 ± 2.1%, Grok Realtime: 78.1 ± 2.4%, GPT Realtime: 77.1 ± 2.6%) với khoảng tin cậy 95% chồng lấn, và không mô hình nào đứng đầu quá 2 trên 6 tác vụ.</li>
-<li>Action-bearing tool use là chiều yếu nhất của mọi mô hình: đạt cao nhất ở GPT Realtime với 61.4%, và tụt xuống trung bình toàn bộ mô hình chỉ còn 32.3% ở AppointmentBench (nhiệm vụ phân biệt tên Daniel/Danielle Nolan, Dr. Perry/Dr. Barry).</li>
-<li>Lỗi có xu hướng lan truyền (cascade lift) trung bình 1.97× trên tập 408 run; sau một lượt fail, xác suất fail ở lượt tiếp theo là 67.2% so với 34.1% sau một lượt pass (GroceryBench có cascade lift cao nhất lên đến 3.15×, sau fail thì fail tiếp 79.9%).</li>
-<li>Cấu trúc trạng thái tác động mạnh hơn số lượt: GroceryBench (30 lượt, giỏ hàng biến đổi liên tục) giảm tới 40.5 điểm % tool use và 40.4 điểm % state tracking giữa nửa đầu và nửa sau; trong khi ConversationBench (75 lượt, truy vấn lịch tĩnh) chỉ giảm 11.5 điểm % tool use và tăng 6.4 điểm % state tracking.</li>
-<li>Ablation chấm điểm ngây thơ (naive scoring) tính cả các lượt no-action là pass và không gate kích thước mở rộng làm thổi phồng tool use pass rate từ 22 đến 44 điểm % (Ultravox +23.1, GPT +22.4, Nova +33.4, GLM +44.0), nén khoảng cách giữa hệ thống mạnh và yếu đi hơn 20 điểm.</li>
-<li>Độ trễ trung vị server TTFB dao động từ 90 ms (Gemini 3.1 Flash Live) đến 1,972 ms (GLM Realtime Flash); tỷ lệ hallucinate tool call dao động từ 4.4% (Ultravox v0.7) đến 14.5% (GLM Realtime Flash).</li>
+<li>Điểm tổng thể top 4 rất sát nhau (420 phiên, 95% CI chồng lấn): Ultravox v0.7 đạt <span class="math inline">80.3\pm2.3\%</span>, Gemini 2.5 Flash <span class="math inline">78.2\pm2.1\%</span>, Grok Realtime <span class="math inline">78.1\pm2.4\%</span>, GPT Realtime <span class="math inline">77.1\pm2.6\%</span>; theo sau là Gemini 3.1 Flash (<span class="math inline">73.9\pm3.3\%</span>), Nova Sonic 2 (<span class="math inline">60.8\pm2.8\%</span>) và GLM Realtime Flash (<span class="math inline">39.4\pm2.7\%</span>). Không mô hình nào đứng đầu quá 2/6 tác vụ.</li>
+<li>Action-bearing tool use là nút thắt ở mọi mô hình (408 phiên): cao nhất chỉ đạt 61.4% (GPT Realtime), Ultravox v0.7 60.2%, Grok Realtime 47.9%, GLM Realtime Flash 19.3%, kém chiều cốt lõi yếu tiếp theo ít nhất 13.6 điểm phần trăm; trung bình rơi xuống 32.3% trên AppointmentBench so với 64.0% trên ConversationBench.</li>
+<li>Cấu trúc trạng thái tác động mạnh hơn độ dài hội thoại: GroceryBench (30 lượt) giảm 40.5 điểm phần trăm tool use và 40.4 điểm state tracking giữa nửa đầu và nửa sau, gấp ~3.5 lần mức giảm tool use của ConversationBench (75 lượt, giảm 11.5 điểm). Cascade lift trung bình đạt <span class="math inline">1.97\times</span> (67.2% vs 34.1%) và vọt lên <span class="math inline">3.15\times</span> ở GroceryBench.</li>
+<li>Ablation bỏ dimension scoping làm điểm tool use bị thổi phồng 22–44 điểm phần trăm (Ultravox +23.1, GPT +22.4 so với Nova +33.4, GLM +44.0), thu hẹp khoảng cách giữa mô hình mạnh và yếu hơn 20 điểm phần trăm.</li>
+<li>Chuyển từ TTS sang audio người thật làm dịch chuyển dạng lỗi theo miền (GroceryBench giảm 8.2 điểm, AssistantBench tăng 2.9 điểm, AppointmentBench tăng 2.1 điểm). Baseline text gốc vẫn vướng nút thắt tool use (GPT-4o 76.2% tổng / 59.1% tool use; Qwen2.5-72B 60.5% / 19.4%), còn Step-Audio-2-mini đạt <span class="math inline">37.4\pm3.7\%</span> tổng và 14.7% tool use.</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Benchmark chỉ hỗ trợ tiếng Anh với phân phối người nói hạn chế (chủ yếu giọng Mỹ, 1 người gốc Ethiopia) và chưa bao quát đa dạng phương ngữ hay khiếm khuyết phát âm; trace audio cố định không mô phỏng được hành vi người dùng thích ứng mở, chen ngang (barge-in) hay bẫy đối kháng tương tác thời gian thực; 12/420 run không trích xuất được lượt chấm điểm; các API đóng ngăn cản việc phân tách lỗi cục bộ theo từng thành phần (ASR, NLU, reasoning, tool selection).</p>
+              <div class="prose"><p>Benchmark chỉ hỗ trợ tiếng Anh với tập người nói hạn chế (chủ yếu giọng Mỹ, 1 người gốc Ethiopia), chưa đại diện cho đa dạng giọng vùng miền hay khiếm khuyết phát âm. Thiết kế fixed-trace không mô phỏng được barge-in, thích ứng hội thoại mở hay hành vi đối kháng động. Ngoài ra, 12/420 phiên không sinh lượt chấm được; thí điểm chấm bởi người (100 lượt) cho độ đồng thuận thấp ở các chiều mở (<span class="math inline">\kappa=0.12\text{--}0.23</span>); ablation chưa tách riêng tác động của realignment và absorption; các closed API không cho phép quy lỗi theo từng thành phần.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Voice agent thường nói chuyện rất mượt nhưng lại thất bại khi thực hiện hành động (tool use); kỹ sư triển khai cần kiểm thử độ chịu tải dựa trên cấu trúc phụ thuộc trạng thái (state dependencies) thay vì chỉ kéo dài hội thoại, thiết kế cơ chế tự phục hồi sau lỗi (error recovery) thay vì chỉ tối ưu độ chính xác ban đầu, và bắt buộc loại bỏ các no-action turns khi tính benchmark tool accuracy để tránh bị số liệu thổi phồng đánh lừa.</p>
+              <div class="prose"><p>Kỹ sư xây dựng voice agent không nên tin vào điểm pass rate tổng hợp hay chỉ chấm trạng thái cuối vì mô hình có thể trả lời rất trôi chảy nhưng gọi sai hoặc bỏ sót tool. Cần ưu tiên kiểm thử các kịch bản giàu phụ thuộc trạng thái, thực thể dễ nhầm âm và cơ chế phục hồi lỗi (error recovery) thay vì chỉ kéo dài số lượt hội thoại; đồng thời nên chạy cả audio TTS lẫn ghi âm người thật và loại bỏ lượt không hành động khi đo độ chính xác gọi tool.</p>
 </div>
             </section>
         </div>
@@ -276,13 +275,13 @@
 
         <div class="dossier-score">
           <div class="dossier-score-line">
-            <span class="dossier-num num">76.2</span>
+            <span class="dossier-num num">71.2</span>
             <span class="dossier-max num">/100</span>
           </div>
-            <span class="dossier-rank num">#7 IN 2026-W50</span>
+            <span class="dossier-rank num">#5 TIED IN 2026-W50</span>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 214.08,212.43 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="214.08" cy="212.43" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Đề xuất giao thức chấm điểm chẩn đoán từng lượt kết hợp category-aware gating, cross-turn realignment và conditional penalty absorption đầu tiên cho voice agent có gọi công cụ.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế thực nghiệm và quy tắc xử lý lỗi lan truyền chặt chẽ, kiểm soát tốt các yếu tố rehydration, phân tích cascade lift và đo lường latency hệ thống.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 5/5: Dữ liệu thực nghiệm phong phú với 420 lượt continuous run, 14,907 lượt chấm, kiểm toán chéo qua Claude/Gemini/GPT cùng human pilot và đầy đủ ablation chứng minh độ thổi phồng của naive scoring.</title>Evidence <tspan class="radar-value">5</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Cung cấp công cụ chuẩn hóa và phát hiện điểm nghẽn hành động (action bottleneck) quan trọng cho các kỹ sư đang xây dựng trợ lý giọng nói thương mại.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Tài liệu là bản preprint arXiv từ The Intelligence Company, dù chưa qua bình duyệt chính thức nhưng có mã nguồn và dữ liệu công khai trên GitHub/HuggingFace kèm kiểm toán liên thẩm định viên chi tiết.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Kết hợp bộ 6 tác vụ voice agent giàu trạng thái (song song TTS và người thật) với giao thức chấm 2 pha có category-aware gating, cross-turn realignment và conditional penalty absorption (giữ lại lỗi hallucination) mà các benchmark trước chưa tích hợp đầy đủ.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Pipeline thực thi Pipecat bài bản, tách bạch rõ mẫu số 420 vs 408 phiên, có đối chứng rehydrated vs continuous-session và ablation về dimension scoping, dù chưa tách riêng tác động của realignment và absorption.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Thực nghiệm dày dặn (420 phiên realtime, 270 phiên text/ASR, 60 phiên open-weight, 30 phiên rehydrated, kèm 95% CI và audit 30,107 quyết định), nhưng thí điểm người chấm còn nhỏ (100 lượt) và độ đồng thuận κ ở các chiều mở còn thấp.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Công khai cả mã nguồn lẫn tập dữ liệu trên GitHub/Hugging Face và chỉ ra các nút thắt thực tiễn quan trọng (tool use, error cascade, thổi phồng điểm) trên 7 realtime API phổ biến, hữu ích trực tiếp cho triển khai production.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Bài báo là preprint trên arXiv từ một tổ chức chưa qua phản biện học thuật (The Intelligence Company), dù có công bố mã nguồn, dữ liệu và audit chéo nhiều LLM judge.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
@@ -292,7 +291,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Đề xuất giao thức chấm điểm chẩn đoán từng lượt kết hợp category-aware gating, cross-turn realignment và conditional penalty absorption đầu tiên cho voice agent có gọi công cụ.</dd>
+              <dd>Kết hợp bộ 6 tác vụ voice agent giàu trạng thái (song song TTS và người thật) với giao thức chấm 2 pha có category-aware gating, cross-turn realignment và conditional penalty absorption (giữ lại lỗi hallucination) mà các benchmark trước chưa tích hợp đầy đủ.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -301,7 +300,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Tài liệu là bản preprint arXiv từ The Intelligence Company, dù chưa qua bình duyệt chính thức nhưng có mã nguồn và dữ liệu công khai trên GitHub/HuggingFace kèm kiểm toán liên thẩm định viên chi tiết.</dd>
+              <dd>Bài báo là preprint trên arXiv từ một tổ chức chưa qua phản biện học thuật (The Intelligence Company), dù có công bố mã nguồn, dữ liệu và audit chéo nhiều LLM judge.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -310,7 +309,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thiết kế thực nghiệm và quy tắc xử lý lỗi lan truyền chặt chẽ, kiểm soát tốt các yếu tố rehydration, phân tích cascade lift và đo lường latency hệ thống.</dd>
+              <dd>Pipeline thực thi Pipecat bài bản, tách bạch rõ mẫu số 420 vs 408 phiên, có đối chứng rehydrated vs continuous-session và ablation về dimension scoping, dù chưa tách riêng tác động của realignment và absorption.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -319,31 +318,31 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Cung cấp công cụ chuẩn hóa và phát hiện điểm nghẽn hành động (action bottleneck) quan trọng cho các kỹ sư đang xây dựng trợ lý giọng nói thương mại.</dd>
+              <dd>Công khai cả mã nguồn lẫn tập dữ liệu trên GitHub/Hugging Face và chỉ ra các nút thắt thực tiễn quan trọng (tool use, error cascade, thổi phồng điểm) trên 7 realtime API phổ biến, hữu ích trực tiếp cho triển khai production.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Evidence</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span>                </span>
-                <span class="crit-val num">5/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Dữ liệu thực nghiệm phong phú với 420 lượt continuous run, 14,907 lượt chấm, kiểm toán chéo qua Claude/Gemini/GPT cùng human pilot và đầy đủ ablation chứng minh độ thổi phồng của naive scoring.</dd>
+              <dd>Thực nghiệm dày dặn (420 phiên realtime, 270 phiên text/ASR, 60 phiên open-weight, 30 phiên rehydrated, kèm 95% CI và audit 30,107 quyết định), nhưng thí điểm người chấm còn nhỏ (100 lượt) và độ đồng thuận <span class="math inline">\kappa</span> ở các chiều mở còn thấp.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Bộ dữ liệu đa dạng 6 domain thực tế</li><li>Giao thức chẩn đoán khử nhiễu cascade sâu sắc</li><li>Cung cấp cả audio TTS lẫn người thật</li><li>Đánh giá toàn diện 7 hệ thống realtime lớn</li><li>Phân tích kỹ lưỡng giữa context rehydrated và continuous</li></ul>
+                <ul class="note-ul note-ul-pro"><li>6 tác vụ đa miền kèm TTS và người nói thật</li><li>Giao thức chấm 2 pha chống phạt đúp và thổi phồng</li><li>Phân tích sâu về cascade lift và trạng thái</li><li>Đánh giá rộng 7 realtime API cùng text/ASR baseline</li><li>Công khai mã nguồn Pipecat và dữ liệu benchmark</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Chỉ giới hạn ở tiếng Anh</li><li>Trace cố định bỏ qua barge-in tương tác</li><li>Cỡ mẫu đánh giá người còn nhỏ (100 lượt)</li><li>API đóng hạn chế phân rã lỗi kiến trúc</li></ul>
+                <ul class="note-ul note-ul-con"><li>Chỉ có tiếng Anh, độ phủ giọng còn hẹp</li><li>Fixed-trace thiếu barge-in và tương tác mở</li><li>Đồng thuận người–judge thấp ở các chiều mở</li><li>Chưa ablation tách riêng realignment và absorption</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Gardenia Liu, Yi-Hao Peng et al. từ The Intelligence Company; bài báo đăng tải dưới dạng preprint trên arXiv (arXiv:2612.04598v1, tháng 12 năm 2026).</p>
+                <p class="note-ctx">Gardenia Liu, Yi-Hao Peng và cộng sự (The Intelligence Company); preprint trên arXiv (2612.04598v1), công bố kèm mã nguồn GitHub và dữ liệu trên Hugging Face.</p>
               </div>
           </div>
     </div>

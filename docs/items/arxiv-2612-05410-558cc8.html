@@ -166,16 +166,16 @@
         <dt>Impact</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
         </dd>
       </div>
       <div class="mss-dim">
         <dt>Evidence</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
   </dl>
@@ -204,7 +204,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>Caesura đề xuất quy trình xây dựng mô hình TTS tiếng Anh theo hai giai đoạn: pretraining mô hình ngôn ngữ tiếng nói (speech LM) hoàn toàn không có văn bản trên 96 nghìn giờ audio hội thoại, sau đó fine-tune khả năng đọc trên 7.053 giờ audio kèm transcript dạng prefix LM. Phương pháp này giúp mô hình tái tạo nhịp điệu đàm thoại tự nhiên, tự động chèn các từ đệm (fillers) và kiểm soát mức độ sống động (manner level) thông qua classifier-free guidance.</p>
+        <p><strong>Caesura</strong> là mô hình English TTS 621 M tham số được huấn luyện theo quy trình hai giai đoạn: pretrain không cần văn bản (text-free) một speech language model 515 M trên ~96 k giờ hội thoại bằng token Mimi, sau đó fine-tune để đọc dưới dạng prefix LM trên 7 053 giờ dữ liệu có transcript với các thành phần mới khởi tạo bằng 0. Công trình chứng minh pretraining hội thoại cải thiện rõ độ tự nhiên (UTMOS +0.9), tự sinh fillers và kiểm soát độ sinh động, đồng thời phát hành mã nguồn và trọng số theo giấy phép Apache-2.0.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -230,44 +230,39 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Phần lớn các hệ thống TTS hiện nay được huấn luyện chủ yếu trên giọng đọc (read speech), khiến giọng nói đầu ra quá đều đặn, sạch sẽ và thiếu tính tự nhiên của hội thoại đời thực (như ngập ngừng, tăng giảm nhịp độ, từ đệm 'um/uh'). Dữ liệu hội thoại ngoài đời thực (podcasts, phỏng vấn) có số lượng rất lớn nhưng hiếm khi có transcript chuẩn xác; việc gán nhãn tự động thường làm mất đi chính xác các chi tiết về ngập ngừng, timing và fillers.</p>
+              <div class="prose"><p>Hầu hết hệ thống TTS hiện nay học từ dữ liệu đọc kịch bản (read speech) nên giọng nói quá đều, ngắt nghỉ máy móc và thiếu ngập ngừng tự nhiên. Ngược lại, các yếu tố đặc trưng của giao tiếp như nhịp nói biến thiên, khoảng lặng suy nghĩ hay từ đệm (fillers như &quot;um&quot;) lại có sẵn rất nhiều trong podcast và phỏng vấn, nhưng dữ liệu này hiếm khi có transcript chính xác và việc gán nhãn ASR tự động thường làm mất chính các disfluencies và timing cần học.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>Quy trình gồm 2 giai đoạn:</p>
-<ol>
-<li><strong>Pretraining không có văn bản:</strong> Huấn luyện Speech LM 515M tham số trên ~96k giờ (thực tế thấy ~82k giờ trong 14.000 steps) audio hội thoại mã hóa bằng Mimi codec (24 kHz, 12.5 fps, lấy 8 codebooks đầu, codebook acoustic trễ 1 frame). Kiến trúc gồm một looped temporal transformer causal (chiều rộng 2048, 16 heads GQA với 4 KV heads, SwiGLU 5632, RoPE, RMSNorm, QK-norm; gồm 2 prelude layers, 4 core layers lặp lại 4 lần kết hợp adapter, 2 coda layers: tổng 8 layers riêng biệt nhưng 20 lần áp dụng layer) dự đoán codebook 0, và một depth transformer (6 layers, width 1024, 16 heads) tự hồi quy dự đoán codebooks 1-7.</li>
-<li><strong>Giai đoạn đọc (Reading as Prefix LM):</strong> Nhận một chuỗi duy nhất định dạng: <code>[Sc] context turn [Sp] voice prompt [St] text [Sy] target speech [END]</code>. Context turn (lượt thoại đối phương, <span class="math inline">\le 12\text{ s}</span>, dropout 50%) và voice prompt (3-10 s cùng người nói, dropout 25%) là tùy chọn. Text mã hóa bằng GPT-2 BPE (50.257 tokens) kết hợp phoneme encoder (2-layer transformer width 256, phonemes từ CMU dict / g2pE). Điểm mấu chốt là tất cả các tham số mới (embedding văn bản, token phân tách, projection phoneme, piece type) đều được khởi tạo bằng 0 (zero-initialised), giúp bước fine-tuning đầu tiên giống hệt mô hình pretrained.</li>
-<li><strong>Manner level &amp; Guidance:</strong> Gán nhãn mức độ sống động (manner levels 0, 1, 2) dựa trên mật độ filler/lặp từ từ Whisper large-v3-turbo trên 287k clips. Ở bước inference, áp dụng classifier-free guidance trên logits: <span class="math inline">u + g(c - u)</span> với mặc định level 1 và <span class="math inline">g=3</span>.</li>
-<li><strong>Giới hạn khoảng lặng (Pause limit):</strong> Nhận diện 91 token silent của codebook 0 và mask chúng khi chuỗi khoảng lặng đạt giới hạn 7 frames (0.56 s).</li>
-</ol>
+              <div class="prose"><p>Caesura tách biệt việc học nói và học đọc trên cùng một kiến trúc codec LM (Mimi 24 kHz, 12.5 frames/s, dùng 8 codebook đầu trong 32 codebook, độ trễ 1 frame cho codebooks 1–7, từ điển 2 048 mã + <code>GAP</code> + <code>BOS</code>). <strong>Kiến trúc SLM (515 M):</strong> Gồm một <em>looped temporal transformer</em> xử lý nhân quả tổng embedding của 8 codebook mỗi frame (2 lớp prelude, lõi 4 lớp lặp 4 lần với adapter kết hợp trạng thái <span class="math inline">h</span> và đầu ra prelude <span class="math inline">e</span> ở mỗi vòng lặp, và 2 lớp coda; tổng cộng 8 lớp riêng biệt, 20 lần áp dụng; width 2 048, 16 heads với GQA 4 KV heads, SwiGLU 5 632, RoPE, RMSNorm, QK-norm) dự đoán codebook 0 của frame kế tiếp, kết hợp <em>depth transformer</em> (6 lớp, width 1 024, 16 heads) dự đoán tuần tự codebooks 1–7. Hàm mất mát là <span class="math inline">\text{CE}_0+0.15\sum_{k=1}^{7}\text{CE}_k+10^{-4}\text{ z-loss}</span>. <strong>Giai đoạn đọc (prefix LM, 621 M):</strong> Mô hình nhận một chuỗi duy nhất <code>[S_c] context turn [S_p] voice prompt [S_t] text [S_y] target speech [END]</code> và chỉ tính loss trên target speech. Văn bản dùng GPT-2 BPE (vocab 50 257) cộng với một phoneme encoder 2 lớp (width 256, đầu vào từ CMU dict + g2pE, tối đa 24 phoneme/từ). Mọi tham số mới (piece-type embedding, vector separator, projection của phoneme, vector manner level 0/1/2) đều khởi tạo bằng 0 để fine-tuning bắt đầu chính xác từ mô hình pretrained; toàn bộ mạng được huấn luyện với LR cho tham số mới cao gấp 6 lần tham số pretrained. <strong>Suy luận:</strong> Lấy mẫu <span class="math inline">T=0.8</span>, top-<span class="math inline">k</span> 250; áp dụng <em>level guidance</em> kiểu classifier-free guidance <span class="math inline">u+g(c-u)</span> trên mọi codebook (mặc định level 1, <span class="math inline">g=3</span>); chặn khoảng lặng dài bằng cách mask 91 mã silent của codebook 0 sau 7 frame liên tiếp (0.56 s); văn bản dài tách theo câu <span class="math inline">\le 25</span> từ và nối tiếp audio.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Huấn luyện thực hiện trên một GPU NVIDIA RTX PRO 6000 (96 GB) chạy bf16, dùng AdamW (peak lr <span class="math inline">3 \cdot 10^{-4}</span> cho pretraining, WSD schedule). Giai đoạn đọc dùng 7.053 giờ (3.88M clips) từ podcast và video online. Đánh giá trên 3 tập: Comparison set (30 câu đa dạng), Names set (30 câu từ hiếm/tên riêng), Held-out set (40 clips tự nhiên). Baselines thương mại: ElevenLabs (eleven_v4) và OpenAI (gpt-4o-mini-tts). Metrics: WER (đo bằng Whisper large-v3), UTMOS, F0 range (semitones), tempo (s/word).</p>
+              <div class="prose"><p><strong>Dữ liệu:</strong> Pretraining dùng ~96 k giờ hội thoại tiếng Anh (chủ yếu podcast, băng thông hẹp với median 99% roll-off 5.2 kHz), 1 epoch (14.3 k steps, window 2 048 frame = 164 s, batch 128, ~82 k giờ thấy ở checkpoint 14 000) trên 1 GPU RTX PRO 6000 (96 GB) trong ~44 giờ. Reading stage dùng 7 053 giờ tiếng Anh (3.88 M clips, 16 kHz resample lên 24 kHz) qua 1 epoch chính (39.6 k steps, batch 96) và các bước tiếp nối ngắn: phonemes (5.9 k), text normalisation (500), lively speech (3 k trên 1.47 M clips), prompt distortion (500, <span class="math inline">p=0.5</span> với reverb/noise/band-limit/Opus), manner levels (3 k trên 287 k clips gán nhãn verbatim bằng Whisper large-v3-turbo). <strong>Đánh giá:</strong> 3 tập test gồm Comparison set (30 văn bản), Names set (30 câu tên riêng/từ khó), Held-out set (40 clip, WER ghi âm thật 0.103). Baselines: ElevenLabs <code>eleven_v4</code> (stock male) và OpenAI <code>gpt-4o-mini-tts</code> (<code>onyx</code>), 1 take. Metrics: WER (Whisper large-v3; best-of-5 chọn bằng Whisper large-v3-turbo), hard recall, tempo (s/word), F0 range (semitones), UTMOS, fillers/100 từ, pause p50/p90. Phát hành gói PyPI <code>caesura-tts 0.1.0</code> và trọng số 515 M / 621 M (Apache-2.0).</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Ablation pretraining (5.000 steps reading budget): Mô hình pretrained đạt CE codebook 0 thấp hơn 0.19 nats (2.114 vs 2.303) và codebooks 1-7 thấp hơn 0.86 nats (3.80 vs 4.66) so với huấn luyện from scratch; UTMOS vượt trội (3.76 vs 2.84 trên comparison set, 3.21 vs 2.46 trên held-out set).</li>
-<li>Trên Names set: Chuẩn hóa văn bản (text normalisation) là yếu tố quyết định giúp tăng hard recall từ 0.54-0.64 lên 0.81 (1 take) và 0.86 (best of 3), trong khi chỉ thêm phoneme không cải thiện recall (0.54).</li>
-<li>Trên Comparison set (30 texts): Caesura (best of 5 takes, không manner level) đạt WER 0.016 (với 1 take là 0.025), cạnh tranh sát nút với Commercial A - ElevenLabs (WER 0.014) và Commercial B - OpenAI (WER 0.002). Trên từ số (numbers), Caesura đạt WER 0.039 (best of 5), tốt hơn Commercial A (0.048).</li>
-<li>Tốc độ sinh (RTX PRO 6000): Time-to-first-audio cho 240 ms đầu tiên là 102 ms (median) và 125 ms (p90). Một frame 80 ms sinh trong 28.2 ms. Real-time factor (RTF) là 0.35 cho single take và 0.49 cho best-of-5 batch.</li>
-<li>Kiểm soát manner: Ở mức mặc định level 1, <span class="math inline">g=3</span>, Caesura chèn 2.44 fillers/100 words (house voice) so với 0.14 ở level 0 và 3.25 ở level 2.</li>
+<li><strong>Pretraining không học vẹt:</strong> Held-out codebook-0 CE giảm đơn điệu từ 3.569 (step 1 000) xuống 2.976 (step 14 000) với memorisation gap <span class="math inline">-0.007</span>, chưa bão hòa sau 1 epoch.</li>
+<li><strong>Ablation pretraining vs. từ đầu (5 000 steps):</strong> Pretrained giảm val loss 0.19 nats trên codebook 0 (2.114 vs. 2.303) và 0.86 nats trên codebooks 1–7 (3.80 vs. 4.66); tăng UTMOS +0.9 trên comparison set (3.76 vs. 2.84) và +0.75 trên held-out (3.21 vs. 2.46); với best-of-5 tốt hơn trên held-out WER (0.083 vs. 0.131) và hard recall (0.62 vs. 0.53), nhưng 1-take comparison WER kém hơn (0.154 vs. 0.084, 5/30 chạm frame limit).</li>
+<li><strong>Reading-stage ablations:</strong> Text normalisation (chuẩn hóa chữ hoa và viết số thành chữ) tạo cải thiện lớn nhất trên Names set, tăng 1-take hard recall từ 0.54–0.64 lên 0.81 (best-of-3: 0.86); tắt phoneme lúc suy luận làm recall giảm từ 0.81 xuống 0.74; BPE masking không hiệu quả.</li>
+<li><strong>So sánh hệ thống thương mại (Comparison set, 30 texts):</strong> Caesura (no level) đạt WER 0.016 (best of 5) và 0.025 (1 take); tại mặc định (level 1, <span class="math inline">g=3</span>) đạt 0.018 (best of 5) và 0.056 (1 take), so với ElevenLabs <code>eleven_v4</code> (0.014, 1 take) và OpenAI <code>gpt-4o-mini-tts</code> (0.002, 1 take). UTMOS của Caesura là 3.81 (3.74–3.89), thấp hơn 4.16 và 4.46; tốc độ nói tương đương (0.40–0.44 vs. 0.41 s/word).</li>
+<li><strong>Tính hội thoại, ngắt nghỉ &amp; ngữ cảnh:</strong> Tự chèn 0.67–0.78 fillers/100 từ (no level) và 2.44 (level 1, <span class="math inline">g=3</span>, house voice) so với 0 ở hai hệ thống thương mại và 0.48 ở ghi âm thật. Pause limit 0.56 s giảm pause p90 từ 1.26/1.71 s xuống 0.62/0.74 s. Bỏ voice prompt tăng val CE 0.043 nats nhưng bỏ context turn chỉ tăng 0.002 nats (không học được cách phản hồi theo lượt nói đối phương).</li>
+<li><strong>Tốc độ suy luận (1 RTX PRO 6000 Blackwell):</strong> 240 ms audio đầu tiên sẵn sàng sau 102 ms (median) / 125 ms (p90); mỗi bước sinh 80 ms mất 28.2 ms; RTF là 0.35 (1 take) và 0.49 (best of 5).</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Chỉ hỗ trợ tiếng Anh và xuất xưởng với 1 house voice cố định (chưa hỗ trợ zero-shot voice cloning chất lượng cao). Toàn bộ dữ liệu reading và phần lớn pretraining là narrow-band (roll-off dưới 8 kHz), thiếu tần số cao. Quá trình sinh đôi khi bị lặp vô tận (looping/frame-limit). Chưa thực hiện human listening tests (chỉ dùng automatic UTMOS và WER). Mô hình hầu như không tận dụng được context turn của đối phương (gain CE chỉ 0.002 nats).</p>
+              <div class="prose"><p>Mọi kết quả chỉ dựa trên chỉ số tự động từ một training seed, hoàn toàn không có human listening tests (MOS/preference), và tập đánh giá rất nhỏ (30–40 mẫu) với so sánh 5-take chống lại 1-take của API thương mại. Dữ liệu chủ yếu băng thông hẹp (<span class="math inline">\le 8</span> kHz) nên mô hình hiếm khi sinh dải tần trên. Vẫn còn lỗi lặp vô hạn chạm frame limit (2/30 single takes ở mặc định), đọc sai tên riêng hiếm, giới hạn khoảng lặng phải ép bằng luật ở inference, manner guidance bị quá đà trên giọng ngoài house voice (tới 8.03 fillers/100 từ), chưa hỗ trợ voice cloning tốt, không có watermarking và chỉ hỗ trợ tiếng Anh một người nói.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Pretraining speech-only tự hồi quy không cần văn bản trên quy mô lớn là hướng đi hiệu quả giúp mô hình TTS nắm bắt nhịp điệu và ngữ điệu tự nhiên trước khi học đọc. Việc khởi tạo trọng số mới bằng zero là mẹo kỹ thuật quan trọng để fine-tuning prefix LM mượt mà. Tuy nhiên, việc chọn mẫu theo WER (best-of-N) có xu hướng triệt tiêu các từ đệm tự nhiên (fillers), đòi hỏi cân bằng giữa độ chính xác và tính sống động.</p>
+              <div class="prose"><p>Kỹ sư speech có thể tận dụng kho dữ liệu hội thoại không nhãn khổng lồ để pretrain backbone âm thanh bằng kiến trúc looped transformer rất tiết kiệm phần cứng (1 GPU, 44 giờ) rồi chuyển sang TTS bằng zero-initialised prefix LM mà không cần word-level alignment. Các bài học thực chiến rất đáng giá: chuẩn hóa văn bản hiệu quả hơn thay đổi kiến trúc cho từ khó, chọn best-of-<span class="math inline">N</span> theo WER vô tình triệt tiêu fillers tự nhiên, và muốn mô hình phản ứng theo ngữ cảnh hội thoại cần dữ liệu cặp lượt nói thật thay vì ghép clip giả.</p>
 </div>
             </section>
         </div>
@@ -288,7 +283,7 @@
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Đề xuất quy trình độc đáo học nói từ hội thoại không có văn bản trước rồi mới học đọc văn bản qua prefix LM, đi ngược lại các mô hình TTS phổ biến dựa trên text LLM.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kỹ thuật rất sâu và mạch lạc: looped temporal transformer, adapter, zero-init prefix integration, classifier-free guidance cho manner level và inference silence masking.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Cung cấp các ablation đối chứng chặt chẽ (pretraining vs scratch với cùng budget), log thí nghiệm chi tiết và so sánh định lượng với hai hệ thống thương mại ElevenLabs và OpenAI.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Ý tưởng học đàm thoại trước học đọc mở ra hướng đi mới cho conversational TTS mã nguồn mở, nhưng tác động hiện tại bị giới hạn bởi việc chỉ hỗ trợ 1 giọng và tín hiệu cộng đồng còn mới (2 upvotes, 8 stars).</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Báo cáo dạng preprint độc lập từ tác giả đơn lẻ (Manifestro), tuy nhiên toàn bộ code, checkpoint và nhật ký thí nghiệm chi tiết được công khai minh bạch theo chuẩn Apache-2.0.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 192.45,182.66 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="192.45" cy="182.66" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Đề xuất hướng tiếp cận khác biệt so với TTS khởi tạo từ text LLM bằng cách pretrain text-free looped speech LM trên hội thoại rồi fine-tune prefix LM khởi tạo bằng 0 kèm CFG cho manner level.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế hệ thống chặt chẽ từ kiến trúc looped temporal + depth transformer, zero-init, level guidance, silent-code masking đến phân tích chi tiết cả phiên bản v0.1 trước đó.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 3/5: Có controlled ablation cho pretraining và các thành phần đọc với tách biệt ASR chọn/chấm, nhưng thiếu hoàn toàn human evaluation, tập benchmark nhỏ (30–40 câu) và chỉ chạy trên 1 training seed.</title>Evidence <tspan class="radar-value">3</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Phát hành đầy đủ mã nguồn, gói PyPI và hai checkpoint 515 M/621 M dưới giấy phép Apache-2.0 với độ trễ thấp (102 ms TTFA, RTF 0.35) và chi phí huấn luyện tiếp cận được trên 1 GPU, dù mức độ phổ biến hiện tại còn khiêm tốn.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Là preprint từ phòng thí nghiệm nhỏ với tác giả đơn lẻ và chưa qua bình duyệt, nhưng độ minh bạch kỹ thuật rất cao kèm nhật ký thí nghiệm và phân tích kết quả âm.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
@@ -298,7 +293,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Đề xuất quy trình độc đáo học nói từ hội thoại không có văn bản trước rồi mới học đọc văn bản qua prefix LM, đi ngược lại các mô hình TTS phổ biến dựa trên text LLM.</dd>
+              <dd>Đề xuất hướng tiếp cận khác biệt so với TTS khởi tạo từ text LLM bằng cách pretrain text-free looped speech LM trên hội thoại rồi fine-tune prefix LM khởi tạo bằng 0 kèm CFG cho manner level.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -307,7 +302,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Báo cáo dạng preprint độc lập từ tác giả đơn lẻ (Manifestro), tuy nhiên toàn bộ code, checkpoint và nhật ký thí nghiệm chi tiết được công khai minh bạch theo chuẩn Apache-2.0.</dd>
+              <dd>Là preprint từ phòng thí nghiệm nhỏ với tác giả đơn lẻ và chưa qua bình duyệt, nhưng độ minh bạch kỹ thuật rất cao kèm nhật ký thí nghiệm và phân tích kết quả âm.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -316,40 +311,40 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thiết kế kỹ thuật rất sâu và mạch lạc: looped temporal transformer, adapter, zero-init prefix integration, classifier-free guidance cho manner level và inference silence masking.</dd>
+              <dd>Thiết kế hệ thống chặt chẽ từ kiến trúc looped temporal + depth transformer, zero-init, level guidance, silent-code masking đến phân tích chi tiết cả phiên bản v0.1 trước đó.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Impact</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Ý tưởng học đàm thoại trước học đọc mở ra hướng đi mới cho conversational TTS mã nguồn mở, nhưng tác động hiện tại bị giới hạn bởi việc chỉ hỗ trợ 1 giọng và tín hiệu cộng đồng còn mới (2 upvotes, 8 stars).</dd>
+              <dd>Phát hành đầy đủ mã nguồn, gói PyPI và hai checkpoint 515 M/621 M dưới giấy phép Apache-2.0 với độ trễ thấp (102 ms TTFA, RTF 0.35) và chi phí huấn luyện tiếp cận được trên 1 GPU, dù mức độ phổ biến hiện tại còn khiêm tốn.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Evidence</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Cung cấp các ablation đối chứng chặt chẽ (pretraining vs scratch với cùng budget), log thí nghiệm chi tiết và so sánh định lượng với hai hệ thống thương mại ElevenLabs và OpenAI.</dd>
+              <dd>Có controlled ablation cho pretraining và các thành phần đọc với tách biệt ASR chọn/chấm, nhưng thiếu hoàn toàn human evaluation, tập benchmark nhỏ (30–40 câu) và chỉ chạy trên 1 training seed.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Ý tưởng pretraining đàm thoại không nhãn đột phá</li><li>Kỹ thuật zero-initialised giúp fine-tune ổn định</li><li>Kiểm soát độ sống động linh hoạt qua guidance</li><li>Tốc độ inference nhanh (RTF 0.35, TTFA 102 ms)</li><li>Báo cáo minh bạch các kết quả thất bại (negative results)</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Pretraining text-free không cần alignment</li><li>Kiến trúc looped transformer gọn nhẹ, RTF 0.35</li><li>Báo cáo rất trung thực các thất bại</li><li>Mã nguồn và trọng số Apache-2.0 đầy đủ</li><li>Ablation rõ ràng cho pretraining và reading</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Chỉ hỗ trợ một house voice, chưa clone giọng tốt</li><li>Dữ liệu giới hạn băng thông hẹp (dưới 8 kHz)</li><li>Thất bại trong việc tận dụng context turn đối phương</li><li>Thiếu đánh giá thính giác từ con người (human MOS)</li></ul>
+                <ul class="note-ul note-ul-con"><li>Không có đánh giá nghe bởi con người</li><li>Tập test nhỏ, dữ liệu băng thông hẹp</li><li>Context turn thất bại, còn lỗi lặp</li><li>Chưa giải quyết tốt tên riêng và cloning</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Tác giả Bagzhan Karl thuộc Manifestro; bài báo công bố dưới dạng preprint (arXiv:2612.05410v1, tháng 12/2026), mã nguồn và trọng số mô hình phát hành theo giấy phép Apache-2.0.</p>
+                <p class="note-ctx">Bagzhan Karl (Manifestro); arXiv preprint (tháng 12/2026), phát hành mã nguồn, trọng số và demo theo giấy phép Apache-2.0.</p>
               </div>
           </div>
     </div>

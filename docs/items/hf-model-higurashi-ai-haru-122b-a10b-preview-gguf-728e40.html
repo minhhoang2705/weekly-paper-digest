@@ -128,10 +128,10 @@
   </div>
 </header>
 
-<section class="mobile-score-strip" aria-label="Score summary: 61.3 out of 100">
+<section class="mobile-score-strip" aria-label="Score summary: 55.0 out of 100">
   <div class="mss-head">
     <div class="mss-total">
-      <span class="mss-num num">61.3</span>
+      <span class="mss-num num">55.0</span>
       <span class="mss-max num">/100</span>
     </div>
     <a class="mss-jump" href="#ranking-h">Full dossier</a>
@@ -141,8 +141,8 @@
         <dt>Novelty</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
       <div class="mss-dim">
@@ -203,7 +203,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>Haru-122B-A10B-Preview-GGUF là phiên bản lượng hóa GGUF của mô hình hội thoại full-duplex speech-to-speech Haru-122B (tiếp tục tiền huấn luyện từ Qwen3.5-122B-A10B). Bản phát hành này cho phép chạy suy luận mô hình 122B MoE trên phần cứng tiêu dùng (như 1 GPU RTX 4090 24 GB kết hợp 64 GB RAM) bằng cách offload các MoE expert sang CPU/RAM thông qua llama.cpp.</p>
+        <p><strong>Haru-122B-A10B-Preview-GGUF</strong> là bản lượng tử hóa GGUF (chạy trên <code>llama.cpp</code>) của mô hình hội thoại giọng nói full-duplex 122B tham số (10B active) từ <code>higurashi-ai</code>, phát hành dưới giấy phép Apache 2.0. Nhờ quantization-aware training (QAT) xuống NVFP4 hoặc IQ2_S+IQ4_XS và cơ chế offload các MoE experts lên host RAM, mô hình có thể chạy cục bộ trên một GPU phổ thông như RTX 4090 (24 GB VRAM) kèm 64 GB RAM.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -229,37 +229,38 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Các mô hình ngôn ngữ - tiếng nói dạng MoE cỡ lớn (như 122B tham số) ở định dạng bfloat16 đòi hỏi tài nguyên GPU rất lớn (khoảng 250 GB VRAM), khiến việc triển khai full-duplex speech-to-speech trên máy trạm đơn lẻ hoặc GPU người dùng phổ thông trở nên bất khả thi.</p>
+              <div class="prose"><p>Các mô hình hội thoại spoken dialogue full-duplex quy mô lớn như Haru-122B-A10B-Preview bản <code>bfloat16</code> yêu cầu khoảng 250 GB VRAM trên nhiều GPU, còn bản NVFP4 thuần GPU (<code>haru_vllm</code>) đòi hỏi GPU Blackwell có bộ nhớ lớn (như RTX PRO 6000, B200, B300, DGX Spark GB10) hoặc tối thiểu không thể vừa trên các GPU dưới 80 GB. Tài liệu giải quyết bài toán triển khai mô hình MoE 122B full-duplex đa ngôn ngữ trên phần cứng máy trạm đơn lẻ mà vẫn giữ sát chất lượng mô hình gốc.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>Mô hình được phát triển theo quy trình 5 bước: (1) Khởi tạo từ <code>Qwen/Qwen3.5-122B-A10B</code> (MoE 48 layers, hidden size 3072, 256 experts, chọn top 8 active + 1 shared expert). (2) Thêm các audio projection, MeanFlow head và audio codec (VibeVoice acoustic tokenizer), sau đó tiếp tục tiền huấn luyện (continued pretraining) trên dữ liệu hội thoại tiếng nói theo khung 133 ms (mỗi frame 133 ms cộng gộp speech latent của người dùng, token văn bản trước và speech latent trước của mô hình vào một vị trí LM; đầu ra LM dự đoán token văn bản tiếp theo và audio latent qua MeanFlow head). (3) SFT tăng độ ổn định trên 300 giờ hội thoại full-duplex tổng hợp (tạo bởi LLM và TTS full-duplex nội bộ) kèm các bản ghi hội thoại 2 kênh thực tế. (4) Quantization-aware training (QAT) cho các expert sang NVFP4 (4.5 bit/weight) hoặc kết hợp IQ2_S (gate/up ở 2.56 bit) + IQ4_XS (down/attention/GDN). (5) Đóng gói GGUF cho llama.cpp kèm bản vá <code>llamacpp_router_bias.patch</code> để hỗ trợ cơ chế định tuyến: <span class="math inline">\text{selected} = \text{top8}(\text{logits} + \text{bias})</span>, <span class="math inline">\text{weights} = \text{softmax}(\text{logits}[\text{selected}])</span>.</p>
+              <div class="prose"><p><strong>Kiến trúc &amp; cơ chế full-duplex:</strong> Xây dựng trên backbone <code>qwen35moe</code> (48 layers, hidden size 3072, 256 experts, kích hoạt 8 experts/token + 1 shared expert), tiếp tục pretrain từ <code>Qwen/Qwen3.5-122B-A10B</code> cùng các thành phần âm thanh của Haru (tương tự Haru-4B). Tại mỗi khung 133 ms, speech latent của người dùng, text token trước đó của mô hình và speech latent trước đó của mô hình được cộng gộp vào một vị trí đầu vào của LM; đầu ra dự đoán text token kế tiếp và qua <strong>MeanFlow head</strong> để sinh audio latent kế tiếp, giải mã bằng audio codec dựa trên <strong>VibeVoice acoustic tokenizer</strong> (<code>codec.safetensors</code>, 1.4 GB) kèm lớp chuẩn hóa latent. <strong>Quy trình huấn luyện &amp; QAT:</strong> (1) Continued pretraining trên dữ liệu hội thoại nói; (2) SFT ngắn để ổn định hội thoại trên 300 giờ dữ liệu full-duplex tổng hợp (tạo bởi in-house full-duplex LLM và TTS) kết hợp ghi âm hội thoại 2 kênh thực tế; (3) QAT trực tiếp các MoE experts sang <strong>NVFP4</strong> (4.5 bits/weight, giữ nguyên giá trị E2M1 và E4M3 block scales) hoặc <strong>IQ2_S + IQ4_XS</strong> (gate/up projections dùng IQ2_S 2.56 bits/weight; down và attention/GDN projections dùng IQ4_XS; phần còn lại ở bfloat16, Q8_0, float32). <strong>Bản vá router bias cho llama.cpp:</strong> Vì <code>llama.cpp</code> mặc định không áp dụng learned router bias (<code>blk.N.exp_probs_b.bias</code>) cho <code>qwen35moe</code>, dự án cung cấp <code>llamacpp_router_bias.patch</code> (commit <code>66a3b01</code>) thực thi công thức <span class="math inline">\text{selected}=\text{top8}(\text{logits}+\text{bias})</span> và <span class="math inline">\text{weights}=\text{softmax}(\text{logits}[\text{selected}])</span> nhằm đảm bảo chọn đúng experts như lúc huấn luyện.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Chạy thông qua <code>haru_llama</code> (repo Haru <span class="math inline">\ge 0.2.0</span>). Cần patch llama.cpp rồi build CUDA. Mô hình hỗ trợ đa ngôn ngữ (en, es, pt, de, fr, zh, ja, ru, ko). Yêu cầu cung cấp voice clip mẫu từ 3 giây đến 3 phút của một người nói. Cấu hình mặc định đặt 3 layer expert đầu trên GPU và 45 layer còn lại trên RAM (host memory mmap). Cả hai bản build đều được thử nghiệm trên 1 GPU RTX 4090 (24 GB) với 64 GB RAM.</p>
+              <div class="prose"><p><strong>Triển khai &amp; công cụ:</strong> Sử dụng gói <code>haru_llama</code> (từ repo <code>higurashi-ai/Haru</code> phiên bản &gt;= 0.2.0) để biên dịch <code>llama.cpp</code> có CUDA kèm patch router bias và khởi chạy web demo tại <code>http://localhost:8998</code> bằng lệnh <code>haru-llama-server</code> (chọn bản build qua <code>--quant</code>). Toàn bộ phần cứng kiểm thử là <strong>RTX 4090 (24 GB VRAM) + 64 GB RAM</strong>. <strong>Cấu hình bộ nhớ &amp; giọng nói:</strong> Mặc định 3 lớp expert đầu chạy trên GPU, 45 lớp còn lại memory-mapped trên host RAM và chạy trên CPU (điều chỉnh linh hoạt qua <code>--gpu-expert-layers</code>). Mô hình hỗ trợ 9 ngôn ngữ (<code>en</code>, <code>es</code>, <code>pt</code>, <code>de</code>, <code>fr</code>, <code>zh</code>, <code>ja</code>, <code>ru</code>, <code>ko</code>), không kèm sẵn giọng mẫu (cần cung cấp clip sạch 1 người nói dài từ 3 giây đến 3 phút). Các tập benchmark định lượng, baselines và chi phí tính toán huấn luyện: Không được nêu trong tài liệu.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Bản build NVFP4: Dung lượng file 72.3 GiB, bộ nhớ expert trên host memory khoảng 57 GiB (45 layers, 1.3 GiB/layer), VRAM khoảng 20 GiB, tổng GPU + host memory khoảng 77 GiB (mức 4.5 bits/expert weight; held-out loss sau QAT gần với bản bfloat16).</li>
-<li>Bản build IQ2_S + IQ4_XS: Dung lượng file 48.5 GiB, bộ nhớ expert trên host memory khoảng 40 GiB (45 layers, 0.9 GiB/layer), VRAM khoảng 14 GiB, tổng GPU + host memory khoảng 54 GiB (expert gate/up nén xuống 2.56 bits/weight).</li>
-<li>Kích thước khung xử lý thời gian thực: 133 ms mỗi frame tích hợp cả audio user, audio model và text token.</li>
-<li>Tập dữ liệu SFT ổn định: 300 giờ đối thoại full-duplex tổng hợp cùng các bản ghi âm hội thoại 2 kênh thực tế.</li>
+<li><strong>Bản NVFP4 (khuyến nghị):</strong> Dung lượng tệp GGUF <strong>72.3 GiB</strong> (144 expert tensors NVFP4, 4.5 bits/weight); cấu hình mặc định (3 lớp GPU / 45 lớp RAM ở mức 1.3 GiB/lớp) tiêu thụ khoảng <strong>20 GiB GPU VRAM + 57 GiB host RAM</strong> (tổng <strong>~77 GiB</strong>), chạy thành công trên RTX 4090 (24 GB) + 64 GB RAM; tài liệu cho biết held-out loss sau QAT gần với bản <code>bfloat16</code> (không nêu con số cụ thể).</li>
+<li><strong>Bản IQ2_S + IQ4_XS:</strong> Dung lượng tệp GGUF <strong>48.5 GiB</strong> (expert gate/up ở mức 2.56 bits/weight); cấu hình mặc định tiêu thụ khoảng <strong>14 GiB GPU VRAM + 40 GiB host RAM</strong> (0.9 GiB/lớp, tổng <strong>~54 GiB</strong>), chạy thành công trên RTX 4090 (24 GB) + 64 GB RAM nhưng có sai số lượng tử hóa lớn hơn NVFP4.</li>
+<li><strong>Thành phần âm thanh đi kèm:</strong> Mỗi bản build đi kèm file <code>*-audio.safetensors</code> (MeanFlow head và audio projections) nặng <strong>1.1 GB</strong> và <code>codec.safetensors</code> dùng chung nặng <strong>1.4 GB</strong>.</li>
+<li><strong>Mức độ đón nhận cộng đồng:</strong> Đạt <strong>34,747 lượt tải</strong> (<code>hf_downloads</code>), <strong>21 likes</strong> và xếp hạng <strong>trending #20</strong> trên Hugging Face Models.</li>
+<li><strong>Đánh giá định lượng chất lượng &amp; tốc độ:</strong> Không được nêu trong tài liệu (chưa công bố WER, MOS, độ trễ end-to-end, RTF, chỉ số turn-taking hay bảng so sánh định lượng với bản <code>bfloat16</code> / <code>haru_vllm</code>).</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Bản phát hành chỉ là bản xem trước nghiên cứu (preview); mô hình không phải nguồn sự thật tin cậy và không tuân thủ chỉ dẫn như trợ lý văn bản thông thường; có hiện tượng ngừng trả lời hoặc im lặng trong một số hội thoại; nhạy cảm với character card và voice reference; llama.cpp lượng tử hóa input expert sang 8-bit trên CPU thay vì dùng scale hiệu chuẩn riêng như lúc huấn luyện và không hỗ trợ NVFP4 attention cache (phải giữ bfloat16). Không công bố benchmark chuẩn hóa (WER, latency đo đạc thực tế, MOS).</p>
+              <div class="prose"><p>Đây mới là bản research preview: dù giao tiếp tự nhiên đa ngôn ngữ, mô hình không đáng tin cậy về kiến thức thực tế (factuality) và không tuân thủ chỉ dẫn như một trợ lý chuẩn. Mô hình có thể dừng trả lời và im lặng trong một số cuộc hội thoại; hành vi phụ thuộc rất mạnh vào character card và audio giọng mẫu. Về mặt suy luận, <code>llama.cpp</code> tự lượng tử hóa đầu vào experts xuống 8-bit trên CPU (khác với calibrated scale khi huấn luyện) và giữ attention cache ở <code>bfloat16</code> thay vì NVFP4. Tài liệu chưa có bất kỳ đánh giá định lượng nào về chất lượng âm thanh hay độ trễ thời gian thực.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Chứng minh tính khả thi của việc chạy mô hình hội thoại full-duplex MoE 122B tham số trên phần cứng cá nhân (RTX 4090 24GB + 64GB RAM) nhờ kỹ thuật QAT kết hợp offload CPU-GPU trong llama.cpp; kỹ sư cần lưu ý áp dụng router bias patch bắt buộc để router MoE hoạt động đúng.</p>
+              <div class="prose"><p>Bản phát hành chứng minh kiến trúc MoE kích thước lớn (122B) kết hợp QAT-NVFP4/IQ2_S và hybrid GPU-CPU expert offloading là hướng đi thực tiễn để đưa voice agent full-duplex xuống phần cứng đơn GPU 24 GB. Các kỹ sư triển khai speech LLM trên <code>llama.cpp</code> cần đặc biệt chú ý đồng bộ chi tiết định tuyến MoE (như <code>llamacpp_router_bias.patch</code>) để tránh sai lệch phân phối expert giữa huấn luyện và suy luận.</p>
 </div>
             </section>
         </div>
@@ -275,22 +276,22 @@
 
         <div class="dossier-score">
           <div class="dossier-score-line">
-            <span class="dossier-num num">61.3</span>
+            <span class="dossier-num num">55.0</span>
             <span class="dossier-max num">/100</span>
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 181.63,167.77 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="181.63" cy="167.77" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Tiên phong đưa mô hình tiếng nói đối thoại song công (full-duplex) quy mô 122B MoE xuống phần cứng máy tính để bàn thông qua QAT (NVFP4, IQ2_S) và llama.cpp.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kỹ thuật sâu về pipeline MoE full-duplex 133 ms, cơ chế router bias trong inference CPU/GPU, cùng quy trình QAT đa mức (NVFP4, IQ2_S/IQ4_XS).</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 2/5: Tài liệu chỉ liệt kê thông số bộ nhớ và cấu hình chạy, hoàn toàn không cung cấp bảng so sánh định lượng về độ trễ, WER, MOS hay độ chính xác đối thoại.</title>Evidence <tspan class="radar-value">2</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Thu hút sự quan tâm lớn từ cộng đồng open-source speech (hơn 34 nghìn lượt tải) nhờ khả năng dân chủ hóa mô hình hội thoại MoE khổng lồ trên GPU tiêu dùng.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Phát hành mã nguồn mở bởi higurashi-ai đi kèm mã nguồn GitHub và trọng số đầy đủ, tuy nhiên chưa có báo cáo kỹ thuật bình duyệt ngang hàng (peer-reviewed paper).</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 181.63,167.77 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="181.63" cy="167.77" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Khả năng kết hợp QAT xuống NVFP4/IQ2_S với MoE CPU offloading cho mô hình hội thoại full-duplex 122B là hướng tiếp cận rất mới mẻ về mặt triển khai, nhưng kiến trúc khung 133 ms và MeanFlow head kế thừa từ Haru-4B còn bản thân repo này là bản chuyển đổi GGUF.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Kỹ thuật hệ thống và lượng tử hóa sâu sắc: QAT trực tiếp sang NVFP4 (E2M1/E4M3) và IQ2_S+IQ4_XS, tự viết patch llamacpp_router_bias.patch khắc phục sai lệch định tuyến MoE trên llama.cpp, và hỗ trợ phân bổ linh hoạt số lớp expert giữa GPU và RAM.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 2/5: Tài liệu chỉ xác nhận dung lượng bộ nhớ và khả năng chạy trên RTX 4090 + 64 GB RAM, hoàn toàn thiếu số liệu định lượng về chất lượng hội thoại, độ trễ suy luận, giá trị held-out loss hay so sánh với baseline.</title>Evidence <tspan class="radar-value">2</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Mở khóa khả năng chạy một voice agent full-duplex 122B đa ngôn ngữ mã nguồn mở trên một GPU tiêu dùng RTX 4090, đi kèm mã nguồn/trọng số công khai và tín hiệu đón nhận thực tế tốt (34,747 lượt tải, trending #20 trên Hugging Face).</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Là bản phát hành chính thức từ higurashi-ai kèm trọng số Apache 2.0, mã nguồn haru_llama và giải thích kỹ thuật minh bạch về các khác biệt với bản gốc, nhưng chưa có bài báo bình duyệt hay báo cáo kỹ thuật đầy đủ.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Novelty</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Tiên phong đưa mô hình tiếng nói đối thoại song công (full-duplex) quy mô 122B MoE xuống phần cứng máy tính để bàn thông qua QAT (NVFP4, IQ2_S) và llama.cpp.</dd>
+              <dd>Khả năng kết hợp QAT xuống NVFP4/IQ2_S với MoE CPU offloading cho mô hình hội thoại full-duplex 122B là hướng tiếp cận rất mới mẻ về mặt triển khai, nhưng kiến trúc khung 133 ms và MeanFlow head kế thừa từ Haru-4B còn bản thân repo này là bản chuyển đổi GGUF.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -299,7 +300,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Phát hành mã nguồn mở bởi higurashi-ai đi kèm mã nguồn GitHub và trọng số đầy đủ, tuy nhiên chưa có báo cáo kỹ thuật bình duyệt ngang hàng (peer-reviewed paper).</dd>
+              <dd>Là bản phát hành chính thức từ <code>higurashi-ai</code> kèm trọng số Apache 2.0, mã nguồn <code>haru_llama</code> và giải thích kỹ thuật minh bạch về các khác biệt với bản gốc, nhưng chưa có bài báo bình duyệt hay báo cáo kỹ thuật đầy đủ.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -308,7 +309,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thiết kế kỹ thuật sâu về pipeline MoE full-duplex 133 ms, cơ chế router bias trong inference CPU/GPU, cùng quy trình QAT đa mức (NVFP4, IQ2_S/IQ4_XS).</dd>
+              <dd>Kỹ thuật hệ thống và lượng tử hóa sâu sắc: QAT trực tiếp sang NVFP4 (E2M1/E4M3) và IQ2_S+IQ4_XS, tự viết patch <code>llamacpp_router_bias.patch</code> khắc phục sai lệch định tuyến MoE trên <code>llama.cpp</code>, và hỗ trợ phân bổ linh hoạt số lớp expert giữa GPU và RAM.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -317,7 +318,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thu hút sự quan tâm lớn từ cộng đồng open-source speech (hơn 34 nghìn lượt tải) nhờ khả năng dân chủ hóa mô hình hội thoại MoE khổng lồ trên GPU tiêu dùng.</dd>
+              <dd>Mở khóa khả năng chạy một voice agent full-duplex 122B đa ngôn ngữ mã nguồn mở trên một GPU tiêu dùng RTX 4090, đi kèm mã nguồn/trọng số công khai và tín hiệu đón nhận thực tế tốt (34,747 lượt tải, trending #20 trên Hugging Face).</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -326,22 +327,22 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">2/5</span>
               </dt>
-              <dd>Tài liệu chỉ liệt kê thông số bộ nhớ và cấu hình chạy, hoàn toàn không cung cấp bảng so sánh định lượng về độ trễ, WER, MOS hay độ chính xác đối thoại.</dd>
+              <dd>Tài liệu chỉ xác nhận dung lượng bộ nhớ và khả năng chạy trên RTX 4090 + 64 GB RAM, hoàn toàn thiếu số liệu định lượng về chất lượng hội thoại, độ trễ suy luận, giá trị held-out loss hay so sánh với baseline.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Chạy full-duplex 122B MoE trên RTX 4090</li><li>Áp dụng QAT giảm suy hao lượng tử hóa</li><li>Tích hợp linh hoạt với llama.cpp qua GGUF</li><li>Hỗ trợ full-duplex end-to-end chu kỳ 133 ms</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Chạy mô hình full-duplex 122B trên RTX 4090</li><li>Áp dụng QAT trực tiếp cho NVFP4 và IQ2_S</li><li>Có bản vá router bias chuẩn xác cho llama.cpp</li><li>Mã nguồn và trọng số mở giấy phép Apache 2.0</li><li>Hỗ trợ 9 ngôn ngữ và zero-shot voice cloning</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Thiếu số liệu đánh giá chuẩn (WER, latency, MOS)</li><li>Đòi hỏi patch tùy biến cho llama.cpp</li><li>Hành vi hội thoại chưa ổn định, dễ im lặng</li><li>Chưa tối ưu hóa instruction-following như trợ lý</li></ul>
+                <ul class="note-ul note-ul-con"><li>Hoàn toàn thiếu số liệu benchmark và độ trễ</li><li>Chưa công bố chi tiết kỹ thuật huấn luyện SFT</li><li>Dễ im lặng giữa chừng, kém tuân thủ chỉ dẫn</li><li>Yêu cầu RAM hệ thống cao (tối thiểu ~54-77 GiB)</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">higurashi-ai phát hành dưới dạng model checkpoint mã nguồn mở (Apache-2.0, codec VibeVoice giấy phép MIT) trên Hugging Face.</p>
+                <p class="note-ctx">Phát triển bởi <code>higurashi-ai</code>, phát hành dưới dạng mô hình mã nguồn mở (Apache 2.0, codec MIT từ Microsoft VibeVoice) trên Hugging Face Models và GitHub (<code>higurashi-ai/Haru</code>).</p>
               </div>
           </div>
     </div>

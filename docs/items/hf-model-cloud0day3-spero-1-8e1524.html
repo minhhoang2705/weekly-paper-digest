@@ -166,16 +166,16 @@
         <dt>Impact</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
         </dd>
       </div>
       <div class="mss-dim">
         <dt>Evidence</dt>
         <dd>
           <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
-          <span class="mss-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
         </dd>
       </div>
   </dl>
@@ -204,7 +204,7 @@
   <div class="reader-prose-col">
       <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
         <span class="callout-label">KEY TAKEAWAY</span>
-        <p>Spero-1 là mô hình TTS tiếng Anh mã nguồn mở (Apache-2.0) xây dựng trên nền `Qwen/Qwen3-TTS-12Hz-1.7B-Base`, từng đạt vị trí #1 trên Design Arena. Mô hình cung cấp trọng số post-trained (LoRA FP32 ~462 MB) cùng bộ stack suy luận `spero_tts` hoàn chỉnh với giải mã Triton BF16 đơn đồ thị, causal streaming ~152 ms TTFA và cơ chế chọn mẫu đa luồng D-sel.</p>
+        <p><strong>Spero-1</strong> là mô hình TTS tiếng Anh open-weight (<strong>Apache-2.0</strong>) từ PatientDesk AI / Spero Voice Lab, post-train trên <code>Qwen/Qwen3-TTS-12Hz-1.7B-Base</code> với hai giọng <code>spero-f1</code> (DPO) và <code>spero-m1</code> (GRPO), được công bố xếp hạng <strong>#1 trên Design Arena</strong>. Bản phát hành kèm toàn bộ inference stack production (<code>spero_tts</code>) gồm Triton single-graph decoding, Best-of-6 kèm <code>D-sel</code> defect gating, zero-MOS prosody reranking và streaming nhân quả đạt <strong>152–157 ms TTFA</strong>.</p>
       </blockquote>
 
     <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
@@ -230,38 +230,38 @@
         <div class="analysis" id="analysis-body">
             <section class="chapter analysis-section is-secondary" id="sec-problem">
               <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
-              <div class="prose"><p>Khắc phục các lỗi phát âm cứng (hard defects), hiện tượng sụt âm lượng ở các đoạn văn bản dài (long-passage fade), bước chuyển lỗi âm (seam steps), cải thiện ngữ điệu tự nhiên (terminal question rise) và tối ưu độ trễ/VRAM trong triển khai TTS sản xuất thực tế.</p>
+              <div class="prose"><p>Các hệ thống TTS autoregressive quy mô lớn thường gặp lỗi phát âm cứng (hard defects), WER cao ở văn bản chứa số/ngày tháng, suy giảm âm lượng ở đoạn dài (<code>fall_db</code>), bước nhảy năng lượng tại mối nối (severe seam steps ≥16 dB) và ngữ điệu câu hỏi yếu. Đồng thời, triển khai Best-of-N trên production chịu chi phí độ trễ lớn, thời gian nạp CUDA graph lâu và tốn VRAM khi chuyển đổi giữa nhiều giọng nói.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-method">
               <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
-              <div class="prose"><p>Spero-1 sử dụng backbone <code>Qwen/Qwen3-TTS-12Hz-1.7B-Base</code> (12.5 Hz, 24 kHz) và triển khai hậu huấn luyện bằng RL: giọng nữ <code>spero-f1</code> qua Direct Preference Optimization (DPO) và giọng nam <code>spero-m1</code> qua Group Relative Policy Optimization (GRPO). Các trọng số LoRA rank-32 kết hợp với WiSE-FT anchor (<code>anchor.safetensors</code>) và speaker tags 2048 chiều. Trong suy luận: thực hiện pre-merge <span class="math inline">(base + anchor + voice\_delta)</span> trên FP32, lưu BF16 vào CPU RAM rồi copy in-place vào GPU giúp chuyển giọng 0 GB VRAM phụ mà không làm vỡ CUDA graph; áp dụng giải mã Triton BF16 đơn đồ thị, chuẩn hóa văn bản in-batch, lấy mẫu dị thể 6 luồng (heterogeneous 6-stream sampling), bộ lọc lỗi batched song song <code>D-sel</code> (dùng <code>faster-whisper-large-v3</code> và <code>wav2vec2-large-960h-lv60-self</code>), cùng thuật toán rerank ngữ điệu vật lý (zero-MOS prosody reranking dựa trên F0 pyworld, nPVI, energy arc, dừng ngắt câu) thay vì black-box MOS.</p>
+              <div class="prose"><p><strong>Backbone &amp; Adapters:</strong> Xây dựng trên <code>Qwen/Qwen3-TTS-12Hz-1.7B-Base</code> (12.5 Hz, 24 kHz) cùng bộ trọng số FP32 LoRA rank-32 (<code>~462 MB</code>, xác thực SHA-256): <code>anchor.safetensors</code> (153.9 MB, WiSE-FT anchor), <code>spero-f1.safetensors</code> (153.9 MB, nữ, DPO), <code>spero-m1.safetensors</code> (153.9 MB, nam, GRPO) và <code>voices.safetensors</code> (16.7 KB, speaker tags 2048-d). Chi tiết hàm mục tiêu, dữ liệu và mã huấn luyện không được nêu trong tài liệu. <strong>Zero-VRAM Voice Switching:</strong> Hợp nhất trước <code>(base + anchor + voice_delta)</code> ở FP32 và lưu cache BF16 trên CPU RAM; khi chuyển <code>spero-f1</code> ↔ <code>spero-m1</code>, hệ thống chép in-place vào địa chỉ GPU cố định mà không làm vỡ CUDA graphs (<code>0.00 GB</code> VRAM phụ). <strong>Production Inference Stack (<code>spero_tts</code>):</strong> (1) Lossless BF16 Triton single-graph decoding (giảm từ 640 CUDA graphs xuống còn 2 graphs, có thể tắt qua <code>SPERO_FAST_TRITON=0</code>); (2) Heterogeneous 6-stream sampling (Best-of-6) kết hợp in-batch Slot-5 text normalisation (bảng từ OpenAI Whisper và BSD <code>web2</code>); (3) Batched parallel <code>D-sel</code> defect gating sử dụng <code>Systran/faster-whisper-large-v3</code> (CTranslate2, bật/tắt qua <code>SPERO_DSEL_BATCH_WHISPER=0</code>), <code>facebook/wav2vec2-large-960h-lv60-self</code> và bộ phát hiện whistle từ Antalia-2 Mini; (4) <strong>Zero-MOS Prosody Reranking</strong> xếp hạng các bản sạch hoàn toàn bằng tín hiệu vật lý và forced-alignment (nhịp ngắt dấu câu, biến thiên <code>pyworld</code> F0 và ngữ điệu cuối câu hỏi, nhịp <code>nPVI</code>, đường cong năng lượng) thay vì mô hình MOS hộp đen; (5) Causal streaming trả về chunk <code>float32</code> 24 kHz với TTFA ~150 ms.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-setup">
               <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
-              <div class="prose"><p>Hỗ trợ tiếng Anh (en) ở tần số 24 kHz (có hỗ trợ hạ mẫu 16 kHz, 8 kHz, PCM16, G.711 mu-law). Chế độ 'best' (mặc định: 6-stream Triton + D-sel Whisper + wav2vec2) yêu cầu VRAM 24 GB+ (RTX 4090, L40S, A100, RTX PRO 6000 Blackwell); chế độ 'fast' (single-take Triton, bỏ ASR judges) yêu cầu 8–12 GB VRAM. Đánh giá trên tập 112 prompt held-out (so sánh với bản v0 baseline) và cổng chất lượng 24 prompt trên GPU RTX PRO 6000 Blackwell.</p>
+              <div class="prose"><p><strong>Ngôn ngữ &amp; Định dạng:</strong> Tiếng Anh (<code>en</code>), đầu ra gốc 24 kHz, hỗ trợ hạ mẫu 16 kHz / 8 kHz và xuất <code>PCM16</code> / <code>G.711 mu-law</code> cho telephony. <strong>Cài đặt &amp; Sử dụng:</strong> Cài trực tiếp qua pip từ GitHub <code>0daycloud/spero-1</code> hoặc wheel <code>spero_tts-1.0.0-py3-none-any.whl</code> (Python 3.10+, khuyến nghị GPU CUDA); có CLI (<code>spero-tts</code>), server cục bộ tương thích OpenAI (<code>examples/openai_server.py</code>) và API hosted tại <code>spero.audio</code> (<code>$20 / 1M chars</code>). <strong>Phần cứng:</strong> Chế độ mặc định <code>quality=&quot;best&quot;</code> (6-stream Triton + <code>D-sel</code> Whisper <code>large-v3</code> + <code>wav2vec2</code>) cần <strong>24 GB+ VRAM</strong> (1× RTX 4090 / L40S / A100 / RTX PRO 6000); chế độ <code>quality=&quot;fast&quot;</code> (single-take, bỏ ASR judges) cần <strong>8–12 GB VRAM</strong>. <strong>Đánh giá:</strong> Tập 112 held-out prompts (single-pass thô trước Best-of-6) và 24-Prompt Quality Gate trên <strong>RTX PRO 6000 Blackwell</strong>, so sánh với <strong>v0 Baseline</strong> nội bộ.</p>
 </div>
             </section>
             <section class="chapter analysis-section" id="sec-results">
               <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
               <div class="prose"><ul>
-<li>Trên 112 held-out prompts (single-pass raw, spero-f1 vs v0): Hard Defect Rate giảm còn 9.8% so với 15.2% (-35%); Whisper WER giảm còn 0.54% so với 0.80% (-32%); Long-passage fade (fall_db) giảm còn 6.33 dB so với 10.35 dB (-39%); Severe seam steps (&gt;=16 dB) giảm còn 5.4% so với 14.3% (-62%); Yes/No terminal question rise đạt +2.23 st so với +0.58 st.</li>
-<li>Trên 112 held-out prompts (single-pass raw, spero-m1 vs v0): Hard Defect Rate giảm còn 7.1% so with 13.4% (-47%); Whisper WER giảm còn 0.96% so với 1.51% (-36%); Long-passage fade (fall_db) giảm còn 5.20 dB so với 6.83 dB (-24%); Severe seam steps (&gt;=16 dB) giảm còn 5.4% so với 11.6% (-54%); Yes/No terminal question rise đạt +4.37 st.</li>
-<li>Live serving trên RTX PRO 6000 Blackwell (Best-of-6): Tốc độ tổng thể 2.85–3.74x RT; 24-prompt quality gate đạt 0/24 (0.0%) lỗi cứng, WER 2.18% (so với baseline 2.29%), prosody 0.9346 (so với baseline 0.9266), tốc độ nhanh hơn 2.42x.</li>
-<li>Thời gian tạo mẫu cho văn bản Short / Medium / Numbers Wall lần lượt là 1.33 s (1.83x nhanh hơn), 2.35 s (2.03x nhanh hơn), 2.21 s (3.23x nhanh hơn) so với baseline 2.44 s / 4.15 s / 7.14 s.</li>
-<li>Streaming TTFA đạt 152–157 ms; thời gian cold load là 21 s (2 graphs) so với 86 s (640 graphs) của baseline.</li>
+<li><strong>112 Held-Out Prompts (Single-Pass Raw, Hard Defect Rate ↓):</strong> <code>spero-f1</code> đạt <strong>9.8% (−35%)</strong>, <code>spero-m1</code> đạt <strong>7.1% (−47%)</strong> so với v0 Baseline (<code>15.2% / 13.4%</code>).</li>
+<li><strong>112 Held-Out Prompts (Whisper WER ↓):</strong> <code>spero-f1</code> đạt <strong>0.54% (−32%)</strong>, <code>spero-m1</code> đạt <strong>0.96% (−36%)</strong> so với v0 Baseline (<code>0.80% / 1.51%</code>).</li>
+<li><strong>Độ ổn định âm học &amp; Ngữ điệu (112 Prompts):</strong> Long-Passage Fade (<code>fall_db</code>) giảm còn <strong>6.33 dB (−39%)</strong> (<code>f1</code>) và <strong>5.20 dB (−24%)</strong> (<code>m1</code>) so với <code>10.35 / 6.83 dB</code>; Severe Seam Steps (≥16 dB) giảm còn <strong>5.4% (−62%)</strong> / <strong>5.4% (−54%)</strong> so với <code>14.3% / 11.6%</code>; Yes/No Terminal Question Rise đạt <strong>+2.23 st</strong> (<code>f1</code>) và <strong>+4.37 st</strong> (<code>m1</code>) so với <code>+0.58 st / -</code>.</li>
+<li><strong>24-Prompt Quality Gate (RTX PRO 6000 Blackwell, Best-of-6 + Triton + Batched D-sel):</strong> <strong>0 / 24 (0.0%)</strong> hard defects, <strong>2.18% WER</strong>, <strong>0.9346 prosody</strong>, nhanh hơn <strong>2.42×</strong> so với v0 (<code>0 / 24</code>, <code>2.29% WER</code>, <code>0.9266 prosody</code>).</li>
+<li><strong>Tốc độ suy luận (Blackwell):</strong> Wall-clock Short / Medium / Numbers đạt <strong>1.33 s (1.83×)</strong> / <strong>2.35 s (2.03×)</strong> / <strong>2.21 s (3.23×)</strong> so với v0 (<code>2.44 s / 4.15 s / 7.14 s</code>); full 6-take đạt <strong>2.85–3.74× RT</strong>; Streaming TTFA đạt <strong>152–157 ms</strong>; thời gian cold load giảm từ <strong>86 s (640 graphs)</strong> xuống <strong>21 s (2 graphs)</strong>.</li>
 </ul>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-limitations">
               <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
-              <div class="prose"><p>Mô hình chỉ hỗ trợ tiếng Anh (en) với 2 giọng định sẵn (spero-f1, spero-m1). Dữ liệu huấn luyện và mã nguồn huấn luyện post-training (DPO/GRPO) không được phát hành công khai. Chế độ chất lượng cao nhất ('best') yêu cầu tài nguyên GPU lớn (&gt;= 24 GB VRAM).</p>
+              <div class="prose"><p>Mô hình chỉ hỗ trợ tiếng Anh với đúng 2 giọng cố định (<code>spero-f1</code>, <code>spero-m1</code>), không có voice cloning. Dữ liệu và mã huấn luyện (DPO, GRPO, WiSE-FT) không được phát hành nên khó tái lập quá trình post-training. Chế độ <code>quality=&quot;best&quot;</code> đòi hỏi 24 GB+ VRAM do phải tải đồng thời <code>faster-whisper-large-v3</code> và <code>wav2vec2-large-960h-lv60-self</code>. Đánh giá chỉ đối chiếu với v0 nội bộ trên tập nhỏ (112 và 24 prompts), không có số liệu so sánh trực tiếp với các đối thủ open-source/thương mại hay điểm chi tiết của Design Arena, và tốc độ chỉ đo trên RTX PRO 6000 Blackwell.</p>
 </div>
             </section>
             <section class="chapter analysis-section is-secondary" id="sec-takeaways">
               <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
-              <div class="prose"><p>Cung cấp một giải pháp pipeline TTS sản xuất thực chiến: kết hợp post-training RL (DPO, GRPO) với hệ thống inference tối ưu hoá sâu bằng Triton kernel và CUDA graphs, cho phép streaming có độ trễ cực thấp (~150 ms) và loại bỏ lỗi phát âm bằng Best-of-N + ASR/acoustics judges.</p>
+              <div class="prose"><p>Spero-1 là tham chiếu thực chiến rất tốt cho kỹ sư voice agent tiếng Anh nhờ giấy phép Apache-2.0 bao gồm cả production inference stack hoàn chỉnh (streaming ~152 ms, chuẩn hóa số/ngày tháng, xuất G.711 mu-law 8 kHz cho tổng đài). Các kỹ thuật hệ thống như zero-VRAM in-place CUDA-graph voice switching, nén từ 640 xuống 2 Triton graphs và reranking bằng đặc trưng vật lý thay cho MOS model có thể tái sử dụng trực tiếp cho các pipeline TTS autoregressive khác.</p>
 </div>
             </section>
         </div>
@@ -282,7 +282,7 @@
           </div>
         </div>
 
-        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Ứng dụng DPO/GRPO vào TTS LoRA kết hợp zero-MOS reranking và zero-VRAM CUDA-graph voice switching, nhưng cốt lõi vẫn là fine-tuning trên Qwen3-TTS.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kỹ thuật suy luận xuất sắc với BF16 Triton graph, Best-of-6 D-sel gating song song và cơ chế in-place LoRA swap duy trì CUDA graphs.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Tài liệu đưa ra các số liệu đo lường cụ thể về WER, defect rate, dB fade, F0 rise, TTFA và latency so sánh trực tiếp với baseline trên 112 prompt và live test.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Cung cấp pipeline inference production hữu ích cho cộng đồng Qwen3-TTS, dù hiện tại mức tương tác trên HF ở mức vừa phải (30 likes, 165 downloads).</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Dự án phát hành mã nguồn mở bởi PatientDesk AI / Spero Voice Lab trên Hugging Face kèm wheel/code kiểm chứng, nhưng chưa qua bình duyệt học thuật chính thức (peer-reviewed).</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 192.45,182.66 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="192.45" cy="182.66" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Việc kết hợp LoRA DPO/GRPO trên Qwen3-TTS với Best-of-6 reranking mang tính tổng hợp kỹ thuật kế thừa hơn là đột phá mô hình mới, nhưng zero-MOS physical prosody reranking và zero-VRAM in-place CUDA-graph switching là các cải tiến hệ thống đáng chú ý.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Độ sâu kỹ thuật hệ thống cao với lossless BF16 Triton single-graph decoding (giảm 640 xuống 2 graphs), zero-VRAM voice switching, batched D-sel dùng Whisper/wav2vec2 và reranking vật lý (pyworld F0, nPVI), dù phần huấn luyện RL không được mô tả chi tiết.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 3/5: Cung cấp số liệu định lượng rõ ràng về defect rate, WER, fall_db, seam steps, ngữ điệu câu hỏi và độ trễ cùng mã/trọng số mở và 8 mẫu WAV, nhưng chỉ so sánh với v0 nội bộ trên tập nhỏ (112 và 24 prompts) mà thiếu baseline bên ngoài và bảng ablation.</title>Evidence <tspan class="radar-value">3</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Phát hành Apache-2.0 cả trọng số lẫn production stack (streaming ~152 ms, telephony 8 kHz mu-law, OpenAI-compatible server) kèm demo/API công khai và tín hiệu quan tâm sớm trên HF (hf_likes=30, hf_trending=30), có tính ứng dụng thực tế cao cho voice agent tiếng Anh.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Phát hành chính thức từ PatientDesk AI / Spero Voice Lab kèm trọng số xác thực SHA-256, mã nguồn Apache-2.0, mẫu âm thanh 24 kHz và API thực tế (spero.audio), nhưng chỉ ở dạng model card chưa qua bình duyệt và không công bố chi tiết huấn luyện hay bảng điểm Design Arena.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
 
         <dl class="dossier-criteria">
             <div class="crit-item">
@@ -292,7 +292,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Ứng dụng DPO/GRPO vào TTS LoRA kết hợp zero-MOS reranking và zero-VRAM CUDA-graph voice switching, nhưng cốt lõi vẫn là fine-tuning trên Qwen3-TTS.</dd>
+              <dd>Việc kết hợp LoRA DPO/GRPO trên Qwen3-TTS với Best-of-6 reranking mang tính tổng hợp kỹ thuật kế thừa hơn là đột phá mô hình mới, nhưng zero-MOS physical prosody reranking và zero-VRAM in-place CUDA-graph switching là các cải tiến hệ thống đáng chú ý.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -301,7 +301,7 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Dự án phát hành mã nguồn mở bởi PatientDesk AI / Spero Voice Lab trên Hugging Face kèm wheel/code kiểm chứng, nhưng chưa qua bình duyệt học thuật chính thức (peer-reviewed).</dd>
+              <dd>Phát hành chính thức từ PatientDesk AI / Spero Voice Lab kèm trọng số xác thực SHA-256, mã nguồn Apache-2.0, mẫu âm thanh 24 kHz và API thực tế (<code>spero.audio</code>), nhưng chỉ ở dạng model card chưa qua bình duyệt và không công bố chi tiết huấn luyện hay bảng điểm Design Arena.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
@@ -310,40 +310,40 @@
 <span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
                 <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Thiết kế kỹ thuật suy luận xuất sắc với BF16 Triton graph, Best-of-6 D-sel gating song song và cơ chế in-place LoRA swap duy trì CUDA graphs.</dd>
+              <dd>Độ sâu kỹ thuật hệ thống cao với lossless BF16 Triton single-graph decoding (giảm 640 xuống 2 graphs), zero-VRAM voice switching, batched <code>D-sel</code> dùng Whisper/wav2vec2 và reranking vật lý (<code>pyworld</code> F0, <code>nPVI</code>), dù phần huấn luyện RL không được mô tả chi tiết.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Impact</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">3/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
               </dt>
-              <dd>Cung cấp pipeline inference production hữu ích cho cộng đồng Qwen3-TTS, dù hiện tại mức tương tác trên HF ở mức vừa phải (30 likes, 165 downloads).</dd>
+              <dd>Phát hành Apache-2.0 cả trọng số lẫn production stack (streaming ~152 ms, telephony 8 kHz mu-law, OpenAI-compatible server) kèm demo/API công khai và tín hiệu quan tâm sớm trên HF (<code>hf_likes=30</code>, <code>hf_trending=30</code>), có tính ứng dụng thực tế cao cho voice agent tiếng Anh.</dd>
             </div>
             <div class="crit-item">
               <dt class="crit-head">
                 <span class="crit-name">Evidence</span>
                 <span class="channel-segs" aria-hidden="true">
-<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
-                <span class="crit-val num">4/5</span>
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
               </dt>
-              <dd>Tài liệu đưa ra các số liệu đo lường cụ thể về WER, defect rate, dB fade, F0 rise, TTFA và latency so sánh trực tiếp với baseline trên 112 prompt và live test.</dd>
+              <dd>Cung cấp số liệu định lượng rõ ràng về defect rate, WER, <code>fall_db</code>, seam steps, ngữ điệu câu hỏi và độ trễ cùng mã/trọng số mở và 8 mẫu WAV, nhưng chỉ so sánh với v0 nội bộ trên tập nhỏ (112 và 24 prompts) mà thiếu baseline bên ngoài và bảng ablation.</dd>
             </div>
         </dl>
 
           <div class="dossier-notes">
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
-                <ul class="note-ul note-ul-pro"><li>Độ trễ streaming cực thấp 152 ms TTFA</li><li>Chuyển đổi giọng 0 GB VRAM an toàn CUDA graph</li><li>Đánh giá prosody dựa trên âm học vật lý không MOS</li><li>Giảm mạnh tỷ lệ lỗi âm học và WER</li><li>Mã nguồn suy luận và trọng số mở Apache-2.0</li></ul>
+                <ul class="note-ul note-ul-pro"><li>Apache-2.0 cho cả trọng số và inference stack</li><li>Streaming nhân quả 152–157 ms TTFA, hỗ trợ telephony</li><li>Zero-VRAM voice switching tương thích CUDA graphs</li><li>Reranking bằng tín hiệu âm học vật lý, không dùng MOS</li><li>Cải thiện mạnh defect rate, seam steps và fade</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
-                <ul class="note-ul note-ul-con"><li>Không công bố dữ liệu và code huấn luyện</li><li>Chỉ hỗ trợ tiếng Anh và 2 giọng cố định</li><li>Chế độ Best-of-6 đòi hỏi VRAM cao (&gt;= 24 GB)</li></ul>
+                <ul class="note-ul note-ul-con"><li>Chỉ hỗ trợ tiếng Anh với 2 giọng cố định</li><li>Không công bố dữ liệu, công thức và mã huấn luyện</li><li>Thiếu benchmark đối chiếu với baseline bên ngoài</li><li>Chế độ best yêu cầu 24 GB+ VRAM</li></ul>
               </div>
               <div class="note-block">
                 <h3 class="note-kicker">CONTEXT</h3>
-                <p class="note-ctx">Phát hành bởi Sezgin Saygili và PatientDesk AI / Spero Voice Lab dưới dạng open-weight model và inference stack trên Hugging Face / GitHub (2026).</p>
+                <p class="note-ctx">Sezgin Saygili và PatientDesk AI / Spero Voice Lab (<code>cloud0day3</code>), phát hành model open-weight trên Hugging Face và mã suy luận trên GitHub (<code>0daycloud/spero-1</code>) năm 2026.</p>
               </div>
           </div>
     </div>
