@@ -113,3 +113,72 @@ def test_analysis_prompt_has_length_bounds_and_impact_cap() -> None:
     assert list(ScoreCard.model_fields) == [
         "novelty", "credibility", "technical", "impact", "evidence",
     ]
+
+
+def test_topic_scope_config_matches_tts_voice_ai_brief() -> None:
+    cfg = load_config(Path("config.yaml"))
+    assert set(cfg.topics) == {"TTS", "Voice Agent", "Speech LLM", "Speech Understanding"}
+    assert "EXCLUDE generic AI agent frameworks" in cfg.topics["Voice Agent"]
+    assert "EXCLUDE generic LLM releases" in cfg.topics["Speech LLM"]
+    assert "[LOW PRIORITY]" in cfg.topics["Speech Understanding"]
+    for phrase in ("on-device TTS", "voice cloning", "code-switching TTS", "singing voice synthesis", "Vietnamese TTS", "TTFA"):
+        assert phrase in cfg.topics["TTS"]
+
+    gh_topics = cfg.sources["github"]["topics"]
+    assert "voice-assistant" not in gh_topics
+    for required in ("singing-voice-synthesis", "voice-conversion", "speech-codec"):
+        assert required in gh_topics
+
+    kw_re = cfg.keyword_regex()
+    for sample in (
+        "UTMOS benchmark", "TTFA latency", "RTF 0.3", "backchannel generation",
+        "non-verbal vocalization", "code-switching TTS", "IPA phoneme input",
+        "grapheme to phoneme", "singing voice synthesis", "voice conversion",
+        "speech codec", "speech tokenizer", "speaker similarity", "on-device TTS",
+        "streaming TTS", "full-duplex dialogue", "expressive speech",
+    ):
+        assert kw_re.search(sample), f"keyword regex missed: {sample}"
+
+
+def test_triage_row_and_prompt_enforce_exclusions_without_item_type() -> None:
+    from weekly_paper_digest.stages import TriageBatch, TriageRow, triage
+
+    assert "reason" in TriageRow.model_fields
+    assert "item_type" not in TriageRow.model_fields
+
+    cfg = load_config(Path("config.yaml"))
+    captured: list[str] = []
+
+    class _StubLLM:
+        def structured(self, model, system, contents, schema, *, thinking_level=None):
+            captured.append(system)
+            return TriageBatch(items=[
+                TriageRow(
+                    id="arxiv:1",
+                    speech_evidence="neural TTS codec",
+                    relevant=True,
+                    reason="new low-latency TTS codec",
+                    topic="TTS",
+                    promise=4,
+                ),
+                TriageRow(
+                    id="gh:2",
+                    speech_evidence="none",
+                    relevant=False,
+                    reason="dropped: agent framework",
+                    topic="Other",
+                    promise=1,
+                ),
+            ])
+
+    items = [
+        Item(id="arxiv:1", kind="paper", title="Fast Codec TTS", url="https://arxiv.org/abs/1", abstract="TTS codec", sources=["arXiv"]),
+        Item(id="gh:2", kind="repo", title="Voice Agent Framework", url="https://github.com/a/b", abstract="Generic AI agent", sources=["GitHub"]),
+    ]
+    kept, warnings = triage(_StubLLM(), cfg, items)  # type: ignore[arg-type]
+    assert not warnings
+    assert [i.id for i in kept] == ["arxiv:1"]
+    sys_prompt = captured[0]
+    assert "EXCLUDE AI agents" in sys_prompt
+    assert "OpenAI, Google, DeepMind, Microsoft" in sys_prompt
+    assert "benchmarks, datasets, open-source repos, speech/voice APIs, and engineering write-ups" in sys_prompt

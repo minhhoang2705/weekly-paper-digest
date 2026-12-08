@@ -30,9 +30,20 @@ def _signals(item: Item) -> str:
 
 class TriageRow(BaseModel):
     id: str
-    relevant: bool
-    topic: str = Field(description="One of the topic names, or 'Other'")
-    promise: int = Field(description="1-5: how likely this is among the most important items of the week")
+    # Written before `relevant`: the model must name the speech work it saw, not just a mention of voice.
+    speech_evidence: str = Field(description=(
+        "Short phrase: the concrete TTS/speech/voice model, codec, pipeline, dataset, benchmark, API or evaluation "
+        "that the item ITSELF builds or measures. 'none' if speech/voice only appears as motivation, an example "
+        "application, or one of many modalities in generic LLM/agent/multimodal/video work"
+    ))
+    relevant: bool = Field(description="false whenever speech_evidence is 'none' or the item falls under an exclusion rule")
+    reason: str = Field(description=(
+        "Short justification: if kept, the concrete TTS/Voice AI contribution; if dropped, start with 'dropped: ' "
+        "(e.g. 'dropped: agent framework', 'dropped: generic LLM news', 'dropped: generic RSS announcement', "
+        "'dropped: ASR-only', 'dropped: low-signal repetition', 'dropped: non-speech audio')"
+    ))
+    topic: str = Field(description=("MUST be EXACTLY one of the top-level topic keys from In-scope topics (e.g. 'TTS', 'Voice Agent', 'Speech LLM', 'Speech Understanding'), or 'Other'. NEVER invent sub-topic names like 'Singing voice synthesis' or 'Neural TTS'"))
+    promise: int = Field(description="1-5: how likely this is among the most important items of the week (low-priority Speech Understanding <=3 unless exceptional)")
 
 
 class TriageBatch(BaseModel):
@@ -46,11 +57,34 @@ def triage(llm: LLM, cfg: Config, items: list[Item]) -> tuple[list[Item], list[s
     reported as a warning instead of killing the run.
     """
     system = (
-        "You screen candidates for a weekly speech-technology digest.\n"
-        f"In-scope topics:\n{_topics(cfg)}\n"
-        "Mark relevant=true only when the item's MAIN contribution falls in one of these topics. "
-        "Pure music/general audio, speaker verification alone, or incidental mentions of speech are not relevant. "
-        "promise: 1 = routine/incremental, 3 = solid, 5 = likely a standout of the week. "
+        "You screen candidates for a weekly TTS and Voice AI digest.\n"
+        f"In-scope topics (use ONLY these exact top-level keys for the `topic` field: {', '.join(cfg.topics)}, or 'Other'; NEVER use sub-topic phrases as `topic`):\n{_topics(cfg)}\n"
+        "Accepted item types (when substantive and in scope): research papers, model releases, benchmarks, datasets, "
+        "open-source repos, speech/voice APIs, and engineering write-ups.\n"
+        "Mark relevant=true ONLY when the item's MAIN contribution directly advances TTS or Voice AI in one of the "
+        "in-scope topics (neural/expressive/emotional/conversational/on-device/multilingual/Vietnamese/code-switching/"
+        "singing TTS, voice cloning/conversion, NVV/backchannels, prosody/style/voice direction, IPA/phoneme/pronunciation "
+        "control, speech tokenizers/codecs, streaming/low-latency synthesis, full-duplex spoken dialogue, speech-language "
+        "models, multimodal audio reasoning for voice, voice-agent speech-pipeline design, TTS evaluation/benchmarks, "
+        "or production voice deployment).\n"
+        "STRICT EXCLUSIONS (must set relevant=false, topic='Other', and a clear 'dropped: ...' reason):\n"
+        "- AI agents & agent frameworks: EXCLUDE AI agents as a topic entirely — drop agent frameworks, orchestration, "
+        "tool-use/coding/browser/enterprise/home-automation agents, roleplay chatbots, Claude/Codex skill wrappers, and "
+        "general AI agent news, even if they mention a voice interface or assistant.\n"
+        "- Generic AI / generic LLM news & releases: drop generic LLM launches, text reasoning/coding/RL/safety/efficiency "
+        "work, generic multimodal/VLM work, and general corporate/product announcements (especially from broad RSS feeds "
+        "such as OpenAI, Google, DeepMind, Microsoft, NVIDIA, AWS, Apple, Hugging Face Blog) UNLESS the item directly "
+        "affects speech generation, spoken dialogue, speech-language models, multimodal audio reasoning, realtime voice "
+        "systems, voice cloning, expressive speech, or voice-agent speech-pipeline design.\n"
+        "- Low-signal repetition & spam: drop thin API/GUI wrappers, repackaged GGUF/quantization re-uploads with no novel speech "
+        "engineering, cracked/portable commercial software repackages or generic desktop voice-changer apps (e.g. Voicemod/Voice.ai "
+        "'Pro/Portable' repos without novel models or research), and PR/marketing fluff.\n"
+        "- ASR-only & non-speech audio: drop standalone ASR, speech-to-text, transcription, diarization, speaker "
+        "verification alone, and pure music/environmental audio (singing voice synthesis IS in scope under TTS).\n"
+        "- Speech Understanding is LOW PRIORITY: only keep items directly tied to emotion/paralinguistics, prosody, "
+        "speech evaluation, or multimodal audio reasoning relevant to voice AI; score promise conservatively (<=3 unless "
+        "exceptional).\n"
+        "promise: 1 = routine/incremental, 3 = solid, 5 = likely a standout of the week for TTS/Voice AI engineers. "
         "Return exactly one row per input id."
     )
     by_id = {i.id: i for i in items}
@@ -92,7 +126,10 @@ def triage(llm: LLM, cfg: Config, items: list[Item]) -> tuple[list[Item], list[s
             unanswered += missing
             for row in rows:
                 item = by_id[row.id]
-                if row.relevant and row.topic in cfg.topics:
+                has_evidence = row.speech_evidence.strip().lower().strip(".") not in ("", "none")
+                if row.relevant and has_evidence and row.topic not in cfg.topics:
+                    log.warning("triage returned unknown topic %r for %s (expected one of %s)", row.topic, row.id, list(cfg.topics))
+                if row.relevant and has_evidence and row.topic in cfg.topics:
                     item.topic = row.topic
                     item.promise = max(1, min(5, row.promise))
                     kept.append(item)
