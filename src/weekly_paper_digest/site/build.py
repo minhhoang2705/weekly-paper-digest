@@ -444,6 +444,10 @@ def collect_items(runs: list[dict]) -> list[dict]:
         labels = dict(zip((r["id"] for r in ranked), rank_labels([r["total"] for r in ranked])))
         for row in run["items"]:
             if row["id"] in seen:
+                if row.get("featured") and not seen[row["id"]].get("featured"):
+                    seen[row["id"]]["featured"] = True
+                    if row.get("featured_label"):
+                        seen[row["id"]]["featured_label"] = str(row["featured_label"])
                 continue
             item = dict(row)
             item["week"] = run["week"]
@@ -454,6 +458,8 @@ def collect_items(runs: list[dict]) -> list[dict]:
             item["slug"] = slug(row["id"])
             item["sections"] = _sections(row["summary"]) if row.get("summary") else []
             item["basis"] = ranking_basis(row)
+            item["featured"] = bool(row.get("featured", False))
+            item["featured_label"] = str(row.get("featured_label") or "Featured · Deep dive")
             item["search_text"] = build_search_text(item, include_meta=True, max_summary_chars=1150)
             seen[row["id"]] = item
     return list(seen.values())
@@ -533,6 +539,20 @@ class Site:
         by_id = {i["id"]: i for i in self.items}
         latest = self.runs[0] if self.runs else None
         latest_top = [by_id[r["id"]] for r in latest["items"] if r["rank"]] if latest else []
+        def _run_featured(run_obj: dict | None) -> list[dict]:
+            if not run_obj:
+                return []
+            return [
+                {
+                    **by_id[r["id"]],
+                    "featured": True,
+                    "featured_label": str(r.get("featured_label") or by_id[r["id"]].get("featured_label") or "Featured · Deep dive"),
+                }
+                for r in run_obj["items"]
+                if r.get("featured")
+            ]
+
+        latest_featured = _run_featured(latest)
 
         def _topic_counts(rows: list[dict]) -> list[tuple[str, int]]:
             counts: dict[str, int] = {}
@@ -558,6 +578,7 @@ class Site:
                 "week": i["week"],
                 "total": round(float(i["total"]), 1),
                 "rank": i.get("rank_label"),
+                "featured": bool(i.get("featured")),
                 "authors": ", ".join((i.get("authors") or [])[:4]),
                 "search": build_search_text(i, include_meta=False, max_summary_chars=1150),
             }
@@ -625,6 +646,7 @@ class Site:
             topic_counts_by_week[run["week"]] = _topic_counts(ranked_rows)
 
         self.page("dashboard.html", "index.html", "Dashboard", run=latest, top=latest_top,
+                  featured=latest_featured,
                   topic_counts=_topic_counts(latest_top),
                   total_items=len(self.items), total_weeks=len(self.runs))
         tag_counts: dict[str, int] = {}
@@ -660,10 +682,12 @@ class Site:
         for idx, run in enumerate(self.runs):
             # Published items are never re-crawled (state/seen.json), so their latest occurrence is this run.
             top = [by_id[r["id"]] for r in run["items"] if r["rank"]]
+            featured = _run_featured(run)
             telemetry_sources, telemetry_funnel = split_telemetry(run.get("stats"))
             newer_week = self.runs[idx - 1]["week"] if idx > 0 else None
             older_week = self.runs[idx + 1]["week"] if idx + 1 < len(self.runs) else None
             self.page("digest_week.html", f"digest/{run['week']}.html", "Digest", run=run, top=top,
+                      featured=featured,
                       topic_counts=_topic_counts(top), is_latest=(idx == 0),
                       newer_week=newer_week, older_week=older_week,
                       telemetry_sources=telemetry_sources, telemetry_funnel=telemetry_funnel)

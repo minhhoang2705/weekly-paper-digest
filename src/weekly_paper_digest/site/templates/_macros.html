@@ -162,6 +162,7 @@
     <div class="cat-meta-left">
       <span class="mono-tag num">{{ item.week }}</span>
       {% if item.rank %}<span class="rank-inline num">TOP {{ item.rank_label }}</span>{% endif %}
+      {% if item.get("featured") %}<span class="featured-pill">DEEP DIVE</span>{% endif %}
       {% if item.topic %}<span class="topic-label topic-fg-{{ topic_slug(item.topic) }}">{{ item.topic }}</span>{% endif %}
       <span class="mono-tag">{{ kind_label[item.kind] | upper }}</span>
       {% if item.has_code %}<span class="code-tag">CODE</span>{% endif %}
@@ -188,6 +189,57 @@
     <div class="cat-foot-actions">
       <button class="chip-act" type="button" data-save-btn="{{ item.slug }}" aria-pressed="false" title="Save for later">Save</button>
       <button class="chip-act" type="button" data-compare-btn="{{ item.slug }}" data-compare-title="{{ item.title | plain_tex }}" aria-pressed="false" title="Add to side-by-side comparison">+ Compare</button>
+    </div>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro featured_card(item, base) %}
+<article class="featured-card">
+  <div class="featured-top">
+    <div class="featured-kicker">
+      <span class="featured-badge">{{ icon("book-open", 13) }}{{ item.featured_label | upper }}</span>
+      {% if item.rank %}
+        <span class="mono-tag num">RANK #{{ item.rank_label | replace("=", "") }}{% if item.rank_label.startswith("=") %} TIED{% endif %}</span>
+      {% else %}
+        <span class="mono-tag">OUTSIDE TOP 10</span>
+      {% endif %}
+      {% if item.topic %}<span class="topic-label topic-fg-{{ topic_slug(item.topic) }}">{{ item.topic }}</span>{% endif %}
+      <span class="mono-tag">{{ kind_label[item.kind] | upper }}</span>
+      {% if item.has_code %}<span class="code-tag">CODE</span>{% endif %}
+    </div>
+    <div class="featured-score" title="{{ score_summary_title(item.scores) }}" aria-label="Score {{ '%.1f' | format(item.total) }} of 100 ({{ score_summary_title(item.scores) }})">
+      <span class="featured-score-val num">{{ "%.1f" | format(item.total) }}</span>
+      <span class="featured-score-max num">/100</span>
+      {{ micro_bars(item.scores) }}
+    </div>
+  </div>
+  <div class="featured-body">
+    <div class="featured-main">
+      <h2 class="featured-title"><a href="{{ base }}items/{{ item.slug }}.html">{{ item.title | tex }}</a></h2>
+      {% if item.summary and item.summary.tldr %}
+        <p class="featured-tldr">{{ item.summary.tldr | inline_md }}</p>
+      {% endif %}
+      <div class="featured-meta">
+        <span>{{ dates(item) }}</span>
+        {% if item.authors %}
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <span>{{ item.authors[:4] | join(", ") }}{% if item.authors | length > 4 %} +{{ item.authors | length - 4 }}{% endif %}</span>
+        {% endif %}
+        {% if item.sources %}
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <span>{{ item.sources | join(", ") }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="featured-actions">
+      <a class="btn btn-accent" href="{{ base }}items/{{ item.slug }}.html">Read deep dive {{ icon("arrow-right", 15) }}</a>
+      <div class="featured-links">
+        <a class="btn btn-outline" href="{{ item.url | url }}" target="_blank" rel="noopener">Source {{ icon("arrow-up-right", 14) }}</a>
+        {% if item.code_url and item.code_url != item.url %}
+          <a class="btn btn-outline" href="{{ item.code_url | url }}" target="_blank" rel="noopener">Code {{ icon("arrow-up-right", 14) }}</a>
+        {% endif %}
+      </div>
     </div>
   </div>
 </article>
