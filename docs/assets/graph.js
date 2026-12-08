@@ -41,6 +41,8 @@
   let stageW = 760;
   let stageH = 580;
 
+  const topicDisplay = (topic) => (data?.meta?.topic_labels && data.meta.topic_labels[topic]) || topic || "";
+
   const topicColor = (topic) => {
     const cs = getComputedStyle(document.documentElement);
     const key = `--topic-${(topic || "other").toLowerCase().replace(/\s+/g, "-")}`;
@@ -104,7 +106,7 @@
       if (topOnly && !nd.rank) continue;
       if (codeOnly && !nd.has_code) continue;
       if (qTokens.length) {
-        const hay = fold(`${nd.title} ${nd.topic} ${nd.week} ${(nd.tech || []).join(" ")} ${(nd.bench || []).join(" ")}`);
+        const hay = fold(`${nd.title} ${nd.topic} ${topicDisplay(nd.topic)} ${nd.week} ${(nd.tech || []).join(" ")} ${(nd.bench || []).join(" ")}`);
         if (!qTokens.every((t) => hay.includes(t))) continue;
       }
       baseAllowed.add(nd.id);
@@ -282,7 +284,7 @@
         ctx.lineTo(w, sy);
         ctx.stroke();
         ctx.fillStyle = topicColor(t);
-        ctx.fillText(t.toUpperCase(), 12, sy + 15);
+        ctx.fillText(topicDisplay(t).toUpperCase(), 12, sy + 15);
       });
       weeks.forEach((wk, wi) => {
         const sx = toScreen({ x: padX + wi * colW, y: 0 }).x;
@@ -490,7 +492,7 @@
         <div class="inspector-head">
           <span class="mono-tag num">${esc(nd.week)}</span>
           ${nd.rank ? `<span class="rank-inline num">TOP ${esc(nd.rank)}</span>` : ""}
-          <span class="topic-label topic-fg-${esc(nd.topic.toLowerCase().replace(/\s+/g, "-"))}">${esc(nd.topic)}</span>
+          <span class="topic-label topic-fg-${esc(nd.topic.toLowerCase().replace(/\s+/g, "-"))}">${esc(topicDisplay(nd.topic))}</span>
           ${nd.has_code ? `<span class="code-tag">CODE</span>` : ""}
         </div>
         <h2 class="inspector-title"><a href="${base}items/${esc(nd.slug)}.html">${esc(nd.title)}</a></h2>
@@ -564,7 +566,7 @@
     if (tooltip) {
       if (hit) {
         tooltip.hidden = false;
-        tooltip.innerHTML = `<strong>${esc(hit.title)}</strong><span>${esc(hit.topic)} · ${esc(hit.week)} · ${hit.total.toFixed(1)}/100</span>`;
+        tooltip.innerHTML = `<strong>${esc(hit.title)}</strong><span>${esc(topicDisplay(hit.topic))} · ${esc(hit.week)} · ${hit.total.toFixed(1)}/100</span>`;
         tooltip.style.left = `${Math.min(rect.width - 240, sx + 14)}px`;
         tooltip.style.top = `${Math.max(8, sy - 14)}px`;
       } else {

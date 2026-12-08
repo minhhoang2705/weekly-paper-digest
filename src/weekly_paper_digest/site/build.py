@@ -333,6 +333,18 @@ def plain_tex(text: str) -> str:
     return "".join(out)
 
 
+
+TOPIC_DISPLAY_ALIASES: dict[str, str] = {
+    "Voice Agent": "Voice & Duplex",
+}
+
+
+def topic_label(name: str | None) -> str:
+    """UI display label for a topic key; keeps YAML keys, data values, and CSS slugs unchanged."""
+    raw = (name or "").strip()
+    return TOPIC_DISPLAY_ALIASES.get(raw, raw)
+
+
 def slug(item_id: str) -> str:
     base = re.sub(r"[^a-z0-9]+", "-", item_id.lower()).strip("-")[:60]
     return f"{base}-{hashlib.sha1(item_id.encode()).hexdigest()[:6]}"
@@ -386,6 +398,7 @@ def build_search_text(item: dict, *, include_meta: bool = True, max_summary_char
         " ".join(item.get("authors") or []),
         " ".join(item.get("sources") or []),
         item.get("topic") or "",
+        topic_label(item.get("topic")),
         KIND_LABEL.get(item.get("kind", ""), item.get("kind", "")),
         item.get("week") or "",
         summary_blob,
@@ -488,13 +501,13 @@ class Site:
             citations_cache = load_citation_cache(cache_path)
 
         self.related_by_id, self.graph_payload = enrich_items_and_build_graph(
-            self.items, citations_cache, list(cfg.topics), plain_tex
+            self.items, citations_cache, list(cfg.topics), plain_tex, topic_label_fn=topic_label
         )
         self.trends = build_trends(self.runs, self.items, list(cfg.topics), plain_tex)
         for item in self.items:
             item["related"] = self.related_by_id.get(item["id"], [])
             item["bibtex"] = bibtex_entry(item, plain_tex)
-            item["brief"] = markdown_brief(item, plain_tex, self.public_url)
+            item["brief"] = markdown_brief(item, plain_tex, self.public_url, topic_label_fn=topic_label)
         self.env = Environment(
             loader=FileSystemLoader(HERE / "templates"),
             autoescape=select_autoescape(["html"]),
@@ -502,7 +515,7 @@ class Site:
             trim_blocks=True,
             lstrip_blocks=True,
         )
-        self.env.filters.update(markdown=markdown, inline_md=inline_md, tex=tex, plain_tex=plain_tex, date=fmt_date, url=safe_url)
+        self.env.filters.update(markdown=markdown, inline_md=inline_md, tex=tex, plain_tex=plain_tex, date=fmt_date, url=safe_url, topic_label=topic_label)
         asset_v = {
             p.name: hashlib.sha1(p.read_bytes()).hexdigest()[:8]
             for p in (HERE / "static").iterdir()
@@ -511,7 +524,7 @@ class Site:
         data_sig = "|".join(f"{r['week']}:{r.get('generated_at', '')}:{len(r.get('items') or [])}" for r in self.runs)
         data_v = hashlib.sha1(f"{data_sig}|{len(self.items)}|{self.graph_payload['meta']['edge_count']}".encode()).hexdigest()[:8]
         self.env.globals.update(
-            icon=icon, radar=radar_svg, cfg=cfg, site=cfg.site, nav=NAV, criteria=CRITERIA,
+            icon=icon, radar=radar_svg, topic_label=topic_label, cfg=cfg, site=cfg.site, nav=NAV, criteria=CRITERIA,
             kind_label=KIND_LABEL, excerpt_label=EXCERPT_LABEL,
             source_scope_fallback=SOURCE_SCOPE_FALLBACK,
             asset_v=asset_v,
@@ -573,7 +586,8 @@ class Site:
             {
                 "slug": i["slug"],
                 "title": plain_tex(i["title"]),
-                "topic": i.get("topic") or "",
+                "topic": topic_label(i.get("topic")),
+                "topic_key": i.get("topic") or "",
                 "kind": KIND_LABEL.get(i["kind"], i["kind"]),
                 "week": i["week"],
                 "total": round(float(i["total"]), 1),
@@ -600,6 +614,7 @@ class Site:
                 "id": i["id"],
                 "title": plain_tex(i["title"]),
                 "topic": i.get("topic") or "",
+                "topic_label": topic_label(i.get("topic")),
                 "kind": KIND_LABEL.get(i["kind"], i["kind"]),
                 "week": i["week"],
                 "published": fmt_date(i.get("published") or i.get("found")),
@@ -631,7 +646,7 @@ class Site:
 
         # Static RSS 2.0 feed of weekly top ranked papers.
         (self.out / "feed.xml").write_text(
-            build_rss_xml((self.cfg.site or {}).get("title", "Research Monitor"), self.public_url, self.runs, by_id, plain_tex),
+            build_rss_xml((self.cfg.site or {}).get("title", "Research Monitor"), self.public_url, self.runs, by_id, plain_tex, topic_label_fn=topic_label),
             encoding="utf-8",
         )
 

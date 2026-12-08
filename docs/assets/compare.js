@@ -141,7 +141,7 @@
                 <span class="compare-dot compare-dot-${idx}"></span>
                 <span class="mono-tag num">${esc(p.week)}</span>
                 ${p.rank ? `<span class="rank-inline num">TOP ${esc(p.rank)}</span>` : ""}
-                <span class="topic-label topic-fg-${esc((p.topic || "other").toLowerCase().replace(/\s+/g, "-"))}">${esc(p.topic)}</span>
+                <span class="topic-label topic-fg-${esc((p.topic || "other").toLowerCase().replace(/\s+/g, "-"))}">${esc(p.topic_label || p.topic)}</span>
               </div>
               <h2 class="cmp-paper-title"><a href="${base}items/${esc(p.slug)}.html">${esc(p.title)}</a></h2>
               <p class="cmp-authors">${esc(p.published)}${p.authors ? ` · ${esc(p.authors)}` : ""}</p>
@@ -177,7 +177,7 @@
     const header = `| Dimension | ${picked.map((p) => clean(p.title)).join(" | ")} |`;
     const sep = `|---|${picked.map(() => "---").join("|")}|`;
     const rows = [
-      ["Week / Topic", ...picked.map((p) => `${p.week} · ${p.topic}`)],
+      ["Week / Topic", ...picked.map((p) => `${p.week} · ${p.topic_label || p.topic}`)],
       ["Total Score", ...picked.map((p) => `${p.total.toFixed(1)}/100`)],
       ...AXES.map((ax) => [AXIS_LABELS[ax], ...picked.map((p) => `${p.scores?.[ax] ?? "-"}/5`)]),
       ["Key Takeaway", ...picked.map((p) => clean(p.tldr))],

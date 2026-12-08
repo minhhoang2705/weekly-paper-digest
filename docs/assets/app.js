@@ -394,7 +394,11 @@
     const readFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
       if (params.has("q")) form.q.value = params.get("q") || "";
-      if (params.has("topic")) form.topic.value = params.get("topic") || "";
+      if (params.has("topic")) {
+        const rawT = params.get("topic") || "";
+        const aliasHit = topicChips.find((c) => c.dataset.topicChip === rawT || c.dataset.topicLabel === rawT);
+        form.topic.value = aliasHit ? (aliasHit.dataset.topicChip || "") : rawT;
+      }
       if (params.has("kind")) form.kind.value = params.get("kind") || "";
       if (params.has("week")) form.week.value = params.get("week") || "";
       if (form.tag && params.has("tag")) form.tag.value = params.get("tag") || "";
@@ -660,7 +664,7 @@
     const papers = (searchIndex || []).filter((item) => {
       if (!tokens.length) return Boolean(item.rank);
       if (item._hay === undefined) {
-        item._hay = fold(`${item.title} ${item.topic} ${item.kind} ${item.week} ${item.authors} ${item.search || ""}`);
+        item._hay = fold(`${item.title} ${item.topic} ${item.topic_key || ""} ${item.kind} ${item.week} ${item.authors} ${item.search || ""}`);
       }
       return tokens.every((tok) => item._hay.includes(tok));
     }).slice(0, tokens.length ? 12 : 6);

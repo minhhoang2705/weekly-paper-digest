@@ -210,6 +210,7 @@ def enrich_items_and_build_graph(
     citations_cache: dict[str, dict[str, Any]],
     topic_order: list[str],
     plain_tex_fn,
+    topic_label_fn=None,
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any]]:
     """Enrich every item with tags, citation metadata, and return (related_by_id, graph_payload)."""
     n = len(items)
@@ -429,7 +430,8 @@ def enrich_items_and_build_graph(
             "citation_edges": citation_edge_count,
             "coupling_edges": coupling_edge_count,
             "weeks": sorted({nd["week"] for nd in graph_nodes}),
-            "topics": topic_order + [t for t in sorted({nd["topic"] for nd in graph_nodes}) if t not in topic_order],
+            "topics": (all_graph_topics := topic_order + [t for t in sorted({nd["topic"] for nd in graph_nodes}) if t not in topic_order]),
+            "topic_labels": {t: (topic_label_fn(t) if topic_label_fn else t) for t in all_graph_topics},
         },
     }
     return related_by_id, graph_payload
@@ -598,14 +600,14 @@ def bibtex_entry(item: dict[str, Any], plain_tex_fn) -> str:
     )
 
 
-def markdown_brief(item: dict[str, Any], plain_tex_fn, site_base_url: str = "") -> str:
+def markdown_brief(item: dict[str, Any], plain_tex_fn, site_base_url: str = "", topic_label_fn=None) -> str:
     """Build a concise Slack/Confluence-ready Markdown summary for one-click copying."""
     title = plain_tex_fn(item.get("title") or "")
     summary = item.get("summary") or {}
     tldr = plain_tex_fn(str(summary.get("tldr") or "")).strip()
     strengths = [plain_tex_fn(str(s)).strip() for s in (summary.get("strengths") or [])[:3]]
     lines = [
-        f"**{title}** (`{item.get('topic') or item.get('kind')}`, {float(item.get('total') or 0):.1f}/100, {item.get('week')})",
+        f"**{title}** (`{(topic_label_fn(item.get('topic')) if (topic_label_fn and item.get('topic')) else (item.get('topic') or item.get('kind')))}`, {float(item.get('total') or 0):.1f}/100, {item.get('week')})",
     ]
     if tldr:
         lines.append(f"> {tldr}")
@@ -631,6 +633,7 @@ def build_rss_xml(
     runs: list[dict[str, Any]],
     by_id: dict[str, dict[str, Any]],
     plain_tex_fn,
+    topic_label_fn=None,
 ) -> str:
     """Build a static RSS 2.0 feed of weekly Top-10 ranked items."""
     base_url = site_url.rstrip("/")
@@ -655,7 +658,8 @@ def build_rss_xml(
             title = plain_tex_fn(it["title"])
             tldr = plain_tex_fn((it.get("summary") or {}).get("tldr") or it.get("abstract") or "")
             link = f"{base_url}/items/{it['slug']}.html" if base_url else f"items/{it['slug']}.html"
-            cat = it.get("topic") or it.get("kind") or "Speech AI"
+            raw_cat = it.get("topic") or it.get("kind") or "Speech AI"
+            cat = topic_label_fn(raw_cat) if (topic_label_fn and it.get("topic")) else raw_cat
             desc = f"[{run['week']} · #{it.get('rank_label') or row['rank']} · {float(it['total']):.1f}/100] {tldr}"
             items_xml.append(
                 "    <item>\n"
