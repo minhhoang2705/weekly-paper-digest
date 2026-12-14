@@ -23,11 +23,12 @@ weights:
 
 # Topic scope handed to the LLM. Primary focus: TTS and Voice AI.
 # EXCLUDE AI agents/agent frameworks, generic AI/LLM news, low-signal repetition, and ASR-only work.
+# KEEP a TTS/speech-generation paper that uses an agentic method internally when its main output is speech.
 # Note: key 'Voice Agent' is kept stable for CSS/data slugs, but scoped strictly to realtime voice/duplex speech pipelines.
 topics:
-  TTS: "neural TTS architectures, expressive and emotional TTS, conversational and context-aware TTS, on-device TTS, voice cloning and speaker adaptation, voice conversion, non-verbal vocalization (NVV) and backchannels, prosody and style control, voice direction and instruction-based style, code-switching TTS, IPA/phoneme input and pronunciation control, singing voice synthesis, multilingual and Vietnamese TTS, neural vocoders, speech tokenizers and codecs for generation, streaming and low-latency synthesis, TTS evaluation (speaker similarity, WER, MOS/UTMOS, prosody/emotion metrics, latency/RTF/TTFA, long-form stability), and TTS production deployment"
+  TTS: "neural TTS architectures, expressive and emotional TTS, conversational and context-aware TTS (conditioned on text and audio dialogue history, multi-turn and multi-speaker dialogue TTS), implicit spontaneous TTS (fillers and laughter learned from real conversation without tags), on-device TTS (small or distilled models, novel quantization and edge/mobile runtime engineering such as ONNX/LiteRT/ExecuTorch/QNN/NPU deployment, latency and memory; not bare GGUF or quantized re-uploads), voice cloning and speaker adaptation, voice conversion, non-verbal vocalization (NVV) and backchannels, prosody and style control, voice direction and instruction-based style, voice design from a text description, timbre/prosody disentanglement and reference prosody leakage, LLM-driven prosody and context switching (semantic understanding of text, reasoning before speaking, preference optimization/DPO), code-switching TTS, IPA/phoneme input and pronunciation control, TTS hallucination and robustness, singing voice synthesis (speech-singing mixing, melody/MIDI or audio-conditioned singing), multilingual and Vietnamese TTS, neural vocoders, speech tokenizers and codecs for generation, streaming and low-latency synthesis (including streaming text input from an LLM, incremental and dual-streaming TTS), TTS evaluation (speaker similarity, WER, MOS/UTMOS, prosody/emotion metrics, latency/RTF/TTFA, long-form stability), and TTS production deployment"
   Voice Agent: "realtime voice systems, full-duplex spoken dialogue, speech-to-speech models, turn-taking, endpointing, NVV and backchannels in dialogue, streaming voice pipelines, and voice-agent speech-pipeline design (audio I/O, latency, barge-in, production deployment). EXCLUDE generic AI agent frameworks, tool-use/coding/browser/enterprise agents, and general AI agent news"
-  Speech LLM: "speech-language models and multimodal audio reasoning whose main contribution directly affects speech generation, spoken dialogue, realtime voice systems, voice cloning, expressive speech, or voice-agent speech-pipeline design — including omni-modal LLMs with speech in/out, speech/audio tokenizers and codecs built for LLMs, and streaming/latency of spoken responses. EXCLUDE generic LLM releases, generic AI news, and text-only/agentic LLM work"
+  Speech LLM: "speech-language models and multimodal audio reasoning whose main contribution directly affects speech generation, spoken dialogue, realtime voice systems, voice cloning, expressive speech, or voice-agent speech-pipeline design — including omni-modal LLMs with speech in/out, speech/audio tokenizers and codecs built for LLMs, and streaming/latency of spoken responses. EXCLUDE generic LLM releases, generic AI news, and text-only LLM work or agent papers whose main output is not speech"
   Speech Understanding: "[LOW PRIORITY] emotion/paralinguistics, prosody perception, speaker/speech quality evaluation, and multimodal audio reasoning directly relevant to TTS/voice systems; deprioritize standalone spoken QA, speech translation, and general SLU unless clearly impactful for voice AI (ASR/transcription/diarization alone is out of scope)"
 
 # Cheap regex prefilter (case-insensitive, word-bounded) for broad sources.
@@ -64,6 +65,9 @@ keywords:
   - voice conversion
   - style control
   - voice direction
+  - voice design
+  - singing
+  - streaming text
   - conversational tts
   - on-device tts
   - on-device speech
@@ -96,8 +100,8 @@ sources:
     enabled: true
     # Everything from these categories...
     categories: [eess.AS, cs.SD]
-    # ...plus speech-keyword matches from these.
-    keyword_categories: [cs.CL, cs.AI, cs.LG]
+    # ...plus speech-keyword matches from these (cs.HC and cs.AR only ever pass through the abstract speech-term gate).
+    keyword_categories: [cs.CL, cs.AI, cs.LG, cs.HC, cs.AR]
     max_results: 1500
   hf_papers:
     enabled: true
@@ -109,7 +113,7 @@ sources:
     created_within_days: 30
   github:
     enabled: true
-    topics: [text-to-speech, tts, speech-synthesis, voice-cloning, singing-voice-synthesis, voice-conversion, speech-codec, streaming-tts, voice-agent, speech-llm]
+    topics: [text-to-speech, tts, speech-synthesis, voice-cloning, singing-voice-synthesis, voice-conversion, speech-codec, streaming-tts, voice-agent, speech-llm, zero-shot-tts, speech-to-speech, full-duplex]
     min_stars: 50
     created_within_days: 30
   rss:
@@ -125,6 +129,8 @@ sources:
       AWS Machine Learning: https://aws.amazon.com/blogs/machine-learning/feed/
       Apple Machine Learning: https://machinelearning.apple.com/rss.xml
       Daily (Pipecat): https://www.daily.co/blog/rss/
+      ElevenLabs: https://elevenlabs.io/blog/rss.xml
+      PyTorch Blog: https://pytorch.org/blog/feed.xml
   isca:
     enabled: true
     # Volumes appear once per conference; each unseen volume is scanned once.

@@ -182,3 +182,67 @@ def test_triage_row_and_prompt_enforce_exclusions_without_item_type() -> None:
     assert "EXCLUDE AI agents" in sys_prompt
     assert "OpenAI, Google, DeepMind, Microsoft" in sys_prompt
     assert "benchmarks, datasets, open-source repos, speech/voice APIs, and engineering write-ups" in sys_prompt
+
+
+def test_agentic_method_inside_a_speech_generation_paper_is_kept_but_agent_papers_are_dropped() -> None:
+    """Locks the owner's rule: an agentic method used internally does not exclude a TTS paper."""
+    from weekly_paper_digest.stages import TriageBatch, TriageRow, triage
+
+    cfg = load_config(Path("config.yaml"))
+    captured: list[str] = []
+
+    class _StubLLM:
+        def structured(self, model, system, contents, schema, *, thinking_level=None):
+            captured.append(system)
+            return TriageBatch(items=[TriageRow(id="arxiv:3", speech_evidence="TTS", relevant=True, reason="r", topic="TTS", promise=4)])
+
+    kept, _ = triage(_StubLLM(), cfg, [Item(id="arxiv:3", kind="paper", title="Agentic prosody planning for TTS", url="u", abstract="TTS", sources=["arXiv"])])  # type: ignore[arg-type]
+    assert [i.id for i in kept] == ["arxiv:3"]
+    prompt = captured[0]
+    assert "EXCLUDE AI agents as a topic entirely" in prompt
+    assert "KEEP a TTS or speech-generation paper that merely uses an agentic method internally" in prompt
+    assert "when its MAIN output is speech" in prompt
+    assert "still drop agent papers whose main output is not speech" in prompt
+    assert "KEEP a TTS/speech-generation paper that uses an agentic method internally when its main output is speech" in Path("config.yaml").read_text(encoding="utf-8")
+    assert "agent papers whose main output is not speech" in cfg.topics["Speech LLM"]
+
+
+def test_new_scope_follows_the_senvoice_brief_without_per_track_tags() -> None:
+    cfg = load_config(Path("config.yaml"))
+    tts = cfg.topics["TTS"]
+    for phrase in (
+        "on-device TTS", "quantization", "LiteRT", "streaming text input", "incremental and dual-streaming TTS",
+        "voice design", "timbre/prosody disentanglement", "MIDI", "context switching",
+        "multi-turn and multi-speaker dialogue TTS", "implicit spontaneous TTS", "IPA/phoneme input",
+    ):
+        assert phrase in tts, phrase
+    assert "full-duplex spoken dialogue" in cfg.topics["Voice Agent"] and "backchannels" in cfg.topics["Voice Agent"]
+    assert set(cfg.topics) == {"TTS", "Voice Agent", "Speech LLM", "Speech Understanding"}
+    for tag in ("senvoice", "omnivoice", "flagship"):
+        assert tag not in Path("config.yaml").read_text(encoding="utf-8").lower()
+
+    feeds = cfg.sources["rss"]["feeds"]
+    assert {"ElevenLabs", "PyTorch Blog"} <= set(feeds)
+    assert not {"Google Developers Blog", "Qwen"} & set(feeds)  # no pubDate / stale since 2025-09
+
+    kw_re = cfg.keyword_regex()
+    for sample in ("voice design from a description", "singing voice", "streaming text input"):
+        assert kw_re.search(sample), sample
+
+
+def test_quantization_wording_is_consistent_between_scope_and_exclusion() -> None:
+    from weekly_paper_digest.stages import TriageBatch, TriageRow, triage
+
+    cfg = load_config(Path("config.yaml"))
+    captured: list[str] = []
+
+    class _StubLLM:
+        def structured(self, model, system, contents, schema, *, thinking_level=None):
+            captured.append(system)
+            return TriageBatch(items=[TriageRow(id="arxiv:4", speech_evidence="TTS", relevant=True, reason="r", topic="TTS", promise=3)])
+
+    triage(_StubLLM(), cfg, [Item(id="arxiv:4", kind="paper", title="t", url="u", abstract="TTS", sources=["arXiv"])])  # type: ignore[arg-type]
+    prompt = captured[0]
+    assert "novel quantization/distillation/edge or mobile deployment engineering for speech" in prompt
+    assert "repackaged GGUF/quantization re-uploads with no novel speech engineering" in prompt
+    assert "not bare GGUF or quantized re-uploads" in cfg.topics["TTS"]
