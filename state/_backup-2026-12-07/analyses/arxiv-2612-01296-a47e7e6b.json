@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.01296",
+ "topic": "Speech LLM",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Bài báo chỉ ra bản chất thông tin tương hỗ gây xói mòn cue trong on-policy distillation và đề xuất cơ chế chia sẻ ghi chú cận ngôn ngữ sinh bởi chính học sinh.",
+  "credibility": "Nghiên cứu đến từ các tổ chức uy tín (Imperial College London, TUM, Johns Hopkins), phương pháp thực nghiệm bài bản với paired t-test và bootstrap CI.",
+  "technical": "Phân tích lý thuyết rõ ràng, thiết kế pipeline 2 giai đoạn kèm đóng băng projector hợp lý và các ablation đối chứng chặt chẽ (gold, neutral, shuffled notes).",
+  "impact": "Giải quyết điểm nghẽn then chốt khi chưng cất tri thức cross-modal cho Speech LLM, mở ra hướng cải thiện SLM mà không cần teacher đa phương thức đắt đỏ.",
+  "evidence": "Thực nghiệm chi tiết trên nhiều kiến trúc (7B dense, 30B MoE), 5 random seeds, nhiều bộ benchmark (EchoMind, MMSU, ESD, BigBench) cùng đánh giá mù con người."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu chỉ ra rằng chưng cất on-policy từ mô hình ngôn ngữ văn bản (text LLM) sang mô hình ngôn ngữ tiếng nói (SLM) chỉ dựa vào transcript sẽ triệt tiêu khả năng nhạy cảm với ngữ điệu (vocal cues) của SLM do phạt thông tin tương hỗ điều kiện. Để giải quyết, nhóm tác giả đề xuất Shared-Note On-Policy Distillation (SN-OPD), phương pháp 2 giai đoạn cho phép mô hình học sinh tự tạo ghi chú cận ngôn ngữ (paralinguistic listening note) và chia sẻ ghi chú này cho giáo viên cùng đọc trong quá trình chưng cất reverse KL.",
+  "problem": "Các mô hình text LLM khi làm giáo viên chỉ nhận transcript văn bản nên sẽ gán cùng một phân phối mục tiêu cho hai bản ghi âm có cùng câu chữ nhưng khác ngữ điệu/cảm xúc (ví dụ: giọng nhẹ nhõm đối lập với giọng nức nở). Về mặt lý thuyết, hàm mất mát reverse KL kỳ vọng $\\mathcal{L}_{\\text{blind}}$ bị phân rã thành sai số căn chỉnh biên cộng với lượng thông tin tương hỗ có điều kiện $I_S(Y; A \\mid T)$. Do đó, quá trình chưng cất này trực tiếp phạt bất kỳ thông tin nào mà câu trả lời của học sinh phụ thuộc vào âm thanh ngoài transcript, dẫn đến hiện tượng xói mòn khả năng nhận biết và sử dụng tín hiệu ngữ âm (cue wash-out).",
+  "method": "SN-OPD gồm hai giai đoạn đào tạo:\n- **Giai đoạn A (Supervised Listening-Note Learning):** Huấn luyện SLM mô tả cách diễn đạt của người nói thành một ghi chú súc tích (nằm giữa `<note>` và `</note>`) bằng tập dữ liệu EchoMind-Synthesis thông qua cực tiểu hóa hàm mất mát negative log-likelihood $\\mathcal{L}_{\\text{note}}$. Cập nhật acoustic projector và các phép chiếu self-attention ở các tầng decoder trên cùng (8 tầng với 7B, 4 tầng với 30B).\n- **Giai đoạn B (On-Policy Distillation with Shared Listening Notes):** Đóng băng acoustic projector (projector isolation) để bảo toàn ánh xạ âm học đã học ở Giai đoạn A. Học sinh tạo ra ghi chú rời rạc $\\hat{v}$ (stop-gradient context). Cả học sinh và giáo viên văn bản đóng băng (Qwen2.5-14B-Instruct) đều đọc cùng ghi chú $\\hat{v}$ kèm transcript và prompt tác vụ, trong khi học sinh vẫn nhận tín hiệu âm thanh thô. Áp dụng mất mát chưng cất pure reverse KL đối với token đáp án/phản hồi (không dùng cross-entropy trên câu trả lời mẫu) để cập nhật các phép chiếu decoder đã chọn. Khi suy luận, học sinh tự sinh ghi chú $\\hat{v}$ rồi tự sinh câu trả lời.",
+  "setup": "- **Mô hình học sinh:** Qwen2.5-Omni-7B (dense) và Qwen3-Omni-30B-A3B-Instruct (MoE, kích hoạt ~3B tham số/token), khởi tạo từ checkpoint đã qua transcript-based X-OPD.\n- **Mô hình giáo viên:** Qwen2.5-14B-Instruct (đóng băng hoàn toàn).\n- **Dữ liệu & Tác vụ:**\n  - *EchoMind-Human Level-2:* 600 câu hỏi trắc nghiệm suy luận ngữ âm, huấn luyện từ 2.585 mẫu EchoMind-Synthesis.\n  - *MMSU:* Đánh giá zero-shot trên toàn bộ 588 câu hỏi thuộc 6 tác vụ ngữ điệu/đặc điểm người nói.\n  - *EchoMind-Human dialogue:* 300 đoạn đối thoại kết thúc mở, huấn luyện trên 320 mẫu, chấm điểm độc lập bằng Gemini-3.1-Pro và Qwen3-30B-A3B-Instruct-2507 trên thang điểm 1-5, kèm bài test nghe mù 2 người (50 đoạn).\n  - *Emotional Speech Dataset (ESD) & CCPR diagnostic:* Đánh giá độ đa dạng phản hồi trên 200 bản ghi và 40 mẫu neutral phân biệt bằng timing/prosody.\n  - *Big Bench Audio:* 1.000 câu hỏi suy luận tổng quát trên âm thanh.\n- **Baselines:** Model gốc, X-OPD initialisation, CORD, ParaBridge, privileged-caption $X^3$-OPD, Note supervision only (Stage A), cascade emotion2vec+large.",
+  "results": [
+   "Trên EchoMind-Human Level-2 (với gold note thử nghiệm), 120 lượt cập nhật với giáo viên transcript-only làm giảm độ chính xác của 7B từ 75.30% (sau Giai đoạn A) xuống 67.77%, và giáo viên neutral-note giảm còn 64.80%; trong khi chia sẻ note của học sinh (SN-OPD) giúp tăng lên 78.10% (vượt transcript-only +10.33 điểm, 95% CI [7.73, 13.00]).",
+   "Độ chính xác end-to-end trên EchoMind-Human Level-2 (tự sinh note): SN-OPD 7B đạt 69.70 ± 0.84% (tăng từ 65.87% sau Stage A), vượt trội so với $X^3$-OPD chạy 460 iteration đạt 67.13 ± 0.99% dù dùng ít hơn một nửa số lượt cập nhật đáp án (120 so với 230).",
+   "Trên mô hình 30B MoE (EchoMind Level-2): Giai đoạn A đạt 73.87 ± 0.61%, SN-OPD đạt 74.13 ± 0.74%, đều vượt mốc 71.93 ± 0.30% của baseline $X^3$-OPD 460 iteration.",
+   "Chuyển giao zero-shot trên 588 câu hỏi MMSU: Cả Note supervision (Stage A) và SN-OPD đều đạt 62.45% trên 7B (so với X-OPD 59.35%, ParaBridge 60.10%) và 69.42% trên 30B (so với $X^3$-OPD 67.62%). Phần lớn cải thiện đạt được ngay từ Stage A.",
+   "Đối thoại mở EchoMind-Human: 7B SN-OPD được cả hai giám khảo tự động chấm điểm cao hơn X-OPD (Gemini: 2.968 vs 2.890; Qwen: 3.685 vs 3.554). Trong thử nghiệm nghe mù trên 50 bản ghi, SN-OPD được ưu tiên hơn Stage A ở 21 mẫu so với 4 mẫu (25 mẫu hòa, p = 0.0009).",
+   "Độ đa dạng phản hồi trên ESD (5 sắc thái cảm xúc cùng 1 câu nói): Tỷ lệ phản hồi khác biệt của 7B SN-OPD đạt 83.33 ± 2.75% so với 66.17 ± 2.25% của chưng cất transcript-only; trên diagnostic CCPR neutral-40, note kết hợp prosody+timing trả lời đúng 20/40 mẫu so với 9/40 của cascade emotion2vec."
+  ],
+  "limitations": "Giáo viên văn bản chỉ tiếp cận được tín hiệu âm học thông qua chuỗi văn bản của ghi chú; nếu hai bản ghi khác biệt về giọng nhưng sinh ra cùng transcript và ghi chú thì giáo viên vẫn cấp cùng một phân phối mục tiêu. Trên tập MMSU, từ vựng ghi chú bị giới hạn cứng trong 21 nhãn. Các cải thiện vượt bậc của Stage B so với Stage A thể hiện rõ nhất trên mô hình 7B ở bài toán multi-step reasoning, trong khi trên 30B MoE hay MMSU thì phần lớn mức tăng đã đạt được từ Stage A.",
+  "takeaways": "Khi dùng text LLM để chưng cất SLM cho các tác vụ hội thoại hoặc suy luận phụ thuộc vào giọng nói, việc chỉ cung cấp transcript cho giáo viên sẽ trực tiếp làm suy giảm khả năng hiểu ngữ điệu của SLM. Giải pháp hiệu quả là tách làm 2 bước: cho học sinh học sinh ghi chú ngữ điệu (listening notes) trước, sau đó dùng chính ghi chú này cung cấp ngữ cảnh cho giáo viên trong quá trình on-policy distillation và đóng băng acoustic projector.",
+  "strengths": [
+   "Chứng minh toán học chặt chẽ về cue wash-out",
+   "Tách biệt rõ ràng đóng góp của hai giai đoạn",
+   "Thử nghiệm kiểm chứng kiểm soát nghiêm ngặt",
+   "Đánh giá đa dạng từ MCQ đến open dialogue",
+   "Hiệu quả trên cả mô hình Dense và MoE"
+  ],
+  "weaknesses": [
+   "Ghi chú văn bản chưa bao quát hết chi tiết âm thanh",
+   "Stage B mang lại ít lợi ích bổ sung trên 30B",
+   "Giám khảo đối thoại chủ yếu dựa trên text annotation"
+  ],
+  "context": "Qiyang Sun et al. (Imperial College London, Monash Univ., JHU, TUM...), công bố trên arXiv tháng 12/2026."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

@@ -1,0 +1,50 @@
+{
+ "id": "gh:kyutai-labs/aura",
+ "topic": "Speech LLM",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 5,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đề xuất kỹ thuật chưng cất causal 4 bước kết hợp rolling KV cache (anchor chunk + sliding window) hiệu quả cho bài toán streaming speech-to-video mà không cần look-ahead.",
+  "credibility": "Đến từ phòng lab Kyutai danh tiếng, tác giả uy tín (hợp tác ISIR và Google DeepMind), được chấp nhận tại hội nghị BMVC 2026 và phát hành trọng số công khai.",
+  "technical": "Thiết kế hệ thống sâu sát từ causal LoRA distillation, RoPE positioning cho rolling cache, causal VAE decode đến tích hợp audio encoder (Mimi, wav2vec2).",
+  "impact": "Mở ra bước đột phá cho trợ lý ảo đàm thoại trực quan thời gian thực (như demo live kết hợp Unmute), dù giấy phép phi thương mại có hạn chế triển khai công nghiệp trực tiếp.",
+  "evidence": "Báo cáo số liệu chi tiết trên 2 tập dữ liệu chuẩn (HALLO3, CelebV-HQ) qua 7 thang đo định lượng, kèm kết quả user study, tốc độ fps và demo trực tuyến."
+ },
+ "summary": {
+  "tldr": "AURA là mô hình sinh video talking-head dạng streaming thời gian thực từ một ảnh chân dung và luồng âm thanh đầu vào. Bằng cách chưng cất (distill) mô hình khuếch tán 50 bước hai chiều thành mô hình nhân quả (causal) 4 bước kết hợp cơ chế rolling KV cache, AURA-1.3B đạt tốc độ 20.7 fps trên GPU H100 mà không cần nhìn trước âm thanh nhiều giây (look-ahead).",
+  "problem": "Các mô hình sinh video điều khiển bằng giọng nói (speech-to-video) hiện nay phần lớn là phi nhân quả (non-causal), yêu cầu nhiều bước khuếch tán (khoảng 50 bước) và đòi hỏi nhìn trước toàn bộ hoặc một đoạn dài âm thanh tương lai, dẫn đến độ trễ lớn và bộ nhớ phình to theo thời lượng video, không thể ứng dụng trong các tương tác streaming đàm thoại thời gian thực.",
+  "method": "AURA chuyển đổi mô hình T2V nền tảng (Wan2.1-T2V-1.3B và Wan2.2-TI2V-5B) thành mô hình nhân quả theo các bước cụ thể:\n- **Kiến trúc và Chưng cất**: Huấn luyện LoRA và chưng cất (distillation, thư mục chứa checkpoint `stage2_dmd`) từ giáo viên speech-to-video 50 bước hai chiều xuống mô hình học sinh nhân quả chỉ cần 4 bước lấy mẫu.\n- **Rolling KV Cache**: Để duy trì bộ nhớ hằng số trên các luồng âm thanh dài tùy ý, cơ chế rolling KV cache giữ lại chunk đầu tiên làm mỏ neo nhận diện (identity anchor) cộng với chunk gần nhất (sliding window) kết hợp positional embeddings dạng RoPE.\n- **Xử lý Audio và Video**: Hỗ trợ hai biến thể: AURA-1.3B dùng audio encoder Mimi, xuất 576p ở 16 fps; AURA-5B dùng wav2vec2-large-xlsr-53-english, xuất 720p ở 25 fps. Quá trình xử lý diễn ra theo từng chunk 16 frame kết hợp causal VAE decoding mà không cần multi-second look-ahead.",
+  "setup": "Mã nguồn triển khai bằng PyTorch, yêu cầu CUDA GPU và cài đặt qua `uv`. Đánh giá thực nghiệm trên 2 tập benchmark: HALLO3 test (100 video clip, thời lượng 10 s) và CelebV-HQ test (150 video clip). Các thang đo gồm: FID, FVD, JEDi, CSIM (bảo toàn danh tính), Sync-C, Sync-D (đồng bộ khẩu hình) và WE. Tốc độ đo đạc end-to-end trên 1 GPU NVIDIA H100 có bật `--compile`.",
+  "results": [
+   "Trên HALLO3 test (100 clips, 10 s): AURA-1.3B đạt FID 56.8, FVD 177.1, JEDi 0.403, CSIM 0.84, Sync-C 4.07, Sync-D 9.93, WE 0.0036; AURA-5B đạt FID 56.9, FVD 195.5, JEDi 0.313, CSIM 0.79, Sync-C 4.30, Sync-D 9.87, WE 0.0032.",
+   "Trên CelebV-HQ test (150 clips): AURA-1.3B đạt FID 51.5, FVD 248.8, JEDi 0.574, CSIM 0.77, Sync-C 4.76, Sync-D 10.1, WE 0.0046; AURA-5B đạt FID 54.0, FVD 208.1, JEDi 0.320, CSIM 0.72, Sync-C 4.94, Sync-D 10.0, WE 0.0043.",
+   "AURA-1.3B đạt khả năng bảo toàn danh tính (CSIM) tốt nhất trong số tất cả các phương pháp so sánh trên cả 2 tập test.",
+   "Về tốc độ trên 1x H100: AURA-1.3B đạt 20.7 fps (nhanh hơn giáo viên 23×, đạt thời gian thực với video 16 fps); AURA-5B đạt 9.7 fps (nhanh hơn giáo viên 17×). Với mã nguồn tham khảo qua `--compile`, AURA-1.3B chạy ~16 fps và AURA-5B chạy ~8 fps.",
+   "Nghiên cứu người dùng (user study) trên HALLO3 test cho thấy AURA-5B được ưa thích hơn Hallo3 trên cả 4 tiêu chí (chất lượng hình ảnh, lip-sync, độ trung thực với ảnh gốc, tính tự nhiên) và ngang bằng hoặc vượt trội giáo viên 50 bước."
+  ],
+  "limitations": "Cả hai mô hình đều phát hành dưới giấy phép phi thương mại (CC BY-NC 4.0 và Snap Inc. Non-Commercial). AURA-5B chưa đạt tốc độ real-time cho video 25 fps playback (chỉ đạt 9.7 fps hoặc ~8 fps). Yêu cầu ảnh đầu vào nên là ảnh chân dung vuông/ngang với khuôn mặt chiếm phần lớn khung hình.",
+  "takeaways": "AURA chứng minh tính khả thi của việc đưa diffusion transformer video lên môi trường streaming đàm thoại trực tiếp (voice assistant) bằng cách kết hợp student causal 4 bước và rolling KV cache cố định bộ nhớ, đặc biệt khi kết hợp với mô hình giọng nói như Unmute.",
+  "strengths": [
+   "Sinh video streaming chunk-by-chunk không look-ahead",
+   "AURA-1.3B đạt real-time 20.7 fps trên H100",
+   "Rolling KV cache giữ bộ nhớ không đổi",
+   "CSIM bảo toàn danh tính khuôn mặt vượt trội",
+   "Cung cấp trọng số và mã nguồn mở đầy đủ"
+  ],
+  "weaknesses": [
+   "Trọng số chỉ dùng cho mục đích phi thương mại",
+   "AURA-5B chưa đạt tốc độ streaming thời gian thực",
+   "Đòi hỏi tài nguyên phần cứng cao (H100)"
+  ],
+  "context": "Nghiên cứu do nhóm tác giả từ Kyutai, Sorbonne Université (ISIR) và Google DeepMind thực hiện, được chấp nhận công bố tại BMVC 2026."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

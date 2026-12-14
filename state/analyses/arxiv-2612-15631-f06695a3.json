@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.15631",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 2,
+  "impact": 4,
+  "evidence": 1
+ },
+ "reasons": {
+  "novelty": "Đề xuất thống nhất cả hình ảnh, video, chữ viết và âm thanh tổng quát (speech, SFX, music) trong một tài liệu mã thực thi duy nhất với CodeAudio dựa trên MDCT và renderer thuần JavaScript là ý tưởng mới mẻ so với các mô hình latent/neural codec.",
+  "credibility": "Công bố chính thức từ nhóm Qwen tại Alibaba (tác giả chuỗi Qwen-Image) kèm kho mã nguồn chính thức QwenLM/Qwen-SVG, dù hiện mới là bản preprint chưa qua bình duyệt.",
+  "technical": "Thiết kế biểu diễn CodeAudio và SVG/CSS được mô tả khá rõ ràng, nhưng tài liệu hoàn toàn bỏ trống kiến trúc mô hình, phương pháp huấn luyện, dữ liệu và công thức đầy đủ.",
+  "impact": "Sức hút cộng đồng cao (3,073 GitHub stars, 71 HF upvotes, có mã nguồn và artifact chính thức) cùng tiềm năng ứng dụng cho đa phương thức có thể chỉnh sửa, dù tác động thực tế lên TTS vẫn cần kiểm chứng thêm.",
+  "evidence": "Bài báo chỉ đưa ra minh họa định tính cho 9 tác vụ và không có bất kỳ số liệu định lượng, phép so sánh baseline, nghiên cứu cắt bỏ hay đánh giá người dùng nào."
+ },
+ "summary": {
+  "tldr": "**Qwen-SVG** là hệ thống sinh đa phương thức hợp nhất (vision, language, audio) bằng cách biểu diễn cả ba phương thức dưới dạng **pure executable code** trong cùng một tài liệu. Đóng góp đáng chú ý nhất cho lĩnh vực âm thanh là **CodeAudio**—biểu diễn gọn nhẹ dựa trên MDCT (C-DCT) với thẻ `<audio>`, `<cosine>`, `<band>` và bộ giải mã viết hoàn toàn bằng JavaScript. Tuy nhiên, bài báo chỉ trình bày minh họa định tính cho 9 tác vụ và chưa công bố kiến trúc mô hình, dữ liệu huấn luyện hay đánh giá định lượng.",
+  "problem": "Trong các hệ thống đa phương thức hiện nay, chỉ ngôn ngữ mang ngữ nghĩa tường minh (explicit semantics), còn hình ảnh/video là lưới pixel và âm thanh là biên độ sóng thô. Các mô hình truyền thống phải nén thị giác và âm thanh vào không gian tiềm ẩn (latent space) rồi tốn nhiều chi phí tính toán để căn chỉnh (align) với ngôn ngữ, đồng thời làm mất khả năng diễn giải và chỉnh sửa trực tiếp. Các biểu diễn code trước đây cũng bị giới hạn: SVG chủ yếu dùng cho icon đơn giản, còn mã hóa âm thanh dựa trên âm tiết không xử lý được lời nói, hiệu ứng âm thanh và âm nhạc phức tạp trong thực tế.",
+  "method": "**Qwen-SVG** thống nhất 3 phương thức thành một bài toán sinh code có điều kiện với 4 biểu diễn: **CodeLanguage**, **CodeImage**, **CodeVideo** và **CodeAudio**. (1) **Vision**: `CodeImage` dùng nhóm SVG (`<g>`), `<path>`, hình cơ bản, `fill`, `stroke`, `<linearGradient>`, `opacity` và `<use>` để tái tạo cảnh thực, ánh sáng, vật liệu; `CodeVideo` thêm chuyển động bằng `<animateTransform>` hoặc CSS keyframes (dịch chuyển, xoay, co giãn, chuyển đổi tư thế rời rạc qua `steps(1,end)`). (2) **Language**: hỗ trợ dàn trang đa ngôn ngữ bằng thẻ `<text>` (chuỗi Unicode, font như FandolKai, khoảng cách, màu sắc) và thư pháp nghệ thuật bằng `<path>` chứa đường cong Bézier bậc hai (`M`, `Q`, `Z`) kèm `data-text` và ma trận biến đổi. (3) **Audio (CodeAudio)**: dùng **Code-oriented Discrete Cosine Transform (C-DCT)** dựa trên **Modified Discrete Cosine Transform (MDCT)** với cửa sổ hình sin chồng lấn (ví dụ ở 16 kHz: hop 32 ms, cửa sổ 64 ms). Mỗi khung sóng được tách thành hai phần trong thẻ HTML `<audio>` tùy chỉnh: *main component* gồm các thẻ `<cosine>` lưu mốc thời gian tuyệt đối (`at`), mức bù khuếch đại (`gainOffsetDb`) và thuộc tính `bins` liệt kê các chuỗi tối đa 16 hệ số lượng tử hóa có dấu cho các frequency bin liên tiếp (mỗi 16 khung gom thành một nhóm chia sẻ `gainDb`, giải mã theo cấu hình `q9`); *background component* gồm thẻ `<band>` lưu các nút bao biên độ (time–dB) trên 11 dải tần cố định để nội suy và điền ngẫu nhiên các bin có hệ số chính bằng 0. Khi phát, một trình kết xuất (renderer) viết hoàn toàn bằng JavaScript thực hiện biến đổi ngược, tổng hợp chồng lấn (overlap-add), bỏ một hop đầu và áp dụng peak limiting nếu cần. Kiến trúc mô hình nền, hàm mất mát, bộ tokenizer và quy trình huấn luyện không được nêu trong tài liệu (các biểu thức toán học của Eq. (1)–(3) cũng không hiển thị trong bản văn trích xuất).",
+  "setup": "**Tác vụ hỗ trợ**: 9 tác vụ sinh code hợp nhất gồm `NaturalLanguage-to-CodeLanguage`, `NaturalLanguage-to-CodeImage`, `NaturalLanguage-PixelImage-to-CodeImage`, `NaturalLanguage-to-CodeVideo`, `NaturalLanguage-PixelImage-to-CodeVideo`, `NaturalLanguage-PixelVideo-to-CodeVideo`, `NaturalLanguage-to-CodeAudio`, `NaturalLanguage-to-CodeVideo-CodeAudio`, và `NaturalLanguage-PixelImage-to-CodeVideo-CodeAudio`. **Tập dữ liệu, baseline, chỉ số đánh giá và tài nguyên tính toán**: Không được nêu trong tài liệu. **Phát hành và tín hiệu cộng đồng**: Mã nguồn chính thức công bố tại `https://github.com/QwenLM/Qwen-SVG` (3,073 GitHub stars, 71 HF upvotes, 1 HF artifact). Các thông số yêu cầu phần cứng, ngôn ngữ hỗ trợ đầy đủ và hướng dẫn suy luận không được nêu trong tài liệu.",
+  "results": [
+   "**Không có kết quả định lượng**: Tài liệu không báo cáo bất kỳ chỉ số đánh giá nào (như WER, MOS, FAD, FID, FVD), không so sánh thực nghiệm với baseline và không có nghiên cứu cắt bỏ (ablation) hay đánh giá người dùng.",
+   "**Thông số minh họa CodeAudio (16 kHz)**: Với hop 32 ms và cửa sổ 64 ms, các cặp `bin:coeff` như `21:6`, `44:9`, `66:6` biểu diễn các thành phần gần 336 Hz, 695 Hz và 1,039 Hz; đổi `27:-3` thành `27:-6` làm tăng gấp 4 lần biên độ thành phần 429.7 Hz theo profile `q9`.",
+   "**Sinh âm thanh đa dạng (`NaturalLanguage-to-CodeAudio`)**: Minh họa định tính cho lời nói (tạo khoảng lặng theo yêu cầu trước câu *Did you understand?*, khung tại 1.024 s có `14:5,-8,-7` cho các bin 14–16), nhạc cụ (sáo trúc tại 2.048 s với mức gain nhóm và bù gain) và hiệu ứng âm thanh.",
+   "**Đồng bộ video–âm thanh trong một tệp code**: Minh họa `NaturalLanguage-to-CodeVideo-CodeAudio` (6 cảnh hoạt hình, ví dụ nâng tách trà qua `translate(2px,-54px)` kèm thoại với `37:-8,-6`) và `NaturalLanguage-PixelImage-to-CodeVideo-CodeAudio` (hạ sách 25 pixel kèm khung âm thanh `77:8,8`, `gainOffsetDb=\"-10\"`).",
+   "**Khả năng bao phủ thị giác và chữ viết**: Minh họa 9 ảnh vector từ văn bản, 15 ảnh tái tạo từ ảnh gốc, 6 hoạt ảnh từ ảnh tĩnh, 4 video vector từ video tham chiếu và chữ viết/thư pháp tiếng Trung–Anh có thể chỉnh sửa từng điểm điều khiển."
+  ],
+  "limitations": "Bài báo giống một bản giới thiệu biểu diễn và minh họa định tính hơn là một nghiên cứu thực nghiệm đầy đủ: hoàn toàn thiếu thông tin về kiến trúc mô hình, kích thước tham số, tập dữ liệu huấn luyện, thuật toán học, độ dài ngữ cảnh/tốc độ token của `CodeAudio` và chi phí suy luận. Không có bất kỳ đánh giá định lượng hay kiểm thử thính giác nào cho chất lượng giọng nói (độ tự nhiên, độ rõ, phát âm), âm nhạc hay mức độ đồng bộ hình–tiếng so với các hệ thống TTS/audio codec hiện đại.",
+  "takeaways": "Đối với kỹ sư speech/TTS, điểm giá trị nhất của **Qwen-SVG** là ý tưởng **CodeAudio**: thay thế neural codec hộp đen bằng biểu diễn MDCT thưa + bao nền 11 dải có thể đọc, chỉnh sửa trực tiếp từng khung/tần số và tổng hợp thuần JavaScript không cần bộ giải mã thần kinh. Hướng tiếp cận này rất hấp dẫn cho nội dung web tương tác và đồng bộ đa phương thức nhẹ, nhưng trước khi cân nhắc ứng dụng thực tế cần kiểm chứng độc lập trên repo chính thức về chất lượng âm thanh, tỷ lệ nén token và độ trung thực của giọng nói.",
+  "strengths": [
+   "Thống nhất vision-language-audio bằng pure executable code",
+   "CodeAudio dùng MDCT và bộ giải mã thuần JavaScript",
+   "Từng phần tử hình, chữ, âm thanh đều chỉnh sửa được",
+   "Mã nguồn chính thức từ QwenLM có cộng đồng quan tâm"
+  ],
+  "weaknesses": [
+   "Hoàn toàn thiếu đánh giá định lượng và baseline",
+   "Không nêu kiến trúc mô hình và quy trình huấn luyện",
+   "Chưa chứng minh chất lượng TTS/âm thanh thực tế",
+   "Thiếu phân tích độ dài token và độ trễ suy luận"
+  ],
+  "context": "Tác giả: Zekai Zhang, Yanran Zhang, Shengming Yin, Kun Yan, Xiao Xu, Dayiheng Liu, Bo Zheng, Chenfei Wu (nhóm Qwen, Alibaba) cùng 20 cộng tác viên; arXiv preprint (2612.15631) kèm mã nguồn chính thức trên GitHub (`QwenLM/Qwen-SVG`)."
+ },
+ "fulltext_source": "arXiv HTML",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

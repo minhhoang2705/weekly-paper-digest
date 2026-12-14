@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.14829",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kiến trúc action-gated dual-branch với shared action embedding tách biệt luồng nói và điều khiển tool ngay trong frontend LLM, kết hợp benchmark AsyncVoiceBench chuyên biệt cho vòng đời tác vụ bất đồng bộ là đóng góp mới mẻ và sắc nét.",
+  "credibility": "Được thực hiện bởi nhóm X-LANCE Lab (Shanghai Jiao Tong University) và Shanghai Innovation Institute với công bố đầy đủ mã nguồn, mô hình, dữ liệu và benchmark, dù hiện mới là preprint arXiv chưa qua bình duyệt.",
+  "technical": "Quy trình kỹ thuật sâu và toàn diện từ SFT+GRPO, điều kiện hóa phân rã xác suất đến mở rộng layer-wise vLLM (copy-on-write KV sharing, stage-aware scheduling), tuy vẫn dùng pipeline cascaded và bản vá vLLM còn hạn chế một số tối ưu hóa chuẩn.",
+  "impact": "Giải quyết trực diện nút thắt thực tiễn của real-time voice agent bất đồng bộ đồng thời mở mã nguồn, trọng số, dữ liệu SFT và AsyncVoiceBench cho cộng đồng, dù cần mở rộng thêm sang end-to-end speech model và đa ngôn ngữ.",
+  "evidence": "Thực nghiệm vững chắc trên FDB-v3 và AVB với so sánh đối chứng Base công bằng, kiểm tra decontamination 3 mức, ablation đầy đủ (Action Embedding, độ sâu nhánh, confusion matrix), đo FLOPs/VRAM và human listening study có bootstrap CI, chỉ hạn chế ở cỡ mẫu người nghe nhỏ (6 người, 20 episode) và chưa có số liệu định lượng cho dense backbone."
+ },
+ "summary": {
+  "tldr": "**X-Live** là hệ thống full-duplex voice agent hỗ trợ hội thoại tự nhiên song song với thực thi tác vụ nền bất đồng bộ. Điểm cốt lõi là mô hình frontend **X-Live Dual** với kiến trúc action-gated dual-branch chia sẻ backbone, tách riêng nhánh sinh lời nói và nhánh gọi tool chạy song song, kèm benchmark **AsyncVoiceBench** (100 episode) giúp tăng gấp đôi Pass@1 so với các baseline ngoài.",
+  "problem": "Các full-duplex voice agent lõi đơn bị gián đoạn luồng nói khi gọi tool chạy dài. Dù kiến trúc frontend–backend dual-agent gần đây đã tách phần thực thi nền, mô hình frontend vẫn sinh lời thoại và structured tool calls trong cùng một autoregressive stream duy nhất, gây nhiễu chéo (mutual interference) và phá vỡ mạch hội thoại khi trạng thái tác vụ thay đổi bất đồng bộ. Ngoài ra, các benchmark hiện có như Full-Duplex-Bench v3 chủ yếu kiểm tra synchronous tool invocation, thiếu đánh giá vòng đời đa tác vụ bất đồng bộ.",
+  "method": "Hệ thống **X-Live** gồm 4 phần: streaming speech interface (ASR, Semantic VAD, TTS), frontend LLM (**X-Live Dual**), asynchronous task runtime, và backend agent (backend-agnostic). Trước hết, **X-Live Base** được xây dựng từ `Qwen3-30B-A3B-Instruct-2507` (48 layers) qua SFT (LoRA rank 32, $\\alpha=64$, dropout 0.05 trên `q/k/v/o` mọi layer) với 96,795 trajectories song ngữ Anh–Trung (209,639 user utterances) cho 4 thao tác (`delegate`, `update`, `inspect`, `cancel`), sau đó huấn luyện 1 vòng GRPO (1,151 scenarios, 8 rollouts/group, LoRA rank 8, $\\alpha=32$) với reward $r_t=0.35r_{\\text{tool}}+0.20r_{\\text{state}}+0.15r_{\\text{arg}}+0.10r_{\\text{protocol}}+0.10r_{\\text{response}}+0.10r_{\\text{ground}}$. Trên nền đó, **X-Live Dual** đóng băng 44 layer đầu làm shared semantic backbone để mã hóa context $C_t$ đúng một lần, lấy biểu diễn token cuối $h_t=H_{t,\\text{last}}^{44}$. Một **Action Gate** tuyến tính 5 lớp (`No_Tool` và 4 thao tác) dự đoán $p(a_t|C_t)=\\text{softmax}(W_g\\text{LN}(h_t)+b_g)$ với $\\mathcal{L}_{\\text{gate}}=-\\log p(a_t^*|C_t)$. Bảng **Action Embedding** $E\\in\\mathbb{R}^{5\\times 2048}$ cộng một lần vào ranh giới $\\tilde{h}_t=h_t+e_{a_t}$ (không ghi vào lịch sử) để điều kiện hóa 2 nhánh LoRA riêng ở Layers 45–48 (tổng thêm 4,481,029 tham số, <0.02% backbone): **Dialogue Branch** $D_t\\sim p(\\cdot|\\tilde{H}_t^{44};\\theta_{\\text{dlg}})$ và **Tool Branch** $Z_t\\sim p(\\cdot|\\tilde{H}_t^{44};\\theta_{\\text{tool}})$ với KV cache độc lập. Nhờ đó $p(D_t,Z_t|C_t,a_t)=p(D_t|C_t,a_t)\\cdot p(Z_t|C_t,a_t)$, giữ đồng bộ lời nói và hành động mà không cần giao tiếp cross-branch; khi $a_t=0$ hệ thống bỏ qua Tool Branch. Huấn luyện 2 giai đoạn (train/freeze Gate trên 5,000 mẫu; rồi train 2 LoRA + $E$ bằng teacher-forcing $a_t^*$ trên 20,091 trajectories ghép cặp) theo $\\mathcal{L}=\\mathcal{L}_{\\text{dlg}}+\\mathbf{1}[a_t^*\\neq 0]\\mathcal{L}_{\\text{tool}}$. Khi inference, nhóm mở rộng vLLM 0.19.1 với layer-wise execution (Shared Prefill, Tail Prefill, Decode), copy-on-write prefix KV sharing và stage-aware scheduling; Tool output đi qua hidden side channel để dispatch bất đồng bộ song song với streaming TTS.",
+  "setup": "Pipeline dùng `Qwen3-ASR`, `Smart Turn` (turn detection), `Breeze TTS`, backend `Codex` (`gpt-6-astra-medium`), phục vụ trên vLLM (BF16, TP=4) với 4 GPU NVIDIA RTX 4090 bản độ 48 GB VRAM. Đánh giá trên 2 benchmark: (1) **Full-Duplex-Bench v3 (FDB-v3)** (100 kịch bản nói real-time; chỉ số ToolSel, ArgAcc, Pass@1, RespQual, Take-turn, Interrupt, Filler); (2) **AsyncVoiceBench (AVB)** mới công bố gồm 100 episode tiếng Anh (29 templates, 456 lượt nói thu âm thực, 26 phút 14 giây PCM16 16 kHz, stream 20 ms/frame, đã kiểm tra decontamination với 0 exact matches và 77% cấu trúc mới; 7 chỉ số gồm ToolSel, ArgAcc, Pass@1, RespQual, Natural, FU-Ans, FU-Lat). Đối chiếu với X-Live Base, Gander, Ultravox v0.7, Realtime-Venus (Audio/Omni), GPT-Realtime, Gemini Live 2.5/3.1, Grok; chấm điểm bằng GPT-5.2 kết hợp blind listening study (6 người nghe, 20 episode AVB).",
+  "results": [
+   "**Full-Duplex-Bench v3**: X-Live Dual đạt **0.887** ToolSel, **0.680** ArgAcc, **0.680** RespQual, **0.600** Pass@1, **100.0%** Take-turn và **7.0%** Interrupt—vượt X-Live Base (0.854 / 0.593 / 0.540 / 0.520) và mọi hệ open-source, ngang hoặc vượt GPT-Realtime (0.876 / 0.680 / 0.792 / 0.600 / 96.0% / 13.5%), nhưng có tỷ lệ Filler cao (**93.5%** vs 16.9%).",
+   "**AsyncVoiceBench (AVB)**: X-Live Dual đạt **0.808** ToolSel, **0.730** ArgAcc, **0.470** Pass@1, **0.471** RespQual, **0.618** Natural và **72.4%** FU-Ans (FU-Lat **2.24s**)—hơn gấp đôi Pass@1 của baseline ngoài tốt nhất là Venus-Audio (**0.230**) và vượt xa X-Live Base về Pass@1 (**0.370**) lẫn RespQual (**0.324**), dù Base nhanh hơn ở FU-Lat (**1.65s**) và cao hơn ở FU-Ans (**78.1%**).",
+   "**Human Evaluation (thang 1–5, 20 episode AVB)**: X-Live Dual dẫn đầu ở Overall (**3.77**), RespQual (**4.05**), Natural (**3.90**) so với Base (3.55 / 3.77 / 3.22) và Gander (2.58 / 2.83 / 2.52); độ tăng Natural (+0.683, 95% CI [0.117, 1.267]) có ý nghĩa thống kê, và tương quan Spearman giữa GPT-5.2 với người nghe đạt $\\rho=0.900$.",
+   "**Ablation Study**: Bỏ Action Embedding giữ Pass@1 gần như đổi ít (0.590 FDB-v3; 0.480 AVB) nhưng làm sụt mạnh RespQual (FDB-v3: 0.680→0.485; AVB: 0.471→0.360) và FU-Ans (72.4%→51.5%) do **45.2%** lệch pha giữa hội thoại và tool; Depth-4 cân bằng tốt nhất giữa Depth-2 (mạnh tool: FDB-v3 ToolSel 0.902) và Depth-8 (mạnh hội thoại: AVB Natural 0.661); Layer-44 Action Gate đạt **96.47%** accuracy (macro-F1 0.9726).",
+   "**Hiệu năng hệ thống (fixed request 1,080 prompt tokens, 4×RTX 4090)**: Dual chỉ tăng **7.44%** analytic FLOPs so với Base (7.249 vs 6.747 TFLOPs), peak VRAM tương đương (39.21 vs 39.48 GiB/GPU), giảm ~45.8% layer-pass prefill so với chạy 2 model độc lập, nhưng thời gian hoàn tất Dialogue (0.717s vs 0.485s) và Tool (3.335s vs 2.726s) chậm hơn Base do chia sẻ băng thông GPU."
+  ],
+  "limitations": "X-Live dựa trên cascaded voice pipeline nên độ trễ và độ bền phụ thuộc từng module thành phần, chưa kiểm chứng trên end-to-end speech model. Kiến trúc mới đánh giá đầy đủ trên một backbone MoE (`Qwen3-30B-A3B`) và mới thử nghiệm định tính trên `Qwen3-8B`. Tỷ lệ Filler rất cao trên FDB-v3 (93.5%) do chiến lược xác nhận ngay; bản mở rộng vLLM phải tắt prefix caching, chunked prefill, speculative decoding và chưa hỗ trợ pipeline parallelism; ngoài ra AVB hiện chỉ có tiếng Anh và bộ chấm GPT-5.2 chỉ đọc transcript.",
+  "takeaways": "Tách nhánh hội thoại và gọi tool ngay trong frontend LLM bằng shared backbone + action-gated LoRA dual-branch (<0.02% tham số thêm) là giải pháp gọn nhẹ và hiệu quả để giảm nhiễu chéo trong voice agent bất đồng bộ. **Action Embedding** dùng chung là chìa khóa bắt buộc để tránh lệch pha (45.2% misalignment) giữa hai nhánh giải mã độc lập. Các kỹ sư có thể tham khảo cơ chế copy-on-write KV sharing trên vLLM (+7.44% FLOPs) và dùng **AsyncVoiceBench** làm bộ kiểm thử tiêu chuẩn cho tác vụ nền chạy dài.",
+  "strengths": [
+   "Kiến trúc dual-branch nhẹ (<0.02% tham số thêm) hiệu quả cao",
+   "Action Embedding giải quyết rõ ràng lỗi lệch pha cross-turn",
+   "Benchmark AsyncVoiceBench thiết kế chặt chẽ, kiểm tra decontamination kỹ",
+   "Phát hành đầy đủ code, model, dữ liệu SFT và benchmark",
+   "Tối ưu serving thực tế trên vLLM với copy-on-write KV sharing"
+  ],
+  "weaknesses": [
+   "Phụ thuộc cascaded pipeline, chưa thử nghiệm trên end-to-end speech model",
+   "Tỷ lệ Filler cao (93.5% FDB-v3) và độ trễ FU-Lat cao hơn Base",
+   "Bản vá vLLM phải tắt prefix caching, chunked prefill, speculative decoding",
+   "Đánh giá định lượng mới giới hạn ở một MoE backbone và AVB tiếng Anh"
+  ],
+  "context": "Hengtao Wu, Zhanxun Liu, Ningkai Wu, Yifan Duan, Xie Chen (X-LANCE Lab, Shanghai Jiao Tong University & Shanghai Innovation Institute); preprint arXiv:2612.14829v1 (9/12/2026), phát hành công khai code, models, dataset và benchmark."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

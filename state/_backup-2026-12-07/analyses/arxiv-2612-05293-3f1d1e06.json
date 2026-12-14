@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.05293",
+ "topic": "Speech Understanding",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Ý tưởng kết hợp TS-ASR streaming lấy target-aware semantic features để điều kiện hóa codec language model trong bài toán streaming generative TSE là cách tiếp cận mới mẻ và giải quyết triệt để bài toán đánh đổi giữa ngữ cảnh ngắn và chất lượng sinh âm.",
+  "credibility": "Nhóm nghiên cứu uy tín thuộc CUHK-Shenzhen và Amphion, mô tả phương pháp và quy trình huấn luyện chi tiết, đính kèm mã nguồn và checkpoint công khai.",
+  "technical": "Thiết kế kỹ thuật chặt chẽ với causal mask cho encoder lookahead, cơ chế hàng đợi FIFO text, trích xuất biểu diễn ngữ nghĩa đa tầng và quy trình huấn luyện 3 giai đoạn kết hợp dynamic chunk training.",
+  "impact": "Mở ra hướng đi thực tế cho generative TSE tương tác thời gian thực; tuy nhiên mức độ phổ biến thực tế cần thời gian kiểm chứng do chưa có dữ liệu star/upvote bên ngoài tài liệu.",
+  "evidence": "Thực nghiệm đa dạng với nhiều thang đo tiêu chuẩn (dWER, DNSMOS, NISQA, SIM), so sánh đầy đủ với cả baseline discriminative lẫn generative, phân tích chi tiết độ trễ RTF, tác động của lookahead và ablation từng module."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu đề xuất kiến trúc streaming generative TSE theo mô hình thinker-talker, kết hợp target-speaker ASR (TS-ASR) để trích xuất biểu diễn ngữ nghĩa hướng đối tượng và codec LM để tái tổng hợp giọng nói. Một mô hình đơn nhất hỗ trợ cả chế độ offline lẫn 6 kích thước chunk streaming (từ 80 ms đến 2000 ms), đạt độ rõ (WER/dWER) vượt trội so với các mô hình generative streaming trước đó trong khi vẫn đảm bảo RTF < 1 trên một GPU.",
+  "problem": "Phần lớn các mô hình TSE generative phụ thuộc vào toàn bộ ngữ cảnh âm thanh của câu và không tương thích với streaming. Khi thu nhỏ kích thước chunk đầu vào, các mô hình streaming generative TSE hiện nay bị suy giảm nghiêm trọng độ rõ nghĩa (intelligibility) và chất lượng cảm nhận (perceptual quality) do thiếu hụt ngữ cảnh âm học và ngữ nghĩa.",
+  "method": "Hệ thống gồm 2 thành phần chính: Thinker (TS-ASR) và Talker (codec LM):\n- **Thinker**: Khởi tạo từ Qwen3-ASR-0.6B. Đầu vào gồm log-mel chuẩn hóa chạy (running statistics) kết hợp enrollment (5s đầu) và hỗn hợp âm thanh theo chunk $C$ khung (mỗi khung 80 ms) cộng $L$ khung lookahead. Thiết kế block-causal attention mask chính xác giúp quá trình huấn luyện tương thích tuyệt đối với incremental inference. Thinker giải mã text xen kẽ từng chunk và sinh token `⟨eoc⟩`. Nó trích xuất target-aware semantic feature cấp khung $F_k = [h^{enc}_k; h^{llm,14}_k] \\in \\mathbb{R}^{2048}$ (kết hợp encoder output và layer 14 của LLM).\n- **Talker**: Khởi tạo từ Qwen3-TTS-12Hz-0.6B-Base, sử dụng causal 12.5 Hz multi-codebook codec (16 codebooks). Dự đoán frame âm thanh thứ $k$ dựa trên tổng các vector chiếu của: frame codec trước đó $\\hat{a}_{k-1}$, text embedding kèm hidden state $h^{txt}_{u_k}$ từ hàng đợi FIFO text, target-aware semantic features $F_k$, và mixture codec tokens $m_k$.\n- **Quy trình huấn luyện 3 giai đoạn**: Giai đoạn 1 train Thinker bằng $\\mathcal{L}_{asr}$ (20k bước). Giai đoạn 2 đóng băng Thinker, train Talker bằng $\\mathcal{L}_{tts}$ áp dụng scheduled sampling trên text input (10% drop text, 45% teacher-forced prediction, 45% ground-truth) (30k bước). Giai đoạn 3 train chung cả hai với loss $\\mathcal{L}_{tts} + 0.5\\mathcal{L}_{asr}$ (10k bước). Ở mỗi bước, kích thước chunk được bốc ngẫu nhiên (chunk sampling) giữa 6 kích thước và offline.",
+  "setup": "- **Dữ liệu huấn luyện**: Tạo hỗn hợp giả lập từ LibriSpeech-460 và LibriTTS theo công thức Libri2Mix, âm lượng ngẫu nhiên $U(-33, -25)$ LUFS, enrollment 5s.\n- **Đánh giá**: Bộ thử nghiệm Libri2Mix clean min-mode (target s1). So sánh với WeSep, TSELM-L, LauraTSE, SoloSpeech, StarTSE, Peng et al.\n- **Kích thước chunk (C, L)**: 80 ms (1, 0), 160 ms (1, 1), 400 ms (3, 2), 560 ms (5, 2), 800 ms (8, 2), 2000 ms (23, 2) và offline.\n- **Độ đo**: dWER và WER (qua Whisper-large-v3), DNSMOS P.835 (SIG, BAK, OVL), NISQA, SpeechBERTScore, Speaker Similarity (WavLM và WeSpeaker SIM).\n- **Phần cứng**: Huấn luyện trên 4 GPU NVIDIA A800, inference trên 1 GPU A800.",
+  "results": [
+   "Vượt trội StarTSE về WER ở mọi kích thước chunk: 24.8% vs 30.0% (ở 80 ms), 12.0% vs 22.9% (ở 160 ms), 9.1% vs 13.8% (ở 560 ms), và 7.3% vs 9.9% (ở 2000 ms).",
+   "Ở chunk 560 ms, WER đạt 9.1% so với 12.3% của Peng et al. (giảm 26% tương đối mà không cần qua bước preference optimization), OVL đạt 3.327 vs 3.122.",
+   "Ở chunk 2000 ms, dWER đạt 4.5%, thấp hơn LauraTSE-streaming (7.0%) và vượt qua cả LauraTSE offline (6.0%). Chế độ offline đạt dWER 4.0% và WER 6.7% (thấp nhất trong các hệ thống so sánh, kể cả WeSep dWER 4.2%).",
+   "Perceptual quality (DNSMOS OVL) cực kỳ ổn định trên các chunk streaming: chỉ giảm 0.020 (từ 3.328 ở 2000 ms xuống 3.308 ở 80 ms), trong khi StarTSE giảm tới 1.367 OVL.",
+   "Ablation study: Loại bỏ $F_k$ khiến dWER ở 80 ms tăng vọt từ 22.6% lên 52.2% và ở 560 ms tăng từ 6.5% lên 17.3%, chứng minh $F_k$ là thành phần cốt lõi để duy trì ngữ nghĩa khi chunk nhỏ.",
+   "Tốc độ streaming trên 1 GPU A800: RTF từ 0.318 (chunk 2000 ms) đến 0.676 (chunk 80 ms), độ trễ gói đầu tiên (first-packet latency) ở chunk 80 ms chỉ mất trung bình 0.208 s (80 ms chunk + 128 ms tính toán)."
+  ],
+  "limitations": "Chỉ được huấn luyện và đánh giá trên dữ liệu đọc sách tiếng Anh (LibriMix, phát sinh từ LibriSpeech/LibriTTS) với 2 người nói; chưa thử nghiệm trên môi trường nhiễu âm thực tế, phòng có vang cao, hội thoại tự nhiên gối chồng phức tạp hoặc đa ngôn ngữ.",
+  "takeaways": "Tách bài toán generative TSE thành nhận dạng ngữ nghĩa tách rời (TS-ASR) và tổng hợp lại âm thanh (codec LM) giải quyết triệt để vấn đề mất thông tin khi streaming với độ trễ thấp; các intermediate feature từ ASR encoder/LLM đóng vai trò quyết định cứu vãn nội dung khi chunk quá ngắn khiến văn bản chưa thể giải mã trọn vẹn.",
+  "strengths": [
+   "Hỗ trợ linh hoạt chunk từ 80ms đến offline",
+   "Chất lượng âm thanh giữ vững khi chunk co nhỏ",
+   "Độ rõ nghĩa (WER) vượt trội các baselines streaming",
+   "Chạy streaming thời gian thực (RTF < 0.68)",
+   "Mã nguồn và checkpoints được công khai"
+  ],
+  "weaknesses": [
+   "Chỉ thử nghiệm trên dữ liệu giả lập Libri2Mix",
+   "Phụ thuộc mô hình nền tảng lớn (Qwen3)",
+   "Độ trễ ở 80ms vẫn bị dWER 22.6%"
+  ],
+  "context": "Xu Li et al. (The Chinese University of Hong Kong, Shenzhen & Amphion Technology Co., Ltd.); bài báo công bố trên arXiv tháng 12/2026 kèm mã nguồn tại AmphionTeam/Listen-Then-Resynthesize."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

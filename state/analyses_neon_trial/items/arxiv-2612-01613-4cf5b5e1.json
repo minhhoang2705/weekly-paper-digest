@@ -1,0 +1,88 @@
+{
+  "id": "arxiv:2612.01613",
+  "slug": "arxiv-2612-01613-4cf5b5e1",
+  "kind": "paper",
+  "topic": "TTS",
+  "title": "Mureka-Synth: Unified Zero-Shot Synthesis of Singing Voices and Instruments",
+  "analyzed_week": "2026-W50",
+  "old_total": 91.3,
+  "old_rank": 1,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 97.02,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 4900,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 4900
+      }
+    ],
+    "prompt_token_count": 94338,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 69378
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 24960
+      }
+    ],
+    "thoughts_token_count": 6075,
+    "total_token_count": 105313
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Mureka-Synth là mô hình Diffusion Transformer (DiT) 1B tham số đầu tiên hợp nhất tổng hợp giọng hát (singing voice synthesis) và nhạc cụ đơn âm (monophonic instruments) theo chế độ zero-shot trên cùng một không gian latent complex-STFT VAE và hai chế độ điều khiển cao độ (MIDI rời rạc và F0 liên tục). Nhờ ba đóng góp kỹ thuật gồm SingerDINO, Joint Latent Fine-Tuning (JLFT) và chưng cất 2 bước PDMD kèm dual critics, mô hình vượt qua cả các hệ thống chuyên biệt mã nguồn mở lẫn voicebank thương mại ACE Studio trong đánh giá mù, đồng thời bản Distilled tăng tốc suy luận 11.9× (RTF 0.0282, và 0.0097 trên clip 30 s) mà vẫn nâng cao chất lượng SingMOS.",
+    "problem": "Các bộ tổng hợp âm nhạc điều khiển theo bản nhạc (score-driven neural synthesizers) hiện nay bị phân mảnh thành các pipeline đơn miền không tương thích: chỉ tổng hợp giọng hát (SoulX-Singer, YingMusic-Singer, ACE Studio) hoặc chỉ nhạc cụ (TokenSynth, LiveSynth), trong khi các công cụ thương mại như ACE Studio đòi hỏi 30–100 phút ghi âm chuyên biệt cho mỗi giọng hát. Việc gộp dữ liệu ngây thơ (như T5-All) gây suy giảm độ tự nhiên giọng hát. Hợp nhất cả hai miền trong một mô hình zero-shot đòi hỏi giải quyết đồng thời bốn thách thức: (1) tránh nhiễu chéo miền khi chia sẻ backbone và tách biệt cách hát (phrasing) khỏi âm sắc (timbre); (2) bảo toàn bản sắc giọng hát qua nhiều âm vực (chest, mixed, head registers) vốn bị mất khi nén thành một vector duy nhất; (3) khắc phục độ cong cao của không gian latent ở VAE đóng băng vốn cản trở flow matching khi fine-tune; và (4) rút gọn 20–32 bước lấy mẫu kèm CFG (40–64 lần gọi DiT) xuống ít bước mà không làm mờ hài âm cao tần hay transients nhạc cụ.",
+    "method": "**Kiến trúc Unified Dual-Domain Backbone:** Mô hình hóa waveform đơn âm 44.1 kHz $x \\sim p_{\\theta,\\psi}(x \\mid s, l, r)$ bằng một DiT 32 tầng (1,060,256,897 tham số, hidden width 1,280, 16 heads, RMSNorm) và một complex-STFT VAE (23,662,146 tham số: 6,818,816 encoder, 16,843,330 decoder; hop 1,024 mẫu = 43.0664 fps; 64 kênh latent Gaussian chéo). Frontend 4 block 1D CNN tạo content tensor $c \\in \\mathbb{R}^{T_{\\mathrm{tgt}}\\times 384}$ từ 224 phonemes, 129 discrete MIDI notes và 360 continuous F0 bins (20 cents/bin). Mô hình chuyển đổi trực tiếp giữa chế độ MIDI và F0: ở MIDI mode, nhánh phụ trợ dự đoán đồng thời pitch residual $\\Delta f_0$ quanh cao độ danh nghĩa làm mượt 60 ms ($\\hat{f}_0=f_{\\mathrm{MIDI}}+\\Delta f_0$, clip $[-12,12]$ semitones, chia 8, lặp 64 kênh, trọng số loss $\\rho=0.5$); ở F0 mode, nhánh pitch bị đặt về 0 ($\\rho=0$). Với nhạc cụ, phoneme gán rỗng ($l=\\varnothing$) và các vocal slots bị mask tắt. Điều kiện hóa tham chiếu hai nhánh kết hợp clean in-context VAE prefix $E_\\phi(r)$ (giữ texture phổ) và $K=4$ slot tokens từ SingerDINO (chiếu $192 \\to 1280$, cùng gán tọa độ RoPE bằng 0 để đảm bảo bất biến hoán vị chính xác $\\mathfrak{S}_K$ qua 32 tầng DiT), cùng recording-quality token cố định $q=4$. Việc chạy 2 pass (Pass 1 MIDI mode dự đoán $\\hat{f}_0$ từ performance reference $r_{\\mathrm{perf}}$, Pass 2 F0 mode tổng hợp với timbre reference $r_{\\mathrm{timbre}}$ dùng chung nhiễu Gaussian khởi đầu $\\epsilon_z$) tách biệt phrasing khỏi timbre; cùng giao diện F0 hỗ trợ 14 tác vụ cross-domain (instrument-to-singing, humming-to-instrument, speech-to-singing...). **SingerDINO:** Encoder giọng hát (80-bin log-Mel 16 kHz qua WeSpeaker ResNet34 trước pooling, 6-layer Transformer $d_m=512$, 3 vòng competitive Slot Attention) ánh xạ audio bất kỳ độ dài thành tập không thứ tự $K=4$ vector đơn vị $Z \\in \\mathbb{R}^{K\\times 192}$ so khớp bằng thuật toán Hungarian $s(U,V)=\\frac{1}{K}\\sum_{k=1}^K u_k^\\top v_{\\pi^*(k)}$. Huấn luyện tự chưng cất EMA teacher ($m_T=0.996$) duy trì per-singer anchor $A_y$ từ global views (montage 60–90 s ghép nhiều bản thu) sang local views ngắn, tối ưu $\\mathcal{L}_{\\mathrm{SingerDINO}}=\\mathcal{L}_{\\mathrm{EMA-DINO}}+\\mathcal{L}_{\\mathrm{anchor}}+0.2\\mathcal{L}_{\\mathrm{cls}}+\\mathcal{L}_{\\mathrm{set-arc}}+\\mathcal{L}_{\\mathrm{set-tri}}+\\mathcal{L}_{\\mathrm{div}}+0.05\\mathcal{L}_{\\mathrm{assign}}$. **Quy trình 3 giai đoạn:** Stage 0 huấn luyện VAE (7-scale A-weighted MRSTFT 5.0, KL $10^{-3}$, 5-scale LSGAN 0.5 + feat 0.2); Stage 1 pretrain 1B DiT từ đầu bằng rectified flow (logit-normal timestep, 50% MIDI / 50% F0, CFG dropout 0.15) trên VAE và SingerDINO đóng băng. **Stage 2 (JLFT):** Thay frozen-VAE SFT bằng đồng huấn luyện DiT, VAE và 5-scale LSGAN critic trên curated post-training mixture qua straight-through multiplier $\\tilde{z}_\\gamma=\\gamma z+(1-\\gamma)\\mathrm{sg}(z)$ ($\\gamma=0.3$). Mục tiêu $\\mathcal{L}_{\\mathrm{prior}}$ chia đều bởi $1+\\rho$ giúp giữ nguyên gradient trực tiếp $\\nabla_\\theta\\mathcal{L}_{\\mathrm{prior}}=\\nabla_\\theta\\mathcal{L}_{\\mathrm{FM}}$ và cân bằng 1:1 trọng số $\\frac{\\gamma}{1+\\rho}$ giữa flow-matching $\\nabla_\\phi\\ell_z^{\\mathrm{raw}}$ và entropy hậu nghiệm $-\\nabla_\\phi\\bar{h}_\\phi$ ở cả hai chế độ (kèm neo KL $\\beta_{\\mathrm{KL}}=4.096\\times 10^{-3}$ và waveform loss trên đoạn 1.49 s). **Stage 3 (Two-Step Distillation):** Nén teacher 20 bước (40 lần gọi DiT, CFG 3.0) thành student 2 bước Euler trên $(1,0.5,0)$ (2 lần gọi, CFG 1.0) bằng online guidance bridge ($\\lambda_b: 0.05 \\to 0.0125 \\to 0$), Projected Distribution Matching Distillation (PDMD, $\\lambda_d=0.2$, cap 5.0) chiếu sai lệch $d=(\\hat{y}_F-\\hat{y}_T)\\odot M_{\\mathrm{gen}}$ trực giao với phần dư $r=(\\bar{y}-\\hat{y}_F)\\odot M_{\\mathrm{gen}}$ theo $d_\\perp=d-\\frac{\\langle d,r\\rangle_m}{\\langle r,r\\rangle_m+10^{-8}}r$ dùng fresh query noise $\\eta$, kết hợp dual softplus-logistic critics (2.03M tham số: 0.16M latent critic $D_\\omega$ và 1.87M 5-scale STFT EnCodec waveform critic $D_\\psi$, tỷ lệ cập nhật auxiliary:student 3:1).",
+    "setup": "**Dữ liệu huấn luyện:** Sử dụng tập dữ liệu âm thanh đa miền độc quyền (proprietary multi-domain corpus gồm giọng hát, giọng nói, nhạc cụ đơn âm) cho Stage 1 và Stage 3, cùng hỗn hợp post-training tinh tuyển độc quyền cho Stage 2 JLFT (tổng số giờ dữ liệu cụ thể: Không được nêu trong tài liệu). **Tập đánh giá & Baselines:** (1) Đánh giá nghe mù SVS: 92 bài hát full-length song ngữ (25 tiếng Quan Thoại, 59 tiếng Anh, 8 code-switched), 24 thính giả (736 lượt chấm cặp), so sánh với ACE Studio (thương mại non-zero-shot), SoulX-Singer và YingMusic-Singer; (2) Đánh giá nghe mù nhạc cụ: 60 clip nhạc cụ đơn âm unseen từ NSynth, Slakh2100 và GuitarSet, 13 thính giả (360 lượt chấm cặp), so sánh với TokenSynth và LiveSynth; (3) Benchmarks khách quan: 836 clip nhạc cụ (481 NSynth melodies, 265 Slakh2100+GuitarSet stems, 90 GuitarSet solo), 2,065 clip giọng hát ghép cặp (1,012 MIDI, 1,053 F0), bộ 6 tuyến 2,860 mẫu, 6,664 cặp SoulX-Singer-Eval gán nhãn lại, 27 cặp speech-to-singing (9 người nói, 24 Zh, 3 Ja), và thư viện truy xuất SingerDINO (proprietary + LibriSpeech, OpenSinger, M4Singer). **Metrics:** Human MOS (timbre similarity, audio quality, overall listening) và tỷ lệ đạt tiêu chí; Praat (RPA50, Note/Wave/Ctrl F0 MAE), RMVPE FFE; WavLM và ERes2NetV2 cosine; CLAP, MERT, PANNs, MSS, Mel MAE, YourMT3+ Onset F1; ASR (Zh SER, En WER, Ja CER); SingMOS-Pro, CalMOS, AES-PQ; single-GPU RTF và Peak GiB. **Compute:** Phần cứng huấn luyện và loại GPU cụ thể khi đo RTF: Không được nêu trong tài liệu (chỉ báo cáo suy luận batch size 1 trên 1 GPU với Peak memory 7.75–8.35 GiB).",
+    "results": [
+      "Blind human listening 92 bài hát SVS song ngữ (24 thính giả): Mureka-Synth đạt 4.05 Timbre Sim., 4.21 Audio Quality, 4.14 Overall MOS, vượt SoulX-Singer (3.17 / 3.54 / 3.45), YingMusic-Singer (2.12 / 3.03 / 2.95) và ACE Studio non-zero-shot (4.02 Audio Quality, 3.97 Overall); đạt 79.3% Singing Naturalness (>=80%, vs. 58.7% ACE Studio), 89.1% Timbre Consistency (>=90%, vs. 73.9% ACE Studio), và 51.1% Exact MIDI Adherence (vs. 46.7% ACE Studio).",
+      "Đánh giá khách quan 92 bài hát SVS: Mureka-Synth dẫn đầu WavLM (0.9332), ERes2 (0.8118 vs. 0.7827 SoulX-Singer), Zh SER (1.74% vs. 1.98% SoulX-Singer và 2.53% ACE Studio), En WER (5.51% vs. 7.36% SoulX-Singer và 8.80% ACE Studio), và RPA50 cao nhất nhóm zero-shot (65.93% vs. 65.72% SoulX-Singer; ACE Studio đạt 73.30% RPA50 và 12.47 cents Note MAE so với 25.35 cents của Mureka-Synth).",
+      "Blind human listening 60 clip nhạc cụ đơn âm unseen (13 thính giả): Mureka-Synth đạt 4.39 Timbre Sim., 4.35 Audio Quality, 4.29 Overall MOS, vượt xa TokenSynth (3.23 / 3.52 / 3.47) và LiveSynth (2.99 / 3.23 / 3.29), đạt 100.0% Timbre Consistency (>=90%), 81.7% Playing Naturalness và 93.3% Exact MIDI Adherence.",
+      "Đánh giá khách quan 836 clip nhạc cụ: Trên NSynth (n=481), Mureka-Synth nâng CLAP lên 0.8569 và giảm MSS xuống 9.0664 (vs. TokenSynth 0.7266 / 14.6506; LiveSynth 0.5636 / 16.7280). Trên GuitarSet Solo (n=90), đạt CLAP 0.8820 và Onset F1 0.7465 (vs. TokenSynth 0.4406 / 0.5529; LiveSynth 0.7357 / 0.0462). Trên Slakh2100+GuitarSet stems (n=265), bản Distilled đạt Onset F1 0.7713 và MSS 8.0249 (vượt teacher 0.7614 / 8.3270).",
+      "Chưng cất 2 bước Mureka-Synth (Distilled) trên 2,065 clip giọng hát (1 GPU): giảm pooled RTF 11.9× ở MIDI mode (0.3344 xuống 0.0282) và 12.1× ở F0 mode (0.3339 xuống 0.0275), đạt 0.0097 RTF (290.1 ms) trên clip 30 s; đồng thời tăng SingMOS từ 4.2431 lên 4.3152, giảm Ctrl F0 MAE từ 29.28 xuống 23.86 cents và giảm Regular MIDI Japanese kana CER từ 21.71% xuống 13.65%.",
+      "Ablation SingerDINO và JLFT: SingerDINO (K=4 set matching) giảm unseen partial-clip EER từ 10.85% (WeSpeaker) và 3.50% (pooled) xuống 3.25%, tăng R@1 lên 60.30%, với độ lệch WavLM < 0.0012 giữa prompt ngắn (median 7.72 s) và looped 120 s (6,664 cặp SoulX-Singer-Eval). JLFT vượt frozen-VAE SFT trên bộ 2,860 mẫu (Vocal MIDI Wave F0 MAE 64.33 vs. 66.64 cents, En WER 8.14% vs. 10.05%, Inst MIDI RPA50 89.84% vs. 89.06%).",
+      "Cross-modal speech-to-singing (27 cặp): Kết hợp two-semitone quantized MIDI với tempo matching và median-aligned score transposition giảm Zh SER gần 8 lần từ 38.80% xuống 4.81%, đồng thời nâng WavLM lên 0.9571 và ERes2 lên 0.8035."
+    ],
+    "limitations": "Đánh giá thính giả mù chỉ thực hiện cho single-pass SVS tiếng Anh/Trung và nhạc cụ đơn âm (mỗi item chỉ có 1 rater chấm các hệ thống nên không ước lượng được inter-rater variance); tiếng Nhật, speech-to-singing, two-pass control và Mureka-Synth (Distilled) chỉ đánh giá bằng metric tự động, còn các tác vụ cross-domain mở rộng chỉ minh họa định tính. Two-pass performance transfer chỉ truyền đường F0 liên tục nên breathiness, phonation type và dynamics vẫn do timbre reference quyết định. Tập đánh giá speech-to-singing nhỏ (27 cặp, trùng speaker với tập train, chỉ có 3 cặp tiếng Nhật). Bản Distilled có đánh đổi: regular English F0 WER tăng (10.98% vs. 8.29% teacher), GuitarSet solo guitar Onset F1 giảm (0.6860 vs. 0.7733 teacher), và kana CER trôi lên 18.92% khi distill kéo dài. Mô hình chỉ sinh offline nguyên clip (không hỗ trợ streaming thời gian thực như LiveSynth). Toàn bộ mã nguồn, trọng số, dữ liệu huấn luyện đều độc quyền (proprietary) và thông số phần cứng huấn luyện/loại GPU benchmark không được công bố.",
+    "takeaways": "Báo cáo cung cấp nhiều bài học kỹ thuật trực tiếp cho kỹ sư speech/audio: (1) Đóng băng VAE khi post-training SFT trên dữ liệu tinh tuyển làm lệch quỹ đạo flow matching; đồng huấn luyện VAE-DiT (JLFT) với straight-through gradient scaling ($\\gamma=0.3$) và cân bằng 1:1 giữa flow-matching và posterior entropy giúp cải thiện đồng thời cả chất lượng âm thanh lẫn độ chính xác điều kiện hóa. (2) Biểu diễn bản sắc ca sĩ bằng tập $K=4$ slot bất biến hoán vị (gán chung tọa độ RoPE=0) kết hợp in-context acoustic prefix giải quyết hiệu quả vấn đề sụp đổ âm sắc khi chuyển âm vực mà không cần lặp prompt ngắn. (3) Với chưng cất ít bước cho audio flow matching, chiếu trực giao PDMD kèm fresh query noise và dual latent-waveform critics là chìa khóa giữ hài âm cao tần và vượt qua đánh đổi tốc độ–chất lượng của DMD2 hay flow-map đơn thuần.",
+    "strengths": [
+      "Hợp nhất xuất sắc singing và instruments trong 1 DiT",
+      "Vượt voicebank thương mại ACE Studio ở chế độ zero-shot",
+      "Ba đóng góp SingerDINO, JLFT, PDMD chặt chẽ toán học",
+      "Bản Distilled 2 bước nhanh 11.9×, tăng SingMOS",
+      "Hệ thống ablation có kiểm soát rất toàn diện"
+    ],
+    "weaknesses": [
+      "Mã nguồn, trọng số và dữ liệu hoàn toàn đóng",
+      "Chưa có human eval cho Distilled, tiếng Nhật, 2-pass",
+      "Không hỗ trợ sinh streaming thời gian thực",
+      "Distilled bị suy giảm English F0 WER và GuitarSet F1"
+    ],
+    "context": "Yijin Xing, Jianyi Chen, Changhao Jiang, Heyang Xue, Max W. Y. Lam và nhóm nghiên cứu tại Mureka AI; báo cáo kỹ thuật arXiv:2612.01613v1 (12/2026), kèm trang demo công khai nhưng không phát hành mã nguồn hay trọng số."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 4,
+    "technical": 5,
+    "impact": 4,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Lần đầu hợp nhất thành công zero-shot SVS và monophonic instruments vượt specialist ở cả hai miền trong một DiT 1B, với bộ ba cải tiến sáng tạo (SingerDINO bất biến hoán vị, JLFT cân bằng prior-entropy, và 2-step PDMD + dual critics).",
+    "credibility": "Đến từ nhóm nghiên cứu giàu uy tín về nhạc/âm thanh tại Mureka AI (Kunlun) với phân tích giới hạn minh bạch, dù hiện là preprint arXiv chưa qua bình duyệt và không công khai mã nguồn.",
+    "technical": "Thiết kế kiến trúc, chứng minh toán học (Proposition 3.1, Remark 3.2), kỹ thuật RoPE bất biến hoán vị và quy trình huấn luyện 3 giai đoạn cùng hệ thống ablation 48 trang đạt độ chặt chẽ kỹ thuật xuất sắc.",
+    "impact": "Mở ra chuẩn mới cho tổng hợp âm nhạc track-level đa miền tốc độ tương tác (RTF < 0.03) thay thế voicebank truyền thống, dù tác động nghiên cứu mở bị hạn chế do đóng mã nguồn và trọng số.",
+    "evidence": "Bằng chứng rất mạnh với blind human listening quy mô lớn (92 bài full-length, 60 clip nhạc cụ) và nhiều benchmark công khai, nhưng thiếu human eval cho bản Distilled/two-pass, thiếu inter-rater variance và không thể tái lập độc lập."
+  },
+  "total": 80.0
+}

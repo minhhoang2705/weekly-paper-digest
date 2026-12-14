@@ -1,0 +1,177 @@
+---
+license: apache-2.0
+language:
+- en
+- es
+- pt
+- de
+- fr
+- zh
+- ja
+- ru
+- ko
+base_model: higurashi-ai/Haru-122B-A10B-Preview
+base_model_relation: quantized
+pipeline_tag: audio-to-audio
+tags:
+- speech
+- full-duplex
+- speech-to-speech
+- haru
+- moe
+- nvfp4
+- iq2_s
+- gguf
+- llama.cpp
+---
+
+# Haru-122B-A10B-Preview-GGUF
+
+[Code](https://github.com/higurashi-ai/Haru) ·
+[NVFP4](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-NVFP4) ·
+[BF16](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview) ·
+[Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B)
+
+The language model of Haru-122B-A10B-Preview as GGUF, for
+[llama.cpp](https://github.com/ggml-org/llama.cpp), in two builds: the NVFP4 version of
+[Haru-122B-A10B-Preview-NVFP4](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-NVFP4),
+and a smaller IQ2_S + IQ4_XS build. With it, the full-duplex
+spoken dialogue model runs on a machine whose GPU cannot hold 80 GB: the MoE experts stay in
+host memory and run on the CPU, everything else runs on the GPU.
+
+The model is **continually pretrained from [Qwen/Qwen3.5-122B-A10B](https://huggingface.co/Qwen/Qwen3.5-122B-A10B)**
+and its experts were **quantized by quantization-aware training**, to NVFP4 or to IQ2_S + IQ4_XS.
+
+This is a **preview**, released for research.
+
+<p align="center">
+  <img src="assets/architecture.svg" width="720" alt="Haru architecture: in every 133 ms frame, the user's speech latent, the model's previous text token and its previous speech latent are summed into one position of the language model, whose output predicts the next text token and the next speech latent.">
+</p>
+
+Every 133 ms the user's audio, the model's own audio and its text are summed into one position of
+the language model, which predicts the next text token and, through the MeanFlow head, the next
+audio latent. Haru-122B-A10B-Preview uses the same frame layout as Haru-4B; see the
+[Haru-4B blog post](https://blog.higurashi.ai/melte/haru4b/) for the details.
+
+## Model family
+
+| Model | What it is | Runs with |
+| --- | --- | --- |
+| [Haru-122B-A10B-Preview](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview) | Continually pretrained from Qwen3.5-122B-A10B, then fine-tuned; bfloat16 | `haru_vllm` on one or more GPUs (about 250 GB in total), `haru` |
+| [Haru-122B-A10B-Preview-NVFP4](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-NVFP4) | The same model after quantization-aware training, NVFP4 experts | `haru_vllm` on one Blackwell GPU (RTX PRO 6000, B200, B300, DGX Spark (GB10)) |
+| [Haru-122B-A10B-Preview-GGUF](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-GGUF) | The language model for llama.cpp: the NVFP4 version, and a smaller IQ2_S + IQ4_XS build | `haru_llama`: experts in host memory, the rest on one GPU |
+| [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | Dense 4B pretrained base model | `haru`, `haru_mlx`, `haru_vllm` |
+
+How the 122B weights were made:
+
+1. **Base:** [Qwen/Qwen3.5-122B-A10B](https://huggingface.co/Qwen/Qwen3.5-122B-A10B), a
+   mixture-of-experts language model (122B parameters, 10B active per token).
+2. **Continued pretraining:** the Haru audio parts (audio projections, MeanFlow head, audio
+   codec) are added and the model is further pretrained on spoken dialogue, with the same frame
+   layout and training as Haru-4B. See the [Haru-4B blog post](https://blog.higurashi.ai/melte/haru4b/) ([Japanese](https://blog.higurashi.ai/melte/haru4b-ja/)) for the architecture and the
+   training.
+3. **Supervised fine-tuning for stability:** a short fine-tuning that makes conversations more
+   stable, on 300 hours of synthetic full-duplex dialogue, together with real two-channel
+   conversation recordings. The synthetic dialogue comes from our in-house full-duplex LLM, which
+   writes the script, and our in-house full-duplex TTS model, which voices it. Details will be
+   published later.
+4. **Quantization:** quantization-aware training with the MoE experts in NVFP4 and, for the smaller
+   GGUF build, in IQ2_S + IQ4_XS.
+5. **GGUF:** the language model for llama.cpp, in both formats.
+
+## Builds and memory
+
+| Build | Folder | File size | Experts in host memory | GPU memory | **GPU + host memory in total** | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| **NVFP4** (recommended) | [`NVFP4/`](NVFP4/) | 72.3 GiB | about 57 GiB (45 layers, 1.3 GiB per layer) | about 20 GiB | **about 77 GiB** | Tested on an RTX 4090 (24 GB) with 64 GB of RAM |
+| **IQ2_S + IQ4_XS** | [`IQ2_S-IQ4_XS/`](IQ2_S-IQ4_XS/) | 48.5 GiB | about 40 GiB (45 layers, 0.9 GiB per layer) | about 14 GiB | **about 54 GiB** | Tested on an RTX 4090 (24 GB) with 64 GB of RAM |
+
+Both rows are for the default split of `haru_llama`: the experts of the first 3 layers on the GPU, the other 45 in host
+memory. Every expert layer moved to the GPU takes that much off the host memory and adds it to the GPU, so **the total
+stays about the same for any split**: GPU memory and free RAM together must cover it (the RAM figure is for the model
+alone, without the operating system and other programs).
+
+**Adjust the split to your machine.** How many expert layers stay in host memory is a setting, not a fixed value:
+raise `--gpu-expert-layers` if the GPU has memory to spare (faster, less RAM needed), lower it if the GPU runs out of
+memory. Choose it so that both the GPU memory and the RAM of your machine are enough for their share.
+
+**Which one to use.** If the machine has the memory for it, use **NVFP4**: 4.5 bits per expert weight, and the held-out
+loss after quantization-aware training is close to the bfloat16 model. The IQ2_S + IQ4_XS build stores the expert
+gate / up projections at 2.56 bits per weight; its quantization error is larger and so is its distance from the
+bfloat16 model. It is for machines that cannot hold the NVFP4 build.
+
+## Usage
+
+`haru_llama` in <https://github.com/higurashi-ai/Haru> (version 0.2.0 or later) builds llama.cpp
+with the patch below and runs the whole model from this repository alone: the GGUF of the chosen folder
+with its MeanFlow head and audio projections, and the configuration, tokenizer and audio codec at the
+top.
+
+```bash
+git clone https://github.com/higurashi-ai/Haru && cd Haru
+pip install -e ./haru -e ./haru_llama
+python -m haru_llama.build      # llama.cpp with the router-bias patch, built with CUDA
+haru-llama-server               # web demo on http://localhost:8998, NVFP4 build
+haru-llama-server --quant IQ2_S-IQ4_XS    # the IQ2_S + IQ4_XS build
+```
+
+`--quant` chooses the folder (default `NVFP4`). By default the experts of the first 3 layers go
+to the GPU and the other 45 stay in host memory, memory-mapped from the file: about 20 GiB of GPU
+memory and 57 GiB of RAM for the experts with NVFP4, about 14 GiB and 40 GiB with IQ2_S + IQ4_XS.
+`--gpu-expert-layers` moves that split, about 1.3 GiB per layer (0.9 GiB for IQ2_S + IQ4_XS).
+**Both builds were tested on an RTX 4090 (24 GB) with 64 GB of RAM**, with the default settings.
+
+**Bring your own voice.** Haru ships without voice clips. Give the model a clip of the voice it
+should speak with: one speaker, 3 seconds to 3 minutes, clean speech. Only use voices you have
+the right to use.
+
+## Files
+
+| File | Contents |
+| --- | --- |
+| `NVFP4/Haru-122B-A10B-Preview-NVFP4-00001-of-00002.gguf`, `NVFP4/Haru-122B-A10B-Preview-NVFP4-00002-of-00002.gguf` | Language model, 72.3 GiB: the experts in NVFP4 (144 tensors), the rest in bfloat16 and float32 |
+| `IQ2_S-IQ4_XS/Haru-122B-A10B-Preview-IQ2_S-IQ4_XS-*.gguf` | Language model, 48.5 GiB: expert gate / up in IQ2_S, expert down and the attention / GDN projections in IQ4_XS, the rest in bfloat16, Q8_0 and float32 |
+| `NVFP4/Haru-122B-A10B-Preview-NVFP4-audio.safetensors`, `IQ2_S-IQ4_XS/Haru-122B-A10B-Preview-IQ2_S-IQ4_XS-audio.safetensors` | MeanFlow head and audio projections trained with that build, 1.1 GB each |
+| `codec.safetensors` | Audio codec (VibeVoice acoustic tokenizer) and latent normalization, shared by the builds, 1.4 GB |
+| `config.json`, `tokenizer.json`, `tokenizer_config.json` | Model configuration and text tokenizer, shared by the builds |
+| `llamacpp_router_bias.patch` | Patch for llama.cpp (commit `66a3b01`), required for every build |
+| `LICENSE` | Apache License 2.0 |
+| `LICENSE-MIT` | MIT License of the VibeVoice acoustic tokenizer, whose parameters the audio codec holds |
+
+Architecture `qwen35moe`: 48 layers, hidden size 3072, 256 experts with 8 per token plus a
+shared expert. NVFP4 tensors keep the E2M1 values and E4M3 block scales of the source; each
+expert's scale is stored next to its tensor.
+
+## Router bias (patch required)
+
+Each MoE layer chooses its 8 experts by the router logits **plus a learned bias**; the mixture
+weights are the softmax of the **unbiased** logits of the chosen experts:
+
+```
+selected = top8(logits + bias)
+weights  = softmax(logits[selected])
+```
+
+The bias is stored as `blk.N.exp_probs_b.bias`. llama.cpp does not apply it for `qwen35moe`;
+`llamacpp_router_bias.patch` loads it and applies the rule above. Without it the model picks
+other experts than in training.
+
+## What differs from the NVFP4 model
+
+- llama.cpp quantizes the inputs of the experts itself (8-bit on the CPU), while training used a
+  calibrated scale per expert.
+- llama.cpp has no NVFP4 attention cache; Haru keeps it in bfloat16.
+
+## Limitations
+
+This is a research preview. It holds a natural conversation in several languages, but it is
+not a reliable source of facts and does not follow instructions the way an assistant does. It
+can stop answering in some conversations and stay silent; how it behaves depends a lot on the
+character card and the voice reference, so try several. It can imitate the voice of a
+reference clip; only use voices you have the right to use.
+
+## License
+
+The weights are released under the Apache License 2.0. The audio codec (`codec.safetensors`) holds the
+parameters of the [VibeVoice](https://github.com/microsoft/VibeVoice) acoustic tokenizer,
+Copyright (c) 2025 Microsoft, released under the MIT License (see `LICENSE-MIT`).

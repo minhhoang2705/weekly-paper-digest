@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2612.02084",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Bài báo đề xuất cơ chế tích hợp action token `<|delegate|>` trực tiếp vào mô hình omni full-duplex kết hợp hàm loss bất đối xứng để phối hợp với backend bất đồng bộ.",
+  "credibility": "Công trình đến từ Shanghai AI Lab, được công bố kèm đầy đủ liên kết mã nguồn GitHub và model weights trên Hugging Face.",
+  "technical": "Thiết kế hệ thống frontend-backend, kỹ thuật khởi tạo token embedding trực giao, và các hàm loss có trọng số cho duplex/focal video được mô tả chi tiết và chặt chẽ.",
+  "impact": "Cung cấp giải pháp mã nguồn mở hiệu quả cho bài toán voice agent đa phương thức có khả năng dùng tool/suy luận dài hạn mà không nghẽn luồng thoại.",
+  "evidence": "Kết quả thực nghiệm toàn diện trên nhiều benchmark chuẩn (FD-Bench V1/V1.5, Daily Delegation, Time Speak, 7 video benchmark) đối đầu với các baseline mạnh cả đóng và mở."
+ },
+ "summary": {
+  "tldr": "Sage-Interaction là mô hình omni interaction mã nguồn mở (xây dựng trên nền MiniCPM-o 4.5) tích hợp khả năng giao tiếp full-duplex thời gian thực với cơ chế ủy quyền tác vụ agentic (agentic task delegation) bất đồng bộ. Hệ thống kết hợp frontend streaming phản hồi tức thì với backend LLM xử lý tác vụ dài hạn, đạt SOTA trên FD-Bench V1.5 (80.73 điểm) và Daily Delegation F1 (80.47).",
+  "problem": "Các trợ lý đàm thoại thông minh cần duy trì tương tác âm thanh - hình ảnh liên tục, xử lý ngắt lời và phản hồi thời gian thực, trong khi vẫn phải thực thi các tác vụ phức tạp (như tìm kiếm, tính toán khoa học, hẹn giờ) vốn mất nhiều thời gian hơn một lượt hội thoại thông thường mà không làm nghẽn tương tác người dùng.",
+  "method": "Mô hình kế thừa MiniCPM-o 4.5 và triển khai cơ chế phối hợp Frontend-Backend: Frontend (Sage-Interaction) xử lý luồng stream đầu vào theo từng chunk 1 giây (audio 16 kHz, video 1 FPS) và đưa ra quyết định hành động ở mỗi block: `<|listen|>`, `<|speak|>`, hoặc `<|delegate|>`. Khi ủy quyền, frontend phát token `<|delegate|>` kèm câu lệnh dạng JSON/text độc lập chuyển sang backend (DeepSeek-V4.1-Flash) và tiếp tục trò chuyện; kết quả trả về được chèn lại dưới dạng tool message để frontend thông báo vào thời điểm thích hợp. Để huấn luyện, nhóm tác giả đóng băng visual/audio encoders, fine-tune resampler và LM, đồng thời huấn luyện TTS decoder dự đoán discrete audio codec tokens. Nhóm đề xuất hàm mất mát bất đối xứng: đối với duplex speech interaction, $\\mathcal{L}_{\\text{speech}} = \\frac{\\sum_{i \\in \\mathcal{I}} w_i(-\\log p_i)}{\\sum_{i \\in \\mathcal{I}} w_i} + 4\\mathcal{L}_{\\text{act}}$ (với trọng số $w_i$ là 1 cho listen, 5 cho speak, 30 cho delegate, 10 khi speak trùng thời điểm dứt lời của người dùng, và term phân loại hành động $\\mathcal{L}_{\\text{act}}$); đối với proactive video, áp dụng focal loss $\\mathcal{L}_{\\text{video}}$ để xử lý sự áp đảo của nhãn nghe.",
+  "setup": "Huấn luyện trên 64 GPU NVIDIA H200 với FSDP, batch size toàn cục 512, AdamW, peak learning rate $2 \\times 10^{-5}$, warmup 5% đầu, context length tối đa 32,768 tokens. Tập dữ liệu bao gồm 51.2k mẫu audio interaction (hội thoại duplex, xử lý ngắt lời/pause, đa agent rollouts) và 877.2k mẫu video per epoch. Đánh giá trên FD-Bench V1 (TOR, độ trễ), FD-Bench V1.5 (tính liên tục khi bị ngắt lời, backchannel, tiếng ồn, nói với người khác), Daily Delegation, Time Speak, và các benchmark video (Charades, ProactiveVideoQA, StreamingBench, LVOmniBench, OmniVideoBench).",
+  "results": [
+   "FD-Bench V1.5: Đạt điểm trung bình 80.73, vượt qua tất cả các hệ thống mã nguồn mở và đóng so sánh (Moss-Live đạt 79.28, Realtime-Venus-Omni đạt 78.84, MiniCPM-o 4.5 đạt 69.36).",
+   "FD-Bench V1: Điểm turn-taking TOR đạt 84.87 với turn-taking latency 1.29 giây, đạt độ trễ thấp nhất trong nhóm các mô hình open-source được so sánh.",
+   "Daily Delegation: Đạt F1 delegation 80.47 (vượt trội so với GPT-2.1-mini 67.61, GPT-2.1 65.69, Qwen3.5-Plus 63.35, Moss-Live 43.48) cùng chất lượng phản hồi 4.13/5.",
+   "Time Speak: Đạt F1 delegation 85.96 với độ trễ time-to-speech là 1.02 giây (nhanh hơn Moss-Live 1.33 s và Realtime-Venus 1.25 s, tiệm cận GPT-2.1 xhigh ở mức 0.92 s).",
+   "Streaming Video Understanding: Đạt 21.6 mIoU trên Charades (JoyAI-Interaction đạt 10.1) và 42.3 PAUC trên ProactiveVideoQA (VideoChat3 đạt 32.1); dẫn đầu OmniVideoBench (41.1) và LVOmniBench (40.5)."
+  ],
+  "limitations": "Mô hình chủ yếu dựa trên kỹ thuật post-training trên backbone MiniCPM-o 4.5 mà chưa sửa đổi kiến trúc nền tảng, khiến độ trễ phản hồi tương tác (turn-taking latency 1.29s, time-to-speech 1.02s) vẫn bị giới hạn trên ngưỡng 1 giây.",
+  "takeaways": "Cơ chế phân tách streaming frontend và reasoning backend thông qua action token `<|delegate|>` cùng hàm loss bất đối xứng là một giải pháp mẫu mực để xây dựng trợ lý giọng nói vừa tương tác tự nhiên full-duplex, vừa giải quyết được các tác vụ nặng ngầm.",
+  "strengths": [
+   "Kiến trúc phối hợp frontend-backend linh hoạt",
+   "Token delegation chuyên biệt và hàm loss bất đối xứng",
+   "Hiệu năng SOTA trên FD-Bench V1.5 và Daily Delegation",
+   "Năng lực video proactive và streaming QA vượt trội"
+  ],
+  "weaknesses": [
+   "Độ trễ tương tác vẫn trên 1 giây",
+   "Chỉ dựa vào post-training backbone có sẵn",
+   "Phụ thuộc backend bên ngoài để thực thi tác vụ"
+  ],
+  "context": "Nhóm Sage-Interaction thuộc Shanghai AI Lab; công bố nghiên cứu mã nguồn mở kèm mã nguồn và checkpoint trên GitHub/HuggingFace (tháng 12/2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

@@ -1,0 +1,48 @@
+{
+ "id": "arxiv:2611.33937",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Chuyển giao ý tưởng on-policy distillation từ LLM/ảnh sang flow-matching TTS, đồng thời đề xuất kỹ thuật hình học độc đáo conflict-aware velocity fusion để giải quyết triệt tiêu vận tốc giữa chất lượng và biểu cảm.",
+  "credibility": "Bản preprint từ các viện/trường nghiên cứu và Tencent Hunyuan uy tín, kèm trang demo âm thanh rõ ràng nhưng chưa công bố thông tin bình duyệt chính thức.",
+  "technical": "Thiết kế phương pháp chặt chẽ từ dẫn xuất toán học phân kỳ KL trên SDE, phân tích thực nghiệm thiên kiến reward (UTMOS, ASR dialect) đến kỹ thuật can thiệp trường vector theo từng khung hình.",
+  "impact": "Cung cấp một giải pháp kỹ thuật có tính ứng dụng cao cho cộng đồng kỹ sư TTS nhằm giải quyết bài toán khó khăn kinh điển về cân bằng chất lượng, độ rõ và tính biểu cảm khi áp dụng RL.",
+  "evidence": "Báo cáo đầy đủ số liệu thực nghiệm trên benchmark chuẩn InstructTTSEval, bổ sung các metric held-out kiểm tra reward hacking, phân tích góc xung đột vector và kiểm thử người nghe A/B mù."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu đề xuất InstructTTS-OPD, một phương pháp chưng cất on-policy (OPD) giúp huấn luyện mô hình Text-to-Speech tuân thủ chỉ dẫn (Instruct-TTS) trên ba mục tiêu cạnh tranh: làm theo chỉ dẫn (IF), độ rõ âm (WER/CER) và chất lượng tự nhiên (MOS). Thay vì gộp chung thành một phần thưởng vô hướng (scalar reward) gây ra hiện tượng bập bênh (seesaw effect), phương pháp này huấn luyện ba mô hình giáo viên đơn mục tiêu bằng GRPO rồi kết hợp lại thông qua routing miền dữ liệu và phép chiếu triệt tiêu xung đột vận tốc (conflict-aware velocity fusion).",
+  "problem": "Khi hậu huấn luyện (post-training) Instruct-TTS bằng học tăng cường (RL), mô hình phải đồng thời thỏa mãn ba mục tiêu: làm theo chỉ dẫn (IF), phát âm chính xác (CER/WER) và chất lượng âm thanh tự nhiên (MOS). Việc kết hợp cả ba mục tiêu vào một scalar reward trong group relative policy optimization (GRPO) làm mất thông tin định hướng và gây ra hiện tượng bập bênh: thuật toán tối ưu hóa sẽ trôi về mục tiêu dễ cải thiện nhất (như chất lượng âm thanh hoặc độ rõ) và làm suy giảm mục tiêu cốt lõi là tuân thủ chỉ dẫn.",
+  "method": "Tác giả xây dựng giải pháp InstructTTS-OPD dựa trên kiến trúc DiTAR (tổng ~0.7B tham số: LLM Qwen 0.5B, local flow-matching decoder 193M, aggregation encoder 48M):\n- **Phân tích và lựa chọn reward:** Sử dụng proxy Qwen2.5-Omni-7B chưng cất từ Gemini judge để chấm IF (tương quan Pearson $r=0.953$, Spearman $\\rho=0.913$); loại bỏ dữ liệu phương ngữ khỏi tập huấn luyện của WER teacher để ngăn mô hình lách luật chuyển sang tiếng Phổ thông; thay thế UTMOS (bị thiên kiến ngôn ngữ nặng, chấm tiếng Anh cao hơn tiếng Trung 18%) bằng DNSMOS P.835 OVRL (độ lệch $\\le 3\\%$).\n- **Huấn luyện giáo viên đơn mục tiêu:** Huấn luyện 3 giáo viên (IF, WER, MOS) riêng biệt bằng GRPO thông qua việc chuyển đổi 3/10 bước tích phân ODE của flow matching thành SDE để lấy mẫu rollout.\n- **On-Policy Distillation (OPD):** Khớp trường vận tốc (velocity fields) của giáo viên trên chính rollout của học sinh. Vì phân phối chuyển trạng thái có cùng ma trận hiệp phương sai, phân kỳ KL suy biến thành khoảng cách bình phương giữa các vector kỳ vọng: $\\text{KL}(\\pi_{\\text{student}} \\parallel \\pi_{\\text{teacher}}) = \\frac{\\|\\mu_{\\text{student}} - \\mu_{\\text{teacher}}\\|^2}{2 \\sigma_t^2 \\Delta t}$.\n- **Domain Routing:** Tách biệt rollout chỉ dẫn (khớp với IF teacher) và rollout độ rõ (khớp với WER teacher) để triệt tiêu xung đột nội tại giữa phương ngữ và ASR.\n- **Conflict-Aware Velocity Fusion:** Mục tiêu MOS xung đột gần như toàn bộ theo từng khung hình với mục tiêu biểu cảm ($d_U = \\mu_{\\text{MOS}} - \\mu_{\\text{student}}$ tạo góc tù với $d_P = \\mu_{d(i)} - \\mu_{\\text{student}}$). Phép chiếu hình học loại bỏ thành phần đối nghịch của $d_U$: $d_U^{\\text{keep}} = d_U - \\frac{\\min(\\langle d_U, d_P \\rangle, 0)}{\\|d_P\\|^2} d_P$, chỉ cho phép chất lượng tinh chỉnh theo phương trực giao mà không làm mất biểu cảm cảm xúc hay phương ngữ.",
+  "setup": "Khởi tạo từ checkpoint DiTAR có giám sát. Tập dữ liệu hậu huấn luyện gồm 30.000 mẫu instruction-following và 30.000 mẫu độ rõ (tỷ lệ 1:1, phong cách ZH-DSD). Đánh giá chính trên tập zh_DSD của InstructTTSEval (1.000 mẫu) và mở rộng trên cả 6 tập con {ZH, EN} $\\times$ {APS, DSD, RP}. Phần cứng huấn luyện: 4 nodes $\\times$ 8 GPUs trong 350 bước; tốc độ học $2 \\times 10^{-6}$; GRPO lấy $G=32$ rollouts ($\\beta=0.01$), OPD lấy 16 rollouts với trọng số bảo vệ chất lượng $\\lambda_{\\text{MOS}}=0.3$. Đo đạc thêm các chỉ số held-out không tham gia huấn luyện (Gemini judge, Qwen3-ASR CER, UTMOS).",
+  "results": [
+   "Trên tập zh_DSD, InstructTTS-OPD đạt IF 81.1%, CER 2.25%, DNSMOS 3.28 và điểm trung bình tổng hợp Avg 0.82; vượt trội hoàn toàn so với baseline GRPO multi-reward (IF 77.0%, CER 2.34%, DNSMOS 3.25, Avg 0.75) và mô hình Base (IF 72.2%, CER 3.18%, DNSMOS 2.81, Avg 0.48).",
+   "Thử nghiệm bóc tách cho thấy loại bỏ phép chiếu triệt tiêu xung đột (w/o conflict-aware fusion) làm giảm IF từ 81.1% xuống 79.4% do lực kéo chất lượng triệt tiêu lực đẩy biểu cảm.",
+   "Tính khái quát hóa trên InstructTTSEval (đánh giá bằng Gemini judge): InstructTTS-OPD đạt điểm dẫn đầu hoặc nhì trong số các hệ thống nguồn mở trên cả 3 tập tiếng Trung: APS 90.6% (Base 86.0%), DSD 82.1% (Base 76.9%), RP 56.2% (Base 54.4%); trên tiếng Anh đạt APS 80.8%, DSD 73.4%, RP 47.2%.",
+   "Đánh giá lắng nghe mù A/B của con người (Blind A/B test): InstructTTS-OPD sau RL thắng 35.0%, hòa 36.7%, thua 28.3% so với mô hình Base trước RL (+6.7% tỷ lệ thắng ròng)."
+  ],
+  "limitations": "Pipeline huấn luyện nhiều giai đoạn phức tạp khi phải huấn luyện riêng 3 giáo viên đơn mục tiêu bằng GRPO trước khi chưng cất; dữ liệu huấn luyện chỉ giới hạn ở định dạng ZH-DSD; vẫn còn khoảng cách hiệu năng đáng kể so với các hệ thống nguồn đóng (như Gemini-flash và Gemini-pro) trên phong cách Role-Play (RP) và tiếng Anh; phương pháp mới chỉ được kiểm chứng trên kiến trúc kết hợp AR + Flow Matching (DiTAR).",
+  "takeaways": "Khi tối ưu đa mục tiêu cho các mô hình sinh âm thanh biểu cảm (TTS), tối ưu hóa scalar reward dễ dẫn đến trade-off tiêu cực. Việc phân rã bài toán thành các giáo viên đơn lẻ rồi hợp nhất trong không gian trường vận tốc (velocity-field distillation) kết hợp với domain routing và phép chiếu triệt tiêu xung đột gradient/velocity là giải pháp hiệu quả để cải thiện đồng thời nhiều mục tiêu mà không bị bập bênh.",
+  "strengths": [
+   "Giải quyết triệt để hiện tượng seesaw đa mục tiêu",
+   "Phân tích sâu sắc về thiên kiến reward (UTMOS, dialect)",
+   "Kỹ thuật chiếu vận tốc per-frame sáng tạo",
+   "Vượt trội scalar-reward GRPO trên cả 3 trục"
+  ],
+  "weaknesses": [
+   "Pipeline huấn luyện phức tạp gồm 3 giáo viên riêng",
+   "Chưa thu hẹp khoảng cách ở phong cách RP",
+   "Chỉ thử nghiệm trên một họ kiến trúc DiTAR"
+  ],
+  "context": "Nghiên cứu của nhóm tác giả từ Đại học Chiết Giang (Zhejiang University), Viện Đổi mới Thượng Hải (Shanghai Innovation Institute), Đại học Giao thông Thượng Hải (SJTU), Đại học Hạ Môn và Tencent Hunyuan; đăng tải dưới dạng bản thảo kỹ thuật trên arXiv (tháng 11/2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

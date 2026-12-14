@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="7277def8">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPEAR-Gen: Generation-Aware Pre-training for Unified Speech Representations · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c4454e51">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=795558d7" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W50</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · CRON 08:00</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">330</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">11</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W50</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">330</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">11</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W41.html">Issue 2026-W41</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-speech-llm" href="../feed.html?topic=Speech%20LLM">Speech LLM</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">SPEAR-Gen: Generation-Aware Pre-training for Unified Speech Representations</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Sep 28, 2026</time></span>
+</div>
+        <div class="byline-authors">Xiaoyu Yang, Arthur Hinsvark, Antonios Alexos, Osama Hanna, Philip C. Woodland, Yiting Lu</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2609.34147" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2609.34147" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2609-34147-fd6a51">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Flow%20Matching">Flow Matching</a>
+        <a class="mini-tag" href="../feed.html?tag=Expressive%20/%20Emotion">Expressive / Emotion</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=UTMOS%20/%20UTMOSv2">UTMOS / UTMOSv2</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=LibriSpeech">LibriSpeech</a>
+        <span class="mono-tag num" title="Indexed by OpenAlex">25 refs</span>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2609-34147-fd6a51" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2609-34147-fd6a51" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2609-34147-fd6a51" data-compare-title="SPEAR-Gen: Generation-Aware Pre-training for Unified Speech Representations" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2609-34147-fd6a51">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{yang2026spear,\n  title={{SPEAR-Gen: Generation-Aware Pre-training for Unified Speech Representations}},\n  author={Xiaoyu Yang and Arthur Hinsvark and Antonios Alexos and Osama Hanna and Philip C. Woodland and Yiting Lu},\n  year={2026},\n  eprint={2609.34147},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2609.34147}\n}", "brief": "**SPEAR-Gen: Generation-Aware Pre-training for Unified Speech Representations** (`Speech LLM`, 70.0/100, 2026-W41)\n\u003e SPEAR-Gen l\u00e0 m\u00f4 h\u00ecnh bi\u1ec3u di\u1ec5n ti\u1ebfng n\u00f3i h\u1ecdc m\u1ed9t bi\u1ec3u di\u1ec5n \u0111\u01a1n l\u1ebb \u1edf t\u1ea7ng cu\u1ed1i c\u00f9ng cho c\u1ea3 hai t\u00e1c v\u1ee5 hi\u1ec3u (speech understanding) v\u00e0 sinh (speech generation). M\u00f4 h\u00ecnh k\u1ebft h\u1ee3p ph\u01b0\u01a1ng ph\u00e1p t\u1ed5ng h\u1ee3p \u0111\u1eb7c tr\u01b0ng \u0111a t\u1ea7ng theo t\u00e1c v\u1ee5 (TAFA) \u0111\u1ec3 t\u1ea1o m\u1ee5c ti\u00eau Masked Token Prediction (MTP) v\u00e0 t\u1ed1i \u01b0u h\u00f3a t\u1ea1o sinh th\u00f4-\u0111\u1ebfn-tinh g\u1ed3m t\u00e1i t\u1ea1o log-Mel spectrogram k\u1ebft h\u1ee3p residual Flow Matching.\n- H\u1ecdc bi\u1ec3u di\u1ec5n duy nh\u1ea5t cho c\u1ea3 hi\u1ec3u v\u00e0 sinh\n- V\u01b0\u1ee3t tr\u1ed9i WavCube d\u00f9 \u00edt tham s\u1ed1 h\u01a1n\n- Ki\u1ebfn tr\u00fac coarse-to-fine FM gi\u1ea3i quy\u1ebft chi ti\u1ebft acoustic\n[Source](https://arxiv.org/abs/2609.34147) \u00b7 [PDF](https://arxiv.org/pdf/2609.34147) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2609-34147-fd6a51.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 70.0 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">70.0</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>SPEAR-Gen là mô hình biểu diễn tiếng nói học một biểu diễn đơn lẻ ở tầng cuối cùng cho cả hai tác vụ hiểu (speech understanding) và sinh (speech generation). Mô hình kết hợp phương pháp tổng hợp đặc trưng đa tầng theo tác vụ (TAFA) để tạo mục tiêu Masked Token Prediction (MTP) và tối ưu hóa tạo sinh thô-đến-tinh gồm tái tạo log-Mel spectrogram kết hợp residual Flow Matching.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Speech understanding and generation place different demands on speech representations, and existing models are typically optimised towards one capability or the other. To reduce this gap, we introduce SPEAR-Gen, a speech representation model that learns a single representation for both capabilities. Task-aligned feature aggregation consolidates complementary linguistic and paralinguistic information across a frozen encoder into discrete targets for masked prediction, while a coarse-to-fine objective combines log-Mel reconstruction with residual flow matching to preserve spectral structure and fine-grained acoustic variation. Experiments on SUPERB and speech resynthesis show that SPEAR-Gen maintains strong understanding performance while substantially improving resynthesis quality and speaker preservation. These results demonstrate that a single speech representation can effectively support both understanding and generation.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Oct 5, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Các mô hình học biểu diễn tiếng nói trước đây thường chỉ tối ưu hóa riêng cho hiểu (thiên về đặc trưng ngữ âm/ngôn ngữ do MTP chọn mục tiêu từ tầng cụ thể, làm mất thông tin người nói và paralinguistic) hoặc cho sinh (các hàm mục tiêu tái tạo giữ acoustic cues nhưng cho hiệu năng hiểu kém). Việc thiếu một biểu diễn chung đồng nhất khiến các mô hình ngôn ngữ tiếng nói (Speech LLMs) hoặc ứng dụng downstream phải duy trì nhiều không gian đặc trưng hoặc chấp nhận đánh đổi chất lượng.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>SPEAR-Gen sử dụng kiến trúc encoder Zipformer nhận đầu vào 128-d log-Mel filterbank ở 100 Hz và xuất biểu diễn <span class="math inline">H</span> ở 50 Hz. Quy trình huấn luyện gồm:</p>
+<ol>
+<li><strong>Task-Aligned Feature Aggregation (TAFA) tạo mục tiêu MVQ:</strong> Trích xuất các tầng ẩn từ mô hình đóng băng SPEAR-XLarge (13 tầng, kích thước 1280), chuẩn hóa LayerNorm từng tầng, ghép nối (concatenate) lại rồi chiếu qua ma trận tuyến tính học được <span class="math inline">P_\phi</span> thành vector 1280-d <span class="math inline">Z</span>. <span class="math inline">Z</span> được dùng điều kiện hóa một text LLM (Qwen3-0.6B) với LoRA, huấn luyện qua loss cross-entropy sinh text đa tác vụ (ASR, SV, ER). Biểu diễn <span class="math inline">Z</span> được lượng tử hóa bằng bộ lượng tử hóa MVQ (8 codebook x 256 entry) thành các target tokens cho mục tiêu MTP với xác suất bỏ qua masking <span class="math inline">p_{\text{clean}} = 0.1</span>.</li>
+<li><strong>Generative Coarse-to-Fine Modelling:</strong> Bộ giải mã thô <span class="math inline">D_{\text{mel}}</span> (ConvNeXt 15M tham số) tái tạo log-Mel spectrogram <span class="math inline">M</span> với hàm mất mát <span class="math inline">\ell_1</span> (<span class="math inline">L_{\text{mel}}</span>). Phần sai số residual <span class="math inline">R = M - \text{sg}(\hat{M})</span> được mô hình hóa bằng conditional Flow Matching decoder <span class="math inline">D_{\text{FM}}</span> (ConvNeXt 15M tham số) với phân phối thời gian <span class="math inline">\tau \sim \text{Beta}(2, 5)</span> (<span class="math inline">L_{\text{FM}}</span>).</li>
+<li><strong>Hàm mục tiêu chung:</strong> <span class="math inline">\mathcal{L} = \mathcal{L}_{\text{MTP}} + \lambda (\mathcal{L}_{\text{mel}} + \gamma \mathcal{L}_{\text{FM}})</span> với <span class="math inline">\lambda = \gamma = 0.5</span>. Sau khi huấn luyện, toàn bộ các decoder bị loại bỏ, chỉ giữ lại duy nhất encoder SPEAR-Gen.</li>
+</ol>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Cấu hình mô hình: Base (95M tham số, 512-d output), Large (327M tham số, 1024-d output). Dữ liệu TAFA alignment: ~350 giờ có nhãn gồm VoxPopuli (200 giờ: ASR, SV) và MSP-Podcast (150 giờ: ER). Dữ liệu tiền huấn luyện SPEAR-Gen không nhãn: LibriSpeech 960 giờ (cho Base, 100k bước) và LibriHeavy 50k giờ (cho Large, 200k bước), global batch là 4,800 giây speech. Baselines: HuBERT Base, WavLM Base, SPEAR (reproduced trên LS-960), WavCube (350M). Đánh giá: SUPERB chỉ dùng biểu diễn ở tầng cuối cùng (PR, ASR, KWS, IC, ER, SID, SV, SD) và tái tạo tiếng nói (resynthesis) bằng vocoder HiFi-GAN 14M huấn luyện trên LibriSpeech đánh giá trên test-clean (PESQ-WB, ViSQOL, UTMOS, STOI, Whisper large-v3 WER, SIM qua cosine similarity ECAPA-TDNN).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li>Trên SUPERB (tầng cuối), SPEAR-Gen Base (95M) vượt trội SPEAR (95M): ASR giảm từ 3.90 xuống 3.71, ER tăng từ 65.78% lên 69.48%, SID tăng từ 55.47% lên 70.23%, SV giảm từ 6.80% xuống 5.08%, KWS tăng từ 96.85 lên 97.47, trong khi PR (4.53 so với 4.09) và SD (3.26 so với 3.23) tương đương.</li>
+<li>Về speech resynthesis trên test-clean, SPEAR-Gen Base cải thiện vượt bậc so với SPEAR: PESQ tăng từ 1.20 lên 2.94, ViSQOL tăng từ 1.70 lên 4.12, SIM tăng từ 0.467 lên 0.892, WER giảm từ 2.61 xuống 2.22.</li>
+<li>So với WavCube (350M parameters), SPEAR-Gen Base (95M) đạt kết quả SUPERB vượt trội trên toàn bộ các task (PR 4.53 vs 9.91, ASR 3.71 vs 9.36, ER 69.48 vs 63.47, SID 70.23 vs 42.36, SV 5.08 vs 5.86, SD 3.26 vs 8.14) dù số tham số ít hơn nhiều, đồng thời resynthesis đạt mức cạnh tranh (PESQ 2.94 vs 2.93, ViSQOL 4.12 vs 3.92, SIM 0.892 vs 0.900).</li>
+<li>SPEAR-Gen Large (327M, LibriHeavy 50k) đạt hiệu năng cao nhất: SUPERB ASR 3.41, PR 3.25, ER 71.05%, SID 74.62%, SV 4.32%, SD 2.56%; resynthesis PESQ 2.98, ViSQOL 4.19, UTMOS 3.78, STOI 0.96, WER 2.19, SIM 0.910.</li>
+<li>Ablation study (Bảng 4 &amp; 5): Chỉ dùng Generative loss mà bỏ MTP khiến SUPERB ASR suy giảm nghiêm trọng từ 3.71 lên 20.72; thay thế TAFA bằng LayerAvg làm ASR tăng lên 4.35; dùng SPEAR-Gen (Mel <span class="math inline">\ell_1</span> + residual FM, 30M decoder) cho PESQ 2.94 vượt trội so với chỉ dùng Mel <span class="math inline">\ell_1</span> 30M (PESQ 2.73) hoặc Full-mel FM 30M (PESQ 2.61).</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Mô hình cần bước căn chỉnh TAFA trước sử dụng khoảng 350 giờ dữ liệu có nhãn đa tác vụ (ASR, SV, ER) cùng một LLM (Qwen3-0.6B) làm decoder để tạo target MVQ; bài báo chưa đánh giá thực tế SPEAR-Gen làm prediction target trong các mô hình text-conditioned speech generation.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Kỹ sư có thể huấn luyện một encoder duy nhất vừa làm tốt hiểu vừa làm tốt sinh bằng cách kết hợp dự đoán token đa tầng (TAFA-MTP) với hàm mất mát tạo sinh hai tầng (Mel <span class="math inline">\ell_1</span> thô + residual Flow Matching tinh). Đặc biệt, việc bổ sung residual generative supervision không làm giảm mà còn hỗ trợ cải thiện các tác vụ paralinguistic (ER, SV) trên biểu diễn tầng cuối.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2609-34147-fd6a51">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W43</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">58.8</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-18469-6dc835.html">PhonoVoxtLM: Exploring Single-Codebook Phonological Tokens for Speech Understanding and Generation</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">8 shared refs</span>
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-18469-6dc835" data-compare-title="PhonoVoxtLM: Exploring Single-Codebook Phonological Tokens for Speech Understanding and Generation" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W43</span>
+<span class="rank-inline num">TOP =6</span><span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-17461-4813a7.html">Distilling Text LMs into Speech-to-Speech LMs by Matching Internal Text Predictions</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">4 shared refs</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Expressive / Emotion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-17461-4813a7" data-compare-title="Distilling Text LMs into Speech-to-Speech LMs by Matching Internal Text Predictions" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W41</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-01492-b208e5.html">Q-SPT: Learnable Query-Based Compression for Low-Frame-Rate Speech Tokenization</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">9 shared refs</span>
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-01492-b208e5" data-compare-title="Q-SPT: Learnable Query-Based Compression for Low-Frame-Rate Speech Tokenization" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W43</span>
+<span class="rank-inline num">TOP 3</span><span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">86.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-18010-b5cefe.html">Fish Audio Drama 3 Technical Report</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">5 shared refs</span>
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-18010-b5cefe" data-compare-title="Fish Audio Drama 3 Technical Report" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W44</span>
+<span class="rank-inline num">TOP =9</span><span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-29434-39d78e.html">RubatoCodec: Budgeted Adaptive Speech Tokenization with Streaming Decoding</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">7 shared refs</span>
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-29434-39d78e" data-compare-title="RubatoCodec: Budgeted Adaptive Speech Tokenization with Streaming Decoding" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W41">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/arxiv-2609-37007-bc74e7.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W41</span>
+            <span class="pager-title">RVQ Position Aware Speculative Decoding for On Device Text to Speech</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2610-00735-d960f6.html">
+            <span class="pager-dir">Next in 2026-W41<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">Articulatory Source-Filter TTS: Physically Grounded Control through Vocal Tract Kinematics</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W41.html">Issue 2026-W41</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">70.0</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 127.55,182.66 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Đề xuất cách tiếp cận mới kết hợp Task-Aligned Feature Aggregation cho MTP cùng cơ chế coarse-to-fine residual Flow Matching để thống nhất biểu diễn hiểu và sinh trên một tầng duy nhất mà không cần freeze hay anchor semantic.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kỹ thuật chặt chẽ với công thức stop-gradient tách biệt residual FM, phân phối Beta(2, 5) cho sampling thời gian, và ablation chi tiết từng thành phần mô hình.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Kết quả thực nghiệm toàn diện trên 8 tác vụ SUPERB tầng cuối và 6 chỉ số resynthesis speech, đối sánh trực tiếp với HuBERT, WavLM, SPEAR và WavCube kèm ablation chi tiết.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Cung cấp giải pháp tiềm năng cho các Speech LLM thế hệ mới cần biểu diễn chung cho cả speech-in và speech-out, dù chưa công bố mã nguồn hay trọng số chính thức.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Nghiên cứu đến từ nhóm tác giả uy tín tại University of Cambridge và Meta Superintelligence Labs, sử dụng quy trình thực nghiệm và kiểm soát dữ liệu chặt chẽ.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Đề xuất cách tiếp cận mới kết hợp Task-Aligned Feature Aggregation cho MTP cùng cơ chế coarse-to-fine residual Flow Matching để thống nhất biểu diễn hiểu và sinh trên một tầng duy nhất mà không cần freeze hay anchor semantic.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Nghiên cứu đến từ nhóm tác giả uy tín tại University of Cambridge và Meta Superintelligence Labs, sử dụng quy trình thực nghiệm và kiểm soát dữ liệu chặt chẽ.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thiết kế kỹ thuật chặt chẽ với công thức stop-gradient tách biệt residual FM, phân phối Beta(2, 5) cho sampling thời gian, và ablation chi tiết từng thành phần mô hình.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Cung cấp giải pháp tiềm năng cho các Speech LLM thế hệ mới cần biểu diễn chung cho cả speech-in và speech-out, dù chưa công bố mã nguồn hay trọng số chính thức.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Kết quả thực nghiệm toàn diện trên 8 tác vụ SUPERB tầng cuối và 6 chỉ số resynthesis speech, đối sánh trực tiếp với HuBERT, WavLM, SPEAR và WavCube kèm ablation chi tiết.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Học biểu diễn duy nhất cho cả hiểu và sinh</li><li>Vượt trội WavCube dù ít tham số hơn</li><li>Kiến trúc coarse-to-fine FM giải quyết chi tiết acoustic</li><li>Ablation rõ ràng từng thành phần loss và target</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Quy trình huấn luyện phức tạp phụ thuộc pipeline TAFA</li><li>Cần dữ liệu có nhãn đa tác vụ để tạo target</li><li>Chưa thử nghiệm trực tiếp trên text-to-speech LLM</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Xiaoyu Yang (Cambridge / intern tại Meta), Arthur Hinsvark, Antonios Alexos, Osama Hanna, Philip C. Woodland, Yiting Lu từ University of Cambridge và Meta Superintelligence Labs; preprint arXiv (arXiv:2609.34147v1).</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Speech Understanding, Voice Agent, Speech LLM</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

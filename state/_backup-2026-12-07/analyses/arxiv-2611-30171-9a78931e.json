@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.30171",
+ "topic": "Speech Understanding",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đưa ra tác vụ Audio-Visual Rearrangement mới mẻ và cơ chế Motion Adapter cập nhật đặc trưng âm thanh không gian theo pose của robot cho embodied LLM.",
+  "credibility": "Bài báo từ nhóm tác giả thuộc China Agricultural University, MBZUAI và UC Berkeley, đăng tải dạng bản thảo tiền ấn phẩm arXiv.",
+  "technical": "Đặc tả chi tiết pipeline xử lý âm thanh không gian (IPD, log-mel), residual bottleneck motion adapter, và 3-stage training recipe với 10 auxiliary tasks.",
+  "impact": "Cung cấp benchmark và baseline nền tảng cho hướng giao thoa giữa audio-visual navigation, embodied manipulation và tương tác người-robot.",
+  "evidence": "Cung cấp đầy đủ kết quả so sánh baselines trên seen/unseen, phân tích từng subtype, ablation từng thành phần và thử nghiệm stress-test với nhiễu âm thanh."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu giới thiệu bài toán mới Audio-Visual Rearrangement (AVR), yêu cầu robot nghe một yêu cầu bằng giọng nói (chỉ phát một lần), tìm vật thể phù hợp và mang trả lại cho người nói hoặc vị trí chỉ định trong môi trường nhiều người. Tác giả phát triển mô hình omni-modal tích hợp Motion-Aware Spatial (MAS) Audio Encoder và Motion Adapter giúp cập nhật liên tục vị trí tương đối của người nói theo quỹ đạo di chuyển của robot mà không cần lặp lại âm thanh.",
+  "problem": "Các tác vụ embodied rearrangement truyền thống chủ yếu dựa trên chỉ dẫn dạng văn bản hoặc ảnh mục tiêu mà không định vị người yêu cầu bằng âm thanh, trong khi audio-visual navigation chỉ tập trung tiếp cận nguồn phát âm mà không thao tác gắp/đặt vật phẩm. Trong thực tế trợ giúp gia đình, một câu nói vừa mang ngữ nghĩa (nhu cầu/mục đích) vừa mang tín hiệu âm thanh không gian (vị trí người nói). Khi người nói chỉ phát âm một lần ở đầu tập (episode) và robot phải di chuyển khám phá, robot cần khả năng ghi nhớ và cập nhật vị trí nguồn âm dựa trên chuyển động tương đối của bản thân.",
+  "method": "Kiến trúc xây dựng trên nền tảng Qwen2.5-Omni (giữ nguyên visual encoder, monaural audio encoder và Thinker LLM backbone) bổ sung nhánh MAS Audio Encoder:\n- **MAS Audio Encoder**: Đầu vào là tín hiệu binaural audio biểu diễn dưới dạng $\\text{Stack}[M_L, M_R, B(\\cos \\Delta\\phi), B(\\sin \\Delta\\phi)]$ (với $M_L, M_R$ là log-mel features, $\\Delta\\phi$ là interaural phase difference, $B$ là magnitude-weighted mel-band aggregation). Đi qua temporal convolutions và Transformer backbone (32 layers, hidden size 1280), nén thành 16 vector đặc trưng không gian $H_0$ (chiều 2048) qua adaptive average pooling.\n- **Motion Adapter**: Cập nhật $H_0$ thành $H_t$ dựa trên pose tương đối $(T_0, T_t)$. Nhánh chuyển động tạo embedding $m$, nhánh âm thanh chiếu $H_0$ thành $c$. Chúng tương tác qua bottleneck residual $\\text{GELU}(c+m) - \\text{GELU}(c)$, cộng trực tiếp vào $H_0$ để suy ra $H_t$ ở pose hiện tại mà không cần tính đệ quy.\n- **Skill Prediction**: Đưa $H_t$ qua projector thành 16 spatial tokens (chiều 3584) vào LLM cùng speech tokens, visual tokens và text context để dự đoán 6 high-level skills: `Explore[u,v]`, `Navigate[u,v]`, `Turn[θ]`, `Pick[u,v]`, `Place[u,v]`, `Done[]`.\n- **Quy trình huấn luyện 3 giai đoạn**: Giai đoạn 1 huấn luyện MAS Audio Encoder định vị góc (cosine direction) và khoảng cách (smooth L1 log-distance); Giai đoạn 2 đóng băng acoustic encoder, huấn luyện Motion Adapter (bottleneck size 128, AdamW, 40 epochs); Giai đoạn 3 đóng băng các encoders, tinh chỉnh LoRA (rank 16, $\\alpha=32$) và spatial projector trên tập multitask instruction-tuning gồm 10 tác vụ (weight cross-entropy 2.0 cho action/arguments, 0.25 cho `Assigned!`, 1.0 cho phần còn lại).",
+  "setup": "Môi trường giả lập xây dựng trên Habitat 3.0 với các cảnh nội thất từ HSSD-200, robot Fetch manipulator mang camera egocentric, nhiều avatar người (1 người nói, các avatar khác làm distractor). Giọng nói được sinh bởi Qwen3-TTS, mô phỏng âm thanh binaural qua SoundSpaces 2.0. Tập dữ liệu gồm 2.000 episodes cơ sở (1.790 train trên 34 cảnh, 210 val trên 4 cảnh) tạo ra 150k mẫu huấn luyện multitask; đánh giá trên 400 episodes (200 seen scenes, 200 unseen scenes qua 11 cảnh mới) chia làm 3 dạng query: Explicit Target, Spatial Reference, Implicit Intent (tỉ lệ 4:3:3). So sánh với 4 baselines: Random, zero-shot Omni-VLM, Modular Language Agent (Qwen2.5-7B + Whisper + audio localizer + GroundingDINO + SAM) và LLM Planner (truy cập ground-truth scene graph).",
+  "results": [
+   "Trên tập seen scenes, phương pháp đạt overall success rate (OSR) 20.5%, vượt LLM Planner (12.5%), Modular Language Agent (6.0%), Omni-VLM (0.0%) và Random (0.0%), với số bước Steps thấp nhất là 2568.5.",
+   "Trên tập unseen scenes, phương pháp đạt OSR 17.0%, vượt LLM Planner (11.5%), Modular Language Agent (7.0%), Omni-VLM (0.0%) và Random (0.0%), với số bước Steps 2685.5.",
+   "Về các loại yêu cầu trên unseen scenes: đạt ESR 18.8%, RSR 15.0%, ISR 16.7% (so với LLM Planner lần lượt là 17.5%, 1.7%, 13.3%).",
+   "Ablation study trên tập unseen scenes: Baseline monaural đạt OSR 3.5% (TSA 34.4%, CDSR 15.9%); thêm Spatial Audio tăng OSR lên 7.5% (TSA 46.5%, CDSR 25.0%); thêm Motion Adapter tăng OSR lên 11.0% (TSA 43.5%, CDSR 34.4%); mô hình đầy đủ (+ Multitask + loss weighting) đạt OSR 17.0% (TSA 47.6%, CDSR 49.3%).",
+   "Sai số định vị của Motion Adapter trên tập val Stage 2 đạt wrapped azimuth MAE 19.41 độ và horizontal-distance MAE 1.058 m.",
+   "Khi có âm thanh môi trường gây nhiễu (distractor cùng công suất), hiệu năng trên tập unseen sụt giảm mạnh: OSR giảm từ 17.0% xuống 6.5%, TSA giảm từ 47.6% xuống 37.2%, CDSR giảm từ 49.3% xuống 27.1%."
+  ],
+  "limitations": "Hiệu năng giảm mạnh khi gặp nhiễu âm thanh đồng thời (spatial distractors). Tỷ lệ thành công đặt vật phẩm lên bề mặt gần người nói (Spatial Reference - Destination) rất thấp (chỉ đạt 3.3%). Chưa đánh giá hay triển khai trên phần cứng robot thực tế ngoài môi trường giả lập Habitat.",
+  "takeaways": "Tích hợp biểu diễn âm thanh không gian trực tiếp vào LLM/VLM kết hợp với cơ chế bù trừ chuyển động (Motion Adapter) là giải pháp khả thi để giải quyết các tác vụ embodied tương tác người-máy dài hơi khi tín hiệu âm thanh chỉ xuất hiện một lần duy nhất.",
+  "strengths": [
+   "Định nghĩa tác vụ mới kết hợp speech, spatial audio và manipulation",
+   "Thiết kế Motion Adapter thông minh cập nhật không gian không cần đệ quy",
+   "Chương trình huấn luyện 3 giai đoạn kết hợp multitask mạch lạc",
+   "Vượt trội rõ rệt các baseline modular và LLM planner"
+  ],
+  "weaknesses": [
+   "Kém bền vững trước tạp âm môi trường đồng thời",
+   "Hiệu năng tổng thể còn khiêm tốn (17-20% OSR)",
+   "Chưa thử nghiệm trên robot vật lý ngoài đời thực"
+  ],
+  "context": "Ruohao Guo et al. (China Agricultural University, MBZUAI, UC Berkeley) - Đăng tải trên arXiv cs.CV (2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

@@ -1,0 +1,48 @@
+{
+ "id": "hf-model:mehdi-hf/tiny-ava",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kế thừa kiến trúc tiny-voca sẵn có nhưng mở rộng thành công sang bài toán song ngữ Ba Tư - Anh siêu nhẹ với IPA thống nhất.",
+  "credibility": "Dự án nguồn mở độc lập trên Hugging Face, có tài liệu rõ ràng, chia sẻ checkpoint và mã nguồn đầy đủ nhưng chưa qua bình duyệt học thuật.",
+  "technical": "Quy trình kỹ thuật chỉn chu từ tích hợp vocoder source-filter, bảng IPA thống nhất, điều khiển F0/stress/speed đến tối ưu ONNX và ứng dụng Android.",
+  "impact": "Rất hữu ích cho cộng đồng xử lý ngôn ngữ Ba Tư và ứng dụng trợ năng TalkBack trên thiết bị di động, dù số lượt quan tâm ban đầu ở mức vừa phải.",
+  "evidence": "Cung cấp đầy đủ số liệu đo lường tốc độ RT trên CPU, bảng đối chiếu WER/CER bằng Whisper, audio mẫu và đồ thị huấn luyện 140k bước."
+ },
+ "summary": {
+  "tldr": "tiny-ava là dòng mô hình Text-to-Speech (TTS) siêu nhẹ và tốc độ cao hỗ trợ song ngữ Ba Tư (Persian/Farsi) và tiếng Anh, phát triển dựa trên kiến trúc `tiny-voca`. Phiên bản v2 chỉ có 8.20M tham số (34.4 MB định dạng ONNX) tích hợp sẵn bộ tạo dạng sóng source-filter, cho phép chạy offline hoàn toàn trên CPU di động hoặc trình duyệt.",
+  "problem": "Nhu cầu triển khai các mô hình TTS chất lượng tốt hỗ trợ tiếng Ba Tư và tiếng Anh (bao gồm khả năng code-switching) trực tiếp trên thiết bị biên (edge devices như Android TalkBack, trình duyệt web) bị hạn chế bởi kích thước mô hình lớn và độ trễ cao của các kiến trúc TTS thông thường.",
+  "method": "Mô hình được huấn luyện từ đầu (train from scratch) dựa trên kiến trúc `tiny-voca` với bộ tạo dạng sóng (waveform generator) source-filter tích hợp: \n- **Biểu diễn ký tự/âm vị**: Bảng ký hiệu IPA thống nhất gồm 84 symbol hỗ trợ cả FA và EN cùng dấu câu, bao bọc bởi `<bos>` và `<eos>`.\n- **Đầu vào (ONNX)**: Gồm `tokens` ($[1, N]$), `stress` ($[1, N]$: $0$ không nhấn, $1$ trọng âm chính, $2$ trọng âm phụ cho EN hoặc ezafe rõ ràng cho FA), `voice` ($[1]$: $0$ cho Parisa, $2$ cho Mana, $3$ cho Maya), `speed` ($[1]$), `pitch_shift` ($[1]$: cộng vào log F0, $0.058 \\approx +1$ semitone), và `pitch_range` ($[1]$: co giãn F0 quanh trung bình câu).\n- **Đầu ra**: Âm thanh mono tần số $24\\text{ kHz}$ và mảng `durations` thời lượng dự đoán cho từng token (frame $256$ mẫu $= 10.67\\text{ ms}$).\n- **Dữ liệu huấn luyện**: Mana (dữ liệu studio người thật từ dataset `MahtaFetrat/Mana-TTS` HIGH), Parisa (dữ liệu Chatterbox Run C bao gồm 1,494 âm tố 'ژ'), và Maya (dữ liệu EN từ `n4ze3m/tiny-voca`). Căn chỉnh offline (annotation) dùng `facebook/wav2vec2-lv-60-espeak-cv-ft`.",
+  "setup": "Mô hình xuất ra ONNX opset 17 float32 và PyTorch weights, tối ưu cho CPU. Đánh giá kiểm thử ASR sử dụng `faster-whisper large-v3` trên tập held-out test clips. Frontend G2P đề xuất kèm theo gồm `persian-g2p-tiny` (16 MB) và `persian-g2p-0.6b` (596M).",
+  "results": [
+   "Tốc độ suy luận CPU trên v2 (8.20M tham số, 34.4 MB ONNX): Đạt 34.1× Real Time (RT) trên 1 luồng CPU và 81.2× RT trên 4 luồng CPU (phiên bản v1 đạt 41.9× RT trên 1 luồng và 83.3× RT trên 4 luồng).",
+   "Chất lượng giọng Mana (Persian, Real human studio): CER v2 đạt 5.79% (so với Reference CER là 8.13%); WER v2 đạt 32.28% (so với Reference WER là 40.94%).",
+   "Chất lượng giọng Parisa (Persian, Chatterbox Run C): CER v2 đạt 7.48% (so với Reference CER là 9.33%); WER v2 đạt 40.14% (so với Reference WER là 44.66%).",
+   "Chất lượng giọng Maya (English, tiny-voca): CER v2 đạt 2.78% (Reference CER là 1.72%); WER v2 đạt 10.58% (Reference WER là 7.94%)."
+  ],
+  "limitations": "Tài liệu không cung cấp đánh giá chất lượng bằng điểm MOS chủ quan từ con người; việc tăng tốc độ nói (speed) trên mô hình nơ-ron bị giới hạn tối đa quanh mức 1.3× (phải dùng Sonic WSOLA cho dải 1.5×–3.5×); WER trên các giọng tiếng Ba Tư vẫn còn tương đối cao (>30%).",
+  "takeaways": "Là lựa chọn phù hợp cho các kỹ sư xây dựng hệ thống đọc màn hình (TalkBack/Accessibility), thiết bị nhúng hoặc chatbot chạy trực tiếp trên thiết bị (Android, web/WASM) cần TTS offline tốc độ cực nhanh với chi phí tài nguyên phần cứng tối thiểu cho tiếng Ba Tư và tiếng Anh.",
+  "strengths": [
+   "Kích thước siêu nhỏ gọn (8.2M tham số, 34.4 MB ONNX)",
+   "Tốc độ suy luận ấn tượng (lên tới 81.2× RT)",
+   "Hỗ trợ song ngữ Persian - English và code-switching",
+   "Cung cấp sẵn ONNX runtime và mã nguồn Android"
+  ],
+  "weaknesses": [
+   "WER trên tiếng Ba Tư còn khá cao (>32%)",
+   "Thiếu đánh giá thính giác chủ quan (MOS)",
+   "Phụ thuộc thuật toán ngoài (WSOLA) khi speed > 1.3×"
+  ],
+  "context": "Tác giả Mehdi Allahyari (OncillaAI), phát hành dưới dạng mã nguồn mở và checkpoint cộng đồng trên Hugging Face kèm repository trên GitHub."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

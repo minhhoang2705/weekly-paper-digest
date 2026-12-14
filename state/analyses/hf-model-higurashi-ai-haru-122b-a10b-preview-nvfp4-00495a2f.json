@@ -1,0 +1,51 @@
+{
+ "id": "hf-model:higurashi-ai/Haru-122B-A10B-Preview-NVFP4",
+ "topic": "Speech LLM",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Kết hợp quy mô 122B-A10B MoE full-duplex speech-to-speech với MeanFlow 1 bước ở 7.5 Hz và QAT NVFP4 chọn lọc có router bias cho phép chạy trên 1 GPU Blackwell là bước tiến mới trong hệ sinh thái mở, dù kiến trúc khung hình kế thừa từ Haru-4B.",
+  "credibility": "Trọng số Apache 2.0, mã nguồn vLLM-Omni và thông số lượng tử hóa được công bố minh bạch bởi higurashi-ai, nhưng chưa có bài báo bình duyệt hay tài liệu chi tiết về dữ liệu và quy trình huấn luyện.",
+  "technical": "Thiết kế kỹ thuật chặt chẽ khi áp dụng QAT NVFP4 (E2M1/E4M3 ModelOpt) riêng cho routed experts, giữ BF16 cho các khối nhạy cảm, xử lý tường minh router bias và tích hợp kernel cutlass trên vLLM-Omni.",
+  "impact": "Phát hành mở hoàn chỉnh trọng số, mã nguồn suy luận thời gian thực, bản GGUF thay thế và đạt tín hiệu quan tâm sớm (hf_trending=6, 877 lượt tải), giúp hạ ngưỡng phần cứng mô hình 122B full-duplex từ 250 GB xuống 80 GB.",
+  "evidence": "Dù có trọng số và mã nguồn chạy được để tự kiểm chứng, tài liệu hoàn toàn không cung cấp số liệu benchmark (WER, MOS, độ trễ) hay thực nghiệm so sánh chất lượng giữa bản NVFP4 QAT và bản BF16."
+ },
+ "summary": {
+  "tldr": "Haru-122B-A10B-Preview-NVFP4 là phiên bản lượng tử hóa 4-bit (NVFP4) qua quantization-aware training (QAT) của mô hình đối thoại giọng nói full-duplex 122B MoE (10B active) từ higurashi-ai, phát triển tiếp từ Qwen3.5-122B-A10B. Mô hình giảm dung lượng từ khoảng 250 GB (bfloat16) xuống khoảng 80 GB, cho phép chạy thời gian thực trên một GPU Blackwell duy nhất với giấy phép Apache 2.0.",
+  "problem": "Các mô hình Speech LLM full-duplex cỡ lớn như Haru-122B-A10B-Preview (bfloat16) tiêu tốn khoảng 250 GB VRAM, đòi hỏi nhiều GPU để triển khai. Để đưa năng lực hội thoại giọng nói song công đa ngôn ngữ quy mô 122B xuống hạ tầng 1 GPU mà vẫn giữ độ ổn định và độ chính xác của cơ chế chọn expert trong MoE, nhóm tác giả áp dụng QAT sang định dạng NVFP4 thay vì lượng tử hóa sau huấn luyện (PTQ).",
+  "method": "Kiến trúc kế thừa khung khung hình (frame layout) 7.5 Hz của Haru-4B: cứ mỗi khung 133 ms, speech latent của người dùng, text token trước đó và speech latent trước đó của mô hình được cộng lại (summed) thành một vị trí đầu vào cho language model, từ đó dự đoán text token tiếp theo và speech latent tiếp theo qua MeanFlow head. Các thành phần chính gồm: (1) **Language model**: backbone Qwen3.5-122B-A10B với 48 layers (linear attention, xen kẽ full attention ở mỗi lớp thứ 4), hidden size 3072, 256 routed experts (kích hoạt 8 experts mỗi token) cộng 1 shared expert; sử dụng **router bias** học được (`lm.layers.N.mlp.expert_bias`, float32) cộng vào router logits khi chọn 8 experts, nhưng trọng số trộn lại tính bằng softmax trên logits chưa cộng bias. (2) **Audio codec**: VibeVoice acoustic tokenizer dạng causal, tần số lấy mẫu 24 kHz, 3200 samples mỗi latent. (3) **Audio head**: 4-layer MLP theo cơ chế MeanFlow, sinh mẫu trong 1 bước (1 sampling step), guidance scale từ 1 đến 2 (mặc định 1.5). Quy trình huấn luyện gồm 4 bước: khởi tạo từ Qwen3.5-122B-A10B; continued pretraining với các khối audio trên dữ liệu hội thoại giọng nói; SFT ngắn để ổn định hội thoại trên 300 hours hội thoại full-duplex tổng hợp (từ full-duplex LLM và full-duplex TTS nội bộ) kết hợp bản ghi hội thoại 2 kênh thực tế; cuối cùng là **QAT** từ bản bfloat16 với learning rate 1e-5, lượng tử hóa trọng số và đầu vào của các routed experts (`lm.layers.N.mlp.experts.*`) sang NVIDIA ModelOpt NVFP4 trong forward pass (gồm `weight` dạng E2M1 đóng gói 2 giá trị/byte, `weight_scale` E4M3 cho mỗi khối 16 đầu vào, `weight_scale_2` theo từng expert trong đó gate và up dùng chung, và `input_scale` hiệu chuẩn theo expert). Attention, linear attention, shared experts, router, embeddings, output layer, phần audio và codec giữ nguyên bfloat16; attention cache có lượng tử hóa khi huấn luyện (`kv_cache_amax.json`) nhưng không áp dụng scale lúc suy luận.",
+  "setup": "Mô hình hỗ trợ 9 ngôn ngữ (en, es, pt, de, fr, zh, ja, ru, ko) và phát hành kèm mã nguồn tại `github.com/higurashi-ai/Haru` (>= v0.2.0). Suy luận dùng `vllm==0.32.0`, `vllm-omni==0.32.0`, plugin `haru_vllm` và web demo `haru.server` trên 1 GPU NVIDIA Blackwell (RTX PRO 6000, B200, B300, DGX Spark GB10). Cấu hình deploy bắt buộc chọn backend `cutlass` của vLLM để truyền danh sách expert từ ngoài vào (do có router bias) và giữ riêng 1 `input_scale` mỗi expert; FlashInfer TRT-LLM (mặc định trên Blackwell) bị từ chối lúc khởi chạy. GPU dưới 80 GB có thể dùng bản GGUF (NVFP4 hoặc IQ2_S + IQ4_XS) qua `haru_llama` (để experts ở host memory). Mô hình không kèm giọng mẫu, yêu cầu người dùng cung cấp đoạn audio sạch 1 người nói dài 3 seconds to 3 minutes. Tập benchmark, baseline đánh giá, metric và compute huấn luyện: Không được nêu trong tài liệu.",
+  "results": [
+   "Các chỉ số đánh giá định lượng (WER, MOS, độ trễ suy luận, chất lượng hội thoại và so sánh suy giảm giữa BF16 và NVFP4): Không được nêu trong tài liệu.",
+   "Dung lượng triển khai: bản NVFP4 chiếm khoảng 80 GB và chạy trên 1 GPU Blackwell (RTX PRO 6000, B200, B300, DGX Spark GB10), so với khoảng 250 GB trên một hoặc nhiều GPU của bản gốc bfloat16 (`Haru-122B-A10B-Preview`).",
+   "Quy mô và độ thưa mô hình: 122B tổng tham số với 10B active mỗi token (256 experts, chọn 8 experts + 1 shared expert), chỉ lượng tử hóa routed experts sang 4-bit NVFP4 (E2M1 + E4M3 block scale per 16 inputs).",
+   "Tốc độ khung hình và sinh âm thanh: 7.5 Hz (133 ms mỗi frame, 3200 samples ở 24 kHz) với 1 sampling step trên MeanFlow 4-layer MLP head (guidance scale 1 to 2, mặc định 1.5).",
+   "Dữ liệu tinh chỉnh ổn định (SFT): 300 hours hội thoại full-duplex tổng hợp kết hợp các bản ghi hội thoại 2 kênh thực tế; QAT chạy từ bản BF16 với learning rate 1e-5."
+  ],
+  "limitations": "Đây là bản research preview: dù có thể đối thoại tự nhiên đa ngôn ngữ, mô hình không đáng tin cậy về kiến thức thực tế và không tuân theo chỉ dẫn (instruction following) như một trợ lý chuẩn. Mô hình có thể dừng trả lời và im lặng trong một số cuộc hội thoại; hành vi phụ thuộc mạnh vào character card và đoạn giọng tham chiếu. Khả năng nhái giọng tiềm ẩn rủi ro bản quyền nếu dùng giọng không được phép. Ngoài ra, tài liệu không cung cấp bất kỳ benchmark định lượng hay đánh giá so sánh chất lượng với bản BF16 nào, và bản NVFP4 bị giới hạn phần cứng ở dòng GPU Blackwell >= 80 GB.",
+  "takeaways": "Kỹ sư Speech LLM có thể tham khảo công thức kết hợp MoE 122B-A10B với continuous audio latent 7.5 Hz, MeanFlow 1 bước và QAT chọn lọc trên routed experts (NVFP4) để nén mô hình full-duplex xuống 1 GPU 80 GB mà không làm hỏng các thành phần nhạy cảm như attention, audio codec hay router. Chi tiết kỹ thuật về `expert_bias` và lý do phải ép vLLM dùng kernel `cutlass` thay vì FlashInfer TRT-LLM là lưu ý triển khai thực tế rất đáng giá khi phục vụ MoE tùy biến trên Blackwell.",
+  "strengths": [
+   "Mở mã nguồn và trọng số Apache 2.0",
+   "Nén 122B MoE xuống 80 GB qua QAT NVFP4",
+   "Kiến trúc full-duplex 7.5 Hz, MeanFlow 1 bước",
+   "Tích hợp sẵn vLLM-Omni, web demo và GGUF",
+   "Giữ BF16 cho audio, router, attention nhạy cảm"
+  ],
+  "weaknesses": [
+   "Thiếu hoàn toàn benchmark định lượng và ablation",
+   "Chưa có báo cáo suy giảm BF16 vs NVFP4",
+   "Có thể im lặng đột ngột, kém tuân thủ chỉ dẫn",
+   "Yêu cầu GPU Blackwell 80 GB và backend cutlass"
+  ],
+  "context": "Do higurashi-ai phát hành trên Hugging Face (research preview, Apache 2.0; dùng VibeVoice codec bản quyền Microsoft MIT), kèm repo GitHub higurashi-ai/Haru."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

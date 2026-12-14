@@ -1,0 +1,85 @@
+{
+  "id": "gh:renakoni/voicebag",
+  "slug": "gh-renakoni-voicebag-5e042823",
+  "kind": "repo",
+  "topic": "TTS",
+  "title": "Renakoni/VoiceBag",
+  "analyzed_week": "2026-W50",
+  "old_total": 66.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 56.32,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3239,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3239
+      }
+    ],
+    "prompt_token_count": 11631,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 11631
+      }
+    ],
+    "thoughts_token_count": 3484,
+    "total_token_count": 18354
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**VoiceBag** là một ứng dụng Android mã nguồn mở đóng vai trò trạm làm việc tổng hợp giọng nói (speech workstation) chạy hoàn toàn offline, tích hợp 6 mô hình TTS và voice cloning hiện đại (GPT-SoVITS, Ming-TTS 0.5B, Qwen3-TTS-0.6B, VoxCPM 1.5, CosyVoice3-0.5B, OmniVoice) trong cùng một giao diện. Dự án nổi bật nhờ kiến trúc backend mô-đun kết hợp tăng tốc phần cứng dị thể (CPU + GPU + Qualcomm Snapdragon NPU), giúp nhiều mô hình lớn đạt tốc độ nhanh hơn thời gian thực (`RTF < 1.0`) ngay trên điện thoại mà không cần cloud hay GPU máy tính.",
+    "problem": "Các mô hình TTS và zero-shot voice cloning mã nguồn mở chất lượng cao thường đòi hỏi GPU máy tính hoặc dịch vụ cloud, gây rào cản về quyền riêng tư, chi phí và khả năng sử dụng di động. Việc đóng gói nhiều mô hình khác nhau với các runtime riêng biệt lên Android lại gặp thách thức về kích thước APK, tài nguyên lưu trữ và độ trễ suy luận quá cao nếu chỉ chạy trên CPU.",
+    "method": "VoiceBag sử dụng kiến trúc backend mô-đun tách rời app shell và inference backends (tải và gỡ từng runtime/resource pack theo nhu cầu), dùng chung thư viện giọng nói, xuất audio, gửi tin nhắn thoại QQ gốc và local HTTP API (`127.0.0.1`, truy cập được từ máy tính qua ADB port forwarding). Điểm cốt lõi về kỹ thuật là phối hợp nhiều engine suy luận (**ONNX Runtime** tùy biến hỗ trợ WebGPU, **ggml**, **MNN**) cùng các backend phần cứng dị thể (**WebGPU**, **Vulkan**, **OpenCL**, **Qualcomm QNN GPU** và **Hexagon HTP NPU**) tùy theo cấu trúc từng mô hình: (1) **GPT-SoVITS** chạy CPU + WebGPU; riêng V4 (4-step) ở chế độ GPU + NPU phân bổ mỗi acoustic chunk gồm 3 bước trên Hexagon HTP và 1 bước trên WebGPU; (2) **Ming-TTS 0.5B** dùng WebGPU và tăng tốc acoustic synthesis qua QNN (lưu cache QNN context ~205 MB); (3) **Qwen3-TTS-0.6B** chạy Talker trên 4 luồng CPU (`int8mm` kernel), codec trên Vulkan (`Vulkan0`) và offload các lớp DAC sang Hexagon v75 (`HTP0`); (4) **VoxCPM 1.5** giải mã audio trên Adreno OpenCL và offload LocDiT lên Hexagon HTP (giảm median patch latency đoạn dài từ `111.11 ms` xuống `42.33 ms`); (5) **CosyVoice3-0.5B** chạy Flow trên Adreno OpenCL (MNN), LLM qua `cosyvoice.cpp` / `ggml` và tùy chọn offload một phần HiFT decoder lên HTP; (6) **OmniVoice** chạy trên QNN GPU kết hợp HTP (đoạn dài chia 6 internal segments trên graph `b384`). Ứng dụng còn hỗ trợ chuyển đổi trọng số cục bộ `.ckpt` / `.pth` (GPT-SoVITS) và `config.json` / `.safetensors` (Qwen3-TTS-0.6B) ngay trên thiết bị, cùng tính năng gửi voice message QQ gốc qua Android Wireless debugging (giới hạn dưới 60 giây).",
+    "setup": "**Yêu cầu hệ thống**: Thiết bị Android ARM64 (`arm64-v8a`), Android 11+ (riêng VoxCPM 1.5, CosyVoice3-0.5B và OmniVoice yêu cầu Android 12+; OmniVoice yêu cầu thêm Snapdragon QNN GPU). Ứng dụng được tinh chỉnh chuyên biệt cho chip Qualcomm Snapdragon. **Build từ mã nguồn**: Cần JDK 21, Android SDK 37 (kèm NDK và CMake) và Python 3.12+; bản WebGPU cho GPT-SoVITS cần tự build custom ONNX Runtime. **Ngôn ngữ hỗ trợ**: Tùy mô hình (Qwen3-TTS-0.6B hỗ trợ 10 ngôn ngữ; CosyVoice3-0.5B và OmniVoice hỗ trợ 9 ngôn ngữ; VoxCPM 1.5 hỗ trợ tiếng Trung và tiếng Anh; GPT-SoVITS hỗ trợ cross-lingual cloning). **Thiết lập benchmark**: Đo trên **Xiaomi 14 (Snapdragon 8 Gen 3, 16 GB RAM)** với cùng một câu tiếng Trung ngắn (~3.5–5 s) và đoạn văn dài (~19–26 s), voice cloning dùng file tham chiếu 4.325 s, chạy 10 lần mỗi cấu hình ở nhiệt độ phòng sau khi warm cache (báo cáo mean ± std). **Độ đo & baseline**: RTF ($\\text{Inference time} \\div \\text{Audio duration}$), ASR agreement bằng SenseVoice offline ($1 - \\text{character edit distance} \\div \\text{reference length}$), Relative RMS error so với PyTorch FP32 (cho GPT-SoVITS), First PCM latency, nhiệt độ bề mặt và Android thermal status. Baseline desktop cho GPT-SoVITS chạy repo CUDA chính thức trên RTX 3070 Ti Laptop (8 GB VRAM, 16 GB RAM).",
+    "results": [
+      "**GPT-SoVITS V2 Pro Plus**: Chế độ GPU + NPU đạt Short RTF `0.627 ± 0.286`, Long RTF `0.511 ± 0.007` (so với RTX 3070 Ti Laptop `0.341 ± 0.089` / `0.265 ± 0.007`), Relative RMS error `0.2323%` (ngắn) / `0.2351%` (dài) so với PyTorch FP32, ASR agreement `99.72%`.",
+      "**GPT-SoVITS V4 (4-step)**: Bật GPU + NPU giảm Short RTF **36.4%** (`1.992 → 1.267`) và Long RTF **49.1%** (`1.822 → 0.927`, nhanh hơn real-time) so với GPU; ASR agreement `100.00% / 99.21%`, `0` mẫu clipping.",
+      "**GPT-SoVITS V5 Turbo**: GPU + NPU đạt Short RTF `1.313 ± 0.074`, Long RTF `0.954 ± 0.021` (so với GPU `2.038` / `1.816` và RTX 3070 Ti Laptop `0.416` / `0.278`); Relative RMS error `1.4489%` / `0.6537%`, ASR agreement `99.62%`.",
+      "**Ming-TTS 0.5B (44.1 kHz)**: GPU + NPU giảm Long RTF **45.5%** (`1.055 → 0.574`) và giảm end-to-end latency từ `25.70 ± 1.03 s` xuống `16.42 ± 0.52 s`; ASR agreement `100.00% / 99.89%`.",
+      "**Qwen3-TTS-0.6B (`Q4_K_M`, 24 kHz)**: GPU + NPU giảm Short RTF từ `1.105` xuống `0.991` và Long RTF **9.5%** (`0.781 → 0.707`), First PCM `1.48 ± 0.01 s`, ASR agreement `100.00%` (`0` edit distance trên cả 44 clip); runtime v6 nhanh hơn v5 từ **9.6%** đến **15.5%** với 10/10 bit-exact parity; warm reference-free streaming bắt đầu sau `0.307 s`.",
+      "**VoxCPM 1.5 (`Q8_0`, 44.1 kHz)**: GPU + NPU giảm Short RTF **41.5%** (`0.861 → 0.504`) và Long RTF **46.6%** (`0.865 → 0.462`), First PCM `0.93 ± 0.01 s` (ngắn) / `1.11 ± 0.02 s` (dài), ASR agreement `100.00%`.",
+      "**CosyVoice3-0.5B (`Q4`, 24 kHz)**: Pure GPU (`CPU + Adreno OpenCL`) nhanh hơn GPU + NPU trên Xiaomi 14 với Short RTF `0.730 ± 0.004` và Long RTF `0.610 ± 0.006` (bật HTP làm tăng RTF **+19.0%** câu ngắn và **+6.5%** đoạn dài lên `0.868` / `0.650`); ASR agreement `100.00%` (`0 / 2120` edit distance).",
+      "**OmniVoice (`FP16`, 24 kHz)**: GPU + NPU tăng tốc **3.32×** câu ngắn (`2.917 → 0.879`) và **3.37×** đoạn dài (`3.436 → 1.019`), ASR agreement `100.00%`, `0` mẫu clipping."
+    ],
+    "limitations": "Ứng dụng chỉ được tối ưu cho chip Qualcomm Snapdragon (không hỗ trợ tối ưu cho MediaTek Dimensity) và toàn bộ benchmark mới chỉ đo trên một thiết bị flagship duy nhất là Xiaomi 14 (Snapdragon 8 Gen 3, 16 GB RAM). Đánh giá chủ yếu dùng một câu ngắn và một đoạn dài tiếng Trung, thiếu đánh giá chất lượng cảm nhận chủ quan (MOS), độ tương đồng người nói (speaker similarity) và benchmark đa ngôn ngữ định lượng. Độ trễ cold start và biên dịch cache lần đầu còn cao (ví dụ Ming-TTS biên dịch đồ thị NPU mất `17.53 s`, cache ~205 MB; CosyVoice3 warmup OpenCL mất `44.27 s`). Một số edge-case chưa ổn định: VoxCPM 1.5 trên đường HTP vẫn có thể crash worker process với audio tham chiếu siêu ngắn (~100 ms) hoặc bị cắt cụt; OmniVoice gặp thermal status 3 ở một lượt chạy dài (`htp-long-06`); độ trễ interactive streaming tap-to-play chưa được đo. Ngoài ra, phiên bản 1.2.0+ không thể cài đè lên bản cũ hơn 1.2.0.",
+    "takeaways": "VoiceBag là tài liệu tham khảo thực tiễn rất giá trị cho kỹ sư speech/edge AI muốn triển khai các mô hình TTS hiện đại (autoregressive, flow matching, diffusion/DiT) xuống thiết bị di động. Kết quả benchmark cho thấy tăng tốc NPU (Hexagon HTP) mang lại hiệu quả vượt trội cho các khối tính toán nặng cố định như DiT/acoustic diffusion (giảm RTF 36%–70% trên OmniVoice, VoxCPM, Ming-TTS, GPT-SoVITS V4), nhưng không phải lúc nào cũng nhanh hơn GPU (như trường hợp offload HiFT trong CosyVoice3). Kiến trúc tách shell khỏi runtime/model packs và cung cấp local HTTP API cũng là mẫu thiết kế hợp lý để tích hợp TTS offline vào các ứng dụng Android khác.",
+    "strengths": [
+      "Tích hợp 6 mô hình TTS offline đa dạng",
+      "Tăng tốc dị thể GPU và Snapdragon NPU",
+      "Đạt tốc độ nhanh hơn thời gian thực",
+      "Benchmark minh bạch, báo cáo cả ca lỗi",
+      "Hỗ trợ local HTTP API và streaming playback"
+    ],
+    "weaknesses": [
+      "Chỉ tối ưu cho chip Qualcomm Snapdragon",
+      "Thiếu đánh giá MOS và độ giống giọng",
+      "Chỉ benchmark trên một thiết bị duy nhất",
+      "Warmup lâu và còn lỗi với audio ngắn"
+    ],
+    "context": "Phát triển bởi tác giả độc lập Renakoni, phát hành mã nguồn mở theo giấy phép GNU AGPL-3.0 trên GitHub (phiên bản mới nhất trong tài liệu là VoiceBag 1.3.0)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Dự án không đề xuất kiến trúc mô hình TTS mới, nhưng nổi bật ở góc độ tích hợp đa mô hình TTS/voice cloning tiên tiến với phân bổ tính toán dị thể GPU+NPU hoàn chỉnh trong một ứng dụng Android.",
+    "credibility": "Là dự án cá nhân mã nguồn mở (AGPL-3.0) không qua bình duyệt học thuật, nhưng có bản phát hành v1.3.0 rõ ràng, dẫn nguồn đầy đủ các thư viện gốc và báo cáo thực nghiệm minh bạch.",
+    "technical": "Thể hiện năng lực kỹ thuật hệ thống on-device rất vững khi kết hợp đồng thời custom ONNX Runtime (WebGPU), ggml, MNN, Vulkan, OpenCL, QNN và Hexagon HTP cùng chuyển đổi trọng số trực tiếp trên điện thoại.",
+    "impact": "Đạt mức độ quan tâm tốt trên cộng đồng (604 GitHub stars, 51 forks) và mang lại giá trị ứng dụng cao nhờ đưa các mô hình TTS/voice cloning hàng đầu chạy offline nhanh hơn thời gian thực kèm local HTTP API.",
+    "evidence": "Cung cấp bộ benchmark chi tiết 10 lần lặp (mean ± std) trên cả 6 mô hình với RTF, First PCM, ASR agreement, RMS error và trạng thái nhiệt, nhưng còn hạn chế do chỉ đo trên một máy Xiaomi 14 và thiếu MOS/speaker similarity."
+  },
+  "total": 65.0
+}

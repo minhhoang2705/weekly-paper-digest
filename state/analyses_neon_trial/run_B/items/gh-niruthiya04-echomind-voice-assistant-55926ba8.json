@@ -1,0 +1,88 @@
+{
+  "run": "run_B",
+  "id": "gh:niruthiya04/echomind-voice-assistant",
+  "slug": "gh-niruthiya04-echomind-voice-assistant-55926ba8",
+  "kind": "repo",
+  "topic": "Voice Agent",
+  "title": "Niruthiya04/echomind-voice-assistant",
+  "analyzed_week": "2026-W49",
+  "old_total": 28.7,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 42.59,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "cache_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3135
+      }
+    ],
+    "cached_content_token_count": 3135,
+    "candidates_token_count": 1751,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 1751
+      }
+    ],
+    "prompt_token_count": 5192,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 5192
+      }
+    ],
+    "thoughts_token_count": 2716,
+    "total_token_count": 9659
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "EchoMind Voice Assistant là một ứng dụng desktop ưu tiên chạy cục bộ (local-first) nhằm thu âm, nhận dạng giọng nói (ASR) theo thời gian thực, lưu trữ vào SQLite kèm vector embedding và hỗ trợ hỏi đáp RAG dựa trên nội dung đã nói. Dự án hướng tới quyền riêng tư và vận hành offline bằng các mô hình GGUF, Whisper, Nemotron hoặc Fun-ASR. Tuy nhiên, README thiếu chi tiết kỹ thuật sâu, không có benchmark và chứa nhiều mâu thuẫn nội tại đáng chú ý.",
+    "problem": "Người dùng có nhu cầu ghi lại các cuộc hội thoại, chuyển thành văn bản và truy vấn lại thông tin đã nói bằng ngôn ngữ tự nhiên như một công cụ hỗ trợ trí nhớ/trợ năng mà không phải gửi âm thanh hay transcript nhạy cảm lên đám mây. Đồng thời, phản hồi của chatbot cần được neo chặt (grounded) vào nội dung thực tế đã ghi âm, kèm khả năng truy vết ngược về mốc thời gian (timestamp) thay vì để LLM tự suy đoán.",
+    "method": "Hệ thống mô tả một pipeline local-first gồm 5 giai đoạn khép kín trên thiết bị: (1) **Capture**: Giao diện trình duyệt thu âm theo từng buffer ngắn khi người dùng chủ động mở phiên, hỗ trợ tạm dừng/dừng và gắn timestamp cho từng đoạn. (2) **Live transcription**: Mô hình ASR cục bộ (họ Whisper, hoặc native runtime Nemotron và Fun-ASR để giảm độ trễ) chuyển đổi tăng dần (incremental) từng buffer thành văn bản hiển thị trực tiếp và chốt (commit) vào phiên khi hoàn tất; có tùy chọn cloud ASR là Sarvam Saaras v3 cho các ngôn ngữ Ấn Độ (mặc định tắt, chỉ kích hoạt khi người dùng nhập credentials). (3) **Memory indexing**: Các đoạn transcript đã chốt được chia nhỏ (chunked), tạo vector bằng mô hình embedding cục bộ và lưu vào cơ sở dữ liệu SQLite cùng timestamp và session ID; hệ thống có cơ chế fallback tất định (deterministic lexical/embedding fallback) để vẫn tìm kiếm được khi chưa tải mô hình embedding. (4) **Retrieval-augmented chat**: Câu hỏi người dùng được embed để truy hồi các đoạn transcript liên quan nhất từ kho cục bộ, rồi đưa vào mô hình chat định dạng GGUF (gắn thẻ `llama-cpp` / `llama-cpp-python`) nhằm sinh câu trả lời có trích dẫn nguồn và làm sạch transcript; nếu không tìm thấy ngữ cảnh phù hợp, hệ thống báo không có thông tin thay vì suy đoán. (5) **Persistence & isolation**: Cơ sở dữ liệu, embedding, trọng số mô hình và cấu hình lưu trong thư mục cục bộ tách khỏi version control, hỗ trợ đóng gói Docker chạy với user non-root và named volumes. Kiến trúc mã nguồn cụ thể, cơ chế VAD/streaming, chiến lược chunking và thuật toán tìm kiếm vector trong SQLite: Không được nêu trong tài liệu.",
+    "setup": "Thông tin môi trường trong tài liệu mâu thuẫn nhau: phần đầu giới thiệu là **Windows Desktop Client** cài qua PowerShell, yêu cầu Windows 10/11 (x64), PowerShell 5.1+ (không cần quyền Administrator) và kết nối internet để tải script từ GitHub Pages; ngược lại, bảng Compatibility và FAQ nêu nền tảng tham chiếu (reference target) là **macOS (Apple Silicon)**, hỗ trợ macOS (Intel), còn Linux và Windows mới ở trạng thái **Planned**. Yêu cầu runtime gồm Python 3.12 đến 3.14, tối thiểu 4 GB RAM (khuyến nghị 8 GB trở lên khi chạy đồng thời ASR, embedding và chat), trình duyệt hiện đại hỗ trợ micro, tùy chọn Docker Desktop 4.x+. Người dùng có thể chỉ định đường dẫn mô hình cục bộ, thư mục dữ liệu và thiết bị suy luận ASR (mặc định CPU) qua biến môi trường. Bộ dữ liệu đánh giá, baseline và cấu hình phần cứng thử nghiệm: Không được nêu trong tài liệu.",
+    "results": [
+      "Độ chính xác nhận dạng giọng nói (WER/CER), độ trễ streaming và chất lượng truy hồi RAG: Không được nêu trong tài liệu.",
+      "So sánh với các baseline hoặc đánh giá định lượng/người dùng: Không được nêu trong tài liệu.",
+      "Yêu cầu tài nguyên vận hành tối thiểu được công bố: 4 GB RAM (khuyến nghị từ 8 GB trở lên khi chạy đồng thời ASR, embedding và chat), Python 3.12–3.14.",
+      "Tín hiệu cộng đồng ghi nhận trên GitHub: 163 stars, 0 forks."
+    ],
+    "limitations": "Tài liệu không cung cấp bất kỳ đánh giá thực nghiệm nào (WER, độ trễ, mức tiêu thụ RAM/CPU, độ chính xác RAG). Nghiêm trọng hơn, README tồn tại nhiều mâu thuẫn nội tại: tiêu đề và mục cài đặt quảng bá là Windows Desktop Client chạy script PowerShell, nhưng bảng Compatibility ghi Windows mới là \"Planned\" và macOS Apple Silicon mới là mục tiêu tham chiếu; badge ghi giấy phép Apache-2.0 trong khi mục License ghi MIT License. Ngoài ra, tỷ lệ 163 stars / 0 forks kèm nút tải script PowerShell từ trang ngoài là dấu hiệu cần kiểm tra bảo mật cẩn trọng. Dự án cũng nêu rõ không phải thiết bị y tế hay máy trợ thính.",
+    "takeaways": "Mô hình kết hợp live ASR cục bộ (Whisper/Nemotron/Fun-ASR), kho nhớ SQLite gắn timestamp và RAG dùng GGUF có fallback là một thiết kế hợp lý, thiết thực cho bài toán trợ lý giọng nói bảo mật. Tuy nhiên, với kỹ sư speech, tài liệu hiện chỉ ở mức mô tả ý tưởng cấp cao; trước khi sử dụng hay tham khảo, cần đọc trực tiếp mã nguồn, xác minh nền tảng thực sự được hỗ trợ và tuyệt đối rà soát kỹ script PowerShell từ liên kết ngoài trước khi chạy.",
+    "strengths": [
+      "Kiến trúc local-first, ưu tiên quyền riêng tư",
+      "Hỗ trợ nhiều backend ASR: Whisper, Nemotron, Fun-ASR",
+      "Có fallback tất định khi chưa tải embedding",
+      "Hỗ trợ triển khai Docker non-root cô lập dữ liệu"
+    ],
+    "weaknesses": [
+      "Mâu thuẫn nghiêm trọng về nền tảng và giấy phép",
+      "Hoàn toàn thiếu benchmark và số liệu thực nghiệm",
+      "Thiếu chi tiết kỹ thuật về kiến trúc và streaming",
+      "Tín hiệu bất thường: 163 stars nhưng 0 forks"
+    ],
+    "context": "Phát hành trên GitHub bởi tài khoản cá nhân Niruthiya04 (không nêu tổ chức/phòng lab), mã nguồn mở (README ghi mâu thuẫn giữa Apache-2.0 và MIT), ghi nhận 163 stars và 0 forks."
+  },
+  "scores": {
+    "novelty": 2,
+    "credibility": 1,
+    "technical": 2,
+    "impact": 2,
+    "evidence": 1
+  },
+  "reasons": {
+    "novelty": "Pipeline kết hợp local ASR (Whisper/Nemotron/Fun-ASR), SQLite vector RAG và GGUF chat là sự tích hợp quen thuộc các công cụ sẵn có, không đề xuất phương pháp mới.",
+    "credibility": "Tài khoản cá nhân không rõ lai lịch và README chứa nhiều mâu thuẫn lớn (Windows PowerShell client vs Windows Planned/macOS Reference; Apache-2.0 vs MIT; 163 stars nhưng 0 forks) làm giảm mạnh độ tin cậy.",
+    "technical": "Tài liệu chỉ mô tả luồng xử lý ở mức khái niệm 5 bước, thiếu hoàn toàn chi tiết kiến trúc mã nguồn, chiến lược streaming/chunking và cách tích hợp các runtime.",
+    "impact": "Dù có 163 GitHub stars và ý tưởng local-first hữu ích, việc có 0 forks, thiếu bằng chứng triển khai thực tế và mâu thuẫn nền tảng khiến tác động thực tế còn rất hạn chế.",
+    "evidence": "Tài liệu không cung cấp bất kỳ benchmark, số liệu WER, độ trễ, đánh giá RAG hay kiểm thử định lượng nào cho các tính năng được tuyên bố."
+  },
+  "total": 16.2
+}

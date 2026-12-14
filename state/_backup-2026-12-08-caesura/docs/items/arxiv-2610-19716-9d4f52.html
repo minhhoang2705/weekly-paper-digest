@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="7277def8">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Soloist: A Generative Model for Blind Voice Separation in the Wild · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c4454e51">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=795558d7" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W50</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · CRON 08:00</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">330</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">11</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W50</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">330</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">11</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W43.html">Issue 2026-W43</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-tts" href="../feed.html?topic=TTS">TTS</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-tts">TTS</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">Soloist: A Generative Model for Blind Voice Separation in the Wild</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Oct 14, 2026</time></span>
+</div>
+        <div class="byline-authors">Chen Yang, ChuFan Yu, Botian Jiang, Jingqi Chen, Wenxuan Wang, Yitian Gong, Zhaoye Fei, Xipeng Qiu</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2610.19716" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2610.19716" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2610-19716-9d4f52">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Neural%20Codec">Neural Codec</a>
+        <a class="mini-tag" href="../feed.html?tag=Full-Duplex">Full-Duplex</a>
+        <a class="mini-tag" href="../feed.html?tag=Singing%20/%20Music">Singing / Music</a>
+        <a class="mini-tag" href="../feed.html?tag=RL%20/%20Preference%20Opt">RL / Preference Opt</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=NISQA%20/%20DNSMOS">NISQA / DNSMOS</a>
+        <span class="mono-tag num" title="Indexed by OpenAlex">54 refs</span>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2610-19716-9d4f52" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2610-19716-9d4f52" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2610-19716-9d4f52" data-compare-title="Soloist: A Generative Model for Blind Voice Separation in the Wild" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2610-19716-9d4f52">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{yang2026soloist,\n  title={{Soloist: A Generative Model for Blind Voice Separation in the Wild}},\n  author={Chen Yang and ChuFan Yu and Botian Jiang and Jingqi Chen and Wenxuan Wang and Yitian Gong and Zhaoye Fei and Xipeng Qiu},\n  year={2026},\n  eprint={2610.19716},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2610.19716}\n}", "brief": "**Soloist: A Generative Model for Blind Voice Separation in the Wild** (`TTS`, 70.0/100, 2026-W43)\n\u003e Soloist l\u00e0 m\u00f4 h\u00ecnh generative t\u00e1ch gi\u1ecdng n\u00f3i m\u00f9 (blind voice separation) d\u1ef1a tr\u00ean ki\u1ebfn tr\u00fac autoregressive sequence-to-sequence k\u1ebft h\u1ee3p LLM v\u00e0 neural audio codec m\u00e0 kh\u00f4ng c\u1ea7n target-speaker query hay s\u1ed1 l\u01b0\u1ee3ng ng\u01b0\u1eddi n\u00f3i \u0111\u1ecbnh tr\u01b0\u1edbc. B\u1eb1ng ph\u01b0\u01a1ng ph\u00e1p hu\u1ea5n luy\u1ec7n 2 giai \u0111o\u1ea1n k\u1ebft h\u1ee3p supervision \u0111a ngu\u1ed3n (audio stems, timeline ng\u01b0\u1eddi n\u00f3i) v\u00e0 Reinforcement Learning tr\u00ean b\u1ea3n ghi th\u1ef1c t\u1ebf v\u1edbi reward t\u1eeb model-judge (describe-then-rank), m\u00f4 h\u00ecnh \u0111\u1ea1t \u0111\u1ed9 ch\u00ednh x\u00e1c nh\u1eadn di\u1ec7n s\u1ed1 l\u01b0\u1ee3ng ng\u01b0\u1eddi n\u00f3i v\u00e0 ch\u1ea5t l\u01b0\u1ee3ng t\u00e1ch ti\u1ebfng v\u01b0\u1ee3t tr\u1ed9i so v\u1edbi c\u00e1c m\u00f4 h\u00ecnh truy\u1ec1n th\u1ed1ng.\n- T\u1ef1 suy lu\u1eadn s\u1ed1 ng\u01b0\u1eddi n\u00f3i ch\u00ednh x\u00e1c 100% tr\u00ean WildTV\n- Quy tr\u00ecnh model-judge 2 b\u01b0\u1edbc describe-then-rank \u1ed5n \u0111\u1ecbnh\n- T\u1eadn d\u1ee5ng speaker timeline \u0111\u1ec3 hu\u1ea5n luy\u1ec7n kh\u00f4ng c\u1ea7n isolated stems\n[Source](https://arxiv.org/abs/2610.19716) \u00b7 [PDF](https://arxiv.org/pdf/2610.19716) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2610-19716-9d4f52.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 70.0 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">70.0</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>Soloist là mô hình generative tách giọng nói mù (blind voice separation) dựa trên kiến trúc autoregressive sequence-to-sequence kết hợp LLM và neural audio codec mà không cần target-speaker query hay số lượng người nói định trước. Bằng phương pháp huấn luyện 2 giai đoạn kết hợp supervision đa nguồn (audio stems, timeline người nói) và Reinforcement Learning trên bản ghi thực tế với reward từ model-judge (describe-then-rank), mô hình đạt độ chính xác nhận diện số lượng người nói và chất lượng tách tiếng vượt trội so với các mô hình truyền thống.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Real-world voice separation must recover individual voices from overlapping speech, environmental noise, and music, yet isolated source recordings are rarely available for supervision. We introduce Soloist, a generative model for blind voice separation that autoregressively generates individual voice streams as audio-codec sequences conditioned on the mixture, without requiring a target-speaker query or a predefined voice count. We propose a two-stage training paradigm to learn from synthetic mixtures and adapt to real recordings. The first stage combines supervised separation on synthetic mixtures with isolated source targets and an auxiliary task that predicts speaker timelines from real recordings, learning who speaks when from natural acoustics. The second stage applies reinforcement learning to real recordings, with rewards supplied by a model judge that compares candidate separations based on voice purity and content preservation without isolated source targets. Across diverse scenarios, Soloist recovers clean speech from multi-speaker overlap and noisy recordings, and extracts singing vocals from music accompaniment while maintaining relatively high pitch accuracy and intelligibility. On real-world recordings with unknown voice counts, Soloist also separates voices well. Finally, we integrate Soloist into a full-duplex conversation processing pipeline that assembles separated outputs into continuous speaker tracks, demonstrating its practical utility in real conversations.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Oct 19, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Tách giọng nói trong môi trường thực tế (in-the-wild) đòi hỏi mô hình phải tự xác định số lượng người nói, bảo toàn nội dung/danh tính từng người và loại bỏ tạp âm/âm nhạc. Tuy nhiên, dữ liệu thực tế gần như không có stem riêng lẻ (isolated source waveforms) làm ground truth để giám sát, trong khi các phương pháp supervised hiện tại bị giới hạn bởi phân phối của dữ liệu tổng hợp (synthetic mixtures), còn các mô hình generative dễ bị hallucination hoặc resynthesis sai nội dung.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Soloist (5.38B tham số) dùng decoder Qwen3-4B nhận đầu vào là continuous features từ AuT encoder (Qwen3-Omni) cộng với discrete codec tokens từ MOSS-Audio-Tokenizer-v2 (12 codebook, 12.5 fps). Một local transformer 1 lớp giải mã tuần tự 12 codec tokens cho từng frame âm thanh. Quá trình sinh diễn ra nối tiếp (serial): mô hình dự đoán số lượng người nói <span class="math inline">\hat{K}</span>, sau đó tuần tự sinh từng stream giọng nói kèm các token phân định. Quy trình huấn luyện gồm 2 giai đoạn: (1) Supervised training (SFT) kết hợp hỗn hợp nhân tạo (paired-stem targets), tách giọng hát (pseudo-vocal từ Mel-Band RoFormer) và timeline người nói dạng văn bản từ bản ghi tự nhiên (dự đoán mốc thời gian <code>[start][speaker][end]</code> qua MOSS-Transcribe-Diarize). (2) Reinforcement Learning (RL) trên bản ghi thực tế không có isolated source: sử dụng kiến trúc model-judge hai bước (Qwen3-Omni mô tả từng track và bản mix độc lập thành JSON, sau đó Qwen3.6-27B xếp hạng dựa trên báo cáo dạng text so với anchor bản mix ẩn danh), lọc qua kiểm tra nhất quán đảo thứ tự (Kendall's <span class="math inline">\tau_b \ge 0.3</span>) và signal-level heuristic checks để tính reward cho clipped policy-gradient.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Đánh giá trên LibriMix (clean/noised 2-speaker), Voices in the Wild (ViW, 3.000 clip môi trường ồn/vang), WildTV (46 clip đời thực 1-3 người nói với blind count inference), cùng các tập hát SongYT, MIR-1K và MUSDB18-HQ. Baseline gồm các bộ tách âm SepFormer, MossFormer, ConvTasNet, SR-CorrNet và các mô hình query-based như SAM Audio, AudioSep, SoloAudio. Metric gồm PI-WER (Whisper large-v3), blind count accuracy, DNSMOS (BAK/OVRL), Raw Pitch Accuracy (RPA) và SingerSim (WavLM-large layer 14).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li>Trên noised LibriMix (count=2 được cung cấp), Soloist đạt PI-WER 0.192, vượt qua SepFormer (0.218), MossFormer (0.289) và ConvTasNet (0.824); trên clean LibriMix đạt PI-WER 0.060 (so với SepFormer 0.058).</li>
+<li>Trên WildTV (blind count inference), Soloist đạt blind count accuracy tuyệt đối 1.000 (100%) và PI-WER overall 0.150 (1 spk: 0.025, 2 spk: 0.160, 3 spk: 0.238), vượt xa mô hình blind baseline SR-CorrNet (count accuracy 0.217, PI-WER 1.940) lẫn các mô hình non-blind được cấp trước ground-truth count như MossFormer (0.527) và SepFormer (0.967).</li>
+<li>Trên ViW (speech in noise), Soloist đạt WER thấp nhất trong các separator (0.302 so với MossFormer 0.315, SAM Audio 0.708, unprocessed 0.261) cùng điểm chất lượng DNSMOS cao nhất (BAK 3.18/3.45, OVRL 2.45/2.56 so với baseline kế tiếp MossFormer BAK 2.28/1.71, OVRL 1.69/1.23).</li>
+<li>Trên benchmark hát SongYT, Soloist đạt WER 0.253, RPA 0.854 và SingerSim 0.982; trên MIR-1K đạt WER 0.354, RPA 0.799, SingerSim 0.956.</li>
+<li>Ablation study cho thấy việc thêm timeline supervision nâng count accuracy từ 0.565 lên 0.761 trên WildTV, và giai đoạn RL tiếp tục cải thiện count accuracy lên 1.000 đồng thời hạ PI-WER từ 0.287 xuống 0.150.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Mô hình sinh codec autoregressive có kích thước lớn (hơn 5.38 tỷ tham số) gây độ trễ tính toán cao, chưa hỗ trợ streaming thời gian thực. Giọng hát chỉ được mô phỏng theo pseudo-target từ teacher separator chứ không tách riêng từng ca sĩ trong dàn hợp xướng. Metric đánh giá phụ thuộc vào chất lượng nhận dạng của Whisper và ASR alignment.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Formulation tách tiếng như bài toán sinh codec chuỗi kết hợp LLM giải quyết triệt để vấn đề suy luận số lượng người nói không biết trước. Việc kết hợp timeline text-supervision và RL với model-judge dạng 'describe-then-rank' là một giải pháp khả thi để thích ứng mô hình âm thanh trên dữ liệu thực tế unlabelled.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2610-19716-9d4f52">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W42</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-11437-dc3486.html">Edit Who Speaks, Control How They Speak: Global Timbre Editing and Local Instruction Control for TTS</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">4 shared refs</span>
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">Neural Codec</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-11437-dc3486" data-compare-title="Edit Who Speaks, Control How They Speak: Global Timbre Editing and Local Instruction Control for TTS" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W50</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">68.8</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-01849-b6c6a4.html">Dr.EMO: De-biased Reward Optimization for Emotionally Expressive Text-to-Speech</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">4 shared refs</span>
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">RL / Preference Opt</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-01849-b6c6a4" data-compare-title="Dr.EMO: De-biased Reward Optimization for Emotionally Expressive Text-to-Speech" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W50</span>
+<span class="rank-inline num">TOP =2</span><span class="topic-label topic-fg-speech-understanding">Speech Understanding</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-05293-3f1d1e.html">Listen, Then Resynthesize: Streaming Target Speaker Extraction with Target-Aware Semantic Conditioning</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">10 shared refs</span>
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">Neural Codec</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-05293-3f1d1e" data-compare-title="Listen, Then Resynthesize: Streaming Target Speaker Extraction with Target-Aware Semantic Conditioning" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W44</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-28035-220065.html">LoCA: Local Credit Assignment for Reinforcement Learning of Autoregressive Flow-Matching TTS</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">4 shared refs</span>
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">RL / Preference Opt</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-28035-220065" data-compare-title="LoCA: Local Credit Assignment for Reinforcement Learning of Autoregressive Flow-Matching TTS" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W43</span>
+<span class="rank-inline num">TOP 3</span><span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">86.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-18010-b5cefe.html">Fish Audio Drama 3 Technical Report</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">10 shared refs</span>
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">RL / Preference Opt</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-18010-b5cefe" data-compare-title="Fish Audio Drama 3 Technical Report" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W43">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/arxiv-2610-16276-9e6475.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W43</span>
+            <span class="pager-title">What Matters in Preference Post-Training of Continuous Autoregressive Speech Language Models</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2610-02638-98872d.html">
+            <span class="pager-dir">Next in 2026-W43<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">Batched Speech Decisions Without Decoding: Single-Token Supervision Lets a Frozen LLM Hear Beyond the Transcript</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W43.html">Issue 2026-W43</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">70.0</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 127.55,182.66 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Mô hình đề xuất hướng đi mới mẻ khi kết hợp autoregressive LLM sinh multi-stream audio codec, tận dụng speaker timeline text supervision và dùng RLAIF theo cơ chế describe-then-rank để thích ứng trên audio thực tế không có nhãn stems.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kỹ thuật chặt chẽ với cơ chế local transformer sinh codebook, hệ thống lọc tín hiệu heuristic kết hợp kiểm định Kendall tau chống order bias cho LLM judge, cùng pipeline full-duplex conversation hoàn chỉnh.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Kết quả thực nghiệm phong phú trên 6 benchmark thuộc 3 domain (speech overlap, noise, singing), so sánh với nhiều baseline mạnh và có ablation study cụ thể cho từng thành phần (timeline supervision, RL, judge validation).</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Cung cấp giải pháp tiềm năng cho continuous speech separation và full-duplex dialog data preparation, tuy nhiên quy mô 5.38B tham số và kiến trúc serial autoregressive còn cồng kềnh cho các ứng dụng thực tế thời gian thực.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Nhóm tác giả uy tín từ Fudan University và Shanghai Innovation Institute (nhóm phát triển OpenMOSS, MOSS audio suite), phương pháp thực nghiệm và các giao thức kiểm thử được mô tả rất chi tiết.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Mô hình đề xuất hướng đi mới mẻ khi kết hợp autoregressive LLM sinh multi-stream audio codec, tận dụng speaker timeline text supervision và dùng RLAIF theo cơ chế describe-then-rank để thích ứng trên audio thực tế không có nhãn stems.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Nhóm tác giả uy tín từ Fudan University và Shanghai Innovation Institute (nhóm phát triển OpenMOSS, MOSS audio suite), phương pháp thực nghiệm và các giao thức kiểm thử được mô tả rất chi tiết.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thiết kế kỹ thuật chặt chẽ với cơ chế local transformer sinh codebook, hệ thống lọc tín hiệu heuristic kết hợp kiểm định Kendall tau chống order bias cho LLM judge, cùng pipeline full-duplex conversation hoàn chỉnh.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Cung cấp giải pháp tiềm năng cho continuous speech separation và full-duplex dialog data preparation, tuy nhiên quy mô 5.38B tham số và kiến trúc serial autoregressive còn cồng kềnh cho các ứng dụng thực tế thời gian thực.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Kết quả thực nghiệm phong phú trên 6 benchmark thuộc 3 domain (speech overlap, noise, singing), so sánh với nhiều baseline mạnh và có ablation study cụ thể cho từng thành phần (timeline supervision, RL, judge validation).</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Tự suy luận số người nói chính xác 100% trên WildTV</li><li>Quy trình model-judge 2 bước describe-then-rank ổn định</li><li>Tận dụng speaker timeline để huấn luyện không cần isolated stems</li><li>Tích hợp hoàn chỉnh vào pipeline xử lý full-duplex</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Mô hình 5.38B tham số tốn kém tài nguyên suy luận</li><li>Tách giọng hát chỉ học theo pseudo-target của teacher</li><li>Độ trễ cao do sinh codec autoregressive tuần tự</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Nghiên cứu từ Đại học Fudan và Viện Đổi mới Sáng tạo Thượng Hải (Shanghai Innovation Institute), công bố trên arXiv (tháng 10/2026).</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Speech Understanding, Voice Agent, Speech LLM</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

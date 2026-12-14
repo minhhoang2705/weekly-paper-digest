@@ -1,0 +1,90 @@
+{
+  "id": "arxiv:2612.04598",
+  "slug": "arxiv-2612-04598-a5fe19a3",
+  "kind": "paper",
+  "topic": "Voice Agent",
+  "title": "AudioAgentBench: Evaluating Multi-Turn Voice Agents on Real-World Tasks",
+  "analyzed_week": "2026-W50",
+  "old_total": 76.2,
+  "old_rank": 7,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 83.57,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 4370,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 4370
+      }
+    ],
+    "prompt_token_count": 28545,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 18665
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 9880
+      }
+    ],
+    "thoughts_token_count": 4162,
+    "total_token_count": 37077
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "AudioAgentBench là một bộ fixed-trace benchmark gồm 6 tác vụ voice agent đa lượt (221 lượt audio thu sẵn với cả phiên bản TTS và giọng người thật) đi kèm giao thức chấm điểm chẩn đoán theo từng lượt (per-turn diagnostic scoring). Đánh giá 7 hệ thống realtime voice agent trên 420 phiên chạy liên tục cho thấy dù tỷ lệ đạt tổng thể của top model đạt 80.3%, nút thắt cổ chai thực sự nằm ở khả năng gọi công cụ (action-bearing tool use tối đa chỉ 61.4% và giảm xuống 32.3% ở tác vụ có tên dễ nhầm lẫn), lỗi lan truyền (cascade) tới 3.15× và cấu trúc trạng thái ảnh hưởng mạnh hơn độ dài hội thoại.",
+    "problem": "Các hệ thống realtime voice agent trong thực tế (đặt lịch hẹn, đặt hàng tạp hóa, lên kế hoạch sự kiện) đòi hỏi sự kết hợp đồng thời giữa nghe hiểu chính xác, gọi công cụ có căn cứ (grounded tool use), theo dõi trạng thái (state tracking), truy xuất knowledge base (KB) và phục hồi sau khi người dùng sửa lỗi qua nhiều lượt. Các benchmark hiện tại như $\\tau$-Voice, Full-Duplex-Bench-v3 hay Audio MultiChallenge thường chỉ chấm trạng thái cuối cùng của cơ sở dữ liệu, độ chính xác từng lệnh gọi riêng lẻ, hoặc chỉ chấm lượt trả lời cuối cùng, dẫn đến việc che khuất điểm lỗi đầu tiên khi sai sót lan truyền qua nhiều lượt. Ngược lại, chấm điểm từng lượt một cách ngây thơ (naive per-turn scoring) lại tạo ra ba sai lệch hệ thống: phạt kép lệnh gọi công cụ bị trễ, đếm trùng các lỗi hệ quả do mất trạng thái trước đó, và thổi phồng độ chính xác gọi công cụ khi tính các lượt không cần hành động (no-action turns) là đạt.",
+    "method": "AudioAgentBench kết hợp thiết kế benchmark cố định dấu vết (fixed-trace) với một giao thức chấm điểm chẩn đoán hai pha (two-phase LLM judge): (1) **Bộ dữ liệu 6 miền ứng dụng (221 lượt)**: gồm `ConversationBench` (75 lượt, 9 tools, 937 dòng KB, mở rộng từ `aiewf-eval`), `AppointmentBench` (25 lượt, 4 tools, 94 dòng KB; tên dễ nhầm Daniel/Danielle Nolan, bác sĩ Dr. Perry/Dr. Barry, đổi rồi hoàn tác số điện thoại), `AssistantBench` (31 lượt, 7 tools, 113 dòng KB; đa ý định, tính toán), `EventBench` (29 lượt, 6 tools, 110 dòng KB; tự sửa lỗi, đại từ, chỉnh sửa hồi tố), `GroceryBench` (30 lượt, 5 tools, 148 dòng KB; từ đồng âm `flower`/`flour`, cặp dễ nhầm `fifteen`/`fifty`, đối soát giỏ hàng) và `ProductBench` (31 lượt, 6 tools, 102 dòng KB; mã laptop dễ nhầm, cộng dồn giảm giá). Mỗi lượt có text, audio, golden text, tool calls/args kỳ vọng, mock tool results, category tags và các chiều chấm điểm áp dụng; toàn bộ 221 kỳ vọng chuẩn qua quy trình 5 bước (từ đặc tả kịch bản, phác thảo có hỗ trợ LLM, kiểm tra tự động đến rà soát thủ công). (2) **Pipeline đánh giá thời gian thực**: điều phối bằng **Pipecat**, phát trực tiếp audio thu sẵn (bản OpenAI `tts-1` giọng `alloy` và bản người thật thu trên điện thoại trong môi trường ồn thực tế) vào API thời gian thực của model, chặn lệnh gọi tool để trả về mock result chuẩn, hỗ trợ hai chế độ: **Continuous-session** (chạy liền mạch để model tự giữ trạng thái) và **Rehydrated** (đặt lại lịch sử hội thoại về ngữ cảnh chuẩn trước mỗi lượt để tách độ khó cục bộ khỏi trôi dạt trạng thái). (3) **Giao thức chấm điểm chẩn đoán (5 chiều & 3 cơ chế)**: 3 chiều cốt lõi gồm `instruction_following` (mọi lượt), `kb_grounding` (mọi lượt), `tool_use_correct` (chỉ chấm trên action-bearing turns, trả về null nếu không có lệnh gọi kỳ vọng lẫn thực tế); 2 chiều mở rộng được cổng hóa theo nhãn (`category-aware gating`) gồm `state_tracking` (cho các lượt gắn nhãn `long_range_memory`, `cross_turn_reasoning`, `cancellation_flow`, `implicit_correction`, `error_recovery`) và `ambiguity_handling` (nhãn `ambiguous_entity`). Cơ chế **Cross-turn realignment** giữ án phạt bỏ lỡ hành động ở lượt kỳ vọng (chuyển án phạt sang `state_tracking` hoặc `ambiguity_handling` nếu do quên trạng thái hay hỏi lại thừa) nhưng vẫn ghi nhận lệnh gọi đúng ở lượt bị trễ để chỉ tính 1 lỗi thay vì 2. Cơ chế **Conditional penalty absorption** hấp thụ các lỗi hệ quả ở lượt sau do thiếu dữ liệu từ lỗi trạng thái trước đó, nhưng **chỉ khi** model không bịa đặt thông tin mới (ví dụ báo chính xác không tìm thấy bản ghi); nếu model bịa ra lịch đặt hay giá tiền (fabrication), lượt sau vẫn bị tính lỗi. LLM judge mặc định là **Claude Opus 4.5** chạy 2 pha (Pha 1 chấm cục bộ từng lượt, Pha 2 rà soát toàn hội thoại để áp dụng realignment và absorption), được kiểm định chéo với **Gemini 3.1 Pro**, **GPT-5.5** và thử nghiệm con người.",
+    "setup": "Đánh giá chính gồm **7 hệ thống realtime voice agent**: GPT Realtime (OpenAI), Gemini 2.5 Flash Live (Google), Gemini 3.1 Flash Live (Google), Grok Realtime (xAI), Ultravox v0.7 (Fixie AI, open-weight speech-to-text LLM kết hợp TTS dịch vụ), Nova Sonic 2 (AWS Bedrock) và GLM Realtime Flash (Zhipu AI). Tổng cộng **420 phiên continuous-session** (7 model × 6 benchmark × 10 lần chạy, chia đều 5 TTS và 5 giọng người thật); 12 phiên không tạo ra lượt chấm điểm hợp lệ nên các phân tích chẩn đoán từng lượt dùng tập con **408 phiên** (14,907 lượt được chấm). Các baseline bổ sung gồm: **270 phiên text/ASR** (GPT-4o, Gemini 2.5 Flash, Qwen2.5-72B-Instruct trên text gốc, transcript Whisper `large-v3-turbo` từ TTS và từ giọng người thật; 30 phiên/điều kiện), **60 phiên audio nội bộ** cho model mã nguồn mở **Step-Audio-2-mini**, và **30 phiên rehydrated** (1,105 lượt trên 5 hệ thống realtime). Các thước đo gồm: tỷ lệ đạt tổng thể (mean $\\pm$ 95% CI), tỷ lệ đạt từng chiều, độ suy giảm giữa nửa đầu và nửa sau hội thoại (percentage points), hệ số lan truyền lỗi cascade lift $P(\\text{fail}_{N+1}\\mid\\text{fail}_N)/P(\\text{fail}_{N+1}\\mid\\text{pass}_N)$, hệ số biến thiên CV ($\\sigma/\\mu$), tỷ lệ ảo giác gọi công cụ (hallucination rate), độ trễ TTFB (ms) và độ đồng thuận giữa các giám khảo (Cohen's $\\kappa$, Gwet's AC1). Ngôn ngữ hỗ trợ: chỉ tiếng Anh; mã nguồn công bố tại GitHub (`Design-Arena/audio-agent-bench`) và dữ liệu tại HuggingFace (`arcada-labs/audio-agent-bench-suite`). Thông tin chi phí tính toán: Không được nêu trong tài liệu.",
+    "results": [
+      "Tỷ lệ đạt tổng thể (420 phiên continuous-session): Ultravox v0.7 dẫn đầu với `80.3 ± 2.3%`, theo sau là Gemini 2.5 Flash (`78.2 ± 2.1%`), Grok Realtime (`78.1 ± 2.4%`), GPT Realtime (`77.1 ± 2.6%`), Gemini 3.1 Flash (`73.9 ± 3.3%`), Nova Sonic 2 (`60.8 ± 2.8%`) và GLM Realtime Flash (`39.4 ± 2.7%`). Top 4 chỉ cách nhau 3.2 điểm phần trăm với khoảng tin cậy 95% chồng lấn và không hệ thống nào đứng nhất quá 2/6 tác vụ.",
+      "Nút thắt gọi công cụ (tập con 408 phiên): `tool_use_correct` trên action-bearing turns là chiều yếu nhất ở mọi model, cao nhất chỉ đạt `61.4%` (GPT Realtime), tiếp theo là Ultravox v0.7 (`60.2%`), Gemini 2.5 Flash (`56.2%`), Gemini 3.1 Flash (`55.8%`), Grok Realtime (`47.9%`), Nova Sonic 2 (`44.1%`) và GLM Realtime Flash (`19.3%`), thấp hơn chiều cốt lõi yếu thứ hai ít nhất `13.6` điểm phần trăm. Trung bình toàn model giảm xuống chỉ còn `32.3%` trên `AppointmentBench` (so với `64.0%` trên `ConversationBench`).",
+      "Suy giảm theo cấu trúc trạng thái so với độ dài: `GroceryBench` (30 lượt) giảm `-40.5` điểm phần trăm ở tool use và `-40.4` ở state tracking từ nửa đầu sang nửa sau, trong khi `ConversationBench` (75 lượt) chỉ giảm `-11.5` ở tool use và tăng `+6.4` ở state tracking (tác vụ ngắn hơn một nửa nhưng suy giảm tool use mạnh gấp ~3.5 lần).",
+      "Lan truyền lỗi (Cascade lift trên 408 phiên): Trung bình đạt `1.97×` (xác suất lỗi ở lượt kế tiếp là `67.2%` sau lượt lỗi so với `34.1%` sau lượt đạt), cao nhất ở `GroceryBench` (`3.15×`, `79.9%` vs. `25.4%`) và `AppointmentBench` (`2.37×`), thấp nhất ở `ProductBench` (`1.41×`). Trong nhóm mạnh, GPT Realtime có cascade lift cao nhất (`2.14×`), cao hơn Ultravox v0.7 (`1.79×`) và họ Gemini (`1.77×`).",
+      "Chế độ Rehydrated so với Continuous (30 phiên, 5 model): Đặt lại ngữ cảnh chuẩn giúp tool use tăng mạnh nhất ở các tác vụ có cascade lift cao: `GroceryBench` tăng `+24.6` điểm phần trăm (đạt `85.2%`) và `AppointmentBench` tăng `+41.9` điểm phần trăm (đạt `75.6%`), trong khi `ConversationBench` gần như không đổi (`-4.7` điểm phần trăm, đạt `65.6%`).",
+      "Chuyển từ TTS sang giọng người thật: Ít thay đổi điểm tổng nhưng dịch chuyển rõ rệt theo miền và chiều đánh giá: `GroceryBench` giảm `-8.2` điểm phần trăm, trong khi `AssistantBench` tăng `+2.9` và `AppointmentBench` tăng `+2.1`; theo chiều, tool use tăng `+2.6` nhưng ambiguity handling giảm `-3.9`, state tracking giảm `-3.4` và instruction following giảm `-3.0`.",
+      "Ablation chấm điểm ngây thơ so với giao thức AudioAgentBench (408 phiên): Bỏ dimension scoping (tính no-action turns là đạt) làm phồng độ chính xác tool use thêm `22–44` điểm phần trăm (Ultravox `+23.1`, GPT `+22.4`, Nova `+33.4`, GLM `+44.0`) và thu hẹp khoảng cách giữa hệ thống mạnh và yếu hơn `20` điểm phần trăm.",
+      "Baseline Text/ASR và Open-weight audio: Trên text gốc (không lỗi ASR), tool use vẫn là chiều yếu nhất: GPT-4o đạt `59.1%` (tổng `76.2 ± 6.5%`), Gemini 2.5 Flash `51.2%` (tổng `71.6 ± 6.6%`), Qwen2.5-72B-Instruct `19.4%` (tổng `60.5 ± 9.5%`). Baseline audio mã nguồn mở chạy cục bộ Step-Audio-2-mini đạt `37.4 ± 3.7%` tổng thể và `14.7%` tool use.",
+      "Độ tin cậy giám khảo & các chỉ số vận hành: Đối chiếu Claude Opus 4.5 vs. Gemini 3.1 Pro (17 phiên rehydrated) đạt $\\kappa=0.881$ cho tool use, $\\kappa=0.822$ cho instruction following và $\\kappa=0.467$ cho KB grounding; đối chiếu với GPT-5.5 (30,107 quyết định) đạt đồng thuận tool use `89.1%` ($\\kappa=0.78$); thử nghiệm con người (100 lượt) đạt `79.3%` cho tool use ($\\kappa=0.39$, AC1 `0.69`) và `80.5%` phát hiện lượt lỗi. Tỷ lệ ảo giác gọi tool dao động từ `4.4%` (Ultravox v0.7) đến `14.5%` (GLM Realtime Flash); trung vị TTFB từ `90 ms` (Gemini 3.1 Flash Live) đến `1,972 ms` (GLM Realtime Flash); tương quan giữa độ chính xác và CV là $r=-0.96$ ($p=0.001$)."
+    ],
+    "limitations": "Benchmark chỉ hỗ trợ tiếng Anh với tập người nói hạn chế (chủ yếu giọng Anh-Mỹ và một người gốc Ethiopia), chưa đại diện cho đa dạng giọng vùng miền, nhiễu nền hay khiếm khuyết giọng nói. Thiết kế fixed-trace giúp tái lập và chẩn đoán từng lượt nhưng không mô phỏng được sự thích nghi tự nhiên của người dùng, ngắt lời (barge-in) hay hành vi đối kháng động. Có 12/420 phiên không tạo ra lượt chấm hợp lệ. Thử nghiệm đối chiếu với người chấm còn nhỏ (100 lượt) và độ đồng thuận $\\kappa$ ở các chiều mở khá thấp (state tracking $\\kappa=0.19$, KB grounding $\\kappa=0.12$). Ablation mới chỉ tách biệt tác động của dimension scoping, chưa ablation riêng lẻ cho realignment và conditional absorption. Bản ghi âm người thật trộn lẫn nhiều yếu tố (người nói, thiết bị, nhiễu, ngữ điệu) nên không tách bạch được từng yếu tố âm học. Ngoài ra, các API đóng không cho phép quy kết lỗi về từng thành phần nội bộ (ASR, hiểu ngữ nghĩa hay chọn tool) và các phiên bản API thay đổi nhanh theo thời gian.",
+    "takeaways": "Đối với kỹ sư xây dựng voice agent: (1) Không thể đánh giá hệ thống chỉ qua điểm hội thoại tổng thể hay chất lượng lời nói tự nhiên, vì model có thể trả lời rất trôi chảy nhưng thất bại nặng ở việc gọi đúng tool (nhất là với tên riêng/số dễ nhầm lẫn). (2) Khi kiểm thử áp lực (stress test) trước triển khai, cần tập trung vào cấu trúc phụ thuộc trạng thái liên tục (như cập nhật giỏ hàng, hoàn tác thông tin) thay vì chỉ kéo dài số lượt hỏi-đáp độc lập. (3) Cần thiết kế cơ chế phục hồi lỗi tường minh (explicit repair) sau các hành động sai/thiếu để chặn hiệu ứng lan truyền lỗi lên tới 3.15×. (4) Khi xây dựng pipeline đánh giá tự động theo từng lượt, bắt buộc phải lọc bỏ no-action turns khỏi điểm tool use và áp dụng quy tắc realignment/absorption để tránh làm méo bảng xếp hạng và che lấp ảo giác (hallucination).",
+    "strengths": [
+      "Giao thức chấm chẩn đoán tránh phạt kép và thổi phồng điểm",
+      "Bộ benchmark đa miền kèm bản TTS và giọng người thật",
+      "Chế độ continuous và rehydrated tách bạch lỗi trôi dạt trạng thái",
+      "Đánh giá rộng 7 hệ thống realtime cùng baseline text/ASR/open-weight",
+      "Công bố mã nguồn, dữ liệu và kiểm định chéo nhiều giám khảo"
+    ],
+    "weaknesses": [
+      "Chỉ hỗ trợ tiếng Anh và ít đa dạng giọng nói",
+      "Fixed-trace bỏ qua barge-in và tương tác thích nghi",
+      "Mẫu kiểm định con người nhỏ, kappa thấp ở chiều mở",
+      "Chưa ablation riêng biệt realignment và conditional absorption"
+    ],
+    "context": "Thực hiện bởi Gardenia Liu, Yi-Hao Peng, Kamryn Ohly, Oliver Johansson, Hileamlak Yitayew, Jaden Zhang và Grace Li (The Intelligence Company); bản preprint trên arXiv (2612.04598v1, ngày 2/12/2026) kèm mã nguồn và bộ dữ liệu công khai."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Kết hợp sáng tạo bộ fixed-trace đa miền (cả TTS và giọng người thật) với giao thức chấm điểm chẩn đoán gồm category-aware gating, cross-turn realignment và conditional penalty absorption có ngoại lệ cho fabrication mà các benchmark voice agent trước chưa áp dụng đồng thời.",
+    "credibility": "Là bản preprint chưa qua bình duyệt từ một tổ chức chưa có bề dày công bố học thuật rộng rãi (The Intelligence Company), nhưng ghi điểm nhờ công khai mã nguồn, dữ liệu, phương pháp minh bạch và tự báo cáo thẳng thắn các hạn chế kiểm định.",
+    "technical": "Thiết kế hệ thống đánh giá thời gian thực trên Pipecat chặt chẽ, tách bạch tốt tập mẫu 420 và 408 phiên, có chế độ rehydrated đối chứng và phân tích sâu về cascade lift, suy giảm trạng thái, ảo giác tool và độ trễ TTFB.",
+    "impact": "Cung cấp công cụ mã nguồn mở và phát hiện thực tiễn có giá trị cao cho cộng đồng kỹ sư triển khai voice agent, đặc biệt là việc phơi bày nút thắt tool use và sai lệch nghiêm trọng của cách chấm điểm ngây thơ.",
+    "evidence": "Bằng chứng thực nghiệm phong phú với 420 phiên realtime (14,907 lượt chấm), 270 phiên text/ASR, 60 phiên open-weight audio, 30 phiên rehydrated và kiểm định đa giám khảo, nhưng chưa đạt mức tối đa do mẫu đánh giá con người nhỏ với kappa thấp ở các chiều mở và chưa ablation riêng realignment/absorption."
+  },
+  "total": 71.2
+}

@@ -1,0 +1,78 @@
+{
+  "id": "hf-model:higurashi-ai/Haru-122B-A10B-Preview",
+  "slug": "hf-model-higurashi-ai-haru-122b-a10b-preview-0005918c",
+  "kind": "model",
+  "topic": "Voice Agent",
+  "title": "higurashi-ai/Haru-122B-A10B-Preview",
+  "analyzed_week": "2026-W50",
+  "old_total": 51.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "model card",
+  "fulltext": true,
+  "latency_s": 43.29,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2120,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2120
+      }
+    ],
+    "prompt_token_count": 4350,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 4350
+      }
+    ],
+    "thoughts_token_count": 2767,
+    "total_token_count": 9237
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**Haru-122B-A10B-Preview** là mô hình đối thoại giọng nói full-duplex (nghe và nói đồng thời như gọi điện thoại) quy mô 122B tham số (10B active mỗi token) do `higurashi-ai` phát hành theo giấy phép Apache 2.0. Mô hình được tiếp tục tiền huấn luyện từ `Qwen/Qwen3.5-122B-A10B`, hoạt động theo khung 133 ms (7.5 Hz) bằng cách kết hợp VibeVoice acoustic tokenizer và MeanFlow head 1 bước. Đây là bản preview nghiên cứu đi kèm hệ sinh thái triển khai thực tế (`vLLM-Omni`, bản NVFP4 cho Blackwell và GGUF cho `llama.cpp`), giúp đưa full-duplex speech-to-speech mã nguồn mở lên quy mô MoE lớn.",
+    "problem": "Mô hình giải quyết bài toán xây dựng tác nhân hội thoại giọng nói full-duplex tự nhiên trên nhiều ngôn ngữ, có khả năng vừa lắng nghe vừa phản hồi đồng thời thay vì tuần tự từng lượt, đồng thời duy trì độ ổn định hội thoại và hỗ trợ nhân bản giọng nói từ mẫu tham chiếu của người dùng.",
+    "method": "**Kiến trúc:** Dựa trên backbone ngôn ngữ `Qwen3.5-122B-A10B` (MoE gồm 48 layers sử dụng linear attention xen kẽ full attention ở mỗi layer thứ 4, hidden size 3072, 256 experts với 8 experts active mỗi token cộng 1 shared expert). **Xử lý khung thời gian 7.5 Hz (133 ms):** Mỗi 133 ms, speech latent của người dùng (qua `user_audio_proj.*`), text token trước đó của mô hình và speech latent trước đó của mô hình (qua `model_audio_proj.*`) được cộng gộp vào một vị trí duy nhất của LM. Đầu ra LM dự đoán text token kế tiếp (`lm_head.weight`, không tie với embeddings) và audio latent kế tiếp thông qua **MeanFlow head** (`head.*`: 4-layer MLP, 1 sampling step, guidance scale từ 1 đến 2, mặc định 1.5; có `latent_scale` và `latent_bias` để chuẩn hóa). **Audio codec (`codec.*`):** Dùng VibeVoice acoustic tokenizer dạng causal, tần số lấy mẫu 24 kHz, 3200 samples mỗi latent. **Chi tiết kỹ thuật quan trọng khi suy luận:** Router MoE chọn 8 experts dựa trên router logits cộng thêm learned bias (`lm.layers.N.mlp.expert_bias`, float32), nhưng trọng số trộn lại tính bằng softmax trên logits chưa cộng bias của các experts đã chọn; các logit `PAD` và `EOP` quyết định thời điểm bắt đầu/dừng nói được huấn luyện và tính toán ở độ chính xác float32. **Quy trình huấn luyện:** (1) Tiếp tục tiền huấn luyện từ `Qwen3.5-122B-A10B` sau khi gắn các thành phần audio của Haru (cùng frame layout và cách huấn luyện như Haru-4B; chi tiết dữ liệu tiền huấn luyện và hàm mất mát không được nêu trong tài liệu); (2) Supervised fine-tuning ngắn để tăng độ ổn định hội thoại trên 300 hours dữ liệu full-duplex tổng hợp (kịch bản từ full-duplex LLM nội bộ và lồng tiếng từ full-duplex TTS nội bộ) kết hợp bản ghi hội thoại hai kênh thực tế; (3) Quantization-aware training (QAT) cho các biến thể NVFP4 và IQ2_S + IQ4_XS (GGUF).",
+    "setup": "**Ngôn ngữ hỗ trợ:** 9 ngôn ngữ (`en`, `es`, `pt`, `de`, `fr`, `zh`, `ja`, `ru`, `ko`). **Yêu cầu phần cứng và triển khai:** Trọng số bản bfloat16 nặng khoảng 247 GB, cần tổng dung lượng GPU khoảng 250 GB khi chạy qua `vLLM-Omni` (`vllm==0.32.0`, `vllm-omni==0.32.0`) với plugin `haru_vllm` (mã nguồn `github.com/higurashi-ai/Haru` bản 0.2.0 trở lên). Cấu hình mặc định dùng tensor parallelism trên 4 GPUs từ 80 GB trở lên, hoặc 1 GPU lớn như B300 (`tensor_parallel_size: 1`). Gói PyTorch `haru` với `--device auto` có thể nạp mô hình trên nhiều GPU nhưng không đủ nhanh cho thời gian thực. Các biến thể nhẹ hơn gồm bản NVFP4 cho 1 GPU Blackwell (RTX PRO 6000, B200, B300, DGX Spark (GB10)) và bản GGUF chạy qua `haru_llama` (để experts trên host memory, phần còn lại trên 1 GPU). **Yêu cầu giọng mẫu:** Mô hình không kèm voice clip sẵn; cần cung cấp đoạn thu sạch của 1 người nói dài từ 3 seconds đến 3 minutes. **Datasets, baselines, metrics, compute huấn luyện:** Không được nêu trong tài liệu (ngoài 300 hours dữ liệu SFT tổng hợp kết hợp hội thoại thực).",
+    "results": [
+      "Không được nêu trong tài liệu: model card không cung cấp bất kỳ chỉ số định lượng nào (WER, MOS, độ trễ/RTF, điểm đánh giá turn-taking, so sánh baseline hay ablation)."
+    ],
+    "limitations": "Tài liệu nêu rõ đây là bản research preview: mô hình không phải nguồn thông tin thực tế đáng tin cậy và không tuân theo chỉ dẫn (instruction following) như một trợ lý thông thường. Mô hình có thể ngừng trả lời và giữ im lặng trong một số cuộc hội thoại; hành vi phụ thuộc nhiều vào character card và đoạn giọng tham chiếu. Khả năng nhái giọng từ clip tham chiếu đi kèm rủi ro quyền sử dụng giọng nói. Ngoài ra, tài liệu chưa công bố chi tiết kỹ thuật huấn luyện, đánh giá định lượng, kiểm thử độ trễ thực tế hay so sánh với các mô hình full-duplex khác.",
+    "takeaways": "Các kỹ sư speech có thể tham khảo kiến trúc cộng gộp trực tiếp user audio latent, model audio latent và text token vào cùng một vị trí ở tốc độ 7.5 Hz kết hợp MeanFlow 1 bước để giảm độ trễ giải mã âm thanh liên tục. Khi tự triển khai hoặc tùy biến runtime cho mô hình này, bắt buộc phải xử lý đúng `expert_bias` (chọn expert theo biased logits nhưng softmax trên unbiased logits) và giữ float32 cho `PAD`/`EOP` logits để tránh sai lệch turn-taking. Với quy mô 247 GB ở bfloat16, các nhóm có tài nguyên hạn chế nên đánh giá biến thể NVFP4 hoặc GGUF thay vì bản gốc.",
+    "strengths": [
+      "Full-duplex 7.5 Hz trên backbone MoE 122B-A10B",
+      "MeanFlow head 1 bước, codec causal 24 kHz",
+      "Mã nguồn mở Apache 2.0, hỗ trợ 9 ngôn ngữ",
+      "Sẵn sàng vLLM-Omni, NVFP4 và GGUF",
+      "Ghi chú rõ chi tiết runtime float32 và router bias"
+    ],
+    "weaknesses": [
+      "Không có benchmark hay số liệu định lượng nào",
+      "Chi tiết tiền huấn luyện và SFT chưa công bố",
+      "Có thể im lặng giữa hội thoại, kém tuân lệnh",
+      "Bản bfloat16 nặng 247 GB, đòi hỏi cụm GPU lớn"
+    ],
+    "context": "Phát triển và phát hành bởi `higurashi-ai` dưới dạng bản research preview trên Hugging Face (`hf_likes=179`, `hf_downloads=345`, `hf_trending=56`), giấy phép Apache 2.0 (codec VibeVoice theo MIT License của Microsoft)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 2
+  },
+  "reasons": {
+    "novelty": "Mô hình mở rộng quy mô đáng chú ý lên backbone MoE 122B-A10B, nhưng tài liệu nêu rõ frame layout, kiến trúc MeanFlow 7.5 Hz và quy trình tiếp tục tiền huấn luyện được kế thừa trực tiếp từ Haru-4B.",
+    "credibility": "Bản phát hành chính thức từ `higurashi-ai` kèm trọng số Apache 2.0 và mã nguồn mở tích hợp `vLLM-Omni`, nhưng mới ở mức research preview và chưa có báo cáo kỹ thuật hay bài báo bình duyệt.",
+    "technical": "Thiết kế hệ thống và kiến trúc có chiều sâu kỹ thuật cao (MoE hybrid linear/full attention, MeanFlow 1 bước, xử lý chính xác float32 `expert_bias` và `PAD`/`EOP` logits, hỗ trợ QAT NVFP4/GGUF và `vLLM-Omni`), dù chi tiết huấn luyện chưa được mô tả đầy đủ.",
+    "impact": "Cung cấp trọng số full-duplex speech-to-speech quy mô 122B đa ngôn ngữ theo giấy phép Apache 2.0 với đường dẫn triển khai thực tế và mức độ quan tâm ban đầu tốt (`hf_likes=179`, `hf_trending=56`).",
+    "evidence": "Có phát hành đầy đủ trọng số và mã nguồn để cộng đồng kiểm chứng, nhưng hoàn toàn thiếu số liệu định lượng, đánh giá con người, đo độ trễ, so sánh baseline và nghiên cứu ablation trong tài liệu."
+  },
+  "total": 55.0
+}

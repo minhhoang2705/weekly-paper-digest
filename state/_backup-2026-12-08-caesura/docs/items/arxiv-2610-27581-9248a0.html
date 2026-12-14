@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="7277def8">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DuplexLedger: Benchmarking Transactional Memory in Full-Duplex Speech Agents · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c4454e51">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=795558d7" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W50</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · CRON 08:00</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">330</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">11</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W50</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">330</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">11</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W44.html">Issue 2026-W44</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-voice-agent" href="../feed.html?topic=Voice%20Agent">Voice Agent</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-voice-agent">Voice Agent</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">DuplexLedger: Benchmarking Transactional Memory in Full-Duplex Speech Agents</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Oct 20, 2026</time></span>
+</div>
+        <div class="byline-authors">Yuxuan Li, Xiangchen Guan, Kunrong Li, Jin Wang, Kaiwen Luo, Yang Xiao, Yufei Guo, Zhisheng Chen, Liang Lin, Kun Wang</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2610.27581" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2610.27581" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2610-27581-9248a0">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Full-Duplex">Full-Duplex</a>
+        <span class="mono-tag num" title="Indexed by OpenAlex">31 refs · 1 citations</span>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2610-27581-9248a0" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2610-27581-9248a0" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2610-27581-9248a0" data-compare-title="DuplexLedger: Benchmarking Transactional Memory in Full-Duplex Speech Agents" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2610-27581-9248a0">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{li2026duplexledger,\n  title={{DuplexLedger: Benchmarking Transactional Memory in Full-Duplex Speech Agents}},\n  author={Yuxuan Li and Xiangchen Guan and Kunrong Li and Jin Wang and Kaiwen Luo and Yang Xiao and Yufei Guo and Zhisheng Chen and Liang Lin and Kun Wang},\n  year={2026},\n  eprint={2610.27581},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2610.27581}\n}", "brief": "**DuplexLedger: Benchmarking Transactional Memory in Full-Duplex Speech Agents** (`Voice Agent`, 66.2/100, 2026-W44)\n\u003e Nghi\u00ean c\u1ee9u ch\u1ec9 ra kho\u1ea3ng c\u00e1ch l\u1edbn gi\u1eefa kh\u1ea3 n\u0103ng t\u01b0\u01a1ng t\u00e1c full-duplex v\u00e0 t\u00ednh nh\u1ea5t qu\u00e1n c\u1ee7a b\u1ed9 nh\u1edb tr\u1ea1ng th\u00e1i (state management), n\u01a1i c\u00e1c m\u00f4 h\u00ecnh hi\u1ec7n t\u1ea1i ch\u1ec9 \u0111\u1ea1t t\u1ed1i \u0111a 2.01% \u0111\u1ed9 ph\u1ee7 s\u1ef1 th\u1eadt tr\u1ea1ng th\u00e1i cu\u1ed1i (final-state fact coverage). Nh\u00f3m t\u00e1c gi\u1ea3 gi\u1edbi thi\u1ec7u DuplexLedger, m\u1ed9t benchmark song ng\u1eef g\u1ed3m 1,094 phi\u00ean h\u1ed9i tho\u1ea1i c\u00f3 gi\u00e1m s\u00e1t c\u1ea5p s\u1ef1 ki\u1ec7n, c\u00f9ng ACT-Mem\u2014m\u1ed9t module sidecar 8.92M tham s\u1ed1 gi\u00fap t\u0103ng \u0111\u1ed9 ch\u00ednh x\u00e1c gi\u00e1 tr\u1ecb m\u1edbi nh\u1ea5t (latest-value accuracy) t\u1eeb 4.11% l\u00ean 8.68% tr\u00ean backbone MiniCPM-o 4.5 \u0111\u00f3ng b\u0103ng.\n- \u0110\u1eb7t v\u1ea5n \u0111\u1ec1 chu\u1ea9n x\u00e1c v\u1ec1 transactional memory trong full-duplex\n- Thi\u1ebft k\u1ebf benchmark \u0111\u1ed3ng b\u1ed9 s\u1ef1 ki\u1ec7n, t\u01b0\u01a1ng t\u00e1c v\u00e0 QA\n- Ki\u1ebfn tr\u00fac ACT-Mem nh\u1eb9 (8.92M params), c\u1eafm ngo\u00e0i backbone \u0111\u00f3ng b\u0103ng\n[Source](https://arxiv.org/abs/2610.27581) \u00b7 [PDF](https://arxiv.org/pdf/2610.27581) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2610-27581-9248a0.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 66.2 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">66.2</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>Nghiên cứu chỉ ra khoảng cách lớn giữa khả năng tương tác full-duplex và tính nhất quán của bộ nhớ trạng thái (state management), nơi các mô hình hiện tại chỉ đạt tối đa 2.01% độ phủ sự thật trạng thái cuối (final-state fact coverage). Nhóm tác giả giới thiệu DuplexLedger, một benchmark song ngữ gồm 1,094 phiên hội thoại có giám sát cấp sự kiện, cùng ACT-Mem—một module sidecar 8.92M tham số giúp tăng độ chính xác giá trị mới nhất (latest-value accuracy) từ 4.11% lên 8.68% trên backbone MiniCPM-o 4.5 đóng băng.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Full-duplex speech agents must update persistent memory while listening and speaking, yet it remains unclear which events should be stored, revised, or excluded. Existing benchmarks isolate interaction timing from memory outcomes, obscuring the state transitions behind a correct answer. We introduce DuplexLedger, a bilingual benchmark of 1,094 persistent sessions aligning four full-duplex scenarios with event-level Write/Update/Ignore/Retain supervision, explicit pre/post memory states, and 6,564 same-session questions and checks. Evaluating five full-duplex models reveals an interaction-memory gap: no system combines strong boundary control with coherent final-state memory, and the best final-state fact coverage is 2.01%. We propose ACT-Mem, an 8.92M-parameter sidecar comprising an event controller, a versioned transactional ledger, and a typed retriever coupled with a frozen MiniCPM-o 4.5 backbone. On 219 held-out sessions, ACT-Mem increases latest-value accuracy from 4.11% to 8.68% while reducing stale assertions and distractor adoption. It improves interaction boundaries but slows interruption stopping. These results motivate selective, auditable full-duplex memory rather than indiscriminate transcript retention. Code is available at https://github.com/lyx-researcher/DuplexLedger.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Oct 26, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Các tác nhân đàm thoại full-duplex phải vừa nghe vừa nói đồng thời, dẫn đến bài toán quản trị trạng thái phức tạp: lời nói chen ngang có thể cập nhật thông tin, bị bỏ dở, chỉ là câu đệm (backchannel), hoặc nói với người khác. Các benchmark trước đây tách rời tương tác đàm thoại (timing, turn-taking, interruption) khỏi kết quả lưu trữ bộ nhớ dài hạn, khiến câu trả lời đúng không phản ánh được liệu mô hình có duy trì bộ nhớ mạch lạc hay chỉ ăn may theo ngữ cảnh tức thời.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Tác giả đề xuất khuôn khổ bộ nhớ giao dịch (transactional memory) gồm hai đóng góp chính:</p>
+<ul>
+<li><strong>DuplexLedger Benchmark</strong>: Tập dữ liệu song ngữ (tiếng Trung/tiếng Anh) gồm 1,094 phiên đàm thoại persistent với 4 kịch bản full-duplex thích ứng (user interruption, user backchannel, within-turn pause, speech to others). Cung cấp nhãn giám sát cấp sự kiện gồm 4 thao tác: <code>WRITE</code>, <code>UPDATE</code>, <code>IGNORE</code>, <code>RETAIN</code>, cùng các trạng thái bộ nhớ oracle trước/sau và 6,564 câu hỏi kiểm tra bộ nhớ trong cùng phiên.</li>
+<li><strong>ACT-Mem</strong>: Module sidecar 8.92M tham số (4.59M cho Event Controller và 4.33M cho Typed Retriever) gắn ngoài backbone MiniCPM-o 4.5 đóng băng.
+<ul>
+<li><em>Event Controller</em>: Nhận bản gỡ băng từ ASR đóng băng và dự đoán người nhận (addressee), độ hoàn thiện ngữ nghĩa, loại thao tác và độ tin cậy; tính điểm tiếp nhận <span class="math inline">g_t = p_t^{\text{addr}} p_t^{\text{complete}} [p_t(\text{WRITE}) + p_t(\text{UPDATE})] c_t</span>. Nếu <span class="math inline">g_t \ge \tau_{\text{write}}</span> (0.35), giao dịch chuyển sang trạng thái <code>COMMIT</code>.</li>
+<li><em>Versioned Transactional Ledger</em>: Lưu trữ tối đa 32 slot nhớ active, duy trì liên kết phiên bản (supersedes/superseded-by), chuyển các giá trị cũ sang trạng thái <code>superseded</code> khi có <code>UPDATE</code> hợp lệ.</li>
+<li><em>Typed Retriever &amp; Evidence Card</em>: Phân loại câu hỏi thành 4 hành vi truy xuất (Latest-value, Recall, Summary, Distractor-ignore), tạo thẻ ngữ cảnh đưa vào backbone qua kỹ thuật text-prefill chỉ khi trả lời câu hỏi QA.</li>
+</ul>
+</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Đánh giá 5 mô hình full-duplex mã nguồn mở: MiniCPM-o 4.5, Freeze-Omni, Moshi, Lychee-FD, và PersonaPlex-7B-v1 trên 1,094 phiên (35.33 giờ fixed audio, 24.22 giờ event audio). Đánh giá ACT-Mem trên tập held-out 219 phiên (1,314 câu hỏi QA, 438 câu hỏi latest-value) với backbone MiniCPM-o 4.5 đóng băng. Huấn luyện ACT-Mem trên 8 GPU NVIDIA A100 qua 2 giai đoạn (joint training với AdamW, lr <span class="math inline">3 \times 10^{-4}</span> qua 10 epochs; sau đó đóng băng controller và adapt retriever với lr <span class="math inline">1 \times 10^{-4}</span> qua 3 epochs). Các chỉ số: cFD (conditional full-duplex score), Stop@0.8s, stop latency (P50/P90), Latest-value accuracy, Stale assertion rate, Distractor adoption/rejection, Summary fact coverage.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li>Trên benchmark DuplexLedger (1,094 phiên), không mô hình baseline nào đồng thời làm tốt cả tương tác và bộ nhớ: Lychee-FD dẫn đầu về latest-value accuracy với 25.50% và cFD 47.32% nhưng tỷ lệ distractor adoption lên tới 48.17% và final-state coverage chỉ đạt 1.06%; MiniCPM-o 4.5 có distractor rejection tốt nhất (85.19%) nhưng latest-value accuracy chỉ đạt 4.30%; Freeze-Omni đạt 11.61% latest-value nhưng distractor adoption là 65.90% và final-state coverage là 0.00%; mức final-state fact coverage cao nhất toàn bộ các hệ thống chỉ là 2.01% (MiniCPM-o 4.5).</li>
+<li>Trên tập held-out 219 phiên, ACT-Mem cải thiện latest-value accuracy từ 4.11% lên 8.68% (+111.2% tương đối, +4.57 điểm phần trăm, 95% CI [1.60, 7.53]) so với MiniCPM-o 4.5 thuần.</li>
+<li>ACT-Mem giúp giảm tỷ lệ stale assertions từ 0.68% xuống 0.46% (-0.22 điểm phần trăm) và giảm distractor adoption từ 13.70% xuống 11.42% (-2.28 điểm phần trăm).</li>
+<li>Về tương tác full-duplex, ACT-Mem tăng cFD từ 37.18% lên 41.19% (+10.8%), giảm premature onset từ 19.70% xuống 16.03% (-18.6%), giảm pre-end overlap từ 45.26% xuống 41.82% (-7.6%), nhưng đánh đổi ở khả năng dừng ngắt lời: Stop@0.8s giảm từ 51.06% xuống 45.00% (-6.06 điểm phần trăm) và độ trễ ngắt lời trung vị (median stopping latency) tăng từ 1.123 s lên 1.340 s (+217 ms).</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Toàn bộ dữ liệu hội thoại và âm thanh đều được sinh tổng hợp (bằng GPT-5.5 và TTS), thiếu các đặc trưng tiếng nói tự nhiên như disfluency phức tạp, phương ngữ, cảm xúc và tiếng ồn môi trường thực tế. Thời lượng phiên ngắn (khoảng 1-3 phút), chưa kiểm thử bộ nhớ trên thang đo nhiều giờ hoặc qua nhiều ngày. ACT-Mem làm chậm thời gian phản hồi dừng ngắt lời (tăng latency ngắt lời thêm 217 ms). Chưa hỗ trợ cơ chế xóa bộ nhớ tường minh (memory-deletion) phục vụ quyền riêng tư.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Không thể suy luận trạng thái bộ nhớ đáng tin cậy chỉ từ khả năng bắt nhịp tương tác âm thanh hay câu trả lời tức thời; việc phản xạ ngắt lời không đồng nghĩa với cập nhật trạng thái đúng. Kỹ sư xây dựng voice agent full-duplex cần tách biệt rõ ràng giữa cơ chế tiếp nhận/loại trừ sự kiện (admission/exclusion gate) và bộ nhớ phiên bản (versioned ledger) thay vì dồn toàn bộ transcript vào context của mô hình sinh.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2610-27581-9248a0">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W43</span>
+<span class="rank-inline num">TOP =9</span><span class="topic-label topic-fg-voice-agent">Voice Agent</span>            <span class="related-score num">71.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-20763-0df3e0.html">Reference-Guided Turn-Taking Style Transfer for Full-Duplex Spoken Language Models</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">3 shared refs</span>
+              <span class="reason-pill">Author: Yang Xiao</span>
+              <span class="reason-pill">Full-Duplex</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-20763-0df3e0" data-compare-title="Reference-Guided Turn-Taking Style Transfer for Full-Duplex Spoken Language Models" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W44</span>
+<span class="rank-inline num">TOP 6</span><span class="topic-label topic-fg-voice-agent">Voice Agent</span>            <span class="related-score num">71.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-27109-3c6373.html">Beyond Two Tracks: Speaker-Anchored Full-Duplex Dialogue Recovery</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">5 shared refs</span>
+              <span class="reason-pill">Author: Yang Xiao</span>
+              <span class="reason-pill">Full-Duplex</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-27109-3c6373" data-compare-title="Beyond Two Tracks: Speaker-Anchored Full-Duplex Dialogue Recovery" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W47</span>
+<span class="topic-label topic-fg-voice-agent">Voice Agent</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-12118-db93bc.html">Joi-Bench-Task: Benchmarking Task Coordination in Full-duplex Voice Agents through Interactive Simulation</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">6 shared refs</span>
+              <span class="reason-pill">Full-Duplex</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-12118-db93bc" data-compare-title="Joi-Bench-Task: Benchmarking Task Coordination in Full-duplex Voice Agents through Interactive Simulation" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W42</span>
+<span class="topic-label topic-fg-voice-agent">Voice Agent</span>            <span class="related-score num">71.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-11299-36ea75.html">DuplexAgent-RSI: Recursive Harness Improvement for Full-Duplex Voice Agent Collaboration</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">9 shared refs</span>
+              <span class="reason-pill">Full-Duplex</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-11299-36ea75" data-compare-title="DuplexAgent-RSI: Recursive Harness Improvement for Full-Duplex Voice Agent Collaboration" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W40</span>
+<span class="topic-label topic-fg-voice-agent">Voice Agent</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2609-31948-c1e65f.html">Duplex-MPE: Benchmarking Multi-Party Interaction in Full-Duplex Dialogue</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">4 shared refs</span>
+              <span class="reason-pill">Full-Duplex</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2609-31948-c1e65f" data-compare-title="Duplex-MPE: Benchmarking Multi-Party Interaction in Full-Duplex Dialogue" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W44">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/arxiv-2610-27403-ac691f.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W44</span>
+            <span class="pager-title">Steering intonational tunes in text-to-speech synthesis</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2610-28035-220065.html">
+            <span class="pager-dir">Next in 2026-W44<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">LoCA: Local Credit Assignment for Reinforcement Learning of Autoregressive Flow-Matching TTS</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W44.html">Issue 2026-W44</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">66.2</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Nghiên cứu tiên phong kết hợp bài toán kiểm soát ranh giới tương tác full-duplex với quản trị trạng thái bộ nhớ giao dịch có liên kết phiên bản (versioned ledger).</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Mô hình hóa chặt chẽ vòng đời giao dịch sự kiện (PREPARE, COMMIT, ABORT), thiết kế giao thức adaptive benchmark chi tiết và phân rã các chỉ số rõ ràng.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Cung cấp đầy đủ số liệu thực nghiệm trên 5 baseline, phân tích ablation chi tiết, kiểm định paired-bootstrap CI 95% và minh họa log lỗi cụ thể.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Mở ra hướng tiếp cận quan trọng cho voice agent thế hệ mới nhưng hiện tại sức ảnh hưởng còn hạn chế do benchmark synthetic và mã nguồn mới ở dạng repo mở đầu.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Bản thảo preprint trên arXiv từ nhóm tác giả thuộc các trường đại học uy tín (NTU, Peking University) nhưng chưa qua bình duyệt tại hội nghị chuyên ngành.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Nghiên cứu tiên phong kết hợp bài toán kiểm soát ranh giới tương tác full-duplex với quản trị trạng thái bộ nhớ giao dịch có liên kết phiên bản (versioned ledger).</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Bản thảo preprint trên arXiv từ nhóm tác giả thuộc các trường đại học uy tín (NTU, Peking University) nhưng chưa qua bình duyệt tại hội nghị chuyên ngành.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Mô hình hóa chặt chẽ vòng đời giao dịch sự kiện (PREPARE, COMMIT, ABORT), thiết kế giao thức adaptive benchmark chi tiết và phân rã các chỉ số rõ ràng.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Mở ra hướng tiếp cận quan trọng cho voice agent thế hệ mới nhưng hiện tại sức ảnh hưởng còn hạn chế do benchmark synthetic và mã nguồn mới ở dạng repo mở đầu.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Cung cấp đầy đủ số liệu thực nghiệm trên 5 baseline, phân tích ablation chi tiết, kiểm định paired-bootstrap CI 95% và minh họa log lỗi cụ thể.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Đặt vấn đề chuẩn xác về transactional memory trong full-duplex</li><li>Thiết kế benchmark đồng bộ sự kiện, tương tác và QA</li><li>Kiến trúc ACT-Mem nhẹ (8.92M params), cắm ngoài backbone đóng băng</li><li>Phân tích lỗi chi tiết theo tiến trình từng sự kiện</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Dữ liệu hoàn toàn là synthetic text và TTS</li><li>Hiệu năng tổng thể final-state coverage còn rất thấp (2.00%)</li><li>Làm giảm tốc độ dừng ngắt lời của agent</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Yuxuan Li và cộng sự từ NTU, Đại học Bắc Kinh, BJUT, Xidian, Melbourne và CASIC; công bố dưới dạng preprint trên arXiv (arXiv:2610.27581).</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Speech Understanding, Voice Agent, Speech LLM</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

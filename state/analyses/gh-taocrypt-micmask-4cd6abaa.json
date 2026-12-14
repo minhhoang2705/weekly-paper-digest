@@ -1,0 +1,51 @@
+{
+ "id": "gh:taocrypt/micmask",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Dự án chủ yếu tích hợp các thành phần mã nguồn mở sẵn có (RVC, mobile-rvc, FCPE, GPT-SoVITS, Alkove, Shizuku), nhưng nổi bật ở cách đóng gói hệ thống biến đổi giọng nói thời gian thực không Root kèm đa backend NPU/NEON ngay trên Android.",
+  "credibility": "Kho mã nguồn mở GPL-3.0 của nhà phát triển độc lập với quy trình CI release rõ ràng, ghi nhận đầy đủ nguồn thượng nguồn và nêu thẳng các hạn chế thực tế, dù không đến từ phòng lab lớn hay hội nghị bình duyệt.",
+  "technical": "Kỹ thuật triển khai trên thiết bị rất chặt chẽ với đa backend (ORT, ARMv8.2 NEON fp16, QNN HTP V68–V81), tự viết lại/biên dịch HuBERT trên máy kèm kiểm định và fallback, khóa pha biên khối và lượng tử hóa cục bộ.",
+  "impact": "Có đầy đủ mã nguồn mở, APK chạy thời gian thực trên thiết bị phổ thông không cần Root và mức độ đón nhận thực tế tốt từ cộng đồng với 706 stars và 57 forks trên GitHub.",
+  "evidence": "Tài liệu chỉ cung cấp duy nhất con số độ trễ ~300 ms trên Snapdragon 8 Gen 3 cùng nhận xét định tính về Dimensity 9300, hoàn toàn thiếu benchmark chất lượng âm thanh, số liệu phần cứng chi tiết và so sánh baseline."
+ },
+ "summary": {
+  "tldr": "MicMask là ứng dụng biến đổi giọng nói AI thời gian thực chạy hoàn toàn cục bộ trên Android (mã nguồn mở GPL-3.0), dựa trên RVC và ONNX Runtime. Ứng dụng dùng Shizuku để tiêm âm thanh trực tiếp vào micro của các app như QQ, WeChat hay game mà không cần Root hay máy ảo, đạt độ trễ đầu-cuối khoảng 300 ms trên Snapdragon 8 Gen 3 và hỗ trợ tăng tốc NEON fp16 lẫn Snapdragon NPU.",
+  "problem": "Các giải pháp biến đổi giọng nói AI trên Android thường đòi hỏi quyền Root, chạy ứng dụng mục tiêu trong máy ảo hoặc container nhân bản, hoặc phải tải âm thanh lên đám mây gây lo ngại riêng tư và tăng độ trễ. MicMask giải quyết bài toán triển khai RVC thời gian thực hoàn toàn trên thiết bị (on-device) với độ trễ thấp, không tải dữ liệu lên mạng, tương thích trực tiếp với ứng dụng cài đặt thông thường mà không cần Root.",
+  "method": "MicMask xây dựng pipeline RVC thời gian thực trên Android (khởi nguồn từ `atri-vc`, tham khảo `mobile-rvc` và `RVC-Android`), hỗ trợ chạy CPU qua ONNX Runtime và mở rộng đa backend từ bản 2.1 beta. Về tăng tốc suy luận: **Vocoder** hỗ trợ chế độ `Auto / ORT / NEON fp16 / Snapdragon NPU` (nhân NEON fp16 được port từ `mobile-rvc`, yêu cầu tập lệnh ARMv8.2 fp16; chế độ `Auto` tự đo tốc độ trên máy để chọn nhanh nhất). **HuBERT** có tùy chọn chạy trên Snapdragon NPU (Qualcomm QNN HTP, tự khớp phiên bản HTP V68–V81 theo SoC); khi bật lần đầu, app tự viết lại và biên dịch mô hình ngay trên máy, tự động lùi về CPU nếu chậm hơn hoặc kiểm tra thất bại. Thư viện QNN đóng nguồn không đóng gói trong APK mà tải từ Maven Central (hoặc mirror nội địa) sau khi người dùng đồng ý và xác thực từng gói. Hệ thống tích hợp trích xuất cao độ nhanh **FCPE** (được MicMask chuyển sang ONNX và lượng tử hóa, tải theo nhu cầu), tách giọng mục tiêu **Alkove** (thư viện native đi kèm APK, mô hình tải riêng) và TTS tiếng Trung cục bộ dựa trên **GPT-SoVITS**. Người dùng có thể nhập trực tiếp file `.pth` + `.index` của RVC để chuyển đổi và lượng tử hóa ngay trên điện thoại hoặc dùng ONNX xuất từ `w-okada`. Luồng xử lý có 2 mức trễ (Chuẩn `0.3 s`, Tiết kiệm pin `0.5 s`) với cơ chế tự hạ mức khi thiết bị không theo kịp, ghim luồng vào nhân lớn, tinh chỉnh bán âm, tỷ lệ `index`, ngưỡng im lặng và 3 tham số thử nghiệm từ `mobile-rvc` (bám âm lượng, dịch formant, khóa pha giảm tiếng tách ở biên khối). Phần tiêm âm thanh vào micro dùng **Shizuku** với quyền `shell`, tự nhận diện app đang ghi âm hoặc chỉ định thủ công.",
+  "setup": "**Yêu cầu hệ thống**: Android 8.0+ (chế độ tiêm micro qua Shizuku cần Android 10+; Android 11+ khởi động Shizuku qua Wireless Debugging không cần PC/Root); chỉ hỗ trợ kiến trúc `arm64-v8a`. **Phần cứng**: kiểm thử thực tế trên Snapdragon 8 Gen 3; chip tầm trung khuyến nghị dùng mức `0.5 s`; NPU chỉ hỗ trợ Snapdragon (chip không phải Snapdragon như MediaTek Dimensity 9300 chỉ chạy CPU). **Mô hình & ngôn ngữ**: APK không kèm sẵn giọng mẫu (người dùng tự tải qua kho `models.json`/GitHub/CNB hoặc nhập cục bộ); TTS GPT-SoVITS hỗ trợ tiếng Trung; tài liệu và giao diện có tiếng Trung/Anh. **Biên dịch**: `./gradlew :app:assembleDebug` với JDK 17 và Android SDK (`compileSdk 37`). Bộ dữ liệu đánh giá, baseline và chỉ số chất lượng âm thanh: Không được nêu trong tài liệu.",
+  "results": [
+   "Độ trễ đầu-cuối (end-to-end) đạt khoảng **300 ms** ở mức Chuẩn (`0.3 s`) đo thực tế trên thiết bị dùng **Snapdragon 8 Gen 3**.",
+   "Mức Tiết kiệm pin chạy ở cấu hình **0.5 s** cho chip tầm trung và làm cơ chế tự động hạ bậc khi hiệu năng suy luận không theo kịp thời gian thực.",
+   "Trên dòng **MediaTek Dimensity 9300**, kiểm thử thực tế cho thấy cả **NNAPI** và **WebGPU** đều chậm hơn CPU nên dự án giữ luồng chạy thuần CPU (số liệu chi tiết không ghi trong README, dẫn tới `testapps/perftest/results/README.md`).",
+   "Mức độ tiếp nhận cộng đồng trên GitHub: **706 stars** và **57 forks** (mã nguồn mở GPL-3.0, phát hành APK chính thức qua GitHub Releases).",
+   "Các chỉ số định lượng về chất lượng giọng nói (MOS, độ tương đồng người nói, WER), RTF, mức tiêu thụ RAM/pin và so sánh với baseline: Không được nêu trong tài liệu."
+  ],
+  "limitations": "Độ trễ ~300 ms chỉ là số đo trên Snapdragon 8 Gen 3 ở mức chuẩn; thiết bị yếu hơn sẽ có độ trễ cao hơn và bị tự động hạ xuống mức 0.5 s. Mô hình lượng tử hóa trên điện thoại có suy giảm chất lượng âm thanh so với bản PC. Một số máy có chính sách âm thanh hệ thống chặn tiêm micro; Shizuku khởi chạy qua Wireless Debugging cần kích hoạt lại sau khi khởi động lại máy. Phát loa ngoài dễ gây hú (khuyến nghị dùng tai nghe), còn chế độ thường (không Shizuku) phát qua loa nên đầu dây bên kia có thể nghe lẫn giọng gốc. Tài liệu không có đánh giá chất lượng âm thanh hay so sánh định lượng với hệ thống khác.",
+  "takeaways": "MicMask là hình mẫu kỹ thuật tốt cho việc triển khai speech conversion thời gian thực trên di động: kết hợp linh hoạt nhiều backend (ORT, NEON fp16, QNN HTP) kèm cơ chế tự benchmark tại chỗ và fallback an toàn về CPU khi biên dịch hoặc tốc độ không đạt. Việc chuyển đổi và lượng tử hóa `.pth` ngay trên thiết bị, tách riêng runtime độc quyền QNN để tuân thủ bản quyền, và loại bỏ NNAPI/WebGPU trên MediaTek dựa trên đo đạc thực tế là những quyết định kiến trúc thực dụng đáng tham khảo cho kỹ sư edge-AI.",
+  "strengths": [
+   "Tiêm micro không cần Root hay máy ảo",
+   "Đa backend tối ưu: ORT, NEON fp16, QNN NPU",
+   "Tự benchmark và tự động fallback về CPU",
+   "Chuyển đổi, lượng tử hóa RVC ngay trên máy",
+   "Mã nguồn mở GPL-3.0, tài liệu minh bạch"
+  ],
+  "weaknesses": [
+   "Thiếu chỉ số chất lượng âm thanh (MOS/SIM/RTF)",
+   "Chỉ tối ưu NPU cho chip Qualcomm Snapdragon",
+   "Giảm chất lượng giọng do lượng tử hóa",
+   "Phụ thuộc Shizuku và chính sách audio từng máy"
+  ],
+  "context": "Phát triển bởi tác giả độc lập Taocrypt, phát hành mã nguồn mở (GPL-3.0) trên GitHub (706 stars, 57 forks) kèm bản phát hành APK qua GitHub Releases."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

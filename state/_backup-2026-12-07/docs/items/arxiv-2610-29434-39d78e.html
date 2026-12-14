@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en" data-base="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RubatoCodec: Budgeted Adaptive Speech Tokenization with Streaming Decoding · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W50</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · CRON 08:00</span>
+      </div>
+      <div class="strip-right">
+        <span class="mono-tag strip-hide-sm">gemini-4-neon · medium</span>
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Research Feed</span>
+          <span class="topnav-count num">330</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">11</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Colophon</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" aria-hidden="true">⌘K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W50</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">330</span></a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">11</span></a>
+      <a class="mobile-link" href="../settings.html">Colophon &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W44.html">Issue 2026-W44</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-tts" href="../feed.html?topic=TTS">TTS</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="kicker-accent num">RANK #9 TIED · 2026-W44</span><span class="topic-label topic-fg-tts">TTS</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span><span class="mono-tag">HF Daily Papers</span><span class="mono-tag">Papers with Code</span>  </div>
+
+  <h1 class="article-title">RubatoCodec: Budgeted Adaptive Speech Tokenization with Streaming Decoding</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <span class="meta-text" title="Listed by arXiv, HF Daily Papers, Papers with Code inside the crawl window">Found <time class="num">Oct 22, 2026</time></span>
+<span class="dot-sep" aria-hidden="true">·</span>
+<span class="meta-text" title="Original publication / creation date">Pub <time class="num">Oct 21, 2026</time></span>
+
+        <span class="dot-sep" aria-hidden="true">·</span>
+        <span class="byline-authors">Chihiro Arata, Shohei Taniguchi, Gouki Minegishi, Kan Hatakeyama-Sato</span>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2610.29434" target="_blank" rel="noopener">Open source <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://github.com/third-intelligence/RubatoCodec" target="_blank" rel="noopener">Code <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 66.2 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">66.2</span>
+      <span class="mss-max num">/100</span>
+    </div>
+      <span class="mss-rank num">#9 TIED</span>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>RubatoCodec là neural speech codec có tốc độ khung hình biến thiên (VFR) xây dựng trên nền X-Codec-2, kết hợp cơ chế phân bổ sự kiện chính xác theo ngân sách mức câu (exact utterance-level event budget) và giải mã nhân quả dạng streaming. Thay vì dùng bộ dự đoán ranh giới học được, codec sử dụng thuật toán Adaptive Firing dựa trên biến thiên đặc trưng ẩn và spectral flux của dạng sóng để chia chuỗi âm thanh thành các sự kiện có độ dài động kèm thời lượng rõ ràng (explicit duration). Mô hình đạt chất lượng bảo toàn độ rõ ngôn ngữ (intelligibility preservation) hàng đầu ở băng thông thấp trên tiếng Anh, tiếng Nhật và tiếng Quan Thoại, đồng thời chứng minh hiệu quả trong mô hình sinh Text-to-Speech (TTS) streaming.</p>
+      </blockquote>
+
+    <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
+      <div class="chapter-head">
+        <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+        <span class="mono-tag">ABSTRACT</span>
+      </div>
+      <div class="prose prose-abstract">
+<p>Neural speech codecs provide discrete tokens for speech generation. Lower frame rates shorten token sequences, but each token must then carry more linguistic and acoustic information. Variable-frame-rate codecs address this trade-off by adapting token allocation to speech content, but threshold-based allocation lets content determine the token count, so the sequence length a speech generator must produce varies across utterances and datasets at a fixed setting. We present RubatoCodec, a variable-frame-rate speech codec built on X-Codec-2 with an exact utterance-level event budget and streaming decoding. Its Adaptive Firing mechanism uses changes in codec features and waveform spectra to divide speech into variable-duration events without a learned boundary predictor. Discrete codes and an explicit duration represent each event, allowing a speech generator to predict and decode one event at a time. Controlled experiments show that adaptive allocation outperforms fixed-rate coding in reconstruction fidelity and intelligibility at low event rates. A model trained on large-scale multilingual speech achieves competitive reconstruction quality across English, Japanese, and Mandarin, with the best intelligibility preservation among the compared codecs on the evaluated English and Japanese benchmarks at comparable bitrates. In a matched text-to-speech comparison, the adaptive representation yields lower WER and higher UTMOS and UTMOSv2 with comparable speaker similarity. The speech generator also learns the codec's utterance-level event budget without an explicit generation-time rate constraint. These results demonstrate that budgeted adaptive speech representations support both high-quality reconstruction and streaming text-to-speech generation. Code and weights are available at https://github.com/third-intelligence/RubatoCodec and https://huggingface.co/third-intelligence/RubatoCodec.</p>      </div>
+    </section>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Oct 26, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Các neural speech codec với tốc độ khung hình cố định ở mức thấp (chẳng hạn 12.5 Hz) giúp rút ngắn độ dài chuỗi token phục vụ Speech LM, nhưng lại dễ nuốt mất các chuyển đổi ngữ âm nhanh hoặc lãng phí token cho các đoạn im lặng/ngắt nghỉ. Các codec VFR hiện tại giải quyết vấn đề này dựa trên ngưỡng (threshold-based), khiến số lượng token bị phụ thuộc hoàn toàn vào nội dung và dao động mạnh giữa các câu hoặc tập dữ liệu khác nhau (ví dụ DTM-Codec dao động từ 46.1 đến 81.5 events/s ở cùng một cấu hình). Điều này làm cho độ dài chuỗi sinh và chi phí suy luận của mô hình hạ tầng không thể dự đoán trước dựa trên thời lượng âm thanh.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>RubatoCodec giải quyết bài toán bằng các thành phần kỹ thuật cốt lõi sau:</p>
+<ul>
+<li><strong>Signal Path &amp; Acoustic/Semantic Encoder</strong>: Âm thanh 16 kHz được đưa qua bộ mã hóa tích chập 50 Hz (hop size 320 mẫu) kết hợp đặc trưng trích từ tầng 16 của frozen w2v-BERT 2.0 (<span class="math inline">b^*_t</span>) để tạo biểu diễn kết hợp <span class="math inline">h_t \in \mathbb{R}^{2048}</span>.</li>
+<li><strong>Adaptive Firing &amp; Bounded Event Budget</strong>: Ngân sách số sự kiện được ấn định chính xác <span class="math inline">K = \max\{1, \min(T, \text{round}(RT))\}</span> với tỷ lệ lưu giữ mặc định <span class="math inline">R = 0.25</span> (tương đương danh định 12.5 events/s từ lưới 50 Hz). Tín hiệu firing <span class="math inline">s_t</span> là tổng chuẩn hóa trung bình của độ không tương đồng ẩn đa tỷ lệ (multi-scale latent dissimilarity theo cosine distance) và log-mel spectral flux dạng sóng. Thuật toán tìm hệ số <span class="math inline">\alpha</span> qua phương pháp chia đôi (bisection) sao cho tổng các bước tăng giới hạn <span class="math inline">\delta_t = \min(\alpha s_t, 1)</span> bằng <span class="math inline">M = K - 1</span>, sau đó xác định ranh giới sự kiện bằng ngưỡng tích lũy <span class="math inline">j - \frac{1}{2}</span> kết hợp hiệu chỉnh vị trí đơn điệu để đảm bảo chính xác <span class="math inline">K</span> sự kiện mà không cần bộ dự đoán ranh giới học được hay hàm phạt tốc độ.</li>
+<li><strong>Interval Aggregation</strong>: Biểu diễn đầu vào quantizer <span class="math inline">g_i</span> kết hợp vector khởi điểm <span class="math inline">h_{p_i}</span>, giá trị trung bình <span class="math inline">\bar{h}_i</span> và duration embedding <span class="math inline">E_d(\min(d_i, 64))</span> thông qua kết nối residual và MLP: <span class="math inline">g_i = h_{p_i} + \text{MLP}([h_{p_i}; \bar{h}_i; E_d(\min(d_i, 64))])</span>.</li>
+<li><strong>Hybrid Residual Quantizer &amp; Semantic Supervision</strong>: Gồm <span class="math inline">Q=16</span> tầng lượng tử (mỗi tầng 12 bit). Tầng 0 sử dụng Finite Scalar Quantization (FSQ) với các mức <span class="math inline">[8, 8, 8, 8]</span> (4,096 mã), các tầng 1–15 dùng DAC-style Residual VQ (4,096 vector/tầng). Một đầu semantic phụ chỉ dùng khi huấn luyện để ép tầng FSQ tái tạo lại đặc trưng w2v-BERT 2.0 tại thời điểm bắt đầu sự kiện.</li>
+<li><strong>Causal Waveform Decoder</strong>: Đặt vector sự kiện đã giải lượng tử tại khung bắt đầu trên lưới 50 Hz, các khung bên trong gán vector rỗng học được <span class="math inline">e_{\text{empty}}</span> cộng embedding độ lệch <span class="math inline">E_r(\min(r, 64))</span>. Mạng giải mã dùng 12 tầng Causal Transformer, upsampler tích chập chuyển vị nhân 3 (50 Hz lên 150 Hz) và Vocos-style spectral head kèm causal ISTFT phát sóng 44.1 kHz. Khi streaming, bộ nhớ đệm trạng thái được định kỳ tính toán lại theo cửa sổ sự kiện gần nhất và làm mượt bằng crossfade ngắn (11.07 ms/event trên H200).</li>
+<li><strong>TTS Autoregressive Modeling</strong>: Tích hợp vào mô hình MOSS-TTS (Qwen3-0.6B temporal backbone + 4 tầng local Transformer), tự hồi quy sinh mã tiếp tục/dừng, 8 codebook tokens, và dự đoán thời lượng <span class="math inline">d_i</span> ở vị trí cuối cùng dựa trên toàn bộ mã của sự kiện.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Mô hình đa ngôn ngữ được huấn luyện trên khoảng 375,000 giờ dữ liệu tiếng Anh, tiếng Nhật, tiếng Quan Thoại và các ngôn ngữ khác (Emilia-YODAS, HiFiTTS-2 44-kHz, ReazonSpeech, The People's Speech, VoxPopuli, MLS, Omnilingual, IndicVoices...). Đánh giá tái tạo âm thanh trên 5 bộ dữ liệu (10,563 câu): LibriSpeech test-clean (2,620 câu), VCTK (1,308 câu), JVS nonpara30 (3,000 câu), JVNV (1,615 câu), seed-tts-eval test-zh (2,020 câu). Baseline gồm EnCodec, DAC (24 kHz), BigCodec, WavTokenizer, X-Codec-2, Mimi, MiMo-Audio-Tokenizer, MOSS-Audio-Tokenizer, Qwen3-TTS-Tokenizer-12Hz, DTM-Codec, CodecSlime, FlexiCodec và DyCAST. Đo lường dWER/dCER (Whisper-large-v3, Paraformer-zh), PESQ-WB, STOI, UTMOSv2, DNSMOS, SIM (WavLM-Large) và RTFx trên 1 GPU NVIDIA H200.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li>Khả năng kiểm soát event rate tuyệt đối: Duy trì chính xác 12.5 Hz trên toàn bộ 5 tập dữ liệu đánh giá, trong khi DTM-Codec (mục tiêu 80 Hz) dao động từ 46.1 đến 81.5 Hz, FlexiCodec (<span class="math inline">\tau=0.91</span>) dao động từ 7.0 đến 8.5 Hz, và DyCAST dao động từ 3.7 đến 14.2 Hz.</li>
+<li>Tái tạo tiếng Anh (LibriSpeech test-clean, ~1.2 kbit/s, depth 8): RubatoCodec đạt dWER 0.75% (thấp nhất) và UTMOSv2 3.478 (cao nhất), so với FlexiCodec <span class="math inline">\tau=1</span> (dWER 0.83%, UTMOSv2 3.194), MiMo-Audio-Tokenizer (dWER 0.86%, UTMOSv2 3.183), MOSS-Audio-Tokenizer (dWER 0.89%, UTMOSv2 3.230); PESQ-WB đạt 2.684 so với MOSS (3.052) và DTM-Codec (2.971).</li>
+<li>Tái tạo tiếng Anh (LibriSpeech test-clean, ~2.4 kbit/s, depth 16): dWER giảm xuống 0.50% và DNSMOS đạt 3.314 (đều tốt nhất nhóm), vượt qua Qwen3-TTS-Tokenizer-12Hz (dWER 0.53%, DNSMOS 3.273) và MOSS-Audio-Tokenizer (dWER 0.62%, DNSMOS 3.203).</li>
+<li>Tái tạo tiếng Nhật cảm xúc (JVNV): Đạt dCER vượt trội ở cả hai mức băng thông: 1.92% ở depth 8 (so với 5.44% của MOSS và 5.52% của FlexiCodec) và 1.54% ở depth 16 (so với 3.01% của Qwen3-TTS-Tokenizer-12Hz và 3.96% của MOSS).</li>
+<li>Đánh giá TTS zero-shot (seed-tts-eval English): Mô hình TTS dùng RubatoCodec (12.5 Hz, 8 codebooks) đạt WER 3.10% (so với 3.20% của codec cố định 12.5 Hz), UTMOS 4.162 (so với 4.080), UTMOSv2 3.295 (so với 3.239) với speaker similarity tương đương (SIM 0.392).</li>
+<li>Khả năng tuân thủ ngân sách khi sinh tự do: 88.3% câu TTS sinh ra có số event bằng chính xác <span class="math inline">\text{round}(0.25T)</span> và 99.9% sai lệch trong khoảng <span class="math inline">\pm 1</span> event dù không hề áp đặt ràng buộc rate lúc sinh.</li>
+<li>Thông lượng tính toán (NVIDIA H200): Bộ giải mã đạt 446.8x và 427.4x real-time tương ứng ở depth 8 và 16; trễ giải mã streaming từng event chỉ mất trung bình 11.07 ms cho một đoạn âm thanh ~80 ms.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Chỉ số trung thực dạng sóng tham chiếu (PESQ-WB, STOI) và độ tương đồng người nói (SIM) vẫn thấp hơn một số baseline mạnh nhất (như MOSS-Audio-Tokenizer, Qwen3-TTS-Tokenizer). Bộ mã hóa vẫn là non-causal và cần trích xuất đặc trưng w2v-BERT 2.0 (tốn thêm 580M tham số). Mô hình nhạy cảm bất đối xứng với thay đổi rate lúc suy luận: tăng rate thì chất lượng cải thiện nhưng giảm rate dưới 12.5 Hz làm dWER tăng vọt (lên 45.66% ở 5 Hz). Trong TTS, các sự kiện kéo dài bất thường (&gt;300 ms) đôi khi gây ra hiện tượng ngắt nghỉ không tự nhiên trong câu nói.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Biểu diễn âm thanh VFR với ngân sách cố định theo thời lượng câu là giải pháp lý tưởng cho LLM-based TTS: vừa tận dụng được ưu thế dồn token vào vùng ngữ âm phức tạp và gộp vùng khoảng lặng, vừa giữ độ dài chuỗi dự đoán được hoàn toàn trước khi sinh. Cơ chế giải mã streaming nhân quả với đầu vào lưới thưa (sparse grid) cho phép triển khai tổng hợp tiếng nói thời gian thực với độ trễ thấp.</p>
+</div>
+            </section>
+        </div>
+    </section>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">66.2</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+            <span class="dossier-rank num">#9 TIED IN 2026-W44</span>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Đề xuất cơ chế Adaptive Firing kết hợp thuật toán bisection ràng buộc ngân sách sự kiện chính xác cấp câu mà không cần bộ dự đoán ranh giới học được hay dynamic programming.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế toán học chặt chẽ cho thuật toán phân bổ firing, kiến trúc hybrid FSQ+RVQ, cơ chế causal decoding lưới thưa kèm crossfade streaming và tích hợp TTS bài bản.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Đánh giá thực nghiệm phong phú trên 5 tập dữ liệu, 3 ngôn ngữ với hơn 10 baseline mạnh, kèm các ablation chi tiết về causal decoding, firing rules và duration prediction.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Cung cấp lời giải thực tiễn cho bài toán VFR trong Speech LLM; các tín hiệu ban đầu ở mức vừa phải (15 upvotes trên Hugging Face, 3 stars GitHub).</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Bản tiền ấn phẩm từ công ty khởi nghiệp Third Intelligence, Inc., nhưng minh bạch mã nguồn, trọng số mở đầy đủ và mô tả phương pháp, siêu tham số chi tiết.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Đề xuất cơ chế Adaptive Firing kết hợp thuật toán bisection ràng buộc ngân sách sự kiện chính xác cấp câu mà không cần bộ dự đoán ranh giới học được hay dynamic programming.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Bản tiền ấn phẩm từ công ty khởi nghiệp Third Intelligence, Inc., nhưng minh bạch mã nguồn, trọng số mở đầy đủ và mô tả phương pháp, siêu tham số chi tiết.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thiết kế toán học chặt chẽ cho thuật toán phân bổ firing, kiến trúc hybrid FSQ+RVQ, cơ chế causal decoding lưới thưa kèm crossfade streaming và tích hợp TTS bài bản.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Cung cấp lời giải thực tiễn cho bài toán VFR trong Speech LLM; các tín hiệu ban đầu ở mức vừa phải (15 upvotes trên Hugging Face, 3 stars GitHub).</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Đánh giá thực nghiệm phong phú trên 5 tập dữ liệu, 3 ngôn ngữ với hơn 10 baseline mạnh, kèm các ablation chi tiết về causal decoding, firing rules và duration prediction.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Ngân sách số event chuẩn xác theo thời lượng câu</li><li>Bảo toàn độ rõ ngữ âm (dWER/dCER) xuất sắc</li><li>Không cần học bộ phân chia ranh giới phức tạp</li><li>Bộ giải mã nhân quả hỗ trợ streaming hiệu năng cao</li><li>Mô hình TTS tự học được quy luật phân bổ nhịp điệu</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Chỉ số PESQ và SIM thấp hơn vài baseline</li><li>Bộ mã hóa cần w2v-BERT 2.0 cồng kềnh</li><li>Chất lượng suy giảm mạnh nếu giảm rate dưới mức train</li><li>Chưa đánh giá nghe thẩm định nhân lực (MOS)</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Nhóm nghiên cứu đến từ Third Intelligence, Inc. (tác giả chính: Chihiro Arata); công bố mã nguồn và trọng số mô hình trên GitHub và Hugging Face.</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Speech Understanding, Voice Agent, Speech LLM</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint">PRESS / OR ⌘K TO SEARCH</span>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search papers, authors, topics, or weeks..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

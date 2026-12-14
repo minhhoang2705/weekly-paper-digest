@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2611.31569",
+ "topic": "Voice Agent",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kết hợp sáng tạo giữa streaming ASR, selective prediction/claim gating và constrained decoding (restate-quote-match với programmatic mapping) cho tác vụ kiểm chứng phát ngôn tức thì on-device.",
+  "credibility": "Bản thảo nghiên cứu từ Khoa Kỹ thuật Điện & Máy tính, Đại học Florida đăng trên arXiv, phương pháp trình bày rõ ràng, minh bạch mã băm dữ liệu (SHA-256) và các khoảng tin cậy thống kê.",
+  "technical": "Thiết kế kỹ thuật hệ thống rất chặt chẽ từ windowing, tầng lọc chi phí thấp đến grammar-constrained decoding và ánh xạ code giúp tối ưu hóa bộ nhớ 8 GB và giảm thiểu nghiêm trọng lỗi sai.",
+  "impact": "Đặt ra quy chuẩn thiết kế hữu ích cho trợ lý giọng nói on-device trong các tình huống rủi ro cao (pháp lý, y tế), dù chưa công bố mã nguồn/mô hình mở công khai.",
+  "evidence": "Các thực nghiệm và ablation rất chi tiết: đo lường paired bootstrap CI, so sánh retrieval dense/BM25/hybrid, kích thước model, prompt v2 vs v3, đo trễ từng công đoạn và kiểm thử trên hai miền dữ liệu độc lập."
+ },
+ "summary": {
+  "tldr": "CLAIMGATE là một pipeline chạy hoàn toàn on-device trên một GPU 8 GB, thực hiện phát hiện và xác minh các phát ngôn pháp lý và y tế (như kiểm tra giao thông, tư vấn dị ứng) dựa trên văn bản luật và hướng dẫn chính thức. Hệ thống ưu tiên sự thận trọng (\"fail towards silence\") bằng cách kết hợp streaming ASR, bộ lọc claim gate, dense retrieval và mô hình Qwen2.5-7B (Q4_K_M) bị ràng buộc ngữ pháp (grammar-constrained decoding), đưa ra phản hồi với độ trễ trung vị 1.86 s.",
+  "problem": "Trong bối cảnh pháp lý (dừng xe kiểm tra giao thông) hoặc lâm sàng (khám bệnh), người nói thường đưa ra các tuyên bố sai lệch hoặc nhớ nhầm quy định/hướng dẫn, có thể dẫn đến quyết định sai lầm trước khi kịp tra cứu. Việc xác minh thời gian thực gặp ba thách thức lớn: phần lớn lời nói hội thoại thông thường không chứa tuyên bố cần kiểm chứng; phán quyết sai (serious error) gây hậu quả nghiêm trọng hơn là việc giữ im lặng/từ chối đưa ra phán quyết (abstention); và dữ liệu âm thanh nhạy cảm đòi hỏi phải xử lý hoàn toàn cục bộ trên thiết bị phần cứng giới hạn (<= 8 GB bộ nhớ).",
+  "method": "Kiến trúc CLAIMGATE gồm các tầng lọc chi phí thấp đứng trước mô hình ngôn ngữ tốn kém nhằm giảm tải GPU:\n- **Streaming ASR & Windowing**: `whisper.cpp` chạy model `Whisper base.en` trên CPU theo dạng streaming. Các giả thuyết ghép thành cửa sổ từ (window) và đóng lại sau 3.5 s im lặng hoặc đạt 35 từ. Văn bản thô được chuyển thẳng tới gate (không dùng LLM viết lại để tránh biến dạng phát ngôn).\n- **Claim Gate**: Phép tuyển logic (logical OR) giữa TF-IDF + Logistic Regression và BERT-tiny fine-tune chạy trên CPU (~2.9 ms). Ngưỡng được chỉnh cho độ thu hồi (recall) 95% trên tập validation phân chia theo template. Gate bổ sung 400 câu mẫu off-topic và 1,000 cửa sổ từ DailyDialog làm mẫu âm tính.\n- **Corpus, Dense Retrieval & Relevance Check**: Dữ liệu luật gồm 5,742 phân mục (subsections) luật Florida và Texas (bản 2026, ~505k từ) cộng 22 tóm tắt án lệ liên bang. Văn bản chia chunk 75 từ (overlap 15 từ), gắn section heading và nhúng bằng `bge-small-en-v1.5`. Truy vấn lọc theo bang và lấy top 5 sections phân biệt. Cửa sổ chỉ được chuyển sang bộ xác minh nếu chunk tốt nhất có cosine similarity $\\ge 0.544$.\n- **Constrained Verifier & Programmatic Verdict**: `Qwen2.5-7B-Instruct` lượng tử hóa 4-bit (`Q4_K_M`) chạy trên `llama.cpp` qua GPU. Ngữ pháp JSON schema bắt buộc 4 trường: `statement_says` (phát biểu lại claim), `rule` (enum từ R1–R5 hoặc none), `rule_says` (trích dẫn nguyên văn từ luật), và `match` (`same`, `different` hoặc `unrelated`). Code ngoài sẽ tự động map: `same` $\\rightarrow$ `supported`, `different` $\\rightarrow$ `contradicted`, `unrelated` hoặc không chọn rule $\\rightarrow$ `not covered` (hệ thống tự abstention thay vì bịa đặt dẫn chứng).",
+  "setup": "Phần cứng: 1 máy desktop gồm Intel i7-9700K CPU và NVIDIA RTX 2070 GPU (8 GB VRAM). CPU chạy Whisper, gate và dense retrieval; GPU chạy LLM verifier.\n- **Dữ liệu**: Luật giao thông FL/TX thực tế (5,742 subsections, 22 án lệ liên bang); y tế gồm 280 đoạn từ CDC, MedlinePlus, FDA và 17 nhãn thuốc openFDA. Lời thoại âm tính gồm 2 bản gỡ băng cuộc họp thực tế (66 và 183 windows) và 1,000 cửa sổ DailyDialog. Dữ liệu đánh giá phát ngôn gồm các claim viết theo phong cách nói: 141 legal claims test held-out (66 supported, 59 contradicted, 16 not covered) cộng 50 câu non-claim; 148 test claims dị ứng.\n- **Baselines so sánh**: Closed-book (không có retrieval), Prompt v2 (mô hình đưa ra phán quyết trực tiếp thay vì code phân giải), BM25, Hybrid retrieval (dense + BM25), và các cấu hình kích thước top-$k$, ngữ cảnh chunk/section, các kích thước mô hình (Qwen 3B, 4B, 14B, Qwen-7B 3-bit).\n- **Metrics**: Accuracy, số lỗi nghiêm trọng (Serious errors: claim đúng bị phán sai hoặc ngược lại), Coverage, Risk (tỉ lệ lỗi nghiêm trọng trên số phán quyết đưa ra), Contradiction Recall (C-rec), Citation accuracy, độ trễ và bộ nhớ.",
+  "results": [
+   "Trên 141 traffic-stop claims held-out: CLAIMGATE đạt độ chính xác 80.1% (95% CI [0.738, 0.865]) và chỉ có 5 lỗi nghiêm trọng (serious errors), vượt trội hoàn toàn so với mô hình closed-book không retrieval (accuracy 59.6%, 20 lỗi nghiêm trọng, chênh lệch paired diff +15 lỗi, CI [+7, +24]).",
+   "Kỹ thuật Restate-quote-match giải mã bằng code (prompt v3) giúp giảm lỗi nghiêm trọng từ 13 lỗi (của prompt v2 trực tiếp) xuống còn 5 lỗi, sửa được 11/13 lỗi chủ yếu liên quan đến câu phủ định hai lần (double negative), đồng thời nâng citation accuracy từ 0.75 lên 0.85.",
+   "Retrieval bge-small đạt top-5 recall 88% trên 50 held-out retrieval claims; BM25 đơn thuần làm giảm độ chính xác 14.1 điểm (còn 66.0%) so với dense retrieval.",
+   "Claim gate và relevance check lọc thành công 100% (30/30) câu đàm thoại hàng ngày và chỉ để lọt 8.7% cửa sổ từ biên bản cuộc họp off-topic, trong khi vẫn cho qua 95.7% (112/117) claim hợp lệ trên test2.",
+   "Độ trễ trung vị trên thiết bị đạt 1.86 s cho mỗi claim sau khi cửa sổ kết thúc (gate: 2.9 ms, retrieval: 13.5 ms, relevance check: 0.02 ms, verifier LLM: 1.84 s). Whisper transcribes đoạn 11 s mất 0.83 s trên CPU. VRAM tiêu thụ 4.5 GiB, Host RAM tiêu thụ ~2.0-2.1 GB.",
+   "Trên domain dị ứng (148 test claims) không cần tinh chỉnh lại verifier: hệ thống đạt 87.8% accuracy (95% CI [0.824, 0.926]) với 5 lỗi nghiêm trọng (so với 56.1% accuracy và 20 lỗi khi không có retrieval)."
+  ],
+  "limitations": "Các claim được gán nhãn vẫn là dữ liệu synthetic do chính các tác giả viết nên có cấu trúc gọn gàng hơn lời nói tự nhiên thực tế; nhãn y tế chưa qua bác sĩ chuyên khoa thẩm định; tập test còn nhỏ (141 legal claims) khiến khoảng tin cậy rộng; phạm vi luật giới hạn ở 2 bang và 22 án lệ liên bang (chưa xử lý luật địa phương); thử nghiệm độ trễ mới đo trên desktop GPU chứ chưa đo trực tiếp trên embedded board thực tế; claim gate không thể chuyển giao trực tiếp sang miền dữ liệu khác (chỉ đạt 57% recall ở domain y tế) mà phải huấn luyện lại theo từng miền.",
+  "takeaways": "Chiến lược 'give the model less to decide' (hạn chế LLM tự phán quyết trực tiếp bằng cách bắt buộc LLM chỉ trích dẫn và so sánh, sau đó dùng code xác định nhãn, ép mô hình fallback về 'not covered') là giải pháp cốt lõi để loại bỏ hallucination và giảm thiểu lỗi nghiêm trọng trong các ứng dụng AI giọng nói rủi ro cao.",
+  "strengths": [
+   "Pipeline on-device hoàn chỉnh, bảo mật âm thanh",
+   "Thiết kế thận trọng triệt tiêu hallucination trích dẫn",
+   "Độ trễ thấp (trung vị 1.86 s/claim)",
+   "Mức dùng VRAM nhỏ gọn (4.5 GiB)",
+   "Khả năng zero-shot transfer tốt của verifier"
+  ],
+  "weaknesses": [
+   "Dữ liệu test chủ yếu là synthetic do tác giả viết",
+   "Claim gate không tổng quát hóa đa miền",
+   "Kích thước tập kiểm thử còn nhỏ (141 claims)",
+   "Chưa đo kiểm trên board nhúng thực tế"
+  ],
+  "context": "Peter Forcha, Harshitha Kaje Kusumadhara, Audrey Moguem Souop, Shalom Iboh (Đại học Florida - ECE Dept.), đăng tải trên arXiv (arXiv:2611.31569v1, 23 Nov 2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

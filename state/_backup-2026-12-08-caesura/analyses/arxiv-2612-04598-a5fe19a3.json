@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.04598",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kết hợp bộ 6 tác vụ voice agent giàu trạng thái (song song TTS và người thật) với giao thức chấm 2 pha có category-aware gating, cross-turn realignment và conditional penalty absorption (giữ lại lỗi hallucination) mà các benchmark trước chưa tích hợp đầy đủ.",
+  "credibility": "Bài báo là preprint trên arXiv từ một tổ chức chưa qua phản biện học thuật (The Intelligence Company), dù có công bố mã nguồn, dữ liệu và audit chéo nhiều LLM judge.",
+  "technical": "Pipeline thực thi Pipecat bài bản, tách bạch rõ mẫu số 420 vs 408 phiên, có đối chứng rehydrated vs continuous-session và ablation về dimension scoping, dù chưa tách riêng tác động của realignment và absorption.",
+  "impact": "Công khai cả mã nguồn lẫn tập dữ liệu trên GitHub/Hugging Face và chỉ ra các nút thắt thực tiễn quan trọng (tool use, error cascade, thổi phồng điểm) trên 7 realtime API phổ biến, hữu ích trực tiếp cho triển khai production.",
+  "evidence": "Thực nghiệm dày dặn (420 phiên realtime, 270 phiên text/ASR, 60 phiên open-weight, 30 phiên rehydrated, kèm 95% CI và audit 30,107 quyết định), nhưng thí điểm người chấm còn nhỏ (100 lượt) và độ đồng thuận $\\kappa$ ở các chiều mở còn thấp."
+ },
+ "summary": {
+  "tldr": "AudioAgentBench là bộ benchmark fixed-trace gồm 6 tác vụ voice agent đa lượt (221 lượt audio ghi sẵn, có cả bản TTS và người nói thật) đi kèm giao thức chấm điểm chẩn đoán từng lượt bằng LLM judge. Đánh giá 7 hệ thống realtime voice agent trên 420 phiên liên tục cho thấy tool use trên các lượt có hành động là nút thắt lớn nhất (tối đa 61.4%), lỗi lan truyền tới $3.15\\times$ ở tác vụ giàu trạng thái, và cách chấm ngây thơ làm thổi phồng điểm tool use thêm 22–44 điểm phần trăm.",
+  "problem": "Các realtime voice agent thương mại cần đồng thời nghe hiểu, gọi tool chính xác, bám sát knowledge base, duy trì trạng thái qua nhiều lượt và phục hồi sau khi người dùng sửa lỗi. Tuy nhiên, các benchmark hiện có thường chỉ chấm trạng thái database cuối hội thoại (như $\\tau$-Voice) hoặc chấm độc lập từng lần gọi tool, khiến việc xác định điểm gãy đầu tiên khi lỗi lan truyền (cascading errors) trở nên khó khăn và dễ trộn lẫn nhiễu chấm điểm với lỗi thực của mô hình.",
+  "method": "**Bộ benchmark:** Gồm 6 tác vụ hội thoại liên tục (25–75 lượt, tổng 221 lượt) kèm golden expectations, tool schemas, mock tool results và domain knowledge base: *ConversationBench* (75 lượt, 9 tools, 937 dòng KB, mở rộng từ aiewf-eval), *AppointmentBench* (25 lượt, 4 tools, tên dễ nhầm Daniel/Danielle Nolan, Dr. Perry/Barry), *AssistantBench* (31 lượt, 7 tools, đa ý định), *EventBench* (29 lượt, 6 tools, sửa ngược), *GroceryBench* (30 lượt, 5 tools, đồng âm flower/flour, fifteen/fifty) và *ProductBench* (31 lượt, 6 tools, cộng dồn giảm giá). Mỗi tác vụ có hai phiên bản audio song song: TTS sạch (`OpenAI tts-1`, giọng `alloy`) và người nói thật ghi bằng điện thoại trong môi trường nhiễu (đường phố, quán cà phê, công viên). **Pipeline thực thi:** Điều phối bằng Pipecat theo thời gian thực, chặn tool call để trả về golden mock result, hỗ trợ chế độ *continuous-session* (mô hình tự giữ trạng thái) và *rehydrated* (đặt lại ngữ cảnh về golden trước mỗi lượt). **Giao thức chấm điểm 2 pha:** LLM judge (mặc định Claude Opus 4.5) chấm 5 chiều mỗi lượt: 3 chiều cốt lõi (`instruction_following`, `kb_grounding` mọi lượt; `tool_use_correct` chỉ trên lượt có hành động kỳ vọng hoặc thực tế) và 2 chiều mở rộng kích hoạt theo thẻ (`state_tracking`, `ambiguity_handling`). Pha 1 chấm cục bộ; Pha 2 rà soát toàn hội thoại để áp dụng ba cơ chế chống thiên lệch: (1) *Category-aware gating* loại bỏ lượt không hành động khỏi mẫu số tool use; (2) *Cross-turn realignment* ghi nhận tool call gọi trễ tại lượt thực hiện nhưng giữ 1 lỗi bỏ lỡ ở lượt kỳ vọng thay vì phạt đúp; (3) *Conditional penalty absorption* hấp thụ lỗi dây chuyền phía sau nếu mô hình báo trung thực không có bản ghi, nhưng vẫn phạt nếu mô hình bịa đặt (hallucination).",
+  "setup": "Đánh giá 7 hệ thống realtime voice agent: GPT Realtime, Gemini 2.5 Flash Live, Gemini 3.1 Flash Live, Grok Realtime, Ultravox v0.7, Nova Sonic 2 và GLM Realtime Flash trên 420 phiên liên tục (10 lượt chạy/cặp mô hình–tác vụ: 5 TTS, 5 người thật). Phân tích chẩn đoán từng lượt dùng tập con 408 phiên hoàn chỉnh (14,907 lượt; 12 phiên không sinh lượt chấm được). Bổ sung 270 phiên text/ASR baseline (GPT-4o, Gemini 2.5 Flash, Qwen2.5-72B-Instruct trên text gốc và transcript từ Whisper large-v3-turbo), 60 phiên open-weight local (Step-Audio-2-mini) và 30 phiên rehydrated (1,105 lượt). Các thước đo chính: pass rate tổng thể và từng chiều, độ sụt giảm nửa đầu–nửa sau, cascade lift $P(\\text{fail}_{N+1}\\mid\\text{fail}_N)/P(\\text{fail}_{N+1}\\mid\\text{pass}_N)$, TTFB và audit đồng thuận judge (Gemini 3.1 Pro, GPT-5.5 và 100 lượt người chấm). Mã nguồn và dữ liệu được công bố trên GitHub và Hugging Face.",
+  "results": [
+   "Điểm tổng thể top 4 rất sát nhau (420 phiên, 95% CI chồng lấn): Ultravox v0.7 đạt $80.3\\pm2.3\\%$, Gemini 2.5 Flash $78.2\\pm2.1\\%$, Grok Realtime $78.1\\pm2.4\\%$, GPT Realtime $77.1\\pm2.6\\%$; theo sau là Gemini 3.1 Flash ($73.9\\pm3.3\\%$), Nova Sonic 2 ($60.8\\pm2.8\\%$) và GLM Realtime Flash ($39.4\\pm2.7\\%$). Không mô hình nào đứng đầu quá 2/6 tác vụ.",
+   "Action-bearing tool use là nút thắt ở mọi mô hình (408 phiên): cao nhất chỉ đạt 61.4% (GPT Realtime), Ultravox v0.7 60.2%, Grok Realtime 47.9%, GLM Realtime Flash 19.3%, kém chiều cốt lõi yếu tiếp theo ít nhất 13.6 điểm phần trăm; trung bình rơi xuống 32.3% trên AppointmentBench so với 64.0% trên ConversationBench.",
+   "Cấu trúc trạng thái tác động mạnh hơn độ dài hội thoại: GroceryBench (30 lượt) giảm 40.5 điểm phần trăm tool use và 40.4 điểm state tracking giữa nửa đầu và nửa sau, gấp ~3.5 lần mức giảm tool use của ConversationBench (75 lượt, giảm 11.5 điểm). Cascade lift trung bình đạt $1.97\\times$ (67.2% vs 34.1%) và vọt lên $3.15\\times$ ở GroceryBench.",
+   "Ablation bỏ dimension scoping làm điểm tool use bị thổi phồng 22–44 điểm phần trăm (Ultravox +23.1, GPT +22.4 so với Nova +33.4, GLM +44.0), thu hẹp khoảng cách giữa mô hình mạnh và yếu hơn 20 điểm phần trăm.",
+   "Chuyển từ TTS sang audio người thật làm dịch chuyển dạng lỗi theo miền (GroceryBench giảm 8.2 điểm, AssistantBench tăng 2.9 điểm, AppointmentBench tăng 2.1 điểm). Baseline text gốc vẫn vướng nút thắt tool use (GPT-4o 76.2% tổng / 59.1% tool use; Qwen2.5-72B 60.5% / 19.4%), còn Step-Audio-2-mini đạt $37.4\\pm3.7\\%$ tổng và 14.7% tool use."
+  ],
+  "limitations": "Benchmark chỉ hỗ trợ tiếng Anh với tập người nói hạn chế (chủ yếu giọng Mỹ, 1 người gốc Ethiopia), chưa đại diện cho đa dạng giọng vùng miền hay khiếm khuyết phát âm. Thiết kế fixed-trace không mô phỏng được barge-in, thích ứng hội thoại mở hay hành vi đối kháng động. Ngoài ra, 12/420 phiên không sinh lượt chấm được; thí điểm chấm bởi người (100 lượt) cho độ đồng thuận thấp ở các chiều mở ($\\kappa=0.12\\text{--}0.23$); ablation chưa tách riêng tác động của realignment và absorption; các closed API không cho phép quy lỗi theo từng thành phần.",
+  "takeaways": "Kỹ sư xây dựng voice agent không nên tin vào điểm pass rate tổng hợp hay chỉ chấm trạng thái cuối vì mô hình có thể trả lời rất trôi chảy nhưng gọi sai hoặc bỏ sót tool. Cần ưu tiên kiểm thử các kịch bản giàu phụ thuộc trạng thái, thực thể dễ nhầm âm và cơ chế phục hồi lỗi (error recovery) thay vì chỉ kéo dài số lượt hội thoại; đồng thời nên chạy cả audio TTS lẫn ghi âm người thật và loại bỏ lượt không hành động khi đo độ chính xác gọi tool.",
+  "strengths": [
+   "6 tác vụ đa miền kèm TTS và người nói thật",
+   "Giao thức chấm 2 pha chống phạt đúp và thổi phồng",
+   "Phân tích sâu về cascade lift và trạng thái",
+   "Đánh giá rộng 7 realtime API cùng text/ASR baseline",
+   "Công khai mã nguồn Pipecat và dữ liệu benchmark"
+  ],
+  "weaknesses": [
+   "Chỉ có tiếng Anh, độ phủ giọng còn hẹp",
+   "Fixed-trace thiếu barge-in và tương tác mở",
+   "Đồng thuận người–judge thấp ở các chiều mở",
+   "Chưa ablation tách riêng realignment và absorption"
+  ],
+  "context": "Gardenia Liu, Yi-Hao Peng và cộng sự (The Intelligence Company); preprint trên arXiv (2612.04598v1), công bố kèm mã nguồn GitHub và dữ liệu trên Hugging Face."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

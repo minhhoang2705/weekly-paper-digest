@@ -1,0 +1,85 @@
+{
+  "run": "run_A",
+  "id": "arxiv:2612.01470",
+  "slug": "arxiv-2612-01470-9b4ad285",
+  "kind": "paper",
+  "topic": "Speech Understanding",
+  "title": "Speaker Separation via Audio Language Modeling",
+  "analyzed_week": "2026-W50",
+  "old_total": 66.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 61.41,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2386,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2386
+      }
+    ],
+    "prompt_token_count": 14854,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 11662
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 3192
+      }
+    ],
+    "thoughts_token_count": 3724,
+    "total_token_count": 20964
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**LlaSep** là mô hình autoregressive speaker separation hoạt động hoàn toàn trong miền discrete audio token, dùng backbone **LLaSA-1B-Multilingual** kết hợp **XCodec2** và đặc trưng từ **Whisper-small** để tách tối đa 4 người nói trong một lần giải mã duy nhất. Được huấn luyện bằng SFT trên tập dữ liệu tổng hợp đa ngữ **MLSEE-Conversation** (15k giờ, 7 ngôn ngữ), mô hình đạt DER thấp hơn và chất lượng âm thanh (DNSMOS, ScoreQ) vượt trội trên LibriCSS và CallHome zero-shot.",
+    "problem": "Các hệ thống speaker separation truyền thống (Conv-TasNet, SepFormer, TS-SEP) hoạt động trên biểu diễn liên tục với kiến trúc chuyên biệt như mask estimation hay permutation-invariant training, thường cố định số kênh đầu ra (gây luồng nhiễu giả khi ít người nói hơn) và để lọt nhiễu dư. Trong khi đó, các hướng rời rạc gần đây như TokenSplit phải huấn luyện từ đầu còn TSELM đòi hỏi speaker enrollment embedding, chưa khai thác được pretrained causal audio LM cho blind multi-speaker separation.",
+    "method": "**LlaSep** mô hình hóa bài toán tách tối đa $N=4$ người nói thành bài toán sinh tuần tự token rời rạc trong một lần giải mã (single decoding pass), gồm 3 thành phần: (1) **Audio Tokenization**: dùng **XCodec2** (single-codebook, $V=65\\,536$, tần số khung 50 Hz, audio 16 kHz) mã hóa mỗi đoạn 8 giây thành 400 tokens cho cả hỗn hợp (mixture) lẫn từng nguồn sạch; bộ giải mã XCodec2 tái tạo waveform ở bước suy luận. (2) **Semantic Conditioning**: trích xuất đặc trưng liên tục từ encoder **Whisper-small** (giữ đóng băng) và chiếu vào không gian ẩn của LM qua lớp tuyến tính học được: $\\mathbf{h}_{\\text{sem}}=\\mathbf{W}_{\\text{proj}}\\cdot\\text{Whisper}(\\mathbf{x})$ (khi huấn luyện dùng tổng nguồn sạch, khi suy luận dùng trực tiếp mixture). (3) **LM Backbone**: kế thừa **LLaSA-1B-Multilingual** (LLaMA-based decoder-only Transformer vốn tương thích XCodec2), chỉ bổ sung các special speaker delimiter tokens (`<spk 1>` đến `<spk 4>`). Prefix gồm Whisper embeddings và mixture tokens; mô hình sinh nối tiếp $K=4$ luồng token người nói đã chuẩn hóa thứ tự theo thời điểm bắt đầu (onset time) nên không cần PIT. Huấn luyện bằng SFT với cross-entropy loss chỉ tính trên output tokens (mask phần prefix): $$\\mathcal{L}_{\\text{SFT}}=-\\sum_{k=1}^{K}\\sum_{t=1}^{T}\\log p_\\theta(s_t^k\\mid s_{<t}^k,\\mathbf{c})$$ Tập **MLSEE-Conversation** (>15k giờ, 6.8M–6.9M mẫu 8 giây; 14k giờ train/19k speakers, 1k giờ test/5k speakers tách biệt) được tổng hợp từ MLS (89.0%), Emilia (7.5%), EuroSpeech (3.5%) trên 7 ngôn ngữ (98.9% đơn ngữ) với 4 kịch bản: Normal (55.1%), Erlang (21.4%), Main+interrupts (16.6%), Full overlap (6.9%).",
+    "setup": "Đánh giá trên 3 benchmark: tập test held-out của **MLSEE-Conversation** (tập con $\\le 2$ và $\\le 4$ người nói), **LibriCSS** (overlap 0S, 0L, 10–40%), và **CallHome** zero-shot (tiếng Anh, Đức). So sánh với 3 baseline: **PixIT** (joint diarization-separation), **SepReformer** và **SepFormer** (mask-based cố định 2 đầu ra). Chỉ số đánh giá gồm **DER (%)**, **DNSMOS** (SIG, BAK, OVRL, P.808), **ScoreQ-NR** và **ScoreQ-Ref** (bỏ ScoreQ-Ref trên CallHome vì thiếu nguồn sạch). Audio được cắt chunk bằng SileroVAD (8s cho LlaSep/SepFormer/SepReformer; 5s cho PixIT). Huấn luyện bằng AdamW trong 3 epochs (chỉ cập nhật linear projection và LM). Khi suy luận, sinh 20 mẫu và lấy trung bình để xử lý tính bất định của sampling. Phần cứng/compute, learning rate, batch size: Không được nêu trong tài liệu.",
+    "results": [
+      "**LibriCSS (trung bình 0S–40%)**: LlaSep đạt DER **23.43%** (vượt PixIT 32.65%, SepReformer 87.81%, SepFormer 117.99%), DNSMOS-OVRL **3.13** (vs. 2.56 / 2.65 / 2.46), ScoreQ-NR **3.95** (vs. 2.13 / 2.34 / 1.87) và ScoreQ-Ref **0.37** (vs. 1.17 / 0.95 / 1.14).",
+      "**MLSEE-Conversation test ($\\le 2$ người nói)**: LlaSep đạt DER **28.11%** (vs. PixIT 63.80%, SepFormer 99.21%, SepReformer 136.19%), DNSMOS-OVRL **3.04** (vs. 2.23 / 2.41 / 2.30), ScoreQ-NR **3.41** (vs. 1.44 / 1.58 / 1.37), ScoreQ-Ref **0.42** (vs. 1.21 / 0.98 / 1.09); riêng DNSMOS-P.808 đạt 3.34, thấp hơn SepFormer (3.41).",
+      "**MLSEE-Conversation test ($\\le 4$ người nói)**: LlaSep đạt DER **43.79%** so với PixIT 58.22%, DNSMOS-OVRL **2.99** vs. 2.45, ScoreQ-NR **3.41** vs. 1.36 và ScoreQ-Ref **0.56** vs. 1.18.",
+      "**CallHome zero-shot (EN & DE)**: LlaSep đạt DER **24.84%** (vs. PixIT 30.20%, SepReformer 65.98%, SepFormer 79.61%), DNSMOS-OVRL **3.09** (vs. 2.26 / 2.17 / 2.14) và ScoreQ-NR **2.80** (vs. 1.64 / 1.68 / 1.68)."
+    ],
+    "limitations": "Vì tách tiếng bằng cách sinh lại token từ đầu, tín hiệu đầu ra không bảo toàn nguyên vẹn waveform gốc và có nguy cơ sai lệch nội dung/giọng nói tùy thuộc vào XCodec2 và LM, nhưng bài báo không đo WER/ASR hay speaker similarity để kiểm chứng hallucination. Hiệu năng giảm rõ khi tăng số người nói (DER từ 28.11% lên 43.79% từ 2 lên 4 người) do tích lũy lỗi autoregressive. Ngoài ra, tài liệu thiếu ablation study, không báo cáo độ trễ/RTF (phải lấy trung bình 20 mẫu trên chunk 8s) và chưa có link mã nguồn/trọng số thực tế.",
+    "takeaways": "LlaSep chứng minh pretrained speech LM có thể kiêm nhiệm joint diarization và separation mà không cần thiết kế kiến trúc cố định số người nói, đồng thời đạt khả năng chuyển miền tốt sang hội thoại thực tế (CallHome) chỉ từ dữ liệu tổng hợp. Tuy nhiên, trước khi đưa vào pipeline sản phẩm (đặc biệt là tiền xử lý cho ASR), kỹ sư cần đánh giá kỹ WER, độ trung thực giọng nói và tối ưu suy luận thay vì lấy mẫu 20 lần trên từng đoạn 8 giây.",
+    "strengths": [
+      "Tận dụng pretrained speech LM cho tách tiếng",
+      "Xử lý linh hoạt tối đa 4 người nói",
+      "Chuyển miền zero-shot tốt sang CallHome thực",
+      "Chất lượng âm thanh DNSMOS và ScoreQ vượt trội"
+    ],
+    "weaknesses": [
+      "Không đánh giá WER hay speaker similarity",
+      "Thiếu hoàn toàn ablation study và đánh giá tốc độ",
+      "Suy giảm DER mạnh khi tăng lên 4 người nói",
+      "Chưa có đường dẫn công khai mã nguồn/weights"
+    ],
+    "context": "Luca Lanzendörfer, Constantin Pinkl, Florian Grötschla, Roger Wattenhofer (ETH Zürich, Switzerland); preprint trên arXiv (arXiv:2612.01470v1)."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 3,
+    "technical": 3,
+    "impact": 3,
+    "evidence": 2
+  },
+  "reasons": {
+    "novelty": "Chuyển hóa bài toán blind multi-speaker separation thành sinh token tuần tự một lượt từ pretrained causal speech LM (LLaSA-1B) kèm điều kiện Whisper là hướng tiếp cận mới mẻ và gọn gàng so với các hệ thống mask-based truyền thống.",
+    "credibility": "Tác giả đến từ nhóm nghiên cứu có uy tín tại ETH Zürich và minh bạch về việc sử dụng GenAI, nhưng tài liệu hiện chỉ là bản preprint chưa qua bình duyệt và chưa kèm link công khai mã nguồn hay mô hình.",
+    "technical": "Thiết kế pipeline (XCodec2 + frozen Whisper-small + LLaSA-1B + sắp xếp theo onset time) và quy trình tổng hợp 15k giờ MLSEE-Conversation hợp lý, nhưng phương pháp chỉ dừng ở SFT chuẩn và thiếu chi tiết cấu hình huấn luyện, cơ chế ghép đoạn dài cũng như tối ưu suy luận.",
+    "impact": "Ý tưởng mở ra hướng thống nhất multi-speaker separation vào hệ sinh thái audio LLM với kết quả zero-shot khả quan, nhưng bị giới hạn ở mức 3 do chưa có mã nguồn/weights công khai thực tế hay bằng chứng triển khai thời gian thực.",
+    "evidence": "Dù có kết quả tốt trên 3 benchmark (LibriCSS, MLSEE-Conversation, CallHome) trước PixIT, bằng chứng thực nghiệm còn thiếu hụt nghiêm trọng khi hoàn toàn không đo WER/độ trung thực nội dung (rất quan trọng với mô hình sinh), không có ablation study, không có đánh giá con người và các baseline mask-based bị bất lợi do cố định 2 đầu ra."
+  },
+  "total": 51.2
+}

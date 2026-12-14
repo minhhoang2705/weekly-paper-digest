@@ -1,0 +1,88 @@
+{
+  "id": "arxiv:2612.05293",
+  "slug": "arxiv-2612-05293-3f1d1e06",
+  "kind": "paper",
+  "topic": "Speech Understanding",
+  "title": "Listen, Then Resynthesize: Streaming Target Speaker Extraction with Target-Aware Semantic Conditioning",
+  "analyzed_week": "2026-W50",
+  "old_total": 70.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 78.38,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3621,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3621
+      }
+    ],
+    "prompt_token_count": 21249,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 16993
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 4256
+      }
+    ],
+    "thoughts_token_count": 5222,
+    "total_token_count": 30092
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Bài báo đề xuất một kiến trúc streaming generative target speaker extraction (TSE) theo mô hình Thinker–Talker, kết hợp target-speaker ASR (TS-ASR) theo chunk với một codec language model để tái tổng hợp giọng nói mục tiêu theo từng frame. Một mô hình duy nhất hỗ trợ 6 kích thước chunk từ 80 ms đến 2 s cùng chế độ offline, vượt trội các mô hình streaming generative TSE trước đó về độ rõ lời (intelligibility) ở mọi kích thước chunk mà vẫn giữ chất lượng cảm nhận tương đương mô hình offline, đồng thời chạy thời gian thực trên một GPU.",
+    "problem": "Các mô hình generative TSE hiện tại chủ yếu điều kiện hóa trên toàn bộ câu nói đầu vào nên không phù hợp cho streaming. Khi cắt ngắn ngữ cảnh để chạy streaming (như StarTSE), mô hình bị suy giảm nghiêm trọng cả về intelligibility lẫn perceptual quality do thiếu ngữ cảnh âm học để nhận diện và theo dõi đúng target speaker, đồng thời tạo ra sự lệch pha giữa huấn luyện và suy luận.",
+    "method": "Hệ thống tách thành hai khối **Thinker** và **Talker** hoạt động ở tốc độ đồng bộ 12.5 Hz (80 ms/frame), xử lý đầu vào theo chunk $C$ frame kèm $L$ frame lookahead (kích thước chunk báo cáo là $(C+L)\\times 80\\text{ ms}$, gồm 6 cấu hình $(C,L)$ là $(1,0), (1,1), (3,2), (5,2), (8,2), (23,2)$ cho 80–2000 ms và chế độ offline). **1) Thinker** (khởi tạo từ `Qwen3-ASR-0.6B`): dùng chunked front-end (log-mel normalization theo thống kê running và conv chạy theo chunk) và enrollment-conditioned encoder ghép 5 s đầu của enrollment (cộng segment vector) với chuỗi mixture. Để huấn luyện song song khớp chính xác với suy luận tăng dần, mỗi chunk $c$ được cấp bản sao $R_c$ gồm $L$ token mixture kế tiếp (giữ nguyên positional encoding, đầu ra tại $R_c$ bị bỏ) với self-attention mask $M_{ij}=\\mathbf{1}[\\text{ch}(j)=-1]$ khi $\\text{ch}(i)=-1$ và $M_{ij}=\\mathbf{1}[\\text{ch}(j)\\le c]+\\mathbf{1}[j\\in R_c]$ khi $i\\in\\mathcal{C}_c\\cup R_c$. Sau đó, interleaved LLM đọc từng chunk audio, sinh văn bản của target speaker cho chunk đó rồi kết thúc bằng `<eoc>` (nhãn chia chunk dựa trên word-level timestamps từ Qwen3 forced aligner với độ trễ $d=1$ token, mất mát cross-entropy $\\mathcal{L}_{\\text{asr}}$). Thinker xuất ra **target-aware semantic features** mức frame $F_k=[h^{\\text{enc}}_k;h^{\\text{llm},14}_k]\\in\\mathbb{R}^{2048}$ (ghép đầu ra encoder và tầng 14 LLM, mỗi thành phần 1024 chiều) cùng hidden state tầng cuối $h^{\\text{txt}}$ của từng text token. **2) Talker** (khởi tạo từ `Qwen3-TTS-12Hz-0.6B-Base`): sinh các frame của bộ codec nhân quả 12.5 Hz, 16 codebook (đóng băng). Prefix giữ bố cục voice-cloning gồm speaker embedding và codec token của enrollment. Đầu vào tại frame $k$ là $z_k=\\sum_q E_q(\\hat{a}_{k-1,q})+\\text{Emb}(u_k)+P_t(h^{\\text{txt}}_{u_k})+P_f(F_k)+P_m(\\sum_q E_q(m_{k,q}))$, trong đó các phép chiếu mới $P_t,P_f,P_m$ khởi tạo bằng 0, $m_k$ là mixture codec token, còn $u_k$ lấy từ hàng đợi FIFO (mỗi chunk $c$ nạp text token vào tại frame $cC$, lấy ra 1 token/frame hoặc padding nếu rỗng). Talker dự đoán codebook đầu tiên và module MTP dự đoán 15 codebook còn lại với mất mát $\\mathcal{L}_{\\text{tts}}$. **3) Chiến lược huấn luyện**: lấy mẫu động (dynamic chunk sampling) đều giữa 6 kích thước streaming và offline ở mỗi bước để một mô hình phục vụ mọi độ trễ; huấn luyện 3 giai đoạn: Stage 1 (20 k bước) chỉ huấn luyện Thinker với $\\mathcal{L}_{\\text{asr}}$; Stage 2 (30 k bước) đóng băng Thinker, huấn luyện Talker với $\\mathcal{L}_{\\text{tts}}$ kèm cơ chế giống scheduled sampling (xác suất 0.1 bỏ text, 0.45 dùng dự đoán teacher-forced của Thinker, 0.45 dùng ground-truth); Stage 3 (10 k bước) tinh chỉnh đồng thời với $\\mathcal{L}_{\\text{tts}}+0.5\\mathcal{L}_{\\text{asr}}$.",
+    "setup": "**Dữ liệu huấn luyện**: tạo hỗn hợp on-the-fly từ tập huấn luyện LibriSpeech-460 và LibriTTS theo công thức LibriMix, độ lớn nguồn $U(-33,-25)$ LUFS, enrollment là 5 s đầu của câu nói khác cùng người nói. **Dữ liệu đánh giá**: Libri2Mix clean min-mode (bản phát hành cùng LauraTSE, target s1 và auxiliary enrollment). **Baselines**: WeSep (discriminative, offline), TSELM-L (offline), LauraTSE (offline & streaming 2 s/bước, đọc 4 s đầu), SoloSpeech (offline, 200 bước diffusion, chọn tốt nhất trong 4 ứng viên), StarTSE (streaming 80–2000 ms), Peng et al. (streaming 560 ms với DPO). **Thước đo**: dWER và WER dùng Whisper-large-v3; DNSMOS P.835 (SIG, BAK, OVL) và NISQA; SpeechBERTScore (HuBERT-base); speaker similarity (WavLM SIM, WeSpeaker SIM); RTF và first-packet latency (batch size 1). **Tính toán**: huấn luyện bằng AdamW, bf16 trên 4 GPU NVIDIA A800; đo tốc độ suy luận trên 1 GPU NVIDIA A800; mã nguồn và trọng số công khai tại `https://github.com/AmphionTeam/Listen-Then-Resynthesize`.",
+    "results": [
+      "**So với StarTSE ở cùng kích thước chunk (Libri2Mix)**: WER thấp hơn ở cả 6 kích thước (giảm tương đối 17% ở 80 ms: 24.8% vs 30.0%; giảm 26–48% từ 160 ms trở lên, như 12.0% vs 22.9% ở 160 ms, 9.1% vs 13.8% ở 560 ms, 7.3% vs 9.9% ở 2000 ms); SpeechBERT cao hơn mọi mức (0.852 vs 0.692 ở 80 ms).",
+      "**Độ ổn định chất lượng khi thu nhỏ chunk (2000 ms xuống 80 ms)**: DNSMOS OVL của mô hình chỉ giảm 0.020 (3.328 xuống 3.308) và NISQA giảm 0.061 (4.141 xuống 4.080), trong khi StarTSE giảm 1.367 OVL (3.263 xuống 1.896) và 2.694 NISQA (3.989 xuống 1.295); WeSpeaker SIM chỉ giảm từ 0.876 xuống 0.858 (so với StarTSE 0.863 xuống 0.738).",
+      "**So với Peng et al. (DPO ở 560 ms)**: đạt WER 9.1% (thấp hơn 26% tương đối so với 12.3%) mà không cần preference optimization; ngay ở 160 ms WER đã đạt 12.0%; DNSMOS OVL 3.327 vs 3.122 và WeSpeaker SIM 0.875 vs 0.853.",
+      "**So với mô hình offline và LauraTSE-streaming**: ở 400 ms, dWER 7.0% ngang LauraTSE-streaming ở 2000 ms (7.0%); ở 800 ms, dWER 5.8% vượt LauraTSE offline (6.0%); ở chế độ offline, mô hình đạt dWER 4.0% và WER 6.7%, thấp nhất trong tất cả các hệ thống (gồm cả WeSep 4.2% / 7.2% và SoloSpeech 6.8% / 9.4%).",
+      "**So với SoloSpeech (offline)**: SoloSpeech cao hơn về NISQA (4.401 vs 4.135) và WeSpeaker SIM (0.934 vs 0.876), nhưng mô hình đề xuất có dWER/WER thấp hơn từ mức streaming 560 ms trở lên (6.5% / 9.1% vs 6.8% / 9.4%) và DNSMOS OVL cao hơn ở mọi kích thước chunk (3.308–3.330 vs 3.290).",
+      "**Ablation (Table 2 & Table 3)**: bỏ $F_k$ làm dWER tăng mạnh từ 6.5% lên 17.3% (560 ms) và 22.6% lên 52.2% (80 ms); bỏ $u_k$ ít ảnh hưởng ở chunk ngắn/trung bình nhưng làm tăng dWER offline từ 4.0% lên 5.6%; bỏ Stage 3 làm tăng dWER từ 6.5% lên 11.8% (560 ms) và 22.6% lên 31.3% (80 ms); dùng lookahead ở cùng kích thước chunk giúp giảm dWER tương đối 35% ở 160 ms (14.7% xuống 9.5%) và 25% ở 400 ms (9.3% xuống 7.0%).",
+      "**Hiệu năng streaming (1x NVIDIA A800, batch size 1)**: chạy nhanh hơn thời gian thực ở mọi chunk size với RTF từ 0.318 (2000 ms) đến 0.676 (80 ms); ở 80 ms, first-packet latency trung bình là 0.208 s (80 ms chờ chunk + 0.128 s xử lý); LauraTSE-streaming trễ hơn 2.592 s so với mô hình ở mức 2000 ms."
+    ],
+    "limitations": "Đánh giá chỉ thực hiện trên tập Libri2Mix clean min-mode (tiếng Anh, 2 người nói, không có nhiễu nền hay vang âm), chưa kiểm thử trên môi trường nhiễu/vang (noisy/reverberant), nhiều hơn 2 người nói hoặc đa ngôn ngữ. Không có đánh giá chủ quan của con người (MOS/ABX), hoàn toàn dựa trên chỉ số tự động. Quy mô mô hình lớn (dựa trên Qwen3-ASR-0.6B và Qwen3-TTS-0.6B) và tốc độ chỉ được đo trên GPU trung tâm dữ liệu NVIDIA A800. Ở mức 80 ms (không có lookahead), dWER vẫn khá cao (22.6%), và độ tương đồng giọng nói (WeSpeaker SIM tối đa 0.876) vẫn thấp hơn WeSep (0.946) và SoloSpeech (0.934).",
+    "takeaways": "Việc tách riêng bài toán trích xuất ngữ nghĩa mục tiêu (qua TS-ASR) và tái tổng hợp âm học (qua codec LM tiền huấn luyện) là hướng đi rất hiệu quả cho streaming generative TSE: đặc trưng trung gian mức frame ($F_k$) mới là yếu tố sống còn ở chunk ngắn (nơi văn bản nhận dạng còn nhiều lỗi), giúp Talker thậm chí đạt WER thấp hơn chính Thinker ở 160 ms (12.0% vs 13.2%). Kỹ thuật sao chép right-context $R_c$ trong attention mask cùng dynamic chunk training là mẫu thiết kế thực tiễn đáng áp dụng cho các hệ thống streaming audio LLM đa độ trễ, và có thể kết hợp thêm preference optimization (như DPO) để cải thiện sâu hơn.",
+    "strengths": [
+      "Chất lượng âm thanh gần như không suy giảm ở chunk ngắn",
+      "Một mô hình hỗ trợ linh hoạt 80 ms–2 s và offline",
+      "Huấn luyện khớp chính xác suy luận streaming nhờ mask $R_c$",
+      "Phân tích ablation, lookahead và lỗi Thinker–Talker rất kỹ",
+      "Chạy thời gian thực, phát hành công khai mã và trọng số"
+    ],
+    "weaknesses": [
+      "Chỉ đánh giá trên Libri2Mix sạch 2 người nói tiếng Anh",
+      "Thiếu đánh giá chủ quan của con người (MOS)",
+      "WeSpeaker SIM và NISQA vẫn kém SoloSpeech/WeSep",
+      "Mô hình lớn (~1.2B), chỉ đo tốc độ trên GPU A800"
+    ],
+    "context": "Xu Li, Yanglin Zhang, Mingdong Yu, Zhizheng Wu (CUHK-Shenzhen & Amphion Technology Co., Ltd.) — arXiv preprint (arXiv:2612.05293v1, tháng 12/2026), công khai mã nguồn và mô hình trên GitHub."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 4,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Ý tưởng tích hợp chunk-wise TS-ASR với codec LM qua đặc trưng ngữ nghĩa mục tiêu mức frame $F_k$ và mask lookahead khớp chính xác cho streaming TSE là một bước tiến rõ rệt so với các phương pháp generative TSE thuần token âm thanh, dù kế thừa kiến trúc Thinker–Talker và dynamic chunk training đã có.",
+    "credibility": "Nghiên cứu đến từ nhóm tác giả uy tín tại CUHK-Shenzhen và Amphion Technology (Zhizheng Wu) kèm kho mã nguồn và trọng số công khai, dù hiện mới là bản preprint trên arXiv chưa qua bình duyệt.",
+    "technical": "Thiết kế kỹ thuật chặt chẽ và đầy đủ chi tiết tái lập: attention mask $R_c$ bảo đảm tương đương huấn luyện–suy luận, hàng đợi văn bản FIFO, huấn luyện 3 giai đoạn có scheduled sampling và tinh chỉnh đồng thời, cùng suy luận tăng dần có KV-cache.",
+    "impact": "Giải quyết trực diện điểm yếu lớn nhất của streaming generative TSE (sụp đổ chất lượng và độ rõ lời ở chunk ngắn) với tốc độ thời gian thực và mã nguồn mở, có giá trị thực tiễn cao cho các hệ thống giao tiếp giọng nói tương tác dù yêu cầu phần cứng GPU còn cao.",
+    "evidence": "Thực nghiệm so sánh toàn diện với nhiều baseline streaming và offline mạnh, có ablation chi tiết cho từng đầu vào, giai đoạn huấn luyện, lookahead và runtime, nhưng bị trừ điểm vì chỉ đánh giá trên Libri2Mix sạch tiếng Anh và thiếu thử nghiệm nghe chủ quan."
+  },
+  "total": 75.0
+}

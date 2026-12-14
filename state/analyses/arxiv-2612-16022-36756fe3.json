@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.16022",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Lần đầu thống nhất D-DMD và diffusionNFT trong post-training không giám sát cho cả AR (BCFM) và NAR diffusion TTS, kèm thiết kế frame `<EOP>` chuẩn Gaussian, Self-Forcing và duration reward cho AR dù kế thừa các thuật toán nền từ lĩnh vực ảnh/video.",
+  "credibility": "Thực hiện bởi Meituan LongCat Team (nhóm phát triển LongCat-AudioDiT) với lập luận toán học rõ ràng, báo cáo trung thực các hạn chế (sụp đổ 1-step, giảm SIM, LoRA chưa merge) và cung cấp link mã nguồn/weights, dù mới là bản preprint arXiv.",
+  "technical": "Thiết kế kỹ thuật chặt chẽ từ chuyển đổi BCFM, diffusionNFT trên forward ODE, D-DMD kết hợp Self-Forcing đến chia sẻ nhóm mẫu và multi-LoRA giảm >10× bộ nhớ, chỉ thiếu một vài chi tiết cấu hình như block size $B$, $T_c$ và chi phí huấn luyện.",
+  "impact": "Đạt tăng tốc 7×–20× (RTFx tới 117.64 cho NAR và 14.26 cho AR) chỉ với 900 câu text và có công bố phát hành công khai mã nguồn cùng weights NAR-3.5B và AR-2.5B trên GitHub/HuggingFace, mở ra khả năng triển khai real-time cho AR diffusion TTS.",
+  "evidence": "Đánh giá toàn diện trên Seed-ZH/EN/ZH-Hard trước nhiều baseline mạnh (CosyVoice3.5, Qwen3-TTS, Qwen-Audio-3.0, AuK) kèm các ablation thuyết phục về teacher vs joint RL, phân phối thời lượng và số bước, nhưng chưa có thử nghiệm MOS/ABX chính thức từ người nghe."
+ },
+ "summary": {
+  "tldr": "LongCat-AudioDiT2 đề xuất khung post-training thống nhất, hoàn toàn unsupervised (chỉ dùng dữ liệu text) kết hợp reinforcement learning (diffusionNFT) và few-step distillation (D-DMD) cho cả NAR và AR diffusion TTS. Khung này đạt tốc độ inference nhanh hơn 7× đến 20× với 2 bước lấy mẫu, cải thiện mạnh độ bền vững (ZH-Hard CER 4.72%) và độ tự nhiên (UTMOSv2 3.37/3.54) cùng chi phí bộ nhớ thấp nhờ LoRA.",
+  "problem": "Post-training cho diffusion TTS hiện chủ yếu tách rời reinforcement learning (tăng chất lượng) và few-step distillation (tăng tốc độ), đồng thời các phương pháp RL dựa trên Policy Gradient (như Flow-GRPO) cần chuyển ODE sang SDE nên nhiễu và kém ổn định. Ngoài ra, các mô hình AR diffusion TTS (block-wise diffusion) có tốc độ inference chậm gấp $M$ lần NAR, dễ bị exposure bias khi distill và gặp hiện tượng reward hacking kéo dài thời lượng phát âm khi huấn luyện RL.",
+  "method": "LongCat-AudioDiT2 mở rộng backbone NAR **LongCat-AudioDiT** (CFM trên waveform VAE 24 kHz) sang biến thể AR **Block CFM (BCFM)** bằng cách bỏ cross-attention, ghép tiền tố text trước chuỗi speech latent chia thành $M=\\lceil L/B\\rceil$ block, áp dụng block-wise causal mask và huấn luyện với $\\mathcal{L}_{\\text{BCFM}}=\\frac{1}{M}\\sum_{i=1}^{M}\\mathbb{E}_{t_i,z_0^i,z_1^i}\\|(z_1^i-z_0^i)-v(z_t^i,t_i,z_1^{<i},q;\\theta)\\|^2$. Để tự dừng sinh trong không gian liên tục, nhóm thiết kế frame `<EOP>` gồm nửa số $1$ và nửa số $-1$ (mean $0$, variance $1$ khớp chuẩn Gaussian của VAE), dừng khi khoảng cách L1 $<0.2$. Về **RL**, **diffusionNFT** tối ưu trực tiếp trên forward ODE không cần tính log-likelihood qua hai policy ẩn $v_\\theta^+:=(1-\\beta)v_{\\text{old}}+\\beta v_\\theta$ và $v_\\theta^-:=(1+\\beta)v_{\\text{old}}-\\beta v_\\theta$ với $\\mathcal{L}_{\\text{NFT}}=\\mathbb{E}[r\\|v_\\theta^+-v\\|^2+(1-r)\\|v_\\theta^--v\\|^2]$, cập nhật $v_{\\text{old}}$ bằng EMA. Reward gồm WER (tiếng Trung dùng tonal pinyin $r_{\\text{wer}}=\\mathbf{1}\\{\\text{PER}=0\\}$), SIM, UTMOS, DNSMOS chuẩn hóa theo nhóm (GRPO-style); riêng AR bổ sung **duration reward** $r_{\\text{dur}}=\\mathbf{1}\\{|\\hat{\\ell}-\\ell_{\\text{ref}}|\\le\\gamma\\ell_{\\text{ref}}\\}$ ($\\ell_{\\text{ref}}=\\ell_{\\text{ctx}}|q|/|q_{\\text{ctx}}|$, $\\gamma=0.2$) để chặn reward hacking. Về **distillation**, **Decoupled DMD (D-DMD)** ($\\alpha=4.0$) tách thành phần DM ($t_1\\in[0,1]$) và CFG ($t_2\\in[\\tau,1]$); riêng AR tích hợp **Self-Forcing** (chỉ tính gradient tại một time step ngẫu nhiên mỗi block và detach block khỏi đồ thị trước khi đưa vào KV-cache) để khử exposure bias. Quy trình mặc định gồm: RL tạo teacher mạnh, rồi huấn luyện đồng thời 2-step student với $\\mathcal{L}_{\\text{DMDR}}=\\lambda_{\\text{NFT}}\\mathcal{L}_{\\text{NFT}}+\\lambda_{\\text{DMD}}\\mathcal{L}_{\\text{DMD}}$ ($\\lambda_{\\text{NFT}}=1.0, \\lambda_{\\text{DMD}}=0.1$, cold-start $T_c$), tái sử dụng cùng nhóm mẫu từ $v_\\theta$ và dùng **LoRA** độc lập cho $v_\\theta, v_{\\text{fake}}, v_{\\text{old}}$ trên một base model đóng băng (giảm $>10\\times$ bộ nhớ).",
+  "setup": "Pretraining BCFM dùng tập dữ liệu nội bộ 100K giờ (bản nhỏ 0.75B) và 1M giờ (bản lớn 2.5B) tiếng Trung/Anh 24 kHz (cắt tối đa 60s), tương ứng với NAR 1B và 3.5B. Post-training chỉ dùng 900 câu text nội bộ (chứa phát âm khó, lặp từ, code-switching) và prompt audio lấy ngẫu nhiên, không cần speech đích có nhãn. Cấu hình: distillation 2 bước, RL group size 16, LoRA rank 128 (mô hình nhỏ) và 256 (mô hình lớn), AdamW ($\\beta_1=0.9, \\beta_2=0.95$). Đánh giá trên Seed benchmark (ZH, EN, ZH-Hard) theo CER/WER, SIM, UTMOSv2 (tránh bias do UTMOS là reward), DNSMOS và RTFx (trên seed-ZH, 1 GPU NVIDIA H800; LoRA chưa merge trong Bảng 2). So sánh với F5-TTS, F5R-TTS, ZipVoice, Seed-DiT, AuK, Qwen-Audio-3.0, Seed-ICL, Qwen3-TTS, VoxCPM2, CosyVoice3.5.",
+  "results": [
+   "RL teacher cải thiện rõ độ bền vững: `NAR-3.5B-NFT` giảm ZH-Hard CER từ 6.18% xuống 5.01% (vượt baseline tốt nhất CosyVoice3.5 ở mức 5.71%) và EN WER từ 1.52% xuống 1.31%; `AR-2.5B-NFT` giảm EN WER từ 2.34% xuống 1.76%.",
+   "Student 2-step tăng tốc 7×–20× và giữ chất lượng cao: `NAR-3.5B-2step-dmdr` đạt ZH-Hard CER tốt nhất 4.72% (EN WER 1.31%) với RTFx 33.62 (so với 3.53 bản 16-step); `NAR-1B-2step-dmdr` đạt RTFx 117.64 (so với 6.03 bản 16-step và 8.36 của ZipVoice 0.1B).",
+   "AR student vượt trội về độ tự nhiên và chất lượng âm thanh: `AR-2.5B-2step-dmdr` dẫn đầu toàn bảng về UTMOSv2/DNSMOS trên cả ZH (3.37/3.55) và EN (3.54/3.52), vượt Qwen3-TTS (3.19/3.40 ZH, 3.30/3.30 EN) với RTFx 11.46 (so với 0.89 của Qwen3-TTS và 1.31 bản AR 16-step).",
+   "Đánh đổi SIM sau distillation: SIM giảm ở cả 4 student so với teacher NFT (ví dụ `NAR-3.5B` giảm từ 0.822 xuống 0.793 trên ZH và 0.808 xuống 0.735 trên EN; `AR-2.5B` từ 0.811 xuống 0.756 trên ZH), nhưng vẫn cạnh tranh với các baseline.",
+   "Ablation chất lượng teacher (Seed-ZH): `DMD-reinforced` (CER 1.30%, SIM 0.778, UTMOSv2 3.20, DNSMOS 3.51) vượt `DMDR-pretrained` (CER 1.41%, SIM 0.753, UTMOSv2 3.12, DNSMOS 3.47), chứng tỏ chất lượng teacher quyết định ngưỡng trên mạnh hơn việc thêm RL lúc distill; `DMDR-reinforced` tốt nhất về CER (1.29%) và SIM (0.793).",
+   "Ablation số bước (NAR 3.5B, Seed-ZH): 2-step (RTFx 33.62, CER 1.29%, SIM 0.793) nhanh gấp 1.9× bản 4-step (RTFx 17.77) với chất lượng nghe tương đương; đẩy xuống 1-step (RTFx 62.79) làm SIM tụt xuống 0.704 và sinh artifact nặng dù UTMOSv2 (3.20) và DNSMOS (3.42) vẫn cao hơn bản 16-step (3.08/3.39)."
+  ],
+  "limitations": "Distillation 1-step bị sụp đổ với artifact nghe rõ và SIM giảm sâu (0.704), cho thấy các chỉ số khách quan hiện tại (UTMOSv2, DNSMOS) chưa phản ánh đủ chất lượng cảm nhận ở chế độ ít bước cực đoan. Bài báo thiếu đánh giá chủ quan có hệ thống từ người nghe (MOS/ABX), chỉ kiểm tra thính giác thủ công sơ bộ. SIM giảm nhất quán sau distillation trên mọi cấu hình. Dữ liệu huấn luyện là nội bộ, chỉ đánh giá tiếng Trung/Anh và một số siêu tham số (kích thước block $B$, $T_c$, chi phí GPU huấn luyện) không được nêu trong tài liệu.",
+  "takeaways": "Các kỹ sư TTS có thể áp dụng pipeline post-training hoàn toàn không cần dữ liệu speech ghép cặp (chỉ 900 câu text) cùng multi-LoRA để vừa nâng chất lượng vừa tăng tốc 7×–20× cho cả NAR và AR diffusion TTS. Phát hiện thực tiễn quan trọng nhất là nên đầu tư tăng cường teacher bằng RL (diffusionNFT) trước khi distill thay vì chỉ dựa vào joint RL lúc distill; đồng thời với AR diffusion TTS, Self-Forcing và duration reward là hai thành phần then chốt để chạy real-time ổn định mà không bị kéo dài phát âm.",
+  "strengths": [
+   "Khung post-training thống nhất cho cả NAR và AR",
+   "Hoàn toàn unsupervised, chỉ cần 900 câu text",
+   "Tăng tốc 7×–20× với chất lượng vượt baseline",
+   "Giải quyết tốt exposure bias và reward hacking AR",
+   "Tiết kiệm >10× bộ nhớ nhờ kiến trúc multi-LoRA"
+  ],
+  "weaknesses": [
+   "Thiếu đánh giá chủ quan MOS/ABX từ người nghe",
+   "SIM giảm nhất quán sau bước distillation",
+   "Chế độ 1-step phát sinh nhiều artifact thính giác",
+   "Thiếu chi tiết một số siêu tham số và compute"
+  ],
+  "context": "Meituan LongCat Team (Detai Xin, Chengzuo Yang, Chen Huang, Guoqiao Yu, Guanglu Wan, Xunliang Cai cùng cộng sự), arXiv:2612.16022v1 (10 Dec 2026), công bố link GitHub và HuggingFace cho weights/code (NAR-3.5B, AR-2.5B)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

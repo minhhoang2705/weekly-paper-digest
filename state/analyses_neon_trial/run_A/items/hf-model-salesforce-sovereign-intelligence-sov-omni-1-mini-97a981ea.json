@@ -1,0 +1,81 @@
+{
+  "run": "run_A",
+  "id": "hf-model:salesforce-sovereign-intelligence/SOV-Omni-1-Mini",
+  "slug": "hf-model-salesforce-sovereign-intelligence-sov-omni-1-mini-97a981ea",
+  "kind": "model",
+  "topic": "Voice Agent",
+  "title": "salesforce-sovereign-intelligence/SOV-Omni-1-Mini",
+  "analyzed_week": "2026-W50",
+  "old_total": 75.0,
+  "old_rank": 9,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "model card",
+  "fulltext": true,
+  "latency_s": 51.26,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 1950,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 1950
+      }
+    ],
+    "prompt_token_count": 5539,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 5539
+      }
+    ],
+    "thoughts_token_count": 3849,
+    "total_token_count": 11338
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "SOV-Omni-1-Mini là mô hình ngôn ngữ audio-native mã nguồn mở (31.4B tham số, Apache 2.0) của Salesforce Sovereign Intelligence dành cho voice agents, nhận trực tiếp continuous audio embeddings không qua bước ASR trung gian để sinh văn bản hoặc structured tool calls. Kết hợp Whisper large-v3-turbo, SwiGLU projector, Gemma 4 31B và một reasoning router theo lượt, mô hình đạt #1 VoiceBench (90.60) và #1 open-weight trên τ-Voice (72.9%).",
+    "problem": "Đa số voice assistants hiện nay vận hành theo kiến trúc cascade (ASR -> LLM -> TTS), khiến lời nói bị phẳng hóa thành transcript dễ mất sắc thái và sai sót ở tên riêng, email/mã tài khoản đánh vần hay giọng vùng miền. Đồng thời, bật extended reasoning cho mọi lượt nói gây độ trễ cao trong hội thoại trực tiếp, trong khi doanh nghiệp cần mô hình tự triển khai để kiểm soát dữ liệu âm thanh và hành vi agent.",
+    "method": "**Kiến trúc (31.4B tham số):** Nối audio encoder `openai/whisper-large-v3-turbo` (gắn rank-8 LoRA) với backbone `google/gemma-4-31B-it` thông qua 8× frame stacking và SwiGLU audio projector. Giao diện audio chỉ có ~54M tham số trainable (53M projector + rank-8 Whisper LoRA). Tín hiệu 16 kHz qua encoder cho 50 frames/s, sau stacking giảm còn ~6.25 audio embeddings/s (375 audio tokens/phút), hỗ trợ context 32k tokens (tối đa khoảng 87 phút audio mỗi lượt trừ phần prompt, tools, lịch sử và câu trả lời).\n\n**Huấn luyện 2 phần:**\n- *Phần 1 (Học nghe):* Đóng băng toàn bộ 31B tham số Gemma, chỉ huấn luyện giao diện audio trên 150,000 mẫu tiếng Anh gồm 100k mẫu transcription (bảo toàn từ và tên chính xác) và 50k mẫu distillation từ bản sao đóng băng của Gemma đọc transcript (transcription, open-ended continuation, spoken QA). Kế tiếp là chặng ngắn trên email đánh vần tổng hợp (lần đầu thêm một LoRA nhỏ vào Gemma), rồi tinh chỉnh giao diện audio trên 76.6 giờ tiếng Anh đa giọng (từ dữ liệu hội thoại có bản quyền, public-domain và pipeline tổng hợp nội bộ).\n- *Phần 2 (Hoàn thành tác vụ):* Huấn luyện rank-8 LoRA trên Gemma trong các môi trường customer-service mô phỏng nội bộ (có policies, tools, databases, khách hàng mô phỏng): SFT trên text (~40,000 mẫu hành động kế tiếp), SFT kèm speech (~74,000 mẫu, 1/3 có lượt khách hàng là audio và mở khóa projector), DPO (6,600 cặp xây từ lỗi đánh giá và xác minh bằng replay) và RL bằng GRPO trên hội thoại đầy đủ (chỉ thưởng khi bộ kiểm tra môi trường xác nhận hoàn tất tác vụ).\n\n**Reasoning router:** Bộ phân loại nhỏ chạy trên audio embeddings của `google/embeddinggemma-2` (huấn luyện bằng synthetic speech), quyết định theo từng lượt xem có bật `enable_thinking` hay không để lượt đơn giản phản hồi nhanh và lượt phức tạp được suy luận kỹ.",
+    "setup": "**Triển khai & phần cứng:** Trọng số BF16 chiếm 62.8 GB, chạy trên 1 GPU NVIDIA H100 hoặc H200 80 GB (đủ bộ nhớ cho KV cache ở 32k context). Hỗ trợ native `UltravoxModel` trên `vllm>=0.32.0` (dùng `--tool-call-parser gemma4 --reasoning-parser gemma4`) và `transformers>=5.14`. Repo cung cấp sẵn trọng số `router/` và `cookbook/` (harness VAD tối giản nối với TTS).\n\n**Giao diện & ngôn ngữ:** Chỉ hỗ trợ tiếng Anh; đầu vào là 16 kHz mono audio cùng system prompt, tool definitions và lịch sử dạng text; đầu ra là text hoặc tool calls (khuyến nghị greedy decoding `temperature=0`).\n\n**Đánh giá:** Chấm điểm trên 4 bảng xếp hạng công khai: Audio MultiChallenge (Scale, Score ± 95% CI), Big Bench Audio (Artificial Analysis, Accuracy), τ-Voice (Sierra: retail, airline, telecom, Pass^1) và VoiceBench (Overall score). Tài liệu không nêu chi phí compute huấn luyện hay điểm số cụ thể của các baseline đối thủ.",
+    "results": [
+      "**VoiceBench** (spoken instruction following và safety): đạt **90.60**, xếp hạng **#1** trên VoiceBench leaderboard (tài liệu không liệt kê điểm số của các baseline so sánh).",
+      "**τ-Voice** (task completion trong hội thoại voice agent — retail, airline, telecom): đạt **72.9%** (Pass^1), xếp hạng **#1 open-weight** trên Sierra τ-Voice leaderboard.",
+      "**Big Bench Audio** (suy luận trên câu hỏi nói): đạt **97.0%** Accuracy (do Artificial Analysis thực hiện), xếp hạng **#1 US-based open-weight**.",
+      "**Audio MultiChallenge** (năng lực hội thoại đa lượt từ audio, one-pass agent): đạt **59.69 ± 4.13** (Score ± 95% CI) trên Scale AudioMC leaderboard."
+    ],
+    "limitations": "Mô hình chỉ hỗ trợ tiếng Anh (bản đa ngôn ngữ chưa ra mắt). Đầu ra chỉ là văn bản hoặc tool calls, không tổng hợp giọng nói trực tiếp nên cần ghép thêm TTS ngoài. Cơ chế hoạt động theo lượt (turn-based), không hỗ trợ full-duplex; xử lý barge-in và nói chồng phải giao cho hệ thống bao quanh. Về mặt tài liệu, model card thiếu bảng so sánh trực tiếp với baseline, thiếu các thử nghiệm ablation (như hiệu quả của router, DPO, GRPO) và chưa công bố số liệu độ trễ suy luận (latency/TTFT).",
+    "takeaways": "Với kỹ sư xây dựng voice agent doanh nghiệp, SOV-Omni-1-Mini là lựa chọn open-weight (Apache 2.0) thực dụng để thay thế cụm ASR+LLM bằng kiến trúc audio-native tự host trên một GPU 80 GB với hỗ trợ vLLM sẵn có. Công thức huấn luyện hai giai đoạn (đóng băng LLM kèm distillation rồi SFT/DPO/GRPO trong môi trường mô phỏng) cùng reasoning router dựa trên audio embedding là khuôn mẫu đáng học hỏi để giữ nguyên năng lực text mà vẫn kiểm soát độ trễ theo lượt.",
+    "strengths": [
+      "Open-weight Apache 2.0, hỗ trợ native vLLM",
+      "Đứng đầu VoiceBench và open-weight τ-Voice",
+      "Huấn luyện agentic bài bản với DPO, GRPO",
+      "Có reasoning router tối ưu độ trễ theo lượt",
+      "Chạy gọn trên một GPU 80 GB BF16"
+    ],
+    "weaknesses": [
+      "Chỉ hỗ trợ tiếng Anh, chưa có full-duplex",
+      "Không xuất audio trực tiếp, phụ thuộc TTS ngoài",
+      "Thiếu số liệu latency, ablations và baseline trực tiếp"
+    ],
+    "context": "Phát triển bởi Salesforce Sovereign Intelligence, phát hành open-weight (Apache 2.0) trên Hugging Face kèm launch blog."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 4,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 3
+  },
+  "reasons": {
+    "novelty": "Kiến trúc nối Whisper + frame stacking + SwiGLU projector vào LLM đóng băng kế thừa hướng Ultravox đã có, nhưng việc kết hợp GRPO trong môi trường mô phỏng cho voice agent và reasoning router trên audio embedding là đóng góp kỹ thuật thực tiễn tốt.",
+    "credibility": "Bản phát hành chính thức mã nguồn mở từ Salesforce Sovereign Intelligence với kết quả xác thực trên nhiều bảng xếp hạng độc lập (Scale, Artificial Analysis, Sierra, VoiceBench), dù chưa có bài báo bình duyệt.",
+    "technical": "Quy trình huấn luyện hai giai đoạn chặt chẽ (distillation, accented speech, SFT, DPO, GRPO), giao diện audio gọn (~54M tham số), tích hợp native vLLM và kèm router tối ưu suy luận, chỉ thiếu chi tiết siêu tham số và phân tích latency.",
+    "impact": "Cung cấp trọn bộ trọng số Apache 2.0, router, cookbook chạy được trên 1 GPU 80 GB với hiệu năng #1 open-weight trên τ-Voice và tín hiệu quan tâm ban đầu tích cực (120 likes, trending #33 trên Hugging Face).",
+    "evidence": "Có kết quả mạnh trên 4 benchmark uy tín bên thứ ba và công khai trọng số, nhưng model card không cung cấp điểm số baseline so sánh, thiếu ablation cho từng giai đoạn/router và không có số liệu độ trễ thực tế."
+  },
+  "total": 63.7
+}

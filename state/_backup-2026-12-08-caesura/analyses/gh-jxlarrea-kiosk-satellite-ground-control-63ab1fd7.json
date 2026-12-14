@@ -1,0 +1,51 @@
+{
+ "id": "gh:jxlarrea/kiosk-satellite-ground-control",
+ "topic": "Voice Agent",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Tích hợp khéo léo các năng lực speaker verification, speaker-aware trimming, wake word alignment dựa trên văn bản, voice isolation và xác thực khuôn mặt trong cùng một dịch vụ cục bộ, nhưng không đề xuất thuật toán học máy mới.",
+  "credibility": "Sản phẩm từ tác giả cá nhân có bản dựng CI/CD, Docker image đa kiến trúc, video minh họa và số liệu đo trên nhiều thiết bị thực, dù chưa qua bình duyệt khoa học hay từ tổ chức nghiên cứu lớn.",
+  "technical": "Kỹ thuật hệ thống bài bản với hỗ trợ 4 backend tăng tốc (CPU, CUDA, OpenVINO, Vulkan tự benchmark GPU/CPU), tối ưu bộ nhớ GPU, lượng tử hóa LSTM 8-bit cho CPU và xử lý gối đầu giảm độ trễ cuối câu.",
+  "impact": "Có giá trị thực tiễn cao cho cộng đồng Home Assistant với 112 GitHub stars và bản cài đặt sẵn, nhưng tầm ảnh hưởng rộng bị giới hạn do phụ thuộc chặt vào Kiosk Satellite và giấy phép phi thương mại/cấm tái sử dụng mô hình.",
+  "evidence": "Cung cấp bảng đo độ trễ và VRAM chi tiết trên 7 cấu hình phần cứng cùng số liệu độ chính xác thị giác so với baseline trên kiosk, nhưng thiếu hoàn toàn benchmark định lượng chuẩn (WER, EER, SI-SNR) cho Voice Match."
+ },
+ "summary": {
+  "tldr": "Kiosk Satellite Ground Control là dịch vụ chạy cục bộ (Home Assistant app hoặc Docker) đảm nhiệm xử lý giọng nói và thị giác nặng thay cho các kiosk cấu hình yếu như Echo Show 5 hay tablet Android 7. Hệ thống gồm **Voice Match** (nhận dạng người nói, cắt nhiễu, căn chỉnh wake word, tách giọng chồng lấn) và **Vision Match** (phát hiện/nhận dạng khuôn mặt, đếm ngón tay), chạy trên CPU, NVIDIA CUDA, Intel OpenVINO và AMD Vulkan.",
+  "problem": "Các thiết bị kiosk chạy Kiosk Satellite thường thiếu năng lực tính toán để chạy mô hình giọng nói và thị giác chính xác cao tại chỗ. Trong môi trường gia đình thực tế, lệnh thoại dễ bị nhiễu bởi TV hoặc người khác nói xen, bị dính âm cuối của wake word khi nói nối tiếp ngay sau từ đánh thức, đồng thời thiếu định danh người nói để cá nhân hóa các LLM conversation agent trên Home Assistant.",
+  "method": "Kiến trúc gồm hai mô-đun chạy trên máy chủ cục bộ, giao tiếp với các kiosk qua mạng nội bộ. **Voice Match** dùng ReDimNet2 và Silero VAD (theo phần ghi công) với 4 thành phần: (1) **Recognition** so khớp voiceprint đã đăng ký theo từng mẫu thiết bị trong ~1 giây đầu lệnh, xuất cảm biến `Speaker` và template cho LLM agent; hỗ trợ hai mức mô hình `Light` (tiêu thụ ~1/3 CPU) và `Accurate`. (2) **Trimming** nhận toàn bộ luồng micro từ kiosk và chỉ giữ lời của người gọi wake word, cắt bỏ tiếng TV/người khác trước, giữa và sau câu lệnh, rút gọn khoảng lặng dài và kết thúc lệnh ngay khi người dùng ngừng nói. (3) **Wake Word Aligner** dùng `espeak-ng` lấy phát âm từ văn bản wake word để cắt chính xác điểm kết thúc wake word (chạy một lần sau ~1 giây trên CPU ngay cả ở bản CUDA, độc lập với wake word engine). (4) **Isolation** dùng voiceprint để lọc giọng nói chồng lấn sau khi kết thúc lượt nói, yêu cầu mô hình `Accurate`; bản CPU dùng mô hình LSTM lượng tử hóa 8-bit (nhanh gấp đôi, kết quả gần tương đương). **Vision Match** giữ phần camera và phát hiện chuyển động trên kiosk; khi có chuyển động, kiosk gửi khung hình JPEG 640x480 về máy chủ để chạy **Face Detection** (phân biệt nhìn thẳng và quay đầu), **Hand Gestures** (đếm ngón tay, chạy song song với nhận diện mặt) và **Face Recognition** (kiểm tra mỗi 2 giây sau khi đã nhận diện, hỗ trợ nới ngưỡng khớp giọng nói khi thấy khuôn mặt). Kiến trúc mô hình cụ thể của Voice Isolator, Wake Word Aligner và các mô hình thị giác không được nêu trong tài liệu.",
+  "setup": "Triển khai dưới dạng Home Assistant app (CPU, yêu cầu HA OS/Supervised) hoặc Docker container (`ghcr.io/jxlarrea/kiosk-satellite-ground-control`) cổng `10900`, xác thực qua `HA_URL` hoặc `HA_TOKEN`. Có 4 image: `latest` (CPU amd64/arm64, hỗ trợ Mac Apple Silicon qua Docker Desktop/OrbStack trên CPU), `cuda` (GTX 10 Pascal đến RTX 50 Blackwell/GB10, driver 570+/580+ arm64, cần 1–2 GB VRAM cho Voice Match và thêm ~0.5 GB cho Vision Match, tùy chọn `KEEP_GPU_MEMORY`), `openvino` (Intel Core thế hệ 11+/N100/Arc; Vision chạy GPU, Voice chạy CPU) và `vulkan` (AMD GPU trên Linux, tự đo tốc độ GPU so với CPU khi tải từng mô hình). Benchmark Voice Match đo trên lệnh 5 giây xen giữa tiếng TV; Vision Match đo trên 64 khung hình 640x480 JPEG từ Echo Show 5 ở khoảng cách 1–3 m. Giấy phép CC BY-NC-ND 4.0 (phi thương mại); Voice Isolator và Wake Word Aligner có giấy phép độc quyền hạn chế.",
+  "results": [
+   "**Voice Match trên CPU (lệnh 5 s, độ trễ cuối lệnh All features)**: Raspberry Pi 4 (`Light`, không Isolation) <0.01 s (Recognition 0.11 s, Aligner 0.05 s; Isolation trên `Accurate` ~13 s); Intel N100 (`Light`, không Isolation) <0.01 s, (`Accurate`) 2.82 s (Isolation 2.68 s); i9-13900H (`Accurate`) 0.59 s (Isolation 0.57 s); MacBook Pro M5 (`Accurate`, Docker Desktop) 0.38 s (Isolation 0.37 s).",
+   "**Voice Match trên NVIDIA GPU (`cuda`, `Accurate`)**: RTX 3050 đạt All features 0.13 s (Isolation 0.12 s); RTX 4000 SFF Ada và GB10 đạt 0.07 s (Isolation 0.06 s; trên GB10 tăng lên 0.09 s nếu tắt `KEEP_GPU_MEMORY`).",
+   "**Bộ nhớ GPU cho Voice Match (`Accurate`)**: giữ thường trực 0.6–0.7 GB (Recognition + Trimming) và 0.8–0.9 GB (có Isolation); đỉnh khi xử lý lệnh là 0.9 GB (không Isolation) và 1.6–1.7 GB (có Isolation).",
+   "**Độ chính xác Vision Match (so với mô hình chạy trên kiosk, 1–3 m)**: tỷ lệ nhận nhầm đầu quay đi là mặt nhìn màn hình giảm từ 82% xuống 10%; đếm ngón tay đúng đạt 91–96% so với 28% trên kiosk (ở 3 m/thiếu sáng: `Accurate` 96% vs `Light` 68%); nhận dạng khuôn mặt nhỏ trong thiếu sáng: `Accurate` 93% vs `Light` 71%.",
+   "**Tốc độ Vision Match (All features / số lượt nhìn mỗi giây)**: CPU Pi 4 (`Light`) 671 ms (1.5/s), N100 (`Light` + `Accurate` rec) 292 ms (3.4/s), i9-13900H 64 ms (15.6/s), M5 70 ms (14.4/s); Intel OpenVINO N100 UHD 81 ms (12.4/s), i9 Iris Xe 25 ms (40.4/s); NVIDIA CUDA (`Accurate`) RTX 3050 34 ms (29.1/s), RTX 4000 SFF Ada và GB10 17 ms (58.7/s), VRAM giữ thường trực 0.4 GB (0.7 GB với `KEEP_GPU_MEMORY`)."
+  ],
+  "limitations": "Hệ thống gắn chặt với Kiosk Satellite và không thể dùng độc lập. Tài liệu không cung cấp các chỉ số đánh giá chuẩn cho giọng nói như WER, EER hay SI-SNR, cũng không nêu quy mô tập dữ liệu đánh giá độ chính xác của Vision Match. Tính năng Isolation chạy sau khi người dùng ngừng nói nên gây trễ lớn trên CPU yếu (2.68 s trên N100, ~13 s trên Pi 4). Giấy phép CC BY-NC-ND 4.0 và giấy phép riêng của Voice Isolator/Wake Word Aligner cấm sử dụng thương mại, chỉnh sửa phân phối lại hoặc tách mô hình để dùng ở phần mềm khác.",
+  "takeaways": "Dự án là hình mẫu kỹ thuật thực tế cho kiến trúc Voice Agent cục bộ dạng hub-and-spoke: dồn tác vụ nhận dạng người nói, cắt nhiễu và tách giọng chồng lấn về một máy chủ tại nhà để tận dụng phần cứng kiosk giá rẻ. Các kỹ thuật tối ưu như chạy song song Recognition và Wake Word Aligner trong lúc người dùng đang nói, lượng tử hóa LSTM 8-bit cho CPU, và kết hợp Face Recognition để nới ngưỡng voiceprint rất đáng tham khảo cho hệ thống smart home.",
+  "strengths": [
+   "Hỗ trợ đa nền tảng CPU, CUDA, OpenVINO, Vulkan",
+   "Pipeline xử lý giọng nói toàn diện, thực dụng",
+   "Benchmark độ trễ và VRAM chi tiết nhiều phần cứng",
+   "Kết hợp đa phương thức khuôn mặt và giọng nói",
+   "Triển khai dễ qua Docker và Home Assistant app"
+  ],
+  "weaknesses": [
+   "Thiếu chỉ số chuẩn WER, EER, SI-SNR cho audio",
+   "Giấy phép phi thương mại và khóa chặt mô hình lõi",
+   "Phụ thuộc hoàn toàn vào hệ sinh thái Kiosk Satellite",
+   "Không công bố kiến trúc chi tiết một số mô hình"
+  ],
+  "context": "Phát triển bởi tác giả độc lập jxlarrea, phát hành dưới dạng kho mã/Docker image trên GitHub (112 stars, 1 fork) và ứng dụng cho Home Assistant."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

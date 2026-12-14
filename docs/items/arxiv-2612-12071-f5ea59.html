@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="f2631a61">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beyond Mel-Spectrograms: Continuous Codec Latents as Acoustic Targets for Alignment-Free Flow-Matching TTS · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W51</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · CRON 08:00</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">360</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">12</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W51</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">360</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">12</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W51.html">Issue 2026-W51</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-tts" href="../feed.html?topic=TTS">TTS</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-tts">TTS</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">Beyond Mel-Spectrograms: Continuous Codec Latents as Acoustic Targets for Alignment-Free Flow-Matching TTS</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Dec 7, 2026</time></span>
+</div>
+        <div class="byline-authors">Gauri Tripathi, Akash Paswan, Adarsh Arigala, Srinivasan Umesh</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2612.12071" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2612.12071" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2612-12071-f5ea59">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Flow%20Matching">Flow Matching</a>
+        <a class="mini-tag" href="../feed.html?tag=Diffusion">Diffusion</a>
+        <a class="mini-tag" href="../feed.html?tag=Neural%20Codec">Neural Codec</a>
+        <a class="mini-tag" href="../feed.html?tag=On-Device%20/%20Edge">On-Device / Edge</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=UTMOS%20/%20UTMOSv2">UTMOS / UTMOSv2</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=LibriSpeech">LibriSpeech</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=LibriTTS">LibriTTS</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2612-12071-f5ea59" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2612-12071-f5ea59" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2612-12071-f5ea59" data-compare-title="Beyond Mel-Spectrograms: Continuous Codec Latents as Acoustic Targets for Alignment-Free Flow-Matching TTS" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2612-12071-f5ea59">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{tripathi2026beyond,\n  title={{Beyond Mel-Spectrograms: Continuous Codec Latents as Acoustic Targets for Alignment-Free Flow-Matching TTS}},\n  author={Gauri Tripathi and Akash Paswan and Adarsh Arigala and Srinivasan Umesh},\n  year={2026},\n  eprint={2612.12071},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2612.12071}\n}", "brief": "**Beyond Mel-Spectrograms: Continuous Codec Latents as Acoustic Targets for Alignment-Free Flow-Matching TTS** (`TTS`, 55.0/100, 2026-W51)\n\u003e B\u00e0i b\u00e1o thay th\u1ebf mel-spectrogram trong h\u1ec7 th\u1ed1ng alignment-free flow-matching TTS (A-DMA) b\u1eb1ng continuous pre-quantization latents t\u1eeb b\u1ed9 m\u00e3 h\u00f3a AudioDec \u0111\u00f3ng b\u0103ng. Tr\u00ean LibriSpeech-PC test-clean, ph\u01b0\u01a1ng ph\u00e1p c\u1ea3i thi\u1ec7n WER t\u1eeb 2.24% xu\u1ed1ng 1.74%, UTMOS t\u1eeb 4.05 l\u00ean 4.16 v\u00e0 MOS t\u1eeb 3.90 l\u00ean 4.14, \u0111\u1ed3ng th\u1eddi h\u1ed9i t\u1ee5 nhanh h\u01a1n v\u00e0 b\u1ec1n v\u1eefng h\u01a1n khi reference prompt b\u1ecb nhi\u1ec5u ho\u1eb7c gi\u1edbi h\u1ea1n b\u0103ng th\u00f4ng 8 kHz.\n- Thay th\u1ebf drop-in \u0111\u01a1n gi\u1ea3n, kh\u00f4ng c\u1ea7n hu\u1ea5n luy\u1ec7n l\u1ea1i codec\n- C\u1ea3i thi\u1ec7n r\u00f5 WER, UTMOS v\u00e0 MOS c\u00f3 \u00fd ngh\u0129a th\u1ed1ng k\u00ea\n- B\u1ec1n v\u1eefng v\u01b0\u1ee3t tr\u1ed9i v\u1edbi prompt 8 kHz v\u00e0 nhi\u1ec5u 0\u201320 dB\n[Source](https://arxiv.org/abs/2612.12071) \u00b7 [PDF](https://arxiv.org/pdf/2612.12071) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2612-12071-f5ea59.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 55.0 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">55.0</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>Bài báo thay thế mel-spectrogram trong hệ thống alignment-free flow-matching TTS (A-DMA) bằng continuous pre-quantization latents từ bộ mã hóa AudioDec đóng băng. Trên LibriSpeech-PC test-clean, phương pháp cải thiện WER từ 2.24% xuống 1.74%, UTMOS từ 4.05 lên 4.16 và MOS từ 3.90 lên 4.14, đồng thời hội tụ nhanh hơn và bền vững hơn khi reference prompt bị nhiễu hoặc giới hạn băng thông 8 kHz.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Mel-spectrograms are widely used as acoustic targets for alignment-free flow-matching text-to-speech (TTS). We explore continuous neural codec latents as an alternative, demonstrating improvements in synthesis quality and training convergence with AudioDec. Within A-DMA, we replace mel-spectrogram targets with continuous AudioDec latents and reconstruct speech through a frozen codec decoder. On LibriSpeech-PC test-clean, the AudioDec-based system achieves 1.74% word error rate and 4.16 UTMOS, compared with 2.24% and 4.05 for the mel-based baseline. A 23-listener study further supports improved perceived speech quality, with MOS increasing from 3.90 to 4.14. Under the adopted frame-based batching configuration, the system reaches the baseline's final word error rate in approximately 180k rather than 400k updates. Improvements in intelligibility and predicted quality also extend to noisy and bandwidth-degraded reference conditions. Reconstruction studies across AudioDec, EnCodec, and DAC, together with a learned DAC bottleneck experiment, provide complementary analysis of acoustic target selection. These results demonstrate the potential of continuous AudioDec targets and motivate acoustic target design as a practical direction for improving alignment-free TTS.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Dec 14, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Các mô hình flow-matching TTS không cần căn chỉnh tường minh (như E2 TTS, F5-TTS, A-DMA) thường dự đoán mel-spectrogram rồi giải mã qua vocoder. Dù các hệ thống dùng continuous latent (VAE hoặc latent diffusion trên codec) đã tồn tại, câu hỏi đặt ra là liệu continuous pre-quantization features từ một waveform codec huấn luyện sẵn (không cần huấn luyện biến phân hay thích nghi không gian đích) có thể làm acoustic target hiệu quả hơn mel-spectrogram không, và độ trung thực tái tạo có đồng nghĩa với khả năng sinh tốt hay không.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Hệ thống giữ nguyên khung <strong>A-DMA</strong> (mở rộng của F5-TTS với dual-modality alignment) nhưng thay mel-spectrogram 100 chiều (93.75 fps) bằng đầu ra continuous encoder trước bước RVQ của <strong>AudioDec</strong> 24 kHz đóng băng: <span class="math inline">x_1=z=E(s)\in\mathbb{R}^{T'\times 64}</span>. Với stride 300 mẫu ở 24 kHz, tốc độ khung là 80 fps (giảm 14.7% số khung và 45.4% số giá trị đích cho cùng thời lượng). Khi suy luận, chuỗi latent sinh ra <span class="math inline">\tilde{z}</span> được giải mã trực tiếp qua AudioDec decoder đóng băng <span class="math inline">\tilde{s}=D(\tilde{z})</span>. Mô hình dùng <strong>Conditional Flow Matching (CFM)</strong> với nội suy tuyến tính <span class="math inline">x_t=(1-t)x_0+tx_1</span>, <span class="math inline">x_0\sim\mathcal{N}(0,I)</span>, <span class="math inline">t\sim\mathcal{U}[0,1]</span>, tối ưu <span class="math inline">\mathcal{L}_{\text{CFM}}=\mathbb{E}_{t,x_0,x_1}[\|v_\theta(x_t,t,c)-(x_1-x_0)\|^2]</span> và tích phân ODE <span class="math inline">\dot{x}_t=v_\theta(x_t,t,c)</span> từ <span class="math inline">t=0</span> đến <span class="math inline">t=1</span> (dùng sway sampled timesteps). Hàm mất mát tổng là <span class="math inline">\mathcal{L}_{\text{total}}=\mathcal{L}_{\text{CFM}}+\lambda_{\text{text}}\mathcal{L}_{\text{text}}+\lambda_{\text{speech}}\mathcal{L}_{\text{speech}}</span>, gồm CTC text alignment (<span class="math inline">\lambda_{\text{text}}=0.1</span>) và căn chỉnh SSL với 21 tầng đầu của HuBERT 1024 chiều (<span class="math inline">\lambda_{\text{speech}}=1.0</span>). Kiến trúc dùng <strong>DiT-Small</strong> (dim 768, 18 tầng, 12 attention heads, FFN multiplier 2), 4 khối ConvNeXt V2 (kernel size 31) cho văn bản và random masking cho điều kiện âm thanh. Trong ablation với DAC 1024 chiều, nhóm bổ sung bottleneck autoencoder gồm 6 khối ConvNeXt-1D (depthwise Conv1d <span class="math inline">k=7</span>) nén về 256 chiều, huấn luyện với <span class="math inline">\mathcal{L}=\lambda_1\mathcal{L}_{\text{MSE}}+\lambda_2\mathcal{L}_{\text{Spec}}+\lambda_3\mathcal{L}_{\text{Perc}}</span> qua DAC decoder đóng băng.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Huấn luyện trên <strong>LibriTTS</strong> (~585 giờ tiếng Anh đa người nói, 24 kHz), chính xác BFloat16, learning rate <span class="math inline">7.5\times 10^{-5}</span>, 20,000 bước warm-up, tổng 400k updates. Dynamic batching giới hạn 32,000 frames/GPU và tối đa 64 utterances/batch (tương ứng dung lượng âm thanh danh định 341.3 s/GPU cho mel và 400 s/GPU cho AudioDec). Cấu hình phần cứng GPU: Không được nêu trong tài liệu. Baseline chính là A-DMA dùng mel-spectrogram 100 chiều với vocoder <strong>Vocos</strong>; ngoài ra có ablation huấn luyện lại HiFi-GAN từ đầu trên LibriTTS cho Mel, AudioDec, EnCodec, DAC và thử nghiệm A-DMA trên DAC 1024/256 chiều. Đánh giá cross-sentence trên <strong>LibriSpeech-PC test-clean</strong>, kèm thử nghiệm prompt hạ mẫu 8 kHz và prompt nhiễu <strong>MUSAN</strong>/<strong>WHAM!</strong> (20–0 dB SNR). Chỉ số: WER/CER (Faster-Whisper <code>large-v3</code>, beam size 5), SIM (cosine similarity qua ECAPA-TDNN + WavLM-large), UTMOS (<code>utmos22_strong</code>), và MOS chủ quan (23 người nghe, 10 mẫu/hệ thống).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>LibriSpeech-PC test-clean (400k updates):</strong> AudioDec đạt <strong>1.74% WER</strong>, <strong>0.543% CER</strong> (giảm tương đối 22.3% WER và 37.9% CER) và <strong>4.16 UTMOS</strong>, vượt Mel-Spec baseline (<strong>2.24% WER</strong>, <strong>0.87% CER</strong>, <strong>4.052 UTMOS</strong>), nhưng SIM thấp hơn (<strong>0.5638</strong> so với <strong>0.603</strong>).</li>
+<li><strong>Đánh giá chủ quan MOS (23 người nghe):</strong> AudioDec đạt <strong>4.14 ± 0.35</strong> so với <strong>3.90 ± 0.29</strong> của Mel-Spec, khác biệt có ý nghĩa thống kê (<span class="math inline">t(22)=2.23, p=0.036</span>).</li>
+<li><strong>Tốc độ hội tụ:</strong> Tại 100k updates, AudioDec đạt <strong>3.37% WER</strong> / <strong>1.58% CER</strong> so với <strong>10.24% WER</strong> / <strong>6.79% CER</strong> của mel, và đạt mức ~2.2% WER cuối cùng của baseline chỉ sau ~<strong>180k</strong> updates thay vì <strong>400k</strong> updates (dưới cấu hình frame-based batching).</li>
+<li><strong>Prompt giới hạn băng thông 8 kHz (LibriSpeech test-clean):</strong> AudioDec đạt <strong>2.119% WER</strong>, <strong>0.734% CER</strong>, <strong>4.058 UTMOS</strong> và <strong>0.4795 SIM</strong>, vượt xa Mel-Spec (<strong>3.035% WER</strong>, <strong>1.489% CER</strong>, <strong>3.5909 UTMOS</strong>, <strong>0.4790 SIM</strong>), giảm 30.2% WER và 50.7% CER đồng thời xóa bỏ khoảng cách SIM.</li>
+<li><strong>Bền vững với nhiễu (0 dB SNR):</strong> Trên MUSAN, AudioDec đạt <strong>2.484% WER</strong> / <strong>3.1245 UTMOS</strong> so với mel <strong>3.194% WER</strong> / <strong>2.9335 UTMOS</strong> (giảm 22.2% WER); trên WHAM!, AudioDec đạt <strong>2.592% WER</strong> / <strong>1.997 UTMOS</strong> / <strong>0.2964 SIM</strong> so với mel <strong>3.964% WER</strong> / <strong>1.843 UTMOS</strong> / <strong>0.2007 SIM</strong> (giảm 34.6% WER và vượt SIM từ 15–0 dB).</li>
+<li><strong>Ablation tái tạo HiFi-GAN &amp; DAC bottleneck:</strong> HiFi-GAN trên LibriSpeech test-clean cho thấy DAC (<strong>2.398% WER</strong>, <strong>3.397 UTMOS</strong>, <strong>0.6845 SIM</strong>) và EnCodec (<strong>2.469% WER</strong>, <strong>3.322 UTMOS</strong>, <strong>0.6706 SIM</strong>) tái tạo tốt hơn AudioDec (<strong>2.617% WER</strong>, <strong>3.042 UTMOS</strong>, <strong>0.6245 SIM</strong>), nhưng mô hình hóa trực tiếp 1024-dim DAC trong A-DMA cho kết quả kém (<strong>7–8% WER</strong>, <strong>0.25 SIM</strong>, <strong>1.58 UTMOS</strong>); nén về 256-dim giúp đạt <strong>2.26% WER</strong>, <strong>0.88% CER</strong>, <strong>0.528 SIM</strong>, <strong>3.54 UTMOS</strong> (300k steps), vẫn thua 64-dim AudioDec.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Nghiên cứu chỉ thực hiện trong thiết lập hẹp: một backbone DiT-Small huấn luyện trên 585 giờ tiếng Anh (LibriTTS) và chỉ so sánh với baseline A-DMA tự huấn luyện, chưa mở rộng sang mô hình lớn hơn, đa ngôn ngữ, EnCodec TTS hay các hệ thống SOTA bên ngoài. AudioDec có đánh đổi giảm speaker similarity trên dữ liệu sạch và chưa có đánh giá chủ quan về độ tương đồng giọng nói. Ngoài ra, frame-based batching khiến AudioDec thấy nhiều thời lượng âm thanh hơn mỗi update (400 s so với 341.3 s), chưa có đo đạc tốc độ suy luận (RTF/latency) và chưa công khai mã nguồn hay trọng số.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Với kỹ sư xây dựng flow-matching TTS, thiết kế acoustic target nhỏ gọn (64 chiều @ 80 fps) có thể đem lại lợi ích lớn về độ rõ lời, chất lượng cảm nhận và khả năng chống chịu prompt kém chất lượng mà không cần đổi kiến trúc sinh. Quan trọng hơn, độ trung thực tái tạo của codec (như DAC 1024 chiều) không tự động chuyển hóa thành khả năng sinh tốt; cần cân bằng giữa sức chứa biểu diễn và tính dễ học (learnability) hoặc áp dụng nén chiều mục tiêu. Tuy nhiên, cần lưu ý bài toán đánh đổi speaker similarity vốn bắt nguồn từ chính không gian biểu diễn codec.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2612-12071-f5ea59">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W47</span>
+<span class="rank-inline num">TOP =4</span><span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">71.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-12527-a2295a.html">WaveGen: Truly End-to-End Waveform Generation via Internal Spectral Trajectory Learning</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-12527-a2295a" data-compare-title="WaveGen: Truly End-to-End Waveform Generation via Internal Spectral Trajectory Learning" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W49</span>
+<span class="rank-inline num">TOP =8</span><span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">71.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-29985-8799a8.html">Scoring L2 Pronunciation Without Synthesis: Counterfactual Velocity Contrast in Frozen Flow-Matching TTS</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-29985-8799a8" data-compare-title="Scoring L2 Pronunciation Without Synthesis: Counterfactual Velocity Contrast in Frozen Flow-Matching TTS" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W42</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">60.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-09448-e61bb2.html">Beyond Token Revision: Investigating Mask-and-Replace Diffusion for Zero-Shot Text-to-Speech</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-09448-e61bb2" data-compare-title="Beyond Token Revision: Investigating Mask-and-Replace Diffusion for Zero-Shot Text-to-Speech" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W49</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-30723-7f2d5b.html">BiSAT: Bidirectionally Aligned Semantic-Acoustic Tokenization for Speech Language Models</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-30723-7f2d5b" data-compare-title="BiSAT: Bidirectionally Aligned Semantic-Acoustic Tokenization for Speech Language Models" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W40</span>
+<span class="topic-label topic-fg-speech-understanding">Speech Understanding</span>            <span class="related-score num">70.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/isca-interspeech-2026-guan26b-interspeech-7c9151.html">UniVoice: Unifying Autoregressive ASR and Flow-Matching based TTS with Large Language Models</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="isca-interspeech-2026-guan26b-interspeech-7c9151" data-compare-title="UniVoice: Unifying Autoregressive ASR and Flow-Matching based TTS with Large Language Models" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W51">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/hf-model-ekam-libra-tts-93a841.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W51</span>
+            <span class="pager-title">Ekam/Libra-TTS</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2612-12906-d8a31e.html">
+            <span class="pager-dir">Next in 2026-W51<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">Ermis Voice: Listening and Turn-Boundary Control for CPU-Based Telephone Voice Agents</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W51.html">Issue 2026-W51</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">55.0</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 212.5,120.94 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="212.5" cy="120.94" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Ý tưởng dùng continuous pre-quantization AudioDec latents cho alignment-free flow-matching TTS kèm phân tích đánh đổi giữa tái tạo và khả năng sinh rất hữu ích, nhưng latent diffusion/flow-matching trên continuous codec/VAE latents đã có tiền lệ (NaturalSpeech 2, Text-Audiobox).</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 3/5: Thiết kế thực nghiệm có kiểm soát tốt với ablation hợp lý (vocoder HiFi-GAN trên 4 biểu diễn, DAC ConvNeXt bottleneck, kiểm tra nhiễu và 8 kHz), song không có cải tiến kiến trúc cốt lõi và thiếu thông số phần cứng cũng như độ trễ suy luận.</title>Technical <tspan class="radar-value">3</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Bằng chứng thực nghiệm vững chắc trong phạm vi thử nghiệm với kết quả theo checkpoint, MOS 23 người nghe có kiểm định t-test (p=0.036), đánh giá 8 kHz và hai bộ nhiễu MUSAN/WHAM!, cùng ablation giải thích rõ hạn chế của latent chiều cao.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Mang lại bài học thiết kế acoustic target thiết thực cho kỹ sư TTS (ưu tiên không gian latent gọn để dễ học và bền vững với prompt bẩn), nhưng bị giới hạn tối đa mức 3 do không có mã nguồn/trọng số công khai, không có demo hay triển khai thực tế.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Tác giả từ SPRING Lab (IIT Madras) trình bày thực nghiệm minh bạch và thừa nhận rõ các yếu tố nhiễu như chênh lệch audio duration/batch hay giảm SIM, nhưng đây mới là bản preprint chưa qua bình duyệt và không có mã nguồn.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Ý tưởng dùng continuous pre-quantization AudioDec latents cho alignment-free flow-matching TTS kèm phân tích đánh đổi giữa tái tạo và khả năng sinh rất hữu ích, nhưng latent diffusion/flow-matching trên continuous codec/VAE latents đã có tiền lệ (NaturalSpeech 2, Text-Audiobox).</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Tác giả từ SPRING Lab (IIT Madras) trình bày thực nghiệm minh bạch và thừa nhận rõ các yếu tố nhiễu như chênh lệch audio duration/batch hay giảm SIM, nhưng đây mới là bản preprint chưa qua bình duyệt và không có mã nguồn.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Thiết kế thực nghiệm có kiểm soát tốt với ablation hợp lý (vocoder HiFi-GAN trên 4 biểu diễn, DAC ConvNeXt bottleneck, kiểm tra nhiễu và 8 kHz), song không có cải tiến kiến trúc cốt lõi và thiếu thông số phần cứng cũng như độ trễ suy luận.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Mang lại bài học thiết kế acoustic target thiết thực cho kỹ sư TTS (ưu tiên không gian latent gọn để dễ học và bền vững với prompt bẩn), nhưng bị giới hạn tối đa mức 3 do không có mã nguồn/trọng số công khai, không có demo hay triển khai thực tế.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Bằng chứng thực nghiệm vững chắc trong phạm vi thử nghiệm với kết quả theo checkpoint, MOS 23 người nghe có kiểm định t-test (p=0.036), đánh giá 8 kHz và hai bộ nhiễu MUSAN/WHAM!, cùng ablation giải thích rõ hạn chế của latent chiều cao.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Thay thế drop-in đơn giản, không cần huấn luyện lại codec</li><li>Cải thiện rõ WER, UTMOS và MOS có ý nghĩa thống kê</li><li>Bền vững vượt trội với prompt 8 kHz và nhiễu 0–20 dB</li><li>Ablation HiFi-GAN và DAC bottleneck giải thích rõ nguyên lý</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Giảm speaker similarity (SIM) trên prompt sạch</li><li>Chưa công khai mã nguồn, trọng số hay mẫu âm thanh</li><li>Chỉ thử nghiệm quy mô nhỏ (DiT-Small, 585h tiếng Anh)</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Gauri Tripathi, Akash Paswan, Adarsh Arigala, Srinivasan Umesh (SPRING Lab, IIT Madras, Ấn Độ); bản preprint trên arXiv (arXiv:2612.12071v1).</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.30241",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Đề xuất biểu diễn đồ thị cảnh TASG để liên kết nguồn âm bền vững với sự kiện cùng cơ chế nhúng thời gian tuyệt đối AbsTime trên luồng latent diffusion là những giải pháp kiến trúc rất sáng tạo cho bài toán mixed-scene generation.",
+  "credibility": "Tác giả đến từ Kling AI, CUHK và Tsinghua University, phương pháp nghiên cứu chặt chẽ với kiểm thử thống kê Wilcoxon đầy đủ và minh bạch quy trình đánh giá.",
+  "technical": "Thiết kế kỹ thuật vững chắc kết hợp giữa dual-stream MM-DiT, chunk-routed/audio-side MoE, conditioning flow matching và module AbsTime giải quyết trực diện bài toán căn chỉnh thời gian trong latent space.",
+  "impact": "Cung cấp một giải pháp thực tiễn có khả năng ứng dụng trực tiếp vào sản xuất âm thanh, hậu kỳ video, tạo podcast và bối cảnh âm thanh phức tạp từ kịch bản văn bản.",
+  "evidence": "Bằng chứng thực nghiệm xuất sắc với kết quả trên nhiều benchmark công khai (Seed-TTS, CV3-Eval, AudioCaps, MusicCaps, MMAG), bộ benchmark mới SceneMix, ablation chi tiết và đánh giá con người có kiểm định thống kê."
+ },
+ "summary": {
+  "tldr": "SonicRender là một mô hình sinh âm thanh hợp nhất (unified audio generator) có khả năng render toàn bộ bối cảnh âm thanh đa sự kiện phức tạp gồm lời nói, âm nhạc và hiệu ứng âm thanh trong một lượt sinh duy nhất. Mô hình sử dụng biểu diễn đồ thị cảnh Temporal Audio Scene Graph (TASG) để ràng buộc danh tính nguồn âm bền vững và cơ chế AbsTime để định vị thời gian vật lý chính xác trên latent canvas.",
+  "problem": "Khi sinh các bối cảnh âm thanh hỗn hợp phức tạp, các mô hình hiện tại thường gặp hiện tượng bỏ sót âm thanh nhỏ, nhầm lẫn danh tính người nói giữa các lượt thoại (identity confusion), cắt cụt âm nền kéo dài hoặc sai lệch thời gian xuất hiện sự kiện. Khó khăn cốt lõi nằm ở việc duy trì liên kết nguồn - sự kiện (source-event binding) khi các sự kiện chồng lấn và ánh xạ các mốc thời gian tượng trưng (symbolic timestamps trong text) sang lưới frame thời gian thực trong kiến trúc diffusion transformer song song.",
+  "method": "SonicRender kết hợp 3 thành phần kỹ thuật cốt lõi:\n- **Temporal Audio Scene Graph (TASG):** Biểu diễn dạng chuỗi phân định rõ bối cảnh chung ($G$), nguồn âm thanh bền vững ($S$), sự kiện cục bộ ($E$), quan hệ phối âm ($R$, ví dụ `background_to`), và khoảng thời gian ($T$). Nhờ đó, người nói lặp lại giữ nguyên ID nguồn dù nội dung/cảm xúc thay đổi, tránh rò rỉ thuộc tính sang các âm thanh đồng thời.\n- **AbsTime Grounding:** Bổ sung tọa độ metric time vào luồng tính toán audio bằng hai đường: (1) Sinusoidal frame positional encoding không chuẩn hóa cộng trực tiếp vào hidden state của từng frame latent audio $\\tilde{h}_f = h_f + g_{\\text{abs}}\\phi(f)$, giữ nguyên chỉ số frame theo thời gian vật lý độc lập với độ dài canvas; (2) Duration embedding cộng vào vector điều kiện khuếch tán toàn cục $\\tilde{q}_i = q_i + g_{\\text{dur}}\\psi(F_i)$ để chỉ định độ dài canvas hợp lệ. Cả hai gate $g_{\\text{abs}}, g_{\\text{dur}}$ khởi tạo bằng 0.\n- **MM-DiT Backbone & Audio-Side MoE:** Dual-stream Multimodal DiT (24 blocks, width 1536) với joint attention gộp text và audio, pooling điều kiện toàn cục bằng AdaLN-Zero. 4 block audio cuối sử dụng Mixture-of-Experts định tuyến (1 shared expert + 8 routed experts, top-2 routing) để tăng dung lượng xử lý hỗn hợp âm thanh không đồng nhất. Mô hình được huấn luyện bằng conditional flow matching (CFM) với APG (Adaptive Projected Guidance) khi inference qua 64 bước Euler.",
+  "setup": "Mô hình được huấn luyện trên 30.000 giờ (~8 triệu audio clip) trong 800.000 bước tối ưu hóa (batch size 256), dùng Qwen3-VL-8B-Thinking (chế độ text-only) làm text encoder và stereo audio VAE 44.1 kHz (latent rate ~21.53 frames/s). Đánh giá trên nhiều benchmark: Seed-TTS-Eval (WER/CER), CV3-Eval (JA, KO, ES), AudioCaps (FAD, KL, CLAP), MusicCaps (KL, CLAP), MMAG (KL, WER, CLAP, Production Complexity, Speech/Sound-F1) và bộ test SceneMix (168 kịch bản đa sự kiện tự biên soạn, đo Event Recall, Sound Recall, Window-Hit Rate WHR, Speaker Accuracy SpkAcc, chấm điểm tự động qua Gemini 3.1 Pro Preview và Human MOS với 15 người nghe trên 20 cảnh).",
+  "results": [
+   "Trên MMAG (timestamp subset), SonicRender đạt Speech-F1 là 0.79 và Sound-F1 là 0.60 so với ground-truth fractional-second (và 0.86 / 0.65 khi so với integer-quantized windows), vượt qua AuDirector (0.72 / 0.57) và Dasheng AudioGen-Fine (0.62 / 0.42).",
+   "Trên SceneMix, SonicRender đạt 85.4% all-event recall, 71.1% sound recall, 83.9% window-hit rate (WHR), 95.7% speaker accuracy và 1.1% WER, vượt trội so với phiên bản Natural Language + AbsTime (74.6% recall, 59.9% sound recall, 68.0% WHR, 86.6% spk-acc) và MiDashengLM-Gen (75.5% recall, 62.6% sound recall, 48.7% WHR, 70.8% spk-acc).",
+   "Human evaluation (MOS trên thang 1-5): SonicRender đạt MOS-Q là 4.25 ± 0.20 và MOS-R là 4.44 ± 0.25, vượt trội có ý nghĩa thống kê (p < 0.01) so với cả 5 hệ thống so sánh (kể cả NL+AbsTime đạt 3.90 / 3.74).",
+   "Về single-task: Đạt 0.9% English WER và 0.6% Mandarin CER trên Seed-TTS-Eval; trên CV3-Eval đạt 5.23% CER (JA), 2.27% CER (KO), 4.78% WER (ES); trên MusicCaps đạt CLAP 0.384 và KL 0.97; trên AudioCaps đạt CLAP 0.507 và KL 1.15.",
+   "Ablation study: Loại bỏ AbsTime làm sụt giảm WHR từ 83.9% xuống 71.6% (giảm 12.3%) và giảm Speech/Sound-F1 trên MMAG từ 0.79/0.60 xuống 0.70/0.48; chuyển từ MoE8 sang Dense làm giảm Sound Recall từ 71.1% xuống 60.6% và tăng WER từ 1.1% lên 4.5%."
+  ],
+  "limitations": "TASG chuẩn hóa mốc thời gian ở mức độ phân giải giây nguyên (integer-second clock tokens), dẫn đến sai số biên độ tiềm ẩn tới 0.5 giây đối với các sự kiện yêu cầu độ chính xác dưới giây (sub-second precision); mô hình chưa mô phỏng rõ ràng các tương tác vật lý âm học phức tạp (physical acoustic interactions) giữa các nguồn âm đồng thời.",
+  "takeaways": "Để sinh bối cảnh âm thanh đa luồng phức tạp một cách nhất quán, việc phân tách danh tính nguồn và sự kiện cục bộ (qua biểu diễn đồ thị cảnh như TASG) kết hợp với việc nhúng trực tiếp tọa độ thời gian vật lý không chuẩn hóa vào audio latent stream (AbsTime) vượt trội hoàn toàn so với việc chỉ dựa vào mô tả ngôn ngữ tự nhiên hoặc positional encoding tương đối.",
+  "strengths": [
+   "Kiểm soát thời gian cực kỳ chính xác nhờ AbsTime",
+   "Duy trì danh tính người nói qua TASG",
+   "Sinh trực tiếp hỗn hợp hoàn chỉnh không cần chia stem",
+   "Chất lượng vượt trội trên cả speech, sound, music",
+   "Đánh giá toàn diện bằng cả metric lẫn human MOS"
+  ],
+  "weaknesses": [
+   "Chỉ hỗ trợ timestamp ở mức giây nguyên",
+   "Chưa mô hình hóa tương tác vật lý âm thanh",
+   "Bộ dữ liệu huấn luyện 30.000 giờ là nội bộ"
+  ],
+  "context": "Nhóm tác giả từ Kling AI, The Chinese University of Hong Kong (CUHK) và Tsinghua University; công bố trên arXiv vào tháng 11/2026."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

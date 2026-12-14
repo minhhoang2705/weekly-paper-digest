@@ -1,0 +1,86 @@
+{
+  "id": "arxiv:2612.05554",
+  "slug": "arxiv-2612-05554-b0ade1ad",
+  "kind": "paper",
+  "topic": "Voice Agent",
+  "title": "TurnMaster: A Synthetic Spoken Dialogue Benchmark for Voicebot End-Of-Turn detection",
+  "analyzed_week": "2026-W50",
+  "old_total": 70.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 67.85,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3347,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3347
+      }
+    ],
+    "prompt_token_count": 23063,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 15263
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 7800
+      }
+    ],
+    "thoughts_token_count": 3756,
+    "total_token_count": 30166
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Bài báo giới thiệu **TurnMaster**, một bộ dữ liệu hội thoại giọng nói tổng hợp quy mô lớn tiếng Anh hướng tác vụ (derived từ Taskmaster) phục vụ huấn luyện và đánh giá bài toán phát hiện kết thúc lượt nói (End-Of-Turn - EOT) cho voicebot, kèm các biến thể có kiểm soát về khoảng lặng và ngập ngừng. Song song đó, nhóm tác giả đề xuất mô hình streaming Conformer-Transducer được điều kiện hóa theo ngân sách thời gian phản hồi (response-time budget) để điều chỉnh linh hoạt đánh đổi giữa độ trễ (latency) và tỷ lệ ngắt lời sớm (cutoff rate) ngay tại thời điểm suy luận mà không cần huấn luyện lại.",
+    "problem": "Các voicebot thời gian thực cần quyết định chính xác khi nào người dùng kết thúc lượt nói để phản hồi nhanh mà không cắt ngang các khoảng dừng do ngập ngừng. Tuy nhiên, các bộ dữ liệu hiện có không đồng thời đáp ứng quy mô lớn, cấu trúc hội thoại user-agent hướng tác vụ tiếng Anh, bản ghi văn bản (transcript) sạch, tách biệt người nói và khả năng kiểm soát yếu tố thời gian (như SpokenWOZ thiếu transcript sạch, EasyTurn là tiếng Trung, TurnBench/Fisher/Switchboard là hội thoại người-người). Ngoài ra, các mô hình EOT hiện tại thường cố định độ trễ lúc huấn luyện hoặc chỉ chỉnh ngưỡng hậu xử lý, thiếu khả năng thích ứng linh hoạt theo yêu cầu độ trễ khi suy luận.",
+    "method": "Công trình gồm hai thành phần chính: **(1) Xây dựng bộ dữ liệu TurnMaster**: Trích xuất các lượt nói của người dùng từ cả 4 phiên bản Taskmaster (không tổng hợp lượt của assistant vì voicebot đã có sẵn văn bản đầu ra) và tổng hợp giọng nói bằng `Qwen3-TTS-12Hz-1.7B-Base` với voice cloning từ người nói LibriSpeech. Để tránh rò rỉ người nói, các tập train/dev/test của LibriSpeech được ánh xạ chặt chẽ vào các tập tương ứng của TurnMaster và mỗi hội thoại dùng duy nhất một giọng clone. Dữ liệu được lọc bằng kiểm định Dual-ASR (`Whisper-large-v3` và `Parakeet-CTC-1.1B`, chuẩn hóa bằng Whisper normalizer), chỉ loại bỏ mẫu khi **cả hai** hệ thống đều có WER > 0.2, kết hợp lọc độ dài giữ lại đoạn từ 1 s đến 18 s (loại các mẫu quá ngắn dễ gây ảo giác TTS và mẫu chạm trần 20 s). Từ tập đã lọc, tác giả tạo 3 biến thể đánh giá: *Silence* (dùng energy-based VAD phát hiện khoảng lặng và chèn thêm frame giá trị 0 kéo dài từ 0.1 đến 2 s theo phân phối đều hoặc suy giảm mũ), *Disfluences* (chèn các từ đệm *uh*, *hmm* vào vị trí ngẫu nhiên trừ cuối câu trước khi tổng hợp TTS), và *Silence + Disfluences* (kết hợp cả hai). **(2) Hệ thống EOT nhận biết thời gian phản hồi (Response-Time Aware Streaming Conformer-Transducer)**: Mở rộng baseline streaming Conformer-Transducer (causal encoder, prediction network, joint network, xuất token `<eot>` ở cuối chuỗi với hàm mất mát `$\\mathcal{L}_{\\text{base}} = \\mathcal{L}_{\\text{RNNT}}$`). Khi huấn luyện, mỗi câu nói `$b$` được lấy mẫu một ngân sách thời gian phản hồi `$r_b \\sim \\mathcal{U}(0.5, 1.5)$` giây và chèn đoạn im lặng tương ứng vào cuối tín hiệu. Giá trị vô hướng `$r_b$` được đưa làm đặc trưng điều kiện hóa (budget prompt) vào đầu ra của acoustic encoder sau bước downsampling. Một hàm mất mát phụ Binary Cross-Entropy (BCE) ở mức frame `$\\mathcal{L}_{\\text{delay}}$` được áp dụng giữa nhãn mục tiêu (lớp 3: End Of Turn so với các lớp 0: Start Silence, 1: Speech, 2: Intermediate Silence) và xác suất dự đoán `<eot>` của transducer, tạo thành mục tiêu tổng sau warmup: `$\\mathcal{L} = \\mathcal{L}_{\\text{RNNT}} + \\lambda \\mathcal{L}_{\\text{delay}}$`. Điểm mới so với các nghiên cứu trước là khả năng truyền trực tiếp ngân sách `$r_b$` lúc suy luận để một mô hình duy nhất tự điều chỉnh độ nhạy phát hiện EOT.",
+    "setup": "**Kiến trúc & Huấn luyện**: Acoustic encoder gồm 6 lớp causal Conformer (`$d_{\\text{model}} = 256$`, 8 attention heads, `$d_{\\text{ffn}} = 1024$`, RoPE MHA, GELU, dropout 0.1, causal masking & padding); joint network `$d_{\\text{joint}} = 640$`; prediction network `$d_{\\text{dec}} = 256$` (dropout 0.2 cho embedding, 0.1 cho các lớp). Tokenizer unigram huấn luyện trên Taskmaster với 1,000 ký hiệu (gồm blank và `<eot>`). Đặc trưng đầu vào: 80-dim log Mel-filterbank ở 16 kHz, 512-point FFT, cửa sổ 32 ms. Huấn luyện tối đa 60 epochs, 1,000 bước warm-up, peak learning rate `$8 \\times 10^{-4}$`, weight decay 0.01, gradient clipping 5.0, batch size hiệu dụng 64 (32 x 2 bước tích lũy), FP16, hàm mất mát CTC phụ trọng số 0.3 trong 30 epochs đầu, `$\\lambda = 0.5$`. Tài nguyên tính toán (GPU/thời gian huấn luyện): Không được nêu trong tài liệu. **Dữ liệu & Quy chuẩn đánh giá**: Huấn luyện trên TurnMaster (Raw: 399 h / 549,107 mẫu; Filtered: 305 h / 374,691 mẫu; Filtered + silence: 522 h; Disfluences filtered: 311 h / 300,370 mẫu; Disfluences filtered + silence: 430 h). Đánh giá theo giao thức EOT-Bench của LiveKit (quét bộ tham số ngưỡng `$\\theta$`, action delay `$a$`, timeout `$T$`) với các chỉ số: Response-time, Cutoff rate (trên các khoảng lặng giữa câu `hold`) và EOT latency (trên khoảng lặng cuối lượt `eot`). **Tập kiểm thử & Baselines**: In-domain trên 3 biến thể TurnMaster so với `UltraVAD` và `Smart-Turn-V3` (~8M tham số, fine-tune từ Whisper Tiny encoder); out-of-domain trên `EOTBench` (400 lượt người dùng tiếng Anh) so với 9 hệ thống gồm VAD baseline, Cartesia Ink 2, Deepgram Flux, AssemblyAI, OpenAI GPT Realtime 2, LiveKit Turn Detector v1 / v1 mini, SmartTurn v3.2, ultraVAD và Soniox; ablation so sánh mô hình dynamic budget (`[500, 1500]` ms) với các mô hình fixed-budget (500, 750, 1000, 1250, 1500 ms). Dataset và mã nguồn được chia sẻ tại `https://huggingface.co/datasets/turnmaster/TurnMaster`.",
+    "results": [
+      "**Lọc dữ liệu Dual-ASR & độ dài**: Trên tập raw TurnMaster (399 h, 549,107 mẫu, trung bình 2.6159 s), khoảng 80% mẫu có WER $\\le 0.2$ trên từng ASR riêng lẻ (Parakeet-CTC-1.1B: 69.57% ở mức 0-0.1 và 10.57% ở 0.1-0.2; Whisper-large-v3: 75.24% ở 0-0.1 và 9.10% ở 0.1-0.2). Sau lọc còn 305 h (374,691 mẫu, trung bình 2.9334 s), và tăng lên 522 h (trung bình 5.0181 s) ở biến thể Filtered + silence.",
+      "**Kiểm định tách biệt người nói (ECAPA-TDNN)**: Trên 40,000 cặp dương và 40,000 cặp âm mỗi cặp tập (đoạn $\\ge 3$ s), độ tương đồng cosine trung bình đạt ~0.67-0.68 (positive) và ~0.15 (negative), với EER lần lượt là 3.36% (train-dev, TPR 94.71%), 3.54% (train-test, TPR 94.87%) và 4.17% (dev-test, TPR 94.09%).",
+      "**Chất lượng cảm quan (WhisQA MOS)**: Phân phối điểm MOS dự đoán của TurnMaster gần với tập hội thoại thực SpokenWOZ hơn so với DSTC11-dev TTS (vốn gần với LibriSpeech sạch).",
+      "**Đánh giá out-of-domain trên EOTBench**: Tại mức cutoff rate gần 1.8%, mô hình đề xuất đạt độ trễ thấp thứ 6 trên tổng số 10 mô hình được đánh giá, ngang bằng hoặc vượt VAD baseline trên toàn dải cutoff rate; dù không dùng pretraining, mô hình chỉ chậm hơn Smart-Turn-V3 khoảng 90 ms tại vị trí xếp hạng tốt nhất quanh mức cutoff 1.8%.",
+      "**Đánh giá trên các biến thể TurnMaster**: Biến thể *Disfluences* dễ nhất (các mô hình đạt kết quả tương đương), *Silence + Disfluences* khó hơn một chút, còn *Silence* khó nhất do loại bỏ hoàn toàn manh mối ngập ngừng; các số liệu cụ thể không được trình bày dạng bảng mà chỉ qua đường cong latency-cutoff.",
+      "**Khả năng điều khiển thời gian phản hồi & Ablation**: Mô hình huấn luyện với ngân sách động `[500, 1500]` ms điều chỉnh rõ rệt thời gian phản hồi theo budget prompt (cận trên dải không ngoại lai theo quy tắc Tukey bám sát ngân sách yêu cầu trên cả TurnMaster và EOTBench) và đạt cutoff rate thấp hơn ở cùng mức độ trễ so với 5 mô hình fixed-budget (500, 750, 1000, 1250, 1500 ms) trên phần lớn dải độ trễ khảo sát."
+    ],
+    "limitations": "TurnMaster hoàn toàn dựa trên giọng nói và hội thoại tổng hợp nên chưa phản ánh đầy đủ biến thiên âm học, ngữ điệu, nhịp độ và tương tác thực tế giữa người và máy. Cách chèn khoảng lặng bằng các frame giá trị 0 thiếu chi tiết tự nhiên (tiếng thở, nhiễu micro, âm nền phòng), còn biến thể ngập ngừng chỉ chèn từ đệm đơn giản (*uh*, *hmm*) một cách đồng đều thay vì theo ngữ cảnh. Các câu ngắn dưới 1 giây bị loại bỏ do lỗi ảo giác của TTS dù chúng rất quan trọng trong turn-taking. Ngoài ra, đánh giá mới thực hiện trong môi trường streaming giả lập (chưa tích hợp vào pipeline voicebot thời gian thực hoàn chỉnh), một số biến thể (như bản tăng cường bằng LLM) chưa được benchmark, mô hình chính chưa sử dụng pretraining, phần lớn kết quả chỉ trình bày bằng đồ thị thiếu bảng số chi tiết và không báo cáo WER của nhánh ASR. Tác giả cũng lưu ý tập EOTBench có yếu tố nhiễu phi ngôn ngữ (tiếng click tắt micro ở đầu khoảng lặng cuối lượt) có thể tạo lợi thế cho các mô hình đóng nguồn hoặc mô hình đã thấy nhiễu tương tự khi huấn luyện.",
+    "takeaways": "Kỹ sư xây dựng voice agent có thể tận dụng **TurnMaster** (mở trên Hugging Face) làm tập huấn luyện và benchmark kiểm soát tốt cho bài toán EOT tiếng Anh, đặc biệt khi cần kiểm tra độ bền trước khoảng lặng dài không có từ đệm (*Silence*). Kỹ thuật chèn `budget prompt` kết hợp hàm mất mát BCE ở mức frame `$\\mathcal{L}_{\\text{delay}}$` là một giải pháp gọn nhẹ và hiệu quả cho phép triển khai một mô hình streaming ASR+EOT duy nhất nhưng tùy biến được độ nhạy/độ trễ theo từng ứng dụng hoặc cấu hình người dùng tại thời điểm suy luận. Khi sử dụng EOTBench để so sánh mô hình, cần thận trọng với artifact tiếng click micro có thể gây thiên lệch kết quả.",
+    "strengths": [
+      "Dataset EOT tiếng Anh mở, quy mô lớn, tách speaker chặt",
+      "Quy trình lọc Dual-ASR và kiểm định speaker/MOS bài bản",
+      "Điều chỉnh độ trễ lúc suy luận không cần huấn luyện lại",
+      "Tổng quát hóa tốt sang tập thực tế EOTBench không cần pretraining"
+    ],
+    "weaknesses": [
+      "Dữ liệu tổng hợp, chèn zero-silence và filler đơn giản",
+      "Loại bỏ câu ngắn dưới 1 giây do lỗi TTS",
+      "Thiếu bảng số liệu chi tiết và kết quả WER của ASR",
+      "Chưa đánh giá trong pipeline voicebot thời gian thực"
+    ],
+    "context": "Camille Lavigne, Youness Dkhissi, Valentin Vielzeuf, Antoine Caubrière, Olivier Zhang, Jean-Emile Dartois (Orange Research, Pháp); NeurIPS 2026 Workshop: Real-Time Multimodal Conversational AI (arXiv:2612.05554)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 4,
+    "technical": 3,
+    "impact": 4,
+    "evidence": 3
+  },
+  "reasons": {
+    "novelty": "Ý tưởng kết hợp bộ dữ liệu tổng hợp có kiểm soát (Taskmaster + Qwen3-TTS) với cơ chế điều kiện hóa response-time budget vào streaming Conformer-Transducer là hướng tiếp cận thiết thực, nhưng các thành phần kỹ thuật mang tính cải tiến từng bước hơn là đột phá mô hình mới.",
+    "credibility": "Nhóm tác giả thuộc Orange Research, công trình được chấp nhận tại NeurIPS 2026 Workshop và công bố đầy đủ dataset cùng mã nguồn trên Hugging Face.",
+    "technical": "Pipeline xây dựng, lọc dữ liệu (Dual-ASR, ECAPA-TDNN, WhisQA) và thiết kế streaming Conformer-Transducer điều kiện hóa độ trễ được trình bày chặt chẽ, nhưng kỹ thuật mô phỏng khoảng lặng (zero frames) và ngập ngừng (chèn *uh*/*hmm* đồng đều) còn đơn giản.",
+    "impact": "TurnMaster lấp khoảng trống dữ liệu mở quy mô lớn cho EOT tiếng Anh hướng tác vụ, còn cơ chế chỉnh ngân sách thời gian phản hồi tại suy luận có tính ứng dụng cao trực tiếp cho hệ thống voicebot thực tế.",
+    "evidence": "Bài báo có thực nghiệm cả in-domain, out-of-domain trên EOTBench với nhiều baseline mạnh và ablation dynamic vs fixed budget, nhưng phần lớn chỉ hiển thị qua biểu đồ thiếu số liệu định lượng cụ thể, chưa báo cáo WER và chưa thử nghiệm trên voicebot thực tế."
+  },
+  "total": 58.8
+}

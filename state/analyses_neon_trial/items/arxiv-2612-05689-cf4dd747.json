@@ -1,0 +1,88 @@
+{
+  "id": "arxiv:2612.05689",
+  "slug": "arxiv-2612-05689-cf4dd747",
+  "kind": "paper",
+  "topic": "TTS",
+  "title": "Long-Form Joint Speech and Gesture Synthesis from Text with Diffusion Forcing",
+  "analyzed_week": "2026-W50",
+  "old_total": 91.3,
+  "old_rank": 2,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 84.08,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 4334,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 4334
+      }
+    ],
+    "prompt_token_count": 67694,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 48974
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 18720
+      }
+    ],
+    "thoughts_token_count": 5043,
+    "total_token_count": 77071
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**Mahjong** là framework hợp nhất dựa trên flow matching đầu tiên giải quyết bài toán tổng hợp đồng thời giọng nói và cử chỉ 3D toàn thân theo thời lượng dài (long-form TTSG) trực tiếp từ văn bản. Bằng cách kết hợp hai mô hình Diffusion Transformer (Ph-DiT và MM-DiT), cơ chế Three-Tier Diffusion Forcing, built-in CFG và các khung nối không văn bản (junction frames), hệ thống duy trì chất lượng ổn định qua nhiều phút, chuyển tiếp mượt mà giữa các đoạn và hỗ trợ bắt chước giọng nói lẫn phong cách cử chỉ zero-shot từ một đoạn tham chiếu khoảng 5 giây.",
+    "problem": "Các hệ thống sinh cử chỉ từ giọng nói truyền thống (SDG) khi triển khai thực tế phải ghép nối tầng (cascaded) với TTS, gây ra sự lệch miền dữ liệu (domain mismatch) và không thể lập kế hoạch đồng thời (joint planning) giữa lời nói và cử chỉ. Các mô hình tổng hợp đồng thời từ văn bản (TTSG) hiện có chủ yếu chỉ xử lý từng câu đơn lẻ và giả định biết trước toàn bộ đầu vào. Khi mở rộng sang thời lượng dài (long-form), TTSG đối mặt với thách thức suy giảm chất lượng, trôi dạt danh tính người nói (voice identity drift), tích tụ lỗi qua ngữ cảnh autoregressive và gián đoạn tại ranh giới giữa các đoạn.",
+    "method": "**Kiến trúc (~306.5M tham số, chính xác 306,544,191 không tính pretrained encoders/decoders; tổng ~0.4B gồm Mimi và ReDimNet-M):** Gồm hai Diffusion Transformer huấn luyện đồng thời bằng flow matching, chia sẻ phoneme embedding table (95,232 tham số) và speaker projection (148,224 tham số). **1. Ph-DiT (3.15M tham số, 2 blocks, hidden dim 256, 4 heads):** Nhận chuỗi phoneme (eSpeak-NG v1.52.0, 124 tokens, tối đa 384 phonemes), 3 binary indicators (word-final, followed by punctuation, sentence-initial), ordinal positional embeddings, speaker embedding (192-d từ ReDimNet-M qua `AdaLN_d`) và noisy durations trong không gian Box-Cox ($y=\\frac{d^\\lambda-1}{\\lambda}$ với $\\lambda=-0.09$). Mô hình dự đoán velocity $v^\\star=y-x_0$ (MSE loss $\\mathcal{L}_d$) từ prior Gaussian (mean $-3.068$, std $1.042$); thời lượng bao gồm cả khoảng lặng sau từ (onset-to-onset). Khi suy luận (16 Euler steps), giá trị được giới hạn trong $[0.001, 1.526]$ giây, biến đổi ngược để tính phoneme onsets $\\tau_i=\\sum_{j<i}\\hat{d}_j$ và độ dài frame $T=\\lceil f\\sum_{i=1}^M\\hat{d}_i\\rceil$ ($f=12.5$ Hz). **2. MM-DiT (303.39M tham số, 12 dual-stream blocks, hidden dim 768, 12 heads):** Duy trì hai luồng riêng biệt cho speech (512-d continuous Mimi latents tái tạo từ 32 RVQ codebooks ở 12.5 Hz + 1 region indicator = 513-d) và gesture (319-d SMPL-H trực tiếp gồm 52 khớp $\\times$ 6D rotation, 3D root velocity với chiều sâu đặt bằng 0, 4 foot-contact indicators, resample từ 30 Hz xuống 12.5 Hz + 1 region indicator + 3 binary frame-quality indicators + 1 unconditional-view indicator = 324-d). Mỗi block thực hiện Joint Self-Attention (tương tác hai chiều speech-gesture), Phoneme Cross-Attention và FFN, dùng Temporal RoPE theo giây trên trục thời gian chung (riêng reference dùng trục RoPE cục bộ). `AdaLN_sp` và `AdaLN_ph` nhận speaker embedding và speech guidance; `AdaLN_g` nhận gesture guidance và null speaker embedding. **3. Three-Tier Diffusion Forcing:** Cửa sổ huấn luyện chia làm 3 vùng với flow matching $z_t=(1-t)x+t\\epsilon$: Reference sạch (indicator $1$, không transcript, loss weight $0$), History nhiễu mức $t_H$ (indicator $0.5$, xuất hiện ở 75% mẫu với 10%–50% frames đầu, $t_H\\sim\\mathcal{U}(0,0.25)$ xác suất 0.75 và $\\mathcal{U}(0,1)$ xác suất 0.25, loss weight $1$), và Target nhiễu mức $t$ (indicator $0$, loss weight $1$). **4. Built-in CFG & Huấn luyện:** Áp dụng self-distillation theo Improved MeanFlow để dự đoán trực tiếp guided velocity $\\tilde{v}^m=\\text{sg}[v^m+(1-\\frac{1}{\\omega'_m})(v^m_c-v^m_u)]$ với $\\omega_m\\sim\\mathcal{U}(1,4)$ và khoảng $[a,b]\\subseteq[0,1]$, giúp suy luận chỉ cần 1 forward pass/bước; unconditional view (xác suất 0.1) xóa text/speaker/reference nhưng **giữ nguyên noised history**. Áp dụng speaker embedding dropout (xác suất tổng 0.775 khi có clean reference). Mục tiêu huấn luyện chung với AdamW: $\\mathcal{L}=\\mathbb{E}_{\\text{batch}}[\\sum_{m\\in\\{sp,g\\}}\\mathcal{A}(\\ell_m)]+0.1\\mathcal{L}_d$, với $\\mathcal{A}(\\ell_m)=\\ell_m/\\text{sg}(\\ell_m+0.01)$. Bổ sung **duration self-consistency**: sau bước warm-up ($n=45000$ trên Seamless, $n=6000$ trên BEAT2), thay thế ground-truth onsets bằng onsets lấy mẫu từ Ph-DiT (xác suất 0.5, stop-gradient) nếu tỷ lệ tổng thời lượng nằm trong $[2/3, 3/2]$. **5. Sinh autoregressive theo đoạn:** Cố định clean reference 63 frames (5.04 s); lấy 26 frames cuối đoạn trước (căn theo biên từ) làm history, thêm nhiễu $t_H=0.15$ và khử nhiễu chung khi quỹ đạo đích đạt $t_H$ (sau đó loại bỏ history khỏi đầu ra). Tại các ranh giới thông thường, chèn 6 text-free junction frames (0.48 s) để tạo chuyển tiếp tự nhiên. Suy luận dùng 32 Euler steps cho MM-DiT với CFG scale 6 (speech) và 2 (gesture).",
+    "setup": "**Dữ liệu:** Huấn luyện và đánh giá trên **Seamless Interaction** (`improvised` và `naturalistic`, lọc từ ~4,000 giờ còn 2,187.8 giờ: 2,132.8 giờ train, 28.6 giờ val, 26.37 giờ test; tập test gồm 139 speakers với 128 unseen; tập long-form có 65 speakers với 60 unseen, 701 chuỗi 7 đoạn, 230 chuỗi 11 đoạn dài 36–145 s và 30 chuỗi dài nhất 16–28 đoạn dài 2.31–4.11 phút) và **BEAT2 English** (1,093 train / 106 val / 265 test recordings; 14.51 giờ train sau lọc, giữ nguyên 265 bản ghi test). **Tài nguyên tính toán:** 2 đến 4 GPU NVIDIA GH200; pretrain 300k steps trên Seamless Interaction (effective batch size 256, LR $10^{-4}$), sau đó fine-tune 40k steps luân phiên BEAT2 và Seamless tỷ lệ 2:1:1. **Baselines:** 9 hệ thống SDG (AMUSE, ConvoFusion, DiffuseStyleGesture, HoloGest, RAG-Gesture, Seamless, SemanticGesticulator, PASPA, DynaConTalk), 2 hệ thống TTSG (Gelina, DualTrack) và 2 biến thể nội bộ (`w/o DF` với $t_H=0$ và không tính loss history; `prev-seg ref.` thay reference cố định bằng đoạn trước). **Giao thức & Thước đo:** Hai chế độ tham chiếu `other-ref.` (đoạn từ bản ghi khác cùng người nói) và `conti.` (đoạn đầu bản ghi đích). Thước đo speech: corpus WER (Whisper-large-v3), UTMOS, NISQA, SpkSim (WavLM-large + ECAPA-TDNN); thước đo gesture: FGD, $\\text{FID}_g$, BA, SRGR (chuẩn GENEA trên BEAT2), Static/Kinetic FD (43 khớp trên Seamless), Velocity Ratio (VR), Peak Jerk (PJ), Style Feature Distance (SFD); kết hợp 4 đánh giá chủ quan trên Prolific theo chuẩn GENEA.",
+    "results": [
+      "**Chất lượng giọng nói trên BEAT2 (Table 1 & 15):** `Mahjong (other-ref.)` đạt WER 3.07%, UTMOS 3.155, NISQA 4.637 (NISQA-TTS 3.796), SpkSim 0.692; `Mahjong (conti.)` đạt WER 3.35%, UTMOS 3.148, NISQA 4.632 (NISQA-TTS 3.764), SpkSim 0.695 — sát hoặc vượt Ground truth về UTMOS/NISQA (Ground truth: WER 2.45%, UTMOS 3.051, NISQA 4.411, SpkSim 0.720).",
+      "**Chất lượng giọng nói đơn đoạn trên Seamless Interaction (Table 13):** Đạt WER 7.19 ± 0.10% (Recorded: 6.18%), UTMOS 3.051 ± 0.003 (Recorded: 2.928), NISQA 4.308 ± 0.001 (Recorded: 3.985) và SpkSim 0.6087 ± 0.0004 (Recorded: 0.6917).",
+      "**Chất lượng cử chỉ toàn bản ghi trên BEAT2 theo GENEA (Table 2):** `Mahjong (conti.)` đạt FGD 0.138, $\\text{FID}_g$ 0.239, SRGR 0.579, BA 0.646 (Motion capture: BA 0.645), vượt xa Gelina (FGD 2.833, $\\text{FID}_g$ 4.595, SRGR 0.488) và các hệ thống SDG như SemanticGesticulator (FGD 0.473, $\\text{FID}_g$ 0.749) hay RAG-Gesture (FGD 0.515, $\\text{FID}_g$ 0.660). Trên tập khớp giới hạn của Gelina (Table 16), `Mahjong (conti.)` đạt FGD 0.0377 so với Gelina 0.1893, hoàn thành 100% bản ghi trong khi Gelina lỗi dừng sớm (EOS) 6.3% số đoạn.",
+      "**Đánh giá chủ quan trên BEAT2 theo GENEA (Table 3):** `Mahjong (conti.)` đạt Motion Realism Elo 1075 [1032, 1120] (giao khoảng tin cậy với Seamless 1096 [1074, 1118] và vượt ConvoFusion 1067, RAG-Gesture 1049, HoloGest 1046). Speech-Gesture Alignment (SGA) WPR đạt 0.610 [0.564, 0.655] (cao hơn mức ngẫu nhiên 0.5, tương đương các SDG như HoloGest 0.600 và DiffuseStyleGesture 0.609, nhưng thấp hơn Seamless 0.751 và Motion capture 0.739).",
+      "**Độ ổn định long-form (Fig. 2, 4, 5):** Duy trì WER, UTMOS, NISQA, SpkSim và FD ổn định qua 7–11 đoạn (36–145 s) và trên 30 chuỗi dài nhất (16–28 đoạn, 2.31–4.11 phút), trong khi `prev-seg ref.` suy giảm rõ rệt và `w/o DF` có WER cao hơn, UTMOS thấp hơn. Đánh giá chủ quan motion realism trên Seamless (673 phán đoán) đạt WPR 0.519 [0.476, 0.563] so với motion capture thật (nửa đầu 0.522, nửa sau 0.516).",
+      "**Tính liên tục tại ranh giới đoạn (Table 4 & 17):** Chèn 6 junction frames giảm Boundary Peak Jerk (43 khớp) trên BEAT2 từ 0.512/0.507 xuống 0.127/0.126 (Ground truth: 0.05947) và trên Seamless từ 0.5249 xuống 0.1226 (Ground truth: 0.0808); đánh giá chủ quan ranh giới (599 phán đoán) đạt WPR 0.542 [0.486, 0.596] so với motion liên tục thật.",
+      "**Bắt chước phong cách cử chỉ zero-shot (Sec. 5.4 & Table 18):** Đánh giá chủ quan (17 raters, 340 phán đoán) đạt WPR tổng 0.728 [0.687, 0.767] (BEAT2: 0.714; Seamless unseen speakers: 0.745). SFD trên Seamless đạt 3.727 so với 4.614 (không dùng gesture reference) và 5.114 (reference người khác); trên BEAT2 `conti.` đạt 3.794 so với 7.564 (không dùng gesture reference)."
+    ],
+    "limitations": "Ph-DiT có xu hướng dự đoán thiếu tổng thời lượng đoạn (median duration ratio 0.942, ngắn hơn 5.8% so với forced alignment), đặc biệt ở phoneme cuối từ chứa khoảng lặng và bị giới hạn trần 1.526 s; các junction frames không sửa được lỗi tích tụ thời lượng bên trong đoạn. Dữ liệu Seamless Interaction có nhiễu tái tạo ở thân dưới nên đánh giá chính chỉ xét 43 khớp thân trên; mô hình chưa hỗ trợ biểu cảm khuôn mặt (facial expressions) hay ánh mắt (gaze). Phạm vi huấn luyện và đánh giá giới hạn ở tiếng Anh, chưa mô hình hóa ngữ cảnh hội thoại hay ý định giao tiếp, và chỉ có 30 mẫu dài trên 3 phút nên ước lượng FD chịu sai lệch mẫu nhỏ (finite-sample bias). Ngoài ra, so sánh nội bộ `w/o DF` khác đồng thời cả lịch nhiễu và giám sát loss trên history nên chưa cô lập hoàn toàn hiệu quả riêng của history noise; mã nguồn và trọng số hiện chưa được phát hành công khai.",
+    "takeaways": "Kết hợp clean reference cố định (neo danh tính giọng nói/phong cách) với lightly noised historical context theo kiểu Diffusion Forcing là công thức hiệu quả để chống suy giảm chất lượng và trôi dạt danh tính trong tổng hợp đa phương thức dài hơi. Kỹ thuật built-in CFG (giữ nguyên history ở nhánh unconditional) giúp giảm một nửa chi phí suy luận mà vẫn điều chỉnh độc lập độ bám văn bản và cử chỉ. Việc chèn vài khung nối không văn bản (text-free junction frames) cho phép mô hình tự sinh chuyển tiếp âm học (như tiếng hít thở, khoảng lặng theo ngữ cảnh âm vị) và làm mượt cử chỉ mà không cần hậu xử lý nội suy.",
+    "strengths": [
+      "Công trình đầu tiên về long-form TTSG với DF",
+      "Giữ ổn định chất lượng qua nhiều phút",
+      "Chuyển tiếp ranh giới tự nhiên không cần hậu xử lý",
+      "Bắt chước giọng và cử chỉ zero-shot tốt",
+      "Đánh giá chủ quan và khách quan rất toàn diện"
+    ],
+    "weaknesses": [
+      "Dự đoán thiếu thời lượng đoạn khoảng 5.8%",
+      "Chưa mô hình hóa biểu cảm mặt và ánh mắt",
+      "Chỉ hỗ trợ tiếng Anh, chưa có ngữ cảnh hội thoại",
+      "Chưa phát hành công khai mã nguồn và trọng số"
+    ],
+    "context": "Sen Yan, Éva Székely, Jonas Beskow và Gustav Eje Henter (Department of Speech, Music, and Hearing, KTH Royal Institute of Technology, Stockholm, Sweden); arXiv preprint arXiv:2612.05689v1 (3 Dec 2026)."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 4,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Đây là công trình đầu tiên áp dụng cơ chế Three-Tier Diffusion Forcing kết hợp built-in CFG và text-free junction frames cho bài toán tổng hợp đồng thời speech và 3D gesture thời lượng dài từ văn bản, dù các thành phần cốt lõi được phát triển từ MM-DiT, Diffusion Forcing và Improved MeanFlow.",
+    "credibility": "Tác giả đến từ nhóm nghiên cứu KTH rất uy tín về TTSG và benchmark GENEA, trình bày minh bạch về hạn chế, quy trình đánh giá đạo đức và tiền xử lý, tuy hiện mới là bản thảo arXiv chưa qua bình duyệt chính thức.",
+    "technical": "Thiết kế kiến trúc dual-stream MM-DiT + Ph-DiT, duration self-consistency, built-in CFG 1-pass, lọc dữ liệu 2,187.8 giờ và loạt ablation kỹ lưỡng về mức nhiễu history, độ dài history, CFG scale và finite-sample bias của FD thể hiện độ chặt chẽ kỹ thuật cao.",
+    "impact": "Giải quyết bài toán thực tiễn quan trọng cho virtual humans và conversational agents (sinh đa phương thức dài hơi ổn định, không lỗi dừng sớm EOS, cá nhân hóa zero-shot) với tiềm năng ứng dụng lớn nếu mã nguồn được phát hành như cam kết.",
+    "evidence": "Thực nghiệm phong phú đối chiếu với 9 hệ thống SDG và 2 TTSG trên BEAT2 và Seamless Interaction cùng 4 nghiên cứu chủ quan theo chuẩn GENEA, nhưng bị trừ nhẹ do chưa có mã nguồn/trọng số công khai và một số so sánh chưa đồng nhất hoàn toàn về dữ liệu/điều kiện đầu vào."
+  },
+  "total": 75.0
+}

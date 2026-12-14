@@ -1,0 +1,84 @@
+{
+  "run": "run_A",
+  "id": "hf-model:Ekam/Libra-TTS",
+  "slug": "hf-model-ekam-libra-tts-93a8415c",
+  "kind": "model",
+  "topic": "TTS",
+  "title": "Ekam/Libra-TTS",
+  "analyzed_week": "2026-W49",
+  "old_total": 60.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "model card",
+  "fulltext": true,
+  "latency_s": 54.34,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2820,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2820
+      }
+    ],
+    "prompt_token_count": 5866,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 5866
+      }
+    ],
+    "thoughts_token_count": 3246,
+    "total_token_count": 11932
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**Libra-TTS** là mô hình TTS đa ngôn ngữ mã nguồn mở (Apache 2.0) kích thước 0.3B tham số (chưa tính codec decoder 114M), hỗ trợ 16 ngôn ngữ, 8 giọng đọc và 12 phong cách nói. Được chưng cất bằng SVD kết hợp online GRPO từ `Qwen3-TTS-12Hz-1.7B`, mô hình đạt WER tiếng Anh 1.64% và trung bình 10 ngôn ngữ 1.77%, vượt cả teacher 1.9B đồng thời chạy nhanh gấp nhiều lần thời gian thực trên MLX, CUDA và CPU ONNX.",
+    "problem": "Các mô hình TTS đa ngôn ngữ chất lượng cao hiện nay như Qwen3-TTS (0.9B và 1.9B tham số thực tế) vẫn còn nặng, tốn bộ nhớ (3.8-5.8 GB trên Apple silicon), tốc độ suy luận hạn chế và mới chỉ phủ 10 ngôn ngữ chính. Trong khi đó, các mô hình TTS nhỏ gọn hơn (74M-357M) thường chỉ hỗ trợ tiếng Anh hoặc có tỷ lệ lỗi cao khi mở rộng đa ngôn ngữ (ví dụ MOSS-TTS-Nano đạt 8.83% lỗi trung bình 10 ngôn ngữ). Libra-TTS hướng tới việc nén mô hình xuống mức 0.3B nhưng vẫn vượt độ chính xác của mô hình gốc, mở rộng thêm 6 ngôn ngữ và chạy mượt trên phần cứng phổ thông.",
+    "method": "Libra-TTS được xây dựng bằng quy trình 3 bước gồm nén kiến trúc qua SVD, knowledge distillation quy mô lớn và hậu huấn luyện bằng học tăng cường trực tuyến (online RL). **Kiến trúc**: mô hình chính (`model.safetensors`, định dạng bfloat16, 307M tham số) gồm hai thành phần là **14-layer low-rank talker** và **5-layer residual-code predictor**. Các lớp low-rank này được khởi tạo trực tiếp từ trọng số của mô hình teacher `Qwen3-TTS-12Hz-1.7B` đã qua fine-tune bằng phương pháp phân rã giá trị kỳ dị (SVD). Khâu tổng hợp sóng âm tái sử dụng nguyên vẹn **Qwen3-TTS 12 Hz codec decoder** (`codec.safetensors`, 114M tham số với head float32 và body float16) xuất âm thanh 24 kHz. Ngoài ra, hệ thống có thư mục `frontend/` chứa từ điển tiếng Anh, danh sách từ viết tắt và danh sách token hiếm tiếng Trung, giúp đọc trực tiếp văn bản thô (số, ngày giờ, tiền tệ) không cần tiền xử lý. **Huấn luyện**: sau khi khởi tạo SVD, mô hình được huấn luyện distillation trên hơn 9.000 giờ giọng nói do teacher tổng hợp. Ở giai đoạn cuối, tác giả áp dụng một vòng **online GRPO** trên chính các mẫu đọc do mô hình tự sinh ở cả 16 ngôn ngữ, giúp giảm tỷ lệ lỗi trung bình 10 ngôn ngữ từ 1.93% xuống 1.77%. **Điểm mới so với trước**: kết hợp khởi tạo low-rank SVD từ teacher lớn, mở rộng thêm 6 ngôn ngữ (Arabic, Hindi, Punjabi, Bengali, Urdu, Indonesian) so với Qwen3-TTS, và tinh chỉnh trực tiếp bằng online GRPO để vượt độ chính xác của chính teacher 1.9B (1.91%). Công thức hàm thưởng GRPO, bậc rank của SVD và cấu hình tối ưu hóa cụ thể không được nêu trong tài liệu.",
+    "setup": "**Đánh giá độ chính xác**: đo WER/CER theo chuẩn `seed-tts-eval` bằng ASR tự động (`Whisper-large-v3`, `Paraformer-zh` cho tiếng Trung, `Omnilingual ASR` cho Punjabi, Bengali, Urdu), mỗi câu chạy 1 lần ở cấu hình mặc định. Tập dữ liệu tiếng Anh gồm Seed-TTS-eval `test-en` + LibriSpeech-PC `test-clean` (2.215 câu); tập đa ngôn ngữ là MiniMax multilingual test set (10 ngôn ngữ, 100 câu/ngôn ngữ). **Baselines**: Qwen3-TTS 1.7B (1.9B) và 0.6B (0.9B), Magpie-357M, Kokoro-82M, MOSS-TTS-Nano (100M), Soprano-1.1 (80M), PocketTTS (100M), KittenTTS mini 0.8 (74M). **Đo tốc độ**: 20 câu tiếng Anh (5-25 giây), end-to-end ra âm thanh 24 kHz trên MacBook Pro M5 Max (MLX, ONNX CPU) và RTX 3090 (PyTorch + CUDA graphs). **Triển khai**: Python 3.10+, hỗ trợ macOS/Windows/Linux, tự động chọn backend MLX/CUDA/ONNX, nhận diện ngôn ngữ theo từng câu qua bộ chữ viết (cần truyền `lang` cho ngôn ngữ hệ Latin ngoài tiếng Anh). Chi phí compute huấn luyện không được nêu trong tài liệu.",
+    "results": [
+      "**Tiếng Anh (2.215 câu)**: Libra-TTS (0.3B) đạt **1.64% WER**, thấp nhất trong các mô hình mở được thử nghiệm, vượt Magpie-357M (1.77%), Kokoro-82M (1.80%), Qwen3-TTS 1.7B (2.74%), MOSS-TTS-Nano (3.06%), Qwen3-TTS 0.6B (3.21%), Soprano-1.1 (3.45%), PocketTTS (3.81%) và KittenTTS mini 0.8 (4.33%).",
+      "**Trung bình 10 ngôn ngữ (MiniMax test set)**: Libra-TTS đạt **1.77%**, giảm 0.98 điểm so với Qwen3-TTS 1.7B (2.75%) và giảm 0.85 điểm so với Qwen3-TTS 0.6B (2.62%) (khoảng tin cậy 95% đều không chứa 0), vượt cả teacher 1.9B (1.91%) và bỏ xa MOSS-TTS-Nano (8.83%).",
+      "**Chi tiết từng ngôn ngữ**: vượt cả hai bản Qwen3-TTS ở 6/10 ngôn ngữ gồm de (0.50%), fr (2.74%), es (0.60%), it (1.00%), pt (1.07%) và ru (3.85%); nhỉnh hơn nhẹ về lỗi so với bản 1.7B ở en (1.07% vs 0.94%), zh (0.98% vs 0.75%), ja (3.84% vs 3.47%) và bản 0.6B ở ko (2.08% vs 1.92%).",
+      "**Ngôn ngữ mở rộng và đóng góp của GRPO**: đạt 2.34% WER cho tiếng Ả Rập và 0.86% WER cho tiếng Indonesia; riêng vòng online GRPO giúp giảm tỷ lệ lỗi trung bình 10 ngôn ngữ từ 1.93% xuống 1.77%.",
+      "**Tốc độ và bộ nhớ trên Apple silicon (MacBook Pro M5 Max, MLX)**: đạt **7.7x real time** với 2.0 GB RAM đỉnh cho từng câu đơn (so với Qwen3-TTS 0.6B đạt 5.1x / 3.8 GB và 1.7B đạt 3.6x / 5.8 GB); đọc văn bản dài (tối đa 64 câu/lượt) đạt **44x real time** (15 phút âm thanh trong 20 giây, 4 GB RAM đỉnh); chạy CPU qua ONNX Runtime đạt **2.4x real time**.",
+      "**Tốc độ trên NVIDIA RTX 3090 (PyTorch + CUDA graphs)**: đạt **8.7x real time** (2.4 GB VRAM) khi đọc từng câu và **72x real time** (3.6 GB VRAM) khi đọc batch 64 câu văn bản dài; trên Linux có biên dịch layer lần đầu giúp nhanh thêm khoảng 15% cho từng câu đơn."
+    ],
+    "limitations": "Tài liệu chỉ báo cáo chỉ số lỗi ASR (WER) mà hoàn toàn thiếu đánh giá của con người (MOS về độ tự nhiên, độ giống giọng, độ chính xác của 12 phong cách nói). Với 6 ngôn ngữ mới, chỉ có số liệu cho Arabic và Indonesian; Hindi không có số liệu, còn Punjabi, Bengali và Urdu bị bỏ trống do ASR chưa đủ tin cậy để tách lỗi mô hình. Con số 0.3B (307M) chưa tính codec decoder 114M (tổng thực tế 421M). Mô hình chỉ cố định 8 giọng có sẵn, không hỗ trợ zero-shot voice cloning, và thiếu chi tiết kỹ thuật sâu về quá trình huấn luyện.",
+    "takeaways": "Libra-TTS là lựa chọn thực dụng rất mạnh cho kỹ sư cần triển khai TTS đa ngôn ngữ cục bộ (on-device hoặc server GPU tầm trung) với giấy phép Apache 2.0, độ chính xác văn bản cao và hỗ trợ đọc văn bản thô không cần chuẩn hóa phức tạp. Về mặt nghiên cứu, kết quả này cho thấy công thức nén mô hình autoregressive TTS bằng khởi tạo SVD kết hợp distillation và online GRPO có thể tạo ra mô hình nhỏ hơn 3-6 lần nhưng vẫn vượt mô hình teacher về độ chính xác phát âm.",
+    "strengths": [
+      "WER tiếng Anh và 10 ngôn ngữ vượt trội",
+      "Tốc độ 7.7x-72x real time, tiết kiệm VRAM",
+      "Hỗ trợ đa nền tảng: MLX, CUDA, ONNX CPU",
+      "Mã nguồn mở Apache 2.0, có live demo",
+      "Đọc trực tiếp văn bản thô, 12 style"
+    ],
+    "weaknesses": [
+      "Thiếu đánh giá con người (MOS, độ tự nhiên)",
+      "Chưa có số liệu WER cho 4 ngôn ngữ mới",
+      "Thiếu tài liệu chi tiết về SVD và GRPO",
+      "Giới hạn 8 giọng cố định, không voice cloning"
+    ],
+    "context": "Phát hành bởi tác giả độc lập Ekam (ekambrar100) trên Hugging Face và GitHub theo giấy phép Apache 2.0, đi kèm trọng số, mã nguồn và HF Space demo trực tiếp."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 3
+  },
+  "reasons": {
+    "novelty": "Việc kết hợp nén SVD, distillation và online GRPO không tạo ra kiến trúc hay paradigm mới, nhưng áp dụng hiệu quả để nén mô hình TTS xuống 0.3B, mở rộng thêm 6 ngôn ngữ và vượt teacher 1.9B.",
+    "credibility": "Sản phẩm từ tác giả độc lập không có bài báo peer-reviewed, nhưng bù lại công khai đầy đủ trọng số Apache 2.0, mã nguồn GitHub, mẫu âm thanh và live demo để cộng đồng kiểm chứng trực tiếp.",
+    "technical": "Quy trình nén kiến trúc (14-layer low-rank talker + 5-layer residual-code predictor qua SVD, distill >9.000 giờ và online GRPO) cùng kỹ thuật tối ưu suy luận trên cả MLX, CUDA graphs và ONNX rất chỉn chu.",
+    "impact": "Phát hành mở hoàn toàn theo Apache 2.0 với tốc độ vượt thời gian thực trên cả CPU và GPU phổ thông, đồng thời đã đạt mức độ đón nhận thực tế tốt (300 HF likes, 5.450 lượt tải, trending #56).",
+    "evidence": "Có benchmark WER rõ ràng so với 8 baseline kèm khoảng tin cậy 95% và đo tốc độ/bộ nhớ chi tiết, nhưng hoàn toàn thiếu human evaluation (MOS/style) và thiếu số liệu định lượng cho 4/6 ngôn ngữ mới."
+  },
+  "total": 60.0
+}

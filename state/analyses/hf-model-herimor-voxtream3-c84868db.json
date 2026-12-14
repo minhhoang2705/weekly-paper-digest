@@ -1,0 +1,49 @@
+{
+ "id": "hf-model:herimor/voxtream3",
+ "topic": "TTS",
+ "promise": 5,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Mở rộng đáng kể dòng VoXtream2/2.5 lên 80 ngôn ngữ và suy luận GGUF trên 1 nhân CPU, nhưng model card không trình bày đột phá thuật toán mới so với các bản tiền nhiệm.",
+  "credibility": "Nhóm tác giả có công bố trước đó tại ICASSP 2026 và phát hành đầy đủ trọng số, gói pip, repo GitHub cùng demo GPU/CPU, dù bài báo VoXtream3 hiện mới ở dạng preprint arXiv.",
+  "technical": "Kỹ thuật hệ thống ấn tượng với streaming 20 ms, điều khiển tốc độ nói động và triển khai lai GGUF q8_0/llama.cpp + PyTorch chạy real-time trên 1 nhân CPU, dù model card thiếu chi tiết hàm mất mát và kích thước mô hình.",
+  "impact": "Tính ứng dụng cao cho voice agent đa ngôn ngữ độ trễ thấp với trọng số mở, demo công khai và mức độ đón nhận tốt (15.160 lượt tải, 57 lượt thích, trending 55), nhưng bị hạn chế thương mại bởi giấy phép CC-BY-NC-4.0.",
+  "evidence": "Có số liệu cụ thể trên SEED test-en, FLEURS, LibriSpeech-Long cùng trọng số và demo kiểm chứng được, nhưng model card chỉ so sánh với 1 baseline nội bộ (VoXtream2.5) và thiếu ablation hay đánh giá MOS."
+ },
+ "summary": {
+  "tldr": "VoXtream3 là mô hình TTS zero-shot dạng full-stream hỗ trợ 80 ngôn ngữ từ voice prompt ngắn ở bất kỳ ngôn ngữ nào, do Nikita Torgashov, Gustav Eje Henter và Gabriel Skantze phát triển. Mô hình phát gói âm thanh đầu tiên sau 20 ms, cho phép chỉnh tốc độ nói động ngay trong câu và chạy real-time trên 1 nhân CPU nhờ lượng tử hóa GGUF (q8_0) với llama.cpp.",
+  "problem": "Các hệ thống TTS hiện nay thường phải đánh đổi giữa độ trễ thấp cho tương tác thời gian thực, độ phủ đa ngôn ngữ (bao gồm ngôn ngữ ít tài nguyên) và khả năng triển khai gọn nhẹ trên CPU. VoXtream3 hướng tới giải bài toán tổng hợp giọng nói zero-shot full-stream—nhận văn bản từng từ khi vẫn đang được gõ và xuất âm thanh từng frame—đồng thời hỗ trợ chuyển ngữ trong câu (code-switching), điều khiển tốc độ nói linh hoạt và sinh âm thanh dài tới 5 phút.",
+  "method": "Từ cấu trúc file phát hành và mô tả model card, VoXtream3 dùng kiến trúc modular gồm 4 khối chính: **temporal transformer**, **depth transformer**, **MoG head** và **Mimi decoder transformer**. Đầu vào văn bản của tất cả 80 ngôn ngữ đều được chuyển sang âm vị (phonemize) bằng text front end tích hợp (tiếng Anh dùng `espeak-ng` của hệ thống) theo bộ từ vựng `phoneme_vocab.json`, đảm bảo đồng nhất giữa huấn luyện và suy luận. Cơ chế **full streaming** nhận văn bản đầu vào từng từ (word by word) và sinh âm thanh đầu ra từng frame (frame by frame), cho phép bắt đầu phát tiếng từ những từ đầu tiên. Để điều khiển tốc độ nói động (**dynamic speaking-rate control**), mô hình áp dụng **duration distribution guidance** bám theo tốc độ mục tiêu tính bằng âm tiết/giây (syllables per second) và có thể thay đổi giữa câu. Chế độ **code-switching** nhận đầu vào dạng cặp `(language, text)`, có thể tách tự động từ văn bản thuần qua `LanguageDetector`. Để chạy real-time trên CPU, các khối temporal transformer, depth transformer, MoG head và Mimi decoder được lượng tử hóa sang định dạng GGUF `q8_0` (int8) chạy qua `llama.cpp`, kết hợp phần còn lại trong `model_cpu.safetensors` chạy bằng PyTorch. Các chi tiết về số tham số, hàm mất mát (training objectives), cấu hình layer và thuật toán chi tiết của duration distribution guidance: Không được nêu trong tài liệu.",
+  "setup": "**Dữ liệu huấn luyện**: Huấn luyện từ đầu trên tiếng Anh (Emilia, HiFiTTS-2 như VoXtream2.5) và hơn 20 bộ dữ liệu đa ngôn ngữ gồm Common Voice 22 (phục hồi bằng Sidon), các ngôn ngữ khác của Emilia, CML-TTS, IndicVoices-R, Nord-Parl-TTS, WorldSpeech, EuroSpeech, KazakhTTS2, Webinars, YO-CPT-ru, viVoice, SASPEECH (OpenSLR 134) cùng các bộ dữ liệu đơn ngôn ngữ khác trên Hugging Face Hub. **Ngôn ngữ & sử dụng**: Hỗ trợ 80 ngôn ngữ (có tiếng Việt `vi`); nhận voice prompt dài 3–15 giây (dùng tối đa 20 giây, dài hơn sẽ bị cắt). Cài đặt qua `pip install \"voxtream>=0.3.0\"` (Python >= 3.10) và `espeak-ng`; hỗ trợ CLI `voxtream`, Python API (`SpeechGenerator.generate_stream`), chỉnh số luồng qua `cpu_threads`. **Đánh giá & compute**: Đánh giá trên SEED test-en (WER, SPK-SIM, UTMOS; baseline VoXtream2.5), FLEURS (CER) và LibriSpeech-Long (WER). Compute huấn luyện và model CPU thử nghiệm: Không được nêu trong tài liệu.",
+  "results": [
+   "Trên SEED test-en (zero-shot TTS): VoXtream3 đạt WER 1.14%, SPK-SIM 0.718 và UTMOS 3.96, cải thiện so với baseline VoXtream2.5 (WER 1.34%, SPK-SIM 0.714, UTMOS 3.89).",
+   "Trên benchmark đa ngôn ngữ FLEURS: 71/72 ngôn ngữ được FLEURS bao phủ (tất cả trừ 1 ngôn ngữ) đạt CER dưới 10%.",
+   "Trên benchmark sinh âm thanh dài LibriSpeech-Long: đạt WER dưới 2% với khả năng sinh liên tục lên tới 5 phút.",
+   "Độ trễ và tốc độ GPU: gói âm thanh đầu tiên xuất ra sau 20 ms và tốc độ sinh nhanh hơn 10x real-time trên GPU RTX 3090.",
+   "Suy luận CPU: chạy streaming real-time trên một nhân CPU đơn lẻ khi dùng trọng số GGUF (q8_0) với llama.cpp."
+  ],
+  "limitations": "Giấy phép phát hành là `cc-by-nc-4.0` (chỉ dùng phi thương mại, do nhiều bộ dữ liệu huấn luyện giới hạn phi thương mại) và nghiêm cấm giả mạo giọng nói khi chưa có sự đồng thuận. Về đánh giá, model card chỉ so sánh định lượng với bản tiền nhiệm VoXtream2.5 trên SEED test-en, thiếu so sánh với các baseline SOTA bên ngoài, thiếu đánh giá con người (MOS), thiếu bảng kết quả chi tiết từng ngôn ngữ (chưa rõ ngôn ngữ nào vượt 10% CER trên FLEURS) và không nêu rõ cấu hình CPU thử nghiệm.",
+  "takeaways": "VoXtream3 là lựa chọn rất đáng chú ý cho nghiên cứu và nguyên mẫu voice agent thời gian thực cần độ trễ cực thấp (20 ms), hỗ trợ đa ngôn ngữ (bao gồm tiếng Việt) và khả năng chạy trên CPU nhờ kiến trúc lai `llama.cpp` (GGUF `q8_0`) + PyTorch. Tuy nhiên, kỹ sư sản phẩm không thể triển khai thương mại trực tiếp do giấy phép `cc-by-nc-4.0`, đồng thời cần kiểm chứng thực tế trên ngôn ngữ mục tiêu và tham khảo bài báo gốc (`arXiv:2612.07804`) để nắm chi tiết kỹ thuật.",
+  "strengths": [
+   "Full-stream độ trễ đầu tiên chỉ 20 ms",
+   "Hỗ trợ 80 ngôn ngữ, cross-lingual và code-switching",
+   "Chạy real-time trên 1 nhân CPU qua GGUF",
+   "Chỉnh tốc độ nói động ngay giữa câu"
+  ],
+  "weaknesses": [
+   "Giấy phép CC-BY-NC-4.0 không cho phép thương mại",
+   "Model card thiếu baseline ngoài và ablation",
+   "Thiếu chi tiết kiến trúc và quy mô tham số"
+  ],
+  "context": "Phát triển bởi Nikita Torgashov, Gustav Eje Henter và Gabriel Skantze (đơn vị công tác: Không được nêu trong tài liệu); phát hành trọng số trên Hugging Face kèm preprint arXiv:2612.07804 (2026), mã nguồn GitHub và demo GPU/CPU."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

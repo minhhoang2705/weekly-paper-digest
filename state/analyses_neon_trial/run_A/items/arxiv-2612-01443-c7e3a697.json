@@ -1,0 +1,87 @@
+{
+  "run": "run_A",
+  "id": "arxiv:2612.01443",
+  "slug": "arxiv-2612-01443-c7e3a697",
+  "kind": "paper",
+  "topic": "Speech LLM",
+  "title": "Depth-Wise Reasoning Trajectory Alignment for Extending Large Language Models to Speech",
+  "analyzed_week": "2026-W50",
+  "old_total": 66.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 75.85,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2644,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2644
+      }
+    ],
+    "prompt_token_count": 13258,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 10598
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 2660
+      }
+    ],
+    "thoughts_token_count": 6782,
+    "total_token_count": 22684
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Bài báo đề xuất **Depth-Wise Reasoning Trajectory Alignment**, một phương pháp căn chỉnh quá trình suy luận nội tại theo chiều sâu (layer-wise) giữa backbone LLM đóng băng và Speech Language Model (SLM) khi mở rộng sang giọng nói. Bằng cách ép hidden states của target tokens ở mọi tầng Transformer trong SLM bám sát quỹ đạo tương ứng của LLM trên văn bản mô tả tương đương, phương pháp vừa nâng hiệu năng hiểu giọng nói trên 5 benchmark, vừa giảm đáng kể hiện tượng suy giảm năng lực văn bản.",
+    "problem": "Các SLM hiện nay thường được huấn luyện bằng cách fine-tune backbone LLM trên dữ liệu giọng nói chỉ với cross-entropy loss ($L_{CE}$) ở đầu ra. Giám sát mức output này không tác động trực tiếp vào quá trình suy luận bên trong của LLM, khiến SLM dễ học đường tắt, chưa khai thác hết năng lực suy luận của LLM và bị catastrophic forgetting trên tác vụ văn bản. Trong khi đó, chuỗi suy luận theo thời gian (như Chain-of-Thought) lại không có sẵn trong huấn luyện SLM tiêu chuẩn.",
+    "method": "Nhóm tác giả định nghĩa **depth-wise reasoning trajectory** là chuỗi biến đổi hidden representations của các target tokens $y$ qua $N$ tầng Transformer. Khung huấn luyện gồm hai nhánh song song: (1) Backbone LLM $f_{\\theta_{llm}}$ đóng băng làm mô hình tham chiếu; (2) SLM $f_{\\theta_{slm}}$ khởi tạo từ LLM ($\\theta_{slm}=\\theta_{llm}$) và tinh chỉnh bằng LoRA, kết hợp feature extractor $F$ (Whisper-large-v3 đóng băng) để trích xuất đặc trưng giọng nói liên tục $F(x)$. Với mỗi mẫu giọng nói $x$, hệ thống xây dựng task prompt $P$ và mô tả văn bản tương đương $D(x)$ sao cho LLM suy luận chính xác được $y$: với SER và ASR, $D(x)$ đưa trực tiếp nhãn/transcript $y$ vào mẫu câu; với SQA và SQQA, $D(x)$ là transcript của đoạn nói hoặc câu hỏi nói (dùng nhiều template cho mỗi tác vụ). Ở mỗi tầng $i\\in[1,N]$, hidden states hai nhánh được tính bởi $h_P^i\\oplus h_{D(x)}^i\\oplus h_y^i=f_{\\theta_{llm}}^i(E(P)\\oplus E(D(x))\\oplus E(y))$ và $\\hat{h}_P^i\\oplus\\hat{h}_{F(x)}^i\\oplus\\hat{h}_y^i=f_{\\theta_{slm}}^i(E(P)\\oplus F(x)\\oplus E(y))$. Quỹ đạo suy luận theo chiều sâu được rút trích riêng trên phần target $y$: $\\Gamma_{llm}^{x\\to y}=[h_y^1,\\cdots,h_y^N]$ và $\\Gamma_{slm}^{x\\to y}=[\\hat{h}_y^1,\\cdots,\\hat{h}_y^N]$. Dù độ dài $F(x)$ và $D(x)$ khác nhau, $\\hat{h}_y^i$ và $h_y^i$ luôn có cùng độ dài $m$ (số token của $y$), cho phép căn chỉnh theo từng token qua **trajectory alignment loss**: $$L_{TA}=\\frac{1}{N}\\sum_{i=1}^{N}\\left(\\frac{1}{m}\\sum_{j=1}^{m}Dist_j^i\\right)$$ với $Dist_j^i$ là khoảng cách giữa token thứ $j$ của $\\hat{h}_y^i$ và $h_y^i$ tại tầng $i$, kết hợp tổng hợp cùng $L_{CE}$. Hàm khoảng cách cụ thể, kiến trúc speech adapter và trọng số giữa $L_{CE}$ với $L_{TA}$ không được nêu trong tài liệu.",
+    "setup": "**Backbones & Huấn luyện**: Đánh giá trên Llama-3.2-1B-Instruct (Llama-1B), Llama-3.2-3B-Instruct (Llama-3B) và Qwen2.5-3B-Instruct (Qwen-3B), dùng Whisper-large-v3 làm feature extractor. Chỉ cập nhật LoRA ($r=8$, $\\alpha=32$, dropout $0.1$); max context 512 tokens; batch size 8 (3B) / 12 (1B); tối đa 100k iterations (1k warm-up); AdamW ($lr=2\\times 10^{-4}$, weight decay $0.01$), cosine annealing; bfloat16 trên 4 GPU NVIDIA H100 NVL 94G. **Dữ liệu huấn luyện (~2.8k giờ, 16k Hz, loại mẫu >20s)**: ASR (~1.8k giờ Emilia tiếng Anh), SER (IEMOCAP Sessions 1-4, 5 nhãn), SQA (SALMONN SQA), SQQA (Spoken Web Questions). **Đánh giá zero-shot & Baseline**: LibriSpeech test-clean (WER), IEMOCAP Session 5 (ACC), 400 mẫu held-out SALMONN SQA (ACC), Web Questions (WQ) và LLaMA-Questions (LQ) (ACC); so sánh với baseline SLM chỉ dùng $L_{CE}$ và backbone LLM đóng băng ($\\varnothing$) trên đầu vào văn bản.",
+    "results": [
+      "**ASR (LibriSpeech test-clean, WER ↓)**: $L_{CE}+L_{TA}$ giảm tuyệt đối 0.36%–0.60% so với $L_{CE}$ — Llama-1B: 3.85 → 3.30, Llama-3B: 3.78 → 3.18, Qwen-3B: 3.86 → 3.50.",
+      "**SER (IEMOCAP Session 5, ACC ↑)**: Tăng tuyệt đối 1.3%–9.5% trên đầu vào giọng nói — Llama-1B: 67.1 → 70.3, Llama-3B: 63.8 → 65.1, Qwen-3B: 52.0 → 61.5.",
+      "**SQA (SALMONN held-out, ACC ↑)**: Tăng tuyệt đối 2.5%–2.7% — Llama-1B: 30.5 → 33.0, Llama-3B: 29.8 → 32.5, Qwen-3B: 30.3 → 33.0.",
+      "**SQQA (LQ & WQ, ACC ↑)**: Trên LLaMA-Questions tăng 1.5%–6.4% (Llama-1B: 14.3 → 20.7; Llama-3B: 28.0 → 34.1; Qwen-3B: 39.7 → 41.2); trên Web Questions tăng 1.7%–9.2% (Llama-1B: 20.7 → 26.0; Llama-3B: 18.8 → 28.0; Qwen-3B: 20.0 → 21.7).",
+      "**Bảo toàn năng lực văn bản ($\\Delta T$ so với $\\varnothing$)**: Trên SER văn bản, $L_{CE}$ giảm 0.5%–7.0% còn $L_{CE}+L_{TA}$ tăng 0.9%–8.2%; trên SQA văn bản, Llama-3B tăng +2.0% (25.5 → 27.5); trên SQQA (LQ) văn bản, Llama-1B giảm mức sụt giảm từ -31.7% xuống -17.0%.",
+      "**Ablation (Llama-1B)**: Căn chỉnh toàn bộ tầng theo từng token (V4: ASR 3.30, SER 70.3, WQ 26.0) vượt trội so với gộp 1 token/tầng (V1: 3.40, 68.1, 22.0), chỉ căn chỉnh nửa đầu tầng (V2: 3.44, 65.1, 22.9) và nửa sau tầng (V3: 3.42, 66.3, 23.2)."
+    ],
+    "limitations": "Tài liệu thiếu nhiều chi tiết cài đặt quan trọng để tái lập: không nêu cụ thể hàm khoảng cách $Dist_j^i$ (L1/L2/cosine), kiến trúc adapter nối Whisper-large-v3 với LLM, trọng số kết hợp $L_{CE}$ và $L_{TA}$, hay chi phí bộ nhớ/tính toán khi chạy song song LLM đóng băng. Thực nghiệm chỉ so sánh với baseline $L_{CE}$ thuần, chưa đối chiếu với KL/logit distillation hay các SLM mã nguồn mở khác; phạm vi mới dừng ở tiếng Anh (~2.8k giờ, audio $\\le$20s), mô hình 1B–3B, ASR chỉ đánh giá trên test-clean và chưa công bố mã nguồn/weights.",
+    "takeaways": "Kỹ thuật căn chỉnh hidden states chỉ trên chuỗi target $y$ là một thiết kế gọn gàng giúp xử lý trực tiếp bài toán lệch độ dài giữa đặc trưng giọng nói và văn bản, đồng thời dễ tích hợp vào pipeline LoRA fine-tuning hiện có. Với kỹ sư xây dựng SLM, việc dùng chính backbone LLM đóng băng làm teacher theo chiều sâu là hướng thực tế để vừa cải thiện hiểu giọng nói vừa hạn chế catastrophic forgetting trên văn bản mà không cần tạo dữ liệu Chain-of-Thought.",
+    "strengths": [
+      "Xử lý gọn lệch độ dài qua target tokens",
+      "Cải thiện đồng nhất trên 3 LLM và 5 benchmark",
+      "Giảm rõ rệt suy giảm năng lực văn bản",
+      "Ablation chứng minh lợi ích căn chỉnh mọi tầng"
+    ],
+    "weaknesses": [
+      "Thiếu chi tiết hàm khoảng cách, adapter, trọng số",
+      "Chưa so sánh với KL distillation hay SLM khác",
+      "Chỉ thử tiếng Anh, mô hình 1B-3B, test-clean",
+      "Chưa công bố mã nguồn và trọng số"
+    ],
+    "context": "Weidong Chen, Jiankun Zhao, Yuanyuan Wang, Dongrui Han, Rongjie Huang, Helen Meng, Xixin Wu (The Chinese University of Hong Kong); preprint trên arXiv (2612.01443v1, tháng 12/2026), chưa qua bình duyệt và chưa phát hành mã nguồn."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 3,
+    "impact": 3,
+    "evidence": 3
+  },
+  "reasons": {
+    "novelty": "Ý tưởng mô hình hóa quỹ đạo suy luận theo chiều sâu và căn chỉnh hidden states trên target tokens gọn gàng và phù hợp cho SLM, nhưng về bản chất gần với layer-wise hidden-state distillation xuyên phương thức đã có trước đó.",
+    "credibility": "Nhóm tác giả thuộc phòng thí nghiệm giọng nói uy tín tại CUHK, nhưng đây mới là preprint trên arXiv chưa bình duyệt và còn bỏ sót các chi tiết cài đặt cơ bản như hàm khoảng cách và kiến trúc adapter.",
+    "technical": "Công thức hóa rõ ràng và giải quyết tốt vấn đề lệch độ dài giữa speech và text, nhưng thiếu thông số quan trọng (hàm $Dist_j^i$, adapter, trọng số loss, chi phí tính toán) và chưa đối chiếu với các phương pháp distillation khác.",
+    "impact": "Phương pháp dễ tích hợp vào quy trình LoRA cho SLM để giảm quên kiến thức văn bản, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn, trọng số, demo công khai hay bằng chứng triển khai thực tế.",
+    "evidence": "Kết quả cải thiện nhất quán trên 3 backbone (1B-3B) và 5 benchmark kèm ablation về độ mịn và tầng căn chỉnh, nhưng chỉ so sánh với baseline $L_{CE}$ thuần trên tập dữ liệu tiếng Anh quy mô vừa (~2.8k giờ, chỉ có test-clean cho ASR)."
+  },
+  "total": 50.0
+}

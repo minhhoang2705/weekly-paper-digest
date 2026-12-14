@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.05671",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đề xuất cách tiếp cận label-free dự đoán thẳng vào không gian embedding cảm xúc của backend TTS từ text+speaker prompt, vượt qua điểm nghẽn biểu diễn VAD/discrete label.",
+  "credibility": "Bản preprint arXiv từ nhóm nghiên cứu học thuật uy tín (Univ. of Zurich, Idiap, CNRS) thực hiện trong khuôn khổ workshop JSALT 2025.",
+  "technical": "Thiết kế phương pháp rõ ràng, phân định mạch lạc giữa chế độ RET và DIR, kết hợp thăm dò (probing) kiểm tra thông tin affective/speaker trong không gian nhúng.",
+  "impact": "Giải quyết bài toán thiết thực cho expressive zero-shot TTS và TTS dạng dài, nhưng hiện tại gắn liền với emotion space của IndexTTS2 nên tính tổng quát cần kiểm chứng thêm.",
+  "evidence": "Các thực nghiệm đối chứng phong phú với nhiều baseline (LLM-VAD, speaker-only, oracle upper bound), kết hợp cả số liệu khách quan (Prompt-CoS, Gen-CoS, WER, SS) lẫn MOS người nghe."
+ },
+ "summary": {
+  "tldr": "EmoPilot là một framework dự đoán emotion cue không cần gán nhãn (label-free) dành cho zero-shot TTS, dự đoán trực tiếp embedding cảm xúc của backend từ văn bản đích và prompt của người nói. Hệ thống hỗ trợ cả chế độ truy xuất audio prompt (retrieval) lẫn điều kiện hóa trực tiếp (direct latent conditioning), giúp tự động hóa biểu cảm cho tổng hợp giọng nói dài mà không cần can thiệp thủ công.",
+  "problem": "Các hệ thống zero-shot TTS hiện đại tuy clone giọng tốt nhưng việc điều khiển cảm xúc phụ thuộc vào việc người dùng chọn audio prompt cảm xúc thủ công cho từng câu, tốn nhiều công sức khi sinh văn bản dài. Các phương pháp tự động hóa trước đây dùng biểu diễn cảm xúc dạng ký hiệu (discrete emotion labels hoặc Valence-Arousal-Dominance - VAD), nhưng điều này dễ làm mất đi các sắc thái cảm xúc tinh tế và giới hạn chất lượng diễn đạt.",
+  "method": "EmoPilot hoạt động như một module front-end chạy trước khi inference TTS, dự đoán vector cảm xúc $\\hat{e}_B$ trong không gian emotion embedding cố định của backend TTS (ở đây là IndexTTS2, chiều $d_a = 1280$):\\n- **Trích xuất đặc trưng**: Văn bản đích $B$ được mã hóa qua Qwen3-Embedding-0.6B (đóng băng, $d_t = 1024$) và mean-pooling thành $t_B$. Emotion embedding của speaker prompt $A$ là $e_A = \\text{Enc}_{\\text{emo}}(A)$. Ground truth mục tiêu $e_B^{\\text{gt}}$ lấy từ file audio thật $Y_B^{\\text{gt}}$ khi train.\\n- **Kiến trúc bộ dự đoán (L0 - Label-Free)**:\\n  1. **L0-RET-FFN**: Mô hình FFN 2 lớp (hidden size 1024, dropout 0.1) ánh xạ trực tiếp $t_B \\to \\hat{e}_B$, tối ưu bằng loss in-batch InfoNCE với nhiệt độ $\\tau = 0.07$.\\n  2. **Text-Prompt Transformer (L0-RET-TTF & L0-DIR-TTF)**: Transformer encoder 4 lớp ($d_{\\text{model}} = 512$, 8 attention heads, dropout 0.1) nhận đầu vào cả $(e_A, t_B) \\to \\hat{e}_B$, tối ưu bằng hàm mất mát cosine similarity: $\\mathcal{L}_{\\text{cos}} = 1 - \\text{sim}_{\\text{cos}}(\\hat{e}_B, e_B^{\\text{gt}})$.\\n- **Cách áp dụng cue tại inference**:\\n  - **Retrieval mode (RET)**: Dùng $\\hat{e}_B$ làm query tìm kiếm prompt audio thực $X^\\star$ có cosine similarity cao nhất trong emotion bank $\\mathcal{P}$.\\n  - **Direct conditioning mode (DIR)**: Đưa trực tiếp $\\hat{e}_B$ vào latent emotion interface của backend IndexTTS2 mà không cần truy xuất audio.",
+  "setup": "Đánh giá trên tập test MSP-Podcast gồm 96 câu cân bằng trên 27 bucket VAD, speaker-disjoint hoàn toàn với pool truy xuất (gồm 148,911 utterance sau khi lọc người nói trùng và file lỗi). Backend TTS là IndexTTS2. So sánh với các baseline: Speaker-Only (IndexTTS2, Qwen3-TTS, FishAudio2), Random Prompt, EmoSphere++ (diagnostic), và các baseline dùng VAD rõ ràng (VAD-RET-LLM dùng Claude 3.5 Sonnet với few-shot 3x7 VAD, VAD-RET-VTF, VAD-DIR-VTF). Metrics khách quan: Prompt-CoS (cosine similarity giữa prompt tìm được và audio gốc), Gen-CoS (cosine similarity giữa audio sinh ra và audio gốc), Speaker Similarity (SS bằng WavLM-Base-Plus-SV), WER (Whisper Large-v2). Đánh giá chủ quan: R-MOS (cho prompt) và G-MOS (cho audio sinh) trên thang 1-5 với 20 người bản ngữ tiếng Anh qua nền tảng Prolific (1600 lượt đánh giá). Đo thời gian trên GPU NVIDIA H100 NVL.",
+  "results": [
+   "Về prompt similarity (Prompt-CoS): L0-RET-TTF đạt 0.81 ± 0.14, vượt xa VAD-RET-LLM (0.40 ± 0.14) và VAD-RET-VTF (0.66 ± 0.17), tiệm cận GT-VAD Transformer oracle (0.74 ± 0.12).",
+   "Về chất lượng cảm xúc sinh ra khách quan (Gen-CoS): L0-DIR-TTF đạt 0.77 ± 0.14 và L0-RET-TTF đạt 0.75 ± 0.15, cao hơn IndexTTS2-SpeakerOnly (0.64 ± 0.20) và VAD-DIR-VTF (0.68 ± 0.17), tiến gần mốc GT Emotion Prompt (0.84 ± 0.08).",
+   "Về đánh giá chủ quan (G-MOS): L0-DIR-TTF đạt 3.43 ± 0.23 và L0-RET-TTF đạt 3.42 ± 0.23, vượt trội so với baseline tự động VAD-RET-LLM (2.13 ± 0.21) và IndexTTS2-SpeakerOnly (2.90 ± 0.22), tiệm cận mức upper-bound GT Emotion Prompt (3.67 ± 0.22).",
+   "Về khả năng giữ nhận dạng người nói (SS) và độ rõ lời (WER): L0-DIR-TTF đạt SS 0.94 ± 0.04 và WER 4.35%, tương đương hoặc tốt hơn IndexTTS2-SpeakerOnly (SS 0.96, WER 4.56%).",
+   "Thời gian xử lý: Khâu truy xuất của L0-RET-TTF mất 0.054 s (peak memory 14.43 GB); sinh âm thanh trực tiếp L0-DIR-TTF mất 4.96 s (peak memory 17.59 GB) trên H100 GPU."
+  ],
+  "limitations": "Mô hình mới chỉ được huấn luyện khớp với không gian emotion encoder của IndexTTS2 và phụ thuộc vào interface của backend này. Kích thước tập test subjective MOS còn nhỏ (chỉ 5 target utterance đại diện cho 5 cảm xúc). Xảy ra hiện tượng mơ hồ cảm xúc khi văn bản không đủ ngữ cảnh đối thoại (ví dụ: text nghe như tường thuật nhưng audio gốc thể hiện sự sợ hãi hoặc đau buồn mạnh hơn).",
+  "takeaways": "Dự đoán trực tiếp trong không gian liên tục (continuous emotion embedding space) của backend TTS hiệu quả hơn đáng kể so với việc trung chuyển qua nhãn rời rạc hay vector VAD tượng trưng. Kỹ sư có thể dùng chế độ truy xuất (RET) nếu cần kiểm tra và nghe thử prompt trước khi tạo tiếng, hoặc dùng direct conditioning (DIR) để đạt hiệu năng tương đương/cao hơn mà không bị giới hạn bởi độ phong phú của kho audio.",
+  "strengths": [
+   "Label-free hoàn toàn không cần gán nhãn",
+   "Hỗ trợ cả retrieval và direct conditioning",
+   "Vượt trội baselines VAD và LLM-VAD",
+   "Chất lượng tiệm cận GT emotion prompt",
+   "Thời gian suy luận nhanh trên GPU"
+  ],
+  "weaknesses": [
+   "Phụ thuộc chặt vào encoder IndexTTS2",
+   "Đánh giá nghe MOS chỉ 5 mẫu",
+   "Chưa tích hợp ngữ cảnh hội thoại rộng"
+  ],
+  "context": "Nhóm tác giả thuộc University of Zurich, Idiap Research Institute, Stenograf, và CNRS/LIS Université de Toulon (thực hiện một phần trong workshop JSALT 2025), đăng tải trên arXiv (12/2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

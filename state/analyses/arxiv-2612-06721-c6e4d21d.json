@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.06721",
+ "topic": "Speech LLM",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Bài báo thực hiện nghiên cứu thực nghiệm có kiểm soát đầu tiên ở mức đồng ngân sách đầu-cuối cho discrete-token LALM, mở rộng trực giác về huấn luyện đa phương thức sớm từ VLM (Han et al., 2026) và audio-centric LALM (Manakul et al., 2026) thay vì đề xuất kiến trúc hay thuật toán mới.",
+  "credibility": "Nhóm tác giả từ NAVER CLOUD, KAIST và University of Richmond trình bày minh bạch phương sai qua nhiều seed, giới hạn của chẩn đoán cục bộ và dùng toàn bộ kiến trúc/dữ liệu công khai, dù hiện mới là bản arXiv preprint chưa qua phản biện hội nghị.",
+  "technical": "Thiết kế thí nghiệm rất chặt chẽ với khớp tổng token tích lũy, khảo sát 3 chiến lược chuyển tiếp LR, phân tích toán học local quadratic đo độ cong $\\kappa_{t\\leftarrow a}$, logit-lens theo tầng và kiểm chứng mở rộng trên MoE, TTS, SpeechQA.",
+  "impact": "Mang lại khuyến nghị thiết kế training curriculum hữu ích cho đội ngũ tự huấn luyện LALM, nhưng không phát hành mã nguồn/trọng số, không có demo hay bằng chứng áp dụng thực tế nên bị giới hạn tối đa ở mức 3.",
+  "evidence": "Bằng chứng thực nghiệm mạnh với 3 random seeds trên các ngân sách 200B/60B/100B, đa dạng tác vụ (ASR, Text reasoning, TTS, SpeechQA) và nhiều ablation thuyết phục, dù còn hạn chế ở quy mô 1.5B, chỉ tiếng Anh và 1 seed cho MoE/TTS."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu so sánh có kiểm soát giữa continued pretraining từ text-backbone (CPT) và joint text–audio pretraining từ đầu (SPT) cho discrete-token LALM dưới cùng ngân sách token đầu-cuối. Kết quả cho thấy SPT đạt cân bằng text–audio tốt hơn và ổn định hơn qua nhiều random seeds so với CPT, đồng thời lợi thế này mở rộng sang kiến trúc MoE, tác vụ TTS và sau supervised fine-tuning trên SpeechQA.",
+  "problem": "Các LALM hiện nay thường áp dụng chiến lược text-first CPT: huấn luyện trước một text LLM rồi mới tiếp tục huấn luyện trên hỗn hợp text–audio. Tuy nhiên, các nghiên cứu trước (như TWIST, VoxtLM) chỉ so sánh điểm khởi tạo trong giai đoạn thích nghi đa phương thức mà bỏ qua chi phí huấn luyện text backbone. Khi phải huấn luyện từ đầu do thay đổi kiến trúc, quy mô hoặc tokenizer, việc chia một phần ngân sách cố định cho giai đoạn text-only có thực sự hiệu quả hơn học đồng thời cả hai phương thức hay không vẫn chưa được làm rõ.",
+  "method": "Bài báo sử dụng một decoder-only Transformer duy nhất mô hình hóa đồng thời chuỗi text-only và chuỗi ASR (audio tokens theo sau bởi transcript tokens) với hàm mất mát autoregressive $L_\\lambda = \\lambda L_t + (1-\\lambda)L_a$. Bộ tokenizer hợp nhất Qwen–CosyVoice (QC) mở rộng từ vựng Qwen2.5 thêm 2 boundary tokens (`<boa>`, `<eoa>`) và 6,561 discrete semantic audio tokens (`<aud_0>` đến `<aud_6560>`) từ CosyVoice 3 (16 kHz, 25 tokens/giây); embedding mới khởi tạo từ $\\mathcal{N}(0, 0.02^2)$ và tied với LM head. Để so sánh công bằng thứ tự huấn luyện, mỗi cấu hình CPT ($T_s + T_c A_c$) được ghép cặp với một cấu hình SPT ($T_s A_s$) có tổng số token text và audio tích lũy y hệt nhau (ví dụ ngân sách 200B: $T_s(100\\text{B}) + T_c(30\\text{B})A_c(70\\text{B})$ đối chiếu với $T_s(130\\text{B})A_s(70\\text{B})$, tỉ lệ tích lũy từ 13:7 đến 17:3). Nhóm tác giả khảo sát độ nhạy chuyển giai đoạn CPT qua 3 biến thể: **Default CPT** (khởi tạo lại optimizer và cosine LR schedule đỉnh $3\\times 10^{-4}$), **LR-Matched CPT** (giữ nguyên trạng thái optimizer và tiếp tục đường cong LR của SPT), và **Low-LR CPT** (khởi tạo lại optimizer với đỉnh LR giảm còn $1\\times 10^{-4}$). Về lý thuyết, phân tích local quadratic quanh điểm dừng xấp xỉ $\\nabla L_t(\\theta_t) \\approx 0$ chỉ ra chuyển dịch của CPT bị lọc bởi độ cong hỗn hợp $\\lambda h_{t,i} + (1-\\lambda)h_{a,i}$, đo qua độ cong phía text theo hướng gradient audio $\\kappa_{t\\leftarrow a} = \\frac{g_a^\\top H_t g_a}{\\|g_a\\|^2}$. Cuối cùng, nhóm mở rộng thực nghiệm sang MoE (16 lớp, 64 experts, top-4 routing, ~5.62B tổng / ~0.66B active params), TTS (đảo ngược chuỗi ASR) và phân tích logit-lens theo tầng.",
+  "setup": "**Dữ liệu huấn luyện**: Text dùng FineWeb-Edu 100B (99.660B text tokens); audio gộp 6 bộ tiếng Anh công khai (LibriSpeech, Common Voice, MLS English, GigaSpeech, VoxPopuli, People's Speech) tổng cộng 5.737B audio tokens và 0.692B transcript text tokens. **Mô hình & siêu tham số**: Qwen2.5-1.5B (ngân sách 200B và 60B kiểu Chinchilla), Qwen2.5-0.5B (100B), và MoE (~5.62B/0.66B); tối ưu hóa bằng AdamW ($\\beta_1=0.9, \\beta_2=0.95$, weight decay 0.1, grad clip 1.0, cosine decay từ $3\\times 10^{-4}$ xuống $3\\times 10^{-5}$, 1% warmup, BF16, seq len 2,048, global batch 256 / 524,288 tokens/step). **Đánh giá**: Text dùng `lm-evaluation-harness` (trung bình accuracy trên ARC-C 25-shot, HellaSwag 10-shot, WinoGrande 5-shot, PIQA 0-shot, OpenBookQA 0-shot); ASR dùng AudioBench zero-shot (trung bình $100-\\text{WER}$ trên LibriSpeech test-clean, Common Voice 15 English, GigaSpeech); TTS dùng `whisper-large-v3` đo $100-\\text{WER}$; SpeechQA fine-tune 2 epochs trên LibriSQA (P1 đo ROUGE-L, P2 đo EM). Kết quả chính lấy trung bình 3 random seeds (MoE và TTS chạy 1 seed). Phần cứng/chi phí tính toán: Không được nêu trong tài liệu.",
+  "results": [
+   "**Ngân sách 200B (1.5B, 3 seeds)**: SPT vượt cả 3 biến thể CPT về điểm text trung bình ở cả 5 tỉ lệ (48.30–49.80 so với Default CPT 45.33–48.70 và LR-Matched CPT 45.93–48.90) và vượt về điểm audio ở 4/5 tỉ lệ (ví dụ tại 160:40, SPT đạt $81.57\\pm 2.51$ so với Default CPT $57.57\\pm 12.76$; chỉ tại 150:50 LR-Matched CPT đạt $85.13\\pm 0.70$ nhỉnh hơn SPT $83.93\\pm 2.20$). Độ lệch chuẩn audio của SPT thấp hơn hẳn (0.70–2.51 so với Default CPT 1.96–12.76 và LR-Matched CPT 0.70–23.80).",
+   "**Ngân sách Chinchilla 60B (1.5B, 3 seeds)**: SPT vượt toàn bộ 3 biến thể CPT về cả text lẫn audio ở mọi tỉ lệ, ví dụ tại 39:21 SPT đạt text $46.05\\pm 0.49$ / audio $85.50\\pm 0.42$ so với Default CPT $43.07\\pm 0.38$ / $48.60\\pm 10.83$ và LR-Matched CPT $43.87\\pm 0.42$ / $82.90\\pm 2.35$. Xu hướng tương tự lặp lại ở mô hình 0.5B (100B tokens) và khi đưa audio vào sớm hơn (rút gọn prefix text từ 30B xuống 15B giúp CPT thu hẹp khoảng cách).",
+   "**Nhiễu xuyên phương thức dưới SPT**: Cố định 30B text tokens rồi thêm 10B/30B/100B audio tokens làm điểm text giảm lần lượt -0.7, -1.0, -2.6; cố định 30B audio tokens rồi thêm 10B/30B/100B text tokens làm điểm audio giảm -2.2, -2.0, -2.0. Điều này cho thấy lợi thế của SPT không đến từ positive cross-modal transfer mà từ việc hình thành biểu diễn chung ngay từ đầu.",
+   "**Phân tích độ cong & backbone**: Ở cùng ngân sách CPT 100B, $T_s(100\\text{B})$ có độ cong $\\kappa_{t\\leftarrow a}=2.10$ cao hơn $T_s(30\\text{B})$ (1.26) và không tạo được đường biên text–audio vượt trội hơn; trong khi checkpoint Qwen2.5 có sẵn đạt $\\kappa_{t\\leftarrow a}=0.50$ (gradient replay text $\\|\\nabla L_t\\|=1.279$ vượt ngưỡng nhiễu 0.395) và tạo đường biên mượt, mạnh hơn.",
+   "**Mở rộng MoE, TTS và SpeechQA SFT**: Trên MoE (5.62B/0.66B active) và TTS, SPT vẫn giữ ưu thế cân bằng tốt hơn CPT (khoảng cách thu hẹp trên MoE). Sau fine-tuning trên LibriSQA (ngân sách 200B, tỉ lệ 17:3), SPT-FT dẫn đầu 5/7 và hòa 1/7 tập đánh giá, nổi bật trên P2 EM: LibriSQA P2 đạt 67.5 (vs LM-CPT-FT 59.9, D-CPT-FT 57.6) và DREAM-TTS đạt 40.3 (vs 35.4 và 36.1)."
+  ],
+  "limitations": "Thử nghiệm chỉ giới hạn ở dữ liệu tiếng Anh, một discrete semantic tokenizer duy nhất (CosyVoice 3) và họ kiến trúc Qwen2.5 quy mô tối đa 1.5B dense (hoặc 5.62B/0.66B MoE), chưa kiểm chứng trên continuous audio encoder hay LLM cỡ lớn hơn (7B+). Hai phần mở rộng MoE và TTS chỉ chạy 1 random seed do chi phí tính toán, và đánh giá TTS chỉ dựa trên WER qua Whisper mà chưa đo độ tự nhiên, chất lượng âm học hay speaker similarity. Ngoài ra, bài báo chưa tách bạch được nguyên nhân khiến Qwen2.5 pretrained tạo đường biên CPT tốt hơn và không công bố mã nguồn hay checkpoint.",
+  "takeaways": "Khi kỹ sư phải tự huấn luyện text backbone trong một ngân sách token cố định (do đổi kiến trúc, quy mô hoặc tokenizer), joint pretraining từ đầu (SPT) hiệu quả về token hơn, ổn định hơn và không cần tinh chỉnh lịch trình chuyển giai đoạn phức tạp. Ngược lại, nếu đã có sẵn một pretrained text checkpoint mạnh khớp đúng kiến trúc và tokenizer mong muốn, text-first CPT vẫn là lựa chọn thực tế vì không phải trả chi phí huấn luyện lại backbone; khi đó nên cân nhắc kỹ lịch trình LR (như LR-Matched CPT) hoặc kiến trúc MoE để giảm xung đột phương thức.",
+  "strengths": [
+   "Thiết kế so sánh đồng ngân sách token chặt chẽ",
+   "Đánh giá đa seed trên nhiều quy mô, tỉ lệ",
+   "Mở rộng sang MoE, TTS và downstream SpeechQA",
+   "Có chẩn đoán độ cong Hessian và logit-lens"
+  ],
+  "weaknesses": [
+   "Chỉ thử nghiệm tiếng Anh và quy mô tối đa 1.5B dense",
+   "MoE và TTS chỉ chạy một random seed",
+   "Đánh giá TTS chỉ dùng WER, thiếu metric âm học",
+   "Không công bố mã nguồn hay trọng số mô hình"
+  ],
+  "context": "Joosung Lee, Shukjae Choi, Cheonbok Park, Shinyoung Joo, Hwiyeol Jo, Soyoon Kim, Joonsuk Park, Jeonghoon Kim (NAVER CLOUD, KAIST, University of Richmond); arXiv preprint (arXiv:2612.06721v1, 4 Dec 2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

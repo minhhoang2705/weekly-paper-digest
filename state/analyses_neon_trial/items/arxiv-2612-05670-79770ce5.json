@@ -1,0 +1,91 @@
+{
+  "id": "arxiv:2612.05670",
+  "slug": "arxiv-2612-05670-79770ce5",
+  "kind": "paper",
+  "topic": "Speech LLM",
+  "title": "Heard but Not Spoken: Locating and Mitigating the Paralinguistic Bottleneck in Spoken Language Models with Warning-Elicited Preference Training",
+  "analyzed_week": "2026-W50",
+  "old_total": 75.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 102.89,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3654,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3654
+      }
+    ],
+    "prompt_token_count": 44180,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 30880
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 13300
+      }
+    ],
+    "thoughts_token_count": 6070,
+    "total_token_count": 53904
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Bài báo chẩn đoán nguyên nhân khiến các Spoken Language Models (SLMs) thất bại trong hội thoại speech-to-speech có nhận thức cận ngôn ngữ (paralinguistic awareness), phát hiện rằng tín hiệu cận ngôn ngữ đã được mã hóa tốt ở tầng ẩn nhưng không được chuyển hóa nhất quán thành quyết định phản hồi và suy giảm mạnh ở các lớp sinh giọng nói cuối. Từ đó, tác giả đề xuất **Warning-Elicited Direct Preference Optimization (WE-DPO)** giúp mô hình tự học từ các phản hồi được kích hoạt bằng quy tắc cảnh báo lỗi mà không cần reward model hay mô hình mạnh hơn, nâng tỷ lệ thắng (win-rate) trên SpeechParaling-Bench từ 37.0% lên 58.1% và EchoMind từ 33.2% lên 53.6% trong suy luận một lượt (single-pass).",
+    "problem": "Các SLM đầu-cuối (end-to-end) dù ngày càng tự nhiên nhưng vẫn thường xuyên tạo phản hồi sai lệch về nội dung hoặc sắc thái giọng nói trước các tín hiệu cận ngôn ngữ của người dùng (như cảm xúc, thái độ, tuổi tác, giọng mỉa mai). Các đánh giá hiện có chỉ chấm điểm đầu ra cuối cùng nên không chỉ rõ điểm nghẽn nằm ở khâu nhận thức (perception), quyết định (decision) hay hiện thực hóa giọng nói (realization), trong khi các phương pháp cải thiện trước đây đòi hỏi dữ liệu mẫu tuyển chọn công phu, reward model chưng cất hoặc suy luận nhiều lượt tốn kém.",
+    "method": "Công trình gồm hai phần chính: **(1) Chẩn đoán 3 yêu cầu chức năng** trên `Step-Audio2-mini`: (a) *Perception*: đo nhận diện trắc nghiệm và huấn luyện linear probe (multinomial logistic classifier với kiểm soát permuted-label selectivity) trên hidden states tại các vị trí speech-token (lớp 24, hoàn thành cố định); (b) *Decision*: cấp sẵn nhãn cận ngôn ngữ và yêu cầu mô hình xuất kế hoạch văn bản $z=(z_C,z_D)$ gồm nội dung $z_C$ và cách thể hiện giọng nói $z_D$, chấm thang 0–3; (c) *Realization*: đo **Effective Separation** $\\Delta_d[f]=\\mathbb{E}_{a\\neq a'}f(h_a,h_{a'})-\\mathbb{E}_{a=a'}f(h_a,h_{a'})$ (trừ khoảng cách cùng thuộc tính để khử nhiễu nội dung) bằng cosine distance (COS-D) trên hidden states từng lớp và symmetric KL divergence trên phân phối next-token tách riêng kênh text và speech (mẫu xen kẽ 1:4). Kết quả cho thấy thuộc tính cận ngôn ngữ tách biệt tốt ở perception, prompting giúp cải thiện content mạnh hơn delivery, nhưng ở realization, độ tách biệt kênh speech giảm mạnh từ lớp 20 đến lớp 28 và không được cải thiện bởi prompting. **(2) Warning-Elicited DPO (WE-DPO)**: *Bước 1 (Tạo Behavior-Warning Guidelines $s_{\\text{warn}}$)*: dùng MLLM judge chấm cặp phản hồi của base model trên tập dev riêng, lấy lý giải (rationale) các mẫu thua rồi nhờ một LLM thuộc họ khác phân loại cơ chế lỗi thành 6 quy tắc mệnh lệnh cố định (5 quy tắc về content, 1 quy tắc về delivery, không chứa thông tin riêng từng mẫu). *Bước 2 (Tạo rollout)*: sinh phản hồi dưới 3 điều kiện: `Base` ($[s_0]$), `+Warn` ($[s_0,s_{\\text{warn}}]$), và `+Warn+Plan` ($[s_0,s_{\\text{warn}},z]$, suy luận 2 lượt với lượt 1 tự sinh kế hoạch $z$). *Bước 3 (Ghép cặp preference)*: lấy $y^l$ từ `Base`; ở biến thể tốt nhất `DPO-Mixed`, lấy $y^w$ từ `+Warn` cho tập Attitude và Sarcasm, và từ `+Warn+Plan` cho các chiều còn lại — nhãn ưu tiên xác định thuần theo điều kiện sinh, không dùng judge hay reward model trong vòng lặp huấn luyện. *Bước 4 (Tối ưu context-stripped DPO)*: tối ưu $\\mathcal{L}_{\\text{WE-DPO}}=-\\mathbb{E}\\log\\sigma[\\beta(\\Delta_w-\\Delta_l)]$ với $\\Delta_{\\cdot}=\\log\\pi_\\theta(y^{\\cdot}\\mid x,s_0)-\\log\\pi_{\\text{ref}}(y^{\\cdot}\\mid x,s_0)$, tính tổng log-likelihood đồng nhất trên text, speech và control tokens dưới prompt gốc $s_0$ để suy luận single-pass. Huấn luyện bằng LoRA ($r=64$, $\\alpha=128$, không dropout trên cả 7 linear projections mỗi lớp decoder; $\\pi_{\\text{ref}}$ là mô hình gốc tắt adapter; $\\beta=0.1$, lr $5\\times 10^{-6}$, 1 epoch = 379 bước). Khác biệt với Align-SLM hay ParaBridge là không cần external semantic score, reward model hay on-policy rollout khi huấn luyện.",
+    "setup": "**Mô hình & Baselines**: Hậu huấn luyện áp dụng trên `Step-Audio2-mini`, so sánh với inference-time prompting (`Base`, `+Warn`, `+Warn+Plan`) và hai mục tiêu hậu huấn luyện khác là `WE-SFT` (lr $5\\times 10^{-5}$) và `WE-OPSD` (On-Policy Self-Distillation dùng $\\text{JSD}_{0.5}(p_t^T\\parallel p_t^S)$, lr $5\\times 10^{-5}$, kèm biến thể `Plan-D` chỉ xuất $z_D$ để tránh lặp từ nguyên văn). Khả năng chuyển giao của $s_{\\text{warn}}$ được kiểm tra thêm trên `GLM-4-Voice`, `Kimi-Audio` và `Qwen2.5-Omni`. **Dữ liệu huấn luyện**: Tự xây dựng ~3K mẫu (3038 train, 97 val) qua 4 bước (LLM sinh văn bản theo chiều/thuộc tính/chủ đề -> lọc theo paralinguistic relevance, reasonability, neutrality -> sàng lọc nhiễm dữ liệu benchmark -> tổng hợp giọng nói bằng instruction-following TTS) trên 5 chiều (Emotion, Attitude, Age, Sarcasm, Gender). **Benchmarks & Đánh giá**: `SpeechParaling-Bench` (SPB, tập Situational Adaptation), `EchoMind` (EM, Level 3 Conversation gồm 7 chiều cận ngôn ngữ, giải mã dưới cả prompt gốc của EM và prompt của SPB), và `VoiceBench` (9 tác vụ năng lực tổng quát). Đánh giá cặp (pairwise) so với hệ thống tham chiếu cố định `gemini-2.5-flash-audio` bằng MLLM judge `gemini-3.1-pro` (nghe audio phản hồi, nhận transcript + nhãn cận ngôn ngữ người dùng; áp dụng 3 kiểm soát: xáo trộn thứ tự, phân tích trước khi kết luận, gắn timestamp), lấy trung bình 3 decoding seeds. **Tài nguyên tính toán (compute)**: Không được nêu trong tài liệu.",
+    "results": [
+      "Chẩn đoán Perception trên `Step-Audio2-mini`: nhận diện trắc nghiệm trên SPB đạt 59.0–81.2% (micro-avg 71.8% so với mức ngẫu nhiên 14.2%); linear probe lớp 24 đạt macro AUC 0.798–0.991 (trung bình 0.926) và AUC-selectivity 0.272–0.514 (trung bình 0.427).",
+      "Chẩn đoán Decision (thang 0–3): `Base` đạt 1.75 (Content) / 1.26 (Delivery); `+Warn` tăng Content lên 2.42 (+0.67) nhưng Delivery chỉ lên 1.54 (+0.28).",
+      "Chẩn đoán Realization: Effective KL kênh speech hầu như không tăng khi thêm `+Warn` (từ $0.335$ xuống $0.306\\times 10^{-3}$), trong khi kênh text tăng từ $2.412$ lên $2.661\\times 10^{-2}$; COS-D kênh speech giảm mạnh từ $7.8$ (lớp 20) xuống $0.3\\times 10^{-4}$ (lớp 28) dưới `Base`.",
+      "Kết quả chính trên SpeechParaling-Bench (overall win-rate): `WE-DPO (Mixed)` đạt **58.1%**, vượt xa `Base` (37.0%), `+Warn` (47.5%), 2-pass `+Warn+Plan` (52.1%), `WE-SFT` (45.5%), `WE-OPSD Plan` (46.8%) và `WE-OPSD Plan-D` (50.0%).",
+      "Kết quả chính trên EchoMind (native prompt): `WE-DPO (Mixed)` đạt **53.6%**, vượt `Base` (33.2%), `+Warn` (44.1%), `+Warn+Plan` (49.6%), `WE-SFT` (41.4%) và `WE-OPSD` (40.5% / 40.9%); dưới prompt của SPB, `WE-DPO (Mixed)` đạt **60.4%** so với `Base` 45.0%.",
+      "Cải thiện theo khía cạnh (điểm tuyệt đối 0–3): so với `+Warn+Plan`, `DPO-Mixed` tăng mạnh Paralinguistic Alignment thêm +0.20 trên SPB (1.72 -> 1.92) và +0.13 trên EM (1.23 -> 1.36), trong khi Content Relevance chỉ nhích nhẹ (+0.03 và +0.02, đạt 2.36 và 2.32).",
+      "Khả năng khái quát ngoài phân phối huấn luyện: trên chiều Non-Linguistic Vocalizations (không có trong tập train) của SPB, `DPO-Mixed` tăng +21.3 điểm win-rate so với `Base` (từ 37.9% lên 59.2%).",
+      "Chuyển giao `+Warn` trên các SLM khác (SPB win-rate): tăng +7.5 đến +13.1 điểm (`Kimi-Audio` 32.6% -> 45.7%, `Qwen2.5-Omni` 37.9% -> 45.4%, `GLM-4-Voice` 40.0% -> 48.4%).",
+      "Thay đổi biểu diễn sau `DPO-Mixed`: Effective KL tăng $1.38\\times$ ở kênh speech ($0.335\\to 0.461\\times 10^{-3}$) và $1.78\\times$ ở kênh text ($2.412\\to 4.282\\times 10^{-2}$); COS-D kênh speech tăng $1.92\\times$ ở lớp 20 ($7.8\\to 15.0\\times 10^{-4}$) và $2.67\\times$ ở lớp 28 ($0.3\\to 0.8\\times 10^{-4}$).",
+      "Bảo toàn năng lực tổng quát trên VoiceBench: `DPO-Mixed` đạt tổng điểm 66.14 so với `Base` 65.76 (+0.38), giảm nhẹ ở `MMSU` (-1.02) nhưng cải thiện ở `WildVoice` (+2.98) và `AdvBench` (+7.30)."
+    ],
+    "limitations": "(1) Phân tích realization chỉ dựa trên độ tách biệt phân phối/biểu diễn (effective KL, COS-D) chứ chưa đo trực tiếp đặc trưng âm học của giọng nói đầu ra; sự suy giảm ở các lớp cuối (lớp 20 -> 28) chỉ được giảm nhẹ chứ chưa bị loại bỏ hoàn toàn. (2) Dữ liệu huấn luyện là giọng nói tổng hợp bởi TTS có chỉ dẫn (instructed) thay vì hội thoại tự nhiên (spontaneous speech). (3) Toàn bộ thí nghiệm hậu huấn luyện chỉ thực hiện trên một kiến trúc duy nhất (`Step-Audio2-mini`) và ngôn ngữ tiếng Anh. (4) Quy trình chấm điểm dùng hoàn toàn MLLM judge (`gemini-3.1-pro`, không có đánh giá con người) và không cung cấp audio người dùng cho judge nên không thể kiểm chứng trực tiếp sự thích ứng âm học tương đối (như âm lượng, tốc độ) giữa hai audio. (5) Điểm tuyệt đối của Paralinguistic Alignment (1.92 và 1.36/3) vẫn thấp hơn đáng kể so với Content Relevance (~2.35/3).",
+    "takeaways": "Với các kỹ sư và nhà nghiên cứu SLM: (1) Việc các SLM phản hồi vô cảm không phải do thiếu khả năng nghe hiểu cận ngôn ngữ mà do tín hiệu bị suy hao khi đi qua các lớp sinh speech token cuối cùng — do đó chỉ tối ưu prompt hoặc thêm bước lập kế hoạch bằng văn bản chỉ chạm tới trần về content chứ khó cải thiện sâu về vocal delivery. (2) Có thể tận dụng chính cơ chế lỗi của mô hình để sinh tập quy tắc cảnh báo ngắn gọn và chạy context-stripped DPO với LoRA cực gọn (3K mẫu, 1 epoch, không cần reward model hay judge khi train) nhằm nén hành vi 2-pass thành 1-pass mạnh hơn mà không làm giảm năng lực hội thoại chung. (3) Tránh dùng OPSD với teacher có content plan vì dễ gây lỗi lặp nguyên văn (verbatim repetition); hướng tiềm năng tiếp theo là tăng trọng số riêng cho speech-token trong hàm mất mát DPO.",
+    "strengths": [
+      "Chẩn đoán nút thắt 3 giai đoạn bài bản",
+      "Không cần reward model hay external teacher",
+      "Vượt cả prompting 2-pass bằng suy luận 1-pass",
+      "Phân tích cơ chế hậu huấn luyện thuyết phục",
+      "Bảo toàn năng lực tổng quát trên VoiceBench"
+    ],
+    "weaknesses": [
+      "Post-training chỉ kiểm chứng trên 1 backbone",
+      "Thiếu đánh giá trực tiếp từ con người",
+      "Dữ liệu train hoàn toàn từ TTS tổng hợp",
+      "Chưa công bố mã nguồn và bộ dữ liệu"
+    ],
+    "context": "Nghiên cứu của Hsiao-Ying Huang, Abdelrahman Mohamed và Hung-yi Lee (thực hiện hoàn toàn tại National Taiwan University, với đồng tác giả thuộc Meta Superintelligence Lab), đăng dưới dạng preprint trên arXiv (arXiv:2612.05670v1, ngày 3/12/2026)."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 4,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Bài báo đưa ra chẩn đoán phân tách rõ perception–decision–realization để chỉ ra hiện tượng suy hao tín hiệu cận ngôn ngữ ở các lớp sinh speech cuối, đồng thời đề xuất Warning-Elicited DPO học từ quy tắc cảnh báo lỗi của chính mô hình mà không cần reward model.",
+    "credibility": "Nhóm tác giả có uy tín cao trong lĩnh vực speech LLM (Hung-yi Lee tại NTU và Abdelrahman Mohamed tại Meta Superintelligence Lab), nhưng tài liệu mới ở dạng preprint arXiv chưa qua bình duyệt chính thức và chưa phát hành mã nguồn.",
+    "technical": "Thiết kế chẩn đoán chặt chẽ (permuted-label selectivity, control-subtracted effective KL và layerwise COS-D) cùng so sánh kỹ lưỡng với SFT/OPSD (phát hiện lỗi verbatim repetition), song hậu huấn luyện mới thử nghiệm trên một kiến trúc duy nhất và chưa thử trọng số riêng cho speech tokens.",
+    "impact": "Phương pháp tự giám sát chi phí thấp giúp cải thiện rõ rệt cả nội dung lẫn sắc thái giọng nói trong suy luận một lượt có giá trị thực tiễn cao cho các hệ thống S2S, dù tác động lan tỏa bị hạn chế phần nào do thiếu mã nguồn và kiểm chứng đa kiến trúc.",
+    "evidence": "Thực nghiệm thuyết phục trên hai benchmark S2S (SpeechParaling-Bench, EchoMind với 2 loại prompt), kiểm tra VoiceBench, có bootstrap CI và ablation cho guideline, nhưng thiếu đánh giá bởi con người và judge không được nghe audio gốc của người dùng."
+  },
+  "total": 75.0
+}

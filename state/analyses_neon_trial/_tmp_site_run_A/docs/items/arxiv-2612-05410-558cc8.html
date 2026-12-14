@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en" data-base="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning to Speak Before Learning to Read: Conversational Speech Pretraining for Text-to-Speech · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W50</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · CRON 08:00</span>
+      </div>
+      <div class="strip-right">
+        <span class="mono-tag strip-hide-sm">gemini-4-neon · medium</span>
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Research Feed</span>
+          <span class="topnav-count num">44</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">1</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Colophon</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" aria-hidden="true">⌘K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W50</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">44</span></a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">1</span></a>
+      <a class="mobile-link" href="../settings.html">Colophon &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W50.html">Issue 2026-W50</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-tts" href="../feed.html?topic=TTS">TTS</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-tts">TTS</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span><span class="mono-tag">HF Daily Papers</span><span class="mono-tag">Papers with Code</span>  </div>
+
+  <h1 class="article-title">Learning to Speak Before Learning to Read: Conversational Speech Pretraining for Text-to-Speech</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <span class="meta-text" title="Listed by arXiv, HF Daily Papers, Papers with Code inside the crawl window">Found <time class="num">Dec 4, 2026</time></span>
+<span class="dot-sep" aria-hidden="true">·</span>
+<span class="meta-text" title="Original publication / creation date">Pub <time class="num">Dec 3, 2026</time></span>
+
+        <span class="dot-sep" aria-hidden="true">·</span>
+        <span class="byline-authors">Bagzhan Karl</span>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2612.05410" target="_blank" rel="noopener">Open source <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://github.com/Manifestro/caesura" target="_blank" rel="noopener">Code <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 66.2 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">66.2</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>**Caesura** là mô hình English TTS hai giai đoạn (621 M tham số, Apache-2.0): pretrain trước một speech LM (515 M) không cần văn bản trên ~96 k giờ hội thoại (Mimi codec), sau đó fine-tune đọc văn bản dưới dạng prefix LM trên 7 053 giờ speech có transcript. Cách tiếp cận này giúp giọng đọc tự nhiên hơn (+0.9 UTMOS so với train từ đầu), tự chèn fillers và điều khiển được mức độ sôi nổi, nhưng vẫn còn hạn chế về tên hiếm, lặp vô hạn và chưa đánh giá bằng người nghe.</p>
+      </blockquote>
+
+    <section class="chapter abstract-panel" id="sec-summary" aria-labelledby="summary-h">
+      <div class="chapter-head">
+        <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+        <span class="mono-tag">ABSTRACT</span>
+      </div>
+      <div class="prose prose-abstract">
+<p>Most text-to-speech systems are trained on read speech and sound like it: even, clean and a little too perfect. People talking to each other pause, hesitate, speed up and change pitch, and these habits are learned most easily from conversation, which rarely comes with transcripts. We present Caesura, an English text-to-speech model built in two stages. First, a 515M speech language model is pretrained without any text on about 96k hours of conversational speech, as Mimi codec tokens. Second, the same model is taught to read: the script, a voice prompt and an optional turn of the other speaker are placed before the target speech in one sequence, and the model is fine-tuned on 7,053 hours of transcribed speech. New inputs start at zero, so fine-tuning begins exactly from the pretrained model. With equal reading budgets, starting from the pretrained model gives a validation loss 0.19 nats lower on the first codebook and 0.86 nats lower on the acoustic codebooks than starting from scratch, and predicted naturalness (UTMOS) 0.9 higher, although single takes are not read more accurately. We find that text normalisation, not phoneme input or model changes, fixes most reading errors on hard words; that the model reads with a tempo close to real speech and adds fillers on its own; and that the voice prompt is used strongly while the other speaker's turn is hardly used, so the reply does not yet take its manner from it. A manner level from calm to lively, with guidance at inference, sets how many fillers the model adds. On a 30-text comparison set, with the best of five takes chosen by a different recogniser than the scoring one and no manner level, Caesura reaches a word error rate of 0.016 (0.025 with a single take), against 0.014 and 0.002 for single takes of two commercial systems, at the same speaking rate. Code and weights are released under Apache-2.0.</p>      </div>
+    </section>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Dec 7, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Hầu hết hệ thống TTS hiện nay học từ read speech nên giọng đọc quá đều, ngắt nghỉ máy móc theo dấu phẩy và thiếu các tín hiệu hội thoại tự nhiên như ngập ngừng, đổi tốc độ hay filler (&quot;um&quot;). Dữ liệu hội thoại tự nhiên (podcast, phỏng vấn) rất dồi dào nhưng hiếm có transcript; việc dùng ASR tự động lại làm mất chính các chi tiết quan trọng này (fillers, restarts, thời lượng ngắt nghỉ). Tác giả đặt mục tiêu học cách nói tự nhiên trực tiếp từ audio hội thoại trước khi dạy mô hình đọc.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Caesura gồm hai giai đoạn trên biểu diễn <strong>Mimi codec</strong> (24 kHz, 12.5 frames/s, dùng 8/32 codebooks đầu, 2 048 codes + <code>GAP</code> + <code>BOS</code>; codebooks 1–7 bị trễ 1 frame so với codebook 0 như Moshi). <strong>Giai đoạn 1 (Text-free pretraining, 515 M)</strong>: <em>Looped temporal transformer</em> nhận tổng embedding 8 codebooks mỗi frame, gồm 2 prelude layers, core 4 layers lặp 4 lần (có adapter ghép state <span class="math inline">h</span> hiện tại với prelude output <span class="math inline">e</span> trước mỗi vòng) và 2 coda layers (8 lớp thực, 20 lần áp dụng; width 2 048, 16 heads, GQA 4 KV, SwiGLU 5 632, RoPE, RMSNorm, QK-norm) để dự đoán codebook 0. <em>Depth transformer</em> (6 layers, width 1 024, 16 heads) dự đoán tuần tự codebooks 1–7. Hàm mất mát là <span class="math inline">\text{CE}_0 + 0.15\sum_{k=1}^{7}\text{CE}_k + 10^{-4}\text{ z-loss}</span>. <strong>Giai đoạn 2 (Reading as prefix LM, 621 M)</strong>: Ghép thành một chuỗi <code>[S_c] context turn [S_p] voice prompt [S_t] text [S_y] target speech [END]</code> (không cần word alignment), chỉ tính loss trên target speech (<code>END</code> là token <code>GAP</code>). Text dùng GPT-2 BPE (50 257 vocab) cộng vector phoneme theo từng từ (CMUdict + g2pE, tối đa 24 phonemes qua transformer 2 layers width 256). Mọi thành phần mới (piece-type, phoneme projection, manner-level vector) được <strong>zero-initialised</strong> và học với LR cao hơn (6× ở main run), không freeze backbone để step 0 giữ nguyên hành vi pretrained LM. <strong>Manner level &amp; Inference</strong>: Gán nhãn 3 mức (0: calm, 1, 2: lively) theo mật độ fillers/repetitions (drop 20% khi train); khi suy luận áp dụng guidance kiểu CFG trên mọi codebook theo công thức <span class="math inline">u + g(c - u)</span> (mặc định level 1, <span class="math inline">g=3</span>), sampling <span class="math inline">T=0.8</span>, top-<span class="math inline">k=250</span>, chặn pause quá 0.56 s bằng cách mask 91 silent codebook-0 codes, và nối tiếp audio theo từng đoạn <span class="math inline">\le 25</span> từ.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p><strong>Dữ liệu</strong>: Pretraining trên ~96 k giờ hội thoại tiếng Anh (chủ yếu podcast, băng thông hẹp: median 99% roll-off 5.2 kHz, 86% dưới 8 kHz; checkpoint 14 000 đã thấy 82 k giờ, 1 epoch). Reading stage dùng 7 053 giờ tiếng Anh (3.88 M clips 16 kHz resample lên 24 kHz; 555 k có context turn; 1.47 M lively subset; 287 k gán nhãn manner bằng Whisper large-v3-turbo verbatim; 75 k val clips). <strong>Baselines &amp; Eval</strong>: So sánh với ElevenLabs <code>eleven_v4</code> (Commercial A), OpenAI <code>gpt-4o-mini-tts</code> (<code>onyx</code>, Commercial B) và mô hình train từ đầu (5 000 steps) trên Comparison set (30 texts), Names set (30 câu tên hiếm, đo hard recall) và Held-out set (40 clips). Đo tự động bằng WER (Whisper large-v3; best-of-5 chọn bằng large-v3-turbo), UTMOS, tempo (s/word, CV), F0 range (semitones) và mật độ fillers/pauses. <strong>Compute &amp; Speed</strong>: Huấn luyện toàn bộ trên 1 GPU RTX PRO 6000 (96 GB; pretraining mất ~44 giờ). Suy luận mặc định đạt 102 ms median (125 ms p90) cho 240 ms audio đầu tiên, 28.2 ms/frame (80 ms), RTF 0.35 (1 take) và 0.49 (best-of-5).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>Pretraining vs. from scratch (5 000 steps)</strong>: Pretrained giảm val CE 0.19 nats ở codebook 0 (2.114 vs 2.303) và 0.86 nats ở codebooks 1–7 (3.80 vs 4.66), tăng UTMOS +0.9 trên comparison (3.76 vs 2.84) và +0.75 trên held-out (3.21 vs 2.46); best-of-5 held-out WER tốt hơn (0.083 vs 0.131), nhưng single-take comparison WER kém hơn (0.154 vs 0.084, 5/30 takes chạm frame limit).</li>
+<li><strong>So với hệ thống thương mại (Comparison set, 30 texts)</strong>: Caesura không manner level đạt WER 0.016 (best-of-5) và 0.025 (1 take) so với ElevenLabs (0.014, 1 take) và OpenAI (0.002, 1 take), cùng tốc độ đọc (0.40 vs 0.41 s/word), nhưng UTMOS thấp hơn (3.81 vs 4.16 và 4.46) và còn lỗi tên hiếm (Names WER 0.12–0.24 vs 0).</li>
+<li><strong>Ablation reading stage</strong>: Text normalisation cải thiện mạnh nhất hard recall trên Names set (từ 0.54–0.64 lên 0.81 với 1 take, 0.86 best-of-3); chỉ thêm phonemes không tăng recall (0.54), nhưng zero-out phonemes khi suy luận làm giảm từ 0.81 xuống 0.74; BPE masking không giúp ích.</li>
+<li><strong>Điều khiển manner &amp; pause</strong>: Ở mặc định (house voice, level 1, <span class="math inline">g=3</span>, pause limit 0.56 s), mô hình chèn 2.44 fillers/100 từ (level 0/1/2: 0.14 / 2.44 / 3.25) với WER 0.043 (1 take) và 0.018 (best-of-5); không level vẫn tự chèn 0.67 fillers (thương mại: 0). Pause limit 0.56 s giảm p90 pause từ 1.26 s xuống 0.62 s.</li>
+<li><strong>Kết quả âm tính &amp; pretraining</strong>: Bỏ context turn chỉ tăng val CE 0.002 nats (so với 0.043 nats khi bỏ voice prompt), cho thấy lượt nói đối phương hầu như không được dùng. Pretraining chưa bão hòa sau 1 epoch (held-out CE giảm đơn điệu 3.569 xuống 2.976, memorisation gap -0.007).</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Mọi kết quả đều là chỉ số tự động từ 1 training seed, chưa có listening test của con người; Comparison set nhỏ (30 texts) và so sánh best-of-5 với 1 take thương mại. Dữ liệu chủ yếu narrow-band (&lt;8 kHz) nên thiếu tần số cao; chỉ hỗ trợ tiếng Anh, 1 người nói, chưa hỗ trợ voice cloning tốt (chỉ phát hành 1 house voice). Mô hình vẫn thỉnh thoảng lặp chạm frame limit (2/30 single takes ở mặc định), đọc sai tên hiếm, phải chặn pause dài bằng luật cứng, level guidance bị overshoot trên giọng held-out (tới 8.03 fillers/100 từ ở level 2), và context turn không có tác dụng.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Pretraining speech-only trên dữ liệu hội thoại không nhãn là hướng hiệu quả cao về chi phí (1 GPU, 44 giờ) để cải thiện độ tự nhiên và nhịp hội thoại cho codec TTS mà không cần text LLM backbone hay word-level alignment. Kỹ thuật zero-initialised additions giúp chuyển giao mượt sang reading stage. Tuy nhiên, kỹ sư cần ưu tiên text normalisation cho từ khó, tránh dùng best-of-<span class="math inline">N</span> theo ASR WER nếu muốn giữ fillers tự nhiên, và cần dữ liệu hội thoại hai chiều thực sự nếu muốn điều khiển sắc thái theo lượt nói trước.</p>
+</div>
+            </section>
+        </div>
+    </section>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">66.2</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 192.45,182.66 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="192.45" cy="182.66" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Kết hợp text-free conversational pretraining trên looped temporal transformer với zero-initialised prefix LM và CFG-style manner guidance là hướng tiếp cận khác biệt rõ rệt so với TTS khởi tạo từ text LLM hay train ghép text-audio từ đầu.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kiến trúc và kỹ thuật chặt chẽ từ looped transformer, zero-init transfer, chặn pause theo silent codec codes đến tối ưu KV-cache đạt RTF 0.35 trên một GPU duy nhất.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 3/5: Có các ablation kiểm soát tốt (pretraining vs from scratch, reading stage, guidance) và nêu rõ giới hạn, nhưng thiếu hoàn toàn human evaluation, chỉ dùng 1 seed và tập so sánh thương mại chỉ gồm 30 câu.</title>Evidence <tspan class="radar-value">3</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Phát hành đầy đủ mã nguồn, gói PyPI, cả checkpoint pretrained 515 M lẫn TTS 621 M theo Apache-2.0 với tốc độ suy luận thời gian thực, dù tín hiệu cộng đồng ban đầu còn nhỏ và mới chỉ hỗ trợ tiếng Anh với một house voice.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Preprint của một tác giả độc lập từ tổ chức nhỏ (Manifestro) chưa qua phản biện, nhưng có tính minh bạch cao khi công bố đầy đủ mã nguồn, trọng số, demo và nhật ký các thử nghiệm thất bại.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Kết hợp text-free conversational pretraining trên looped temporal transformer với zero-initialised prefix LM và CFG-style manner guidance là hướng tiếp cận khác biệt rõ rệt so với TTS khởi tạo từ text LLM hay train ghép text-audio từ đầu.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Preprint của một tác giả độc lập từ tổ chức nhỏ (Manifestro) chưa qua phản biện, nhưng có tính minh bạch cao khi công bố đầy đủ mã nguồn, trọng số, demo và nhật ký các thử nghiệm thất bại.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thiết kế kiến trúc và kỹ thuật chặt chẽ từ looped transformer, zero-init transfer, chặn pause theo silent codec codes đến tối ưu KV-cache đạt RTF 0.35 trên một GPU duy nhất.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Phát hành đầy đủ mã nguồn, gói PyPI, cả checkpoint pretrained 515 M lẫn TTS 621 M theo Apache-2.0 với tốc độ suy luận thời gian thực, dù tín hiệu cộng đồng ban đầu còn nhỏ và mới chỉ hỗ trợ tiếng Anh với một house voice.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Có các ablation kiểm soát tốt (pretraining vs from scratch, reading stage, guidance) và nêu rõ giới hạn, nhưng thiếu hoàn toàn human evaluation, chỉ dùng 1 seed và tập so sánh thương mại chỉ gồm 30 câu.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Công thức 2 giai đoạn đơn giản, không cần alignment</li><li>Mã nguồn và trọng số mở hoàn toàn (Apache-2.0)</li><li>Báo cáo trung thực các thử nghiệm thất bại và v0.1</li><li>Suy luận nhanh (RTF 0.35, TTFA 102 ms trên 1 GPU)</li><li>Ablation rõ ràng về pretraining, normalisation và guidance</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Không có đánh giá nghe thử (human listening test)</li><li>Dữ liệu narrow-band (&lt;8 kHz), chỉ tiếng Anh</li><li>Vẫn lỗi tên hiếm và lặp chạm frame limit</li><li>Context turn gần như vô tác dụng</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Bagzhan Karl (Manifestro); arXiv preprint (tháng 12/2026), phát hành code (`caesura-tts`), pretrained 515 M và TTS 621 M dưới giấy phép Apache-2.0.</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Speech Understanding, Voice Agent, Speech LLM</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint">PRESS / OR ⌘K TO SEARCH</span>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search papers, authors, topics, or weeks..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

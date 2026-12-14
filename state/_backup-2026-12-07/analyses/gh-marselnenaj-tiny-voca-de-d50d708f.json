@@ -1,0 +1,51 @@
+{
+ "id": "gh:marselnenaj/tiny-voca-de",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Mô hình ứng dụng lại kiến trúc tiny-voca sẵn có nhưng đóng góp pipeline tạo giọng đàm thoại tổng hợp qua Qwen3-TTS và nhúng watermark chuẩn EU AI Act.",
+  "credibility": "Repository cá nhân từ tác giả độc lập, cung cấp đầy đủ mã nguồn, checkpoint mở, script tái lập thực nghiệm và tài liệu chi tiết.",
+  "technical": "Kỹ thuật tối ưu hóa CPU rất kỹ lưỡng (ONNX graph reshaping, in-process eSpeak NG binding, tích hợp watermark phổ tần và pipeline chuyển đổi sang sherpa-onnx).",
+  "impact": "Mô hình nhận được sự quan tâm của cộng đồng (109 stars) và có giá trị ứng dụng cao cho các ứng dụng giọng nói tiếng Đức trên thiết bị nhúng/CPU.",
+  "evidence": "Kết quả benchmark chi tiết về RTF và WER trên tập test 30 câu so sánh trực tiếp với Piper và apptor-tiny-tts, đi kèm script kiểm tra watermark và tái lập số liệu."
+ },
+ "summary": {
+  "tldr": "tiny-voca-de là mô hình Text-to-Speech (TTS) tiếng Đức siêu nhẹ với 4,5 triệu tham số và dung lượng chỉ khoảng 20 MB cho cả 2 giọng đọc. Mô hình đạt tốc độ suy luận tới 270x thời gian thực trên 4 luồng CPU (124x trên 1 lõi) mà không cần GPU hay neural vocoder riêng biệt, nhắm tới phong cách giao tiếp hội thoại tự nhiên.",
+  "problem": "Phần lớn các mô hình TTS tiếng Đức chạy cục bộ (như Piper) thường có kích thước từ 60 MB trở lên mỗi giọng, tốc độ CPU ở mức vừa phải (~20x-60x) và mang ngữ điệu đọc sách (audiobook) thay vì giọng nói chuyện tự nhiên dùng trong đàm thoại hay trợ lý giọng nói.",
+  "method": "Kế thừa kiến trúc tiny-voca của tác giả n4ze3m, mô hình tổng hợp waveform trực tiếp từ pitch (cao độ), nhiễu (noise) và learned filter (bộ lọc học được) mà không cần neural vocoder chạy rời phía sau.\n- **Frontend**: Thay thế bảng âm vị tiếng Anh bằng bảng âm vị tiếng Đức của eSpeak NG (`de`, 45 phonemes). Để tối ưu độ trễ, thư viện eSpeak NG được nạp trực tiếp qua `espeakng-loader` trong tiến trình Python (~0,05 ms/cụm từ) thay vì chạy qua WebAssembly/Node.js (~20 ms/cụm từ). Tích hợp bộ chuẩn hóa văn bản cho số, ngày tháng, thời gian và từ viết tắt.\n- **Quy trình huấn luyện 2 giai đoạn**:\n  1. *Khởi tạo & đọc chuẩn*: Huấn luyện từ trọng số ngẫu nhiên qua 81.333 steps trên 22,2 giờ dữ liệu ghi âm tiếng Đức chuẩn (Thorsten-Voice TV-2022.10-Neutral và HUI-Audio-Corpus-German speaker Hokuspokus, đều CC0) với alignment từ wav2vec2.\n  2. *Hội thoại hoá (Conversational Fine-tuning)*: Thiết kế 2 giọng ảo (`DE-F` và `DE-M`) bằng Qwen3-TTS 1.7B VoiceDesign, sau đó dùng Qwen3-TTS 1.7B Base sinh 7,9 giờ giọng nói từ 4.491 câu thoại (1.692 câu đàm thoại đời thường dạng xưng hô 'du' và 2.799 câu đa dạng từ vựng). Fine-tune tiếp 23.000 steps trên tập này.\n- **Tối ưu suy luận**: ONNX graph được định hình riêng cho CPU (loại bỏ padding/mask, gộp linear layer thành phép nhân ma trận đơn, biến đổi Fourier thành phép nhân ma trận). Hỗ trợ quantization INT8 cho acoustic layers.\n- **Watermark AI**: Tích hợp watermark phổ tần số 2–8 kHz mờ 22 dB dưới ngưỡng phổ năng lượng (tuân thủ Article 50(2) EU AI Act) mà không ảnh hưởng tốc độ suy luận.",
+  "setup": "Đánh giá trên 30 câu đàm thoại kiểm thử chưa từng xuất hiện trong tập huấn luyện, chạy trên desktop CPU với ONNX Runtime 1.32. Tốc độ đo bằng số giây âm thanh tạo ra trên mỗi giây tính toán (real-time factor nghịch đảo). Độ rõ lời được đo bằng Word Error Rate (WER) phiên âm qua Whisper small tiếng Đức. So sánh với Piper medium (`de_DE-thorsten-medium`, `de_DE-kerstin-medium`) và apptor-tiny-tts (`F2`, `M2`). Hỗ trợ định dạng PyTorch, ONNX, export sang sherpa-onnx cho Android (SherpaTTS), cùng tuỳ chọn post-filter Vocos thử nghiệm.",
+  "results": [
+   "Tốc độ trên 4 CPU threads: tiny-voca-de đạt 269x-270x real-time (tính cả text-to-audio; 276x-280x với riêng model), nhanh hơn gấp ~4,5 lần so với Piper medium (58x-59x) và vượt trội so với apptor-tiny-tts có Vocos (108x). Một câu thông thường chỉ mất khoảng 14 ms xử lý.",
+   "Tốc độ trên 1 CPU core: tiny-voca-de đạt 124x real-time, so với 20x-21x của Piper medium và 47x-48x của apptor-tiny-tts kèm Vocos.",
+   "Kích thước mô hình: tiny-voca-de chiếm 19,5 MB chứa cả 2 giọng đọc (`DE-F` và `DE-M`), trong khi Piper medium chiếm 63,2 MB cho mỗi giọng đơn lẻ.",
+   "Word Error Rate (Whisper small): tiny-voca-de đạt 5,4% cho cả 2 giọng, thấp hơn đáng kể so với Piper medium (8,5% ở giọng thorsten và 10,8% ở giọng kerstin) và cạnh tranh với apptor-tiny-tts (4,5% - 7,4%).",
+   "Khả năng phát hiện Watermark AI: Phát hiện thành công 74/74 đoạn âm thanh (0,5–7s), giữ được 73/74 đoạn sau nén MP3 64 kbit/s, tỷ lệ báo động giả 0/1.440 trên các tập đối chứng."
+  ],
+  "limitations": "Chỉ hỗ trợ tiếng Đức (từ tiếng Anh bị phát âm theo kiểu tiếng Đức). Chỉ đi kèm sẵn 2 giọng nói, việc thêm giọng mới bắt buộc phải thu âm và fine-tune lại (không hỗ trợ zero-shot voice cloning hay kiểm soát cảm xúc). Bộ tạo waveform siêu nhỏ có thể tạo tiếng vo ve (buzz) nhẹ hoặc âm sắc kim loại ở dải 2-5 kHz trên loa điện thoại (cần post-filter Vocos để giảm bớt nhưng tăng dung lượng/tính toán). Chưa hỗ trợ streaming audio chunk.",
+  "takeaways": "Là lựa chọn xuất sắc cho các hệ thống đàm thoại tiếng Đức trên thiết bị biên (edge devices, Android, CPU thấp) yêu cầu độ trễ cực thấp, bộ nhớ dưới 20 MB và ngữ điệu tự nhiên, chứng minh pipeline chưng cất dữ liệu hội thoại từ Qwen3-TTS vào kiến trúc sub-5M thông số hoạt động hiệu quả.",
+  "strengths": [
+   "Tốc độ suy luận CPU vượt trội (tới 270x real-time)",
+   "Kích thước siêu nhỏ 19,5 MB cho cả 2 giọng",
+   "Chất giọng đàm thoại tự nhiên hơn các mô hình audiobook",
+   "Tích hợp sẵn watermark âm học chuẩn EU AI Act",
+   "Hỗ trợ export ONNX và sherpa-onnx cho Android"
+  ],
+  "weaknesses": [
+   "Chỉ hỗ trợ tiếng Đức đơn ngữ",
+   "Không hỗ trợ zero-shot cloning hay kiểm soát cảm xúc",
+   "Có thể xuất hiện tiếng kim loại/buzz nhẹ trên loa nhỏ",
+   "Chưa có tính năng streaming"
+  ],
+  "context": "Dự án mã nguồn mở do tác giả cá nhân marselnenaj phát triển và công bố trên GitHub, xây dựng dựa trên kiến trúc tiny-voca của n4ze3m."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

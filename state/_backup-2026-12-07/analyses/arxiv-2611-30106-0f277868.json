@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.30106",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Ý tưởng kết hợp sóng siêu âm phát/thu bằng loa-micro có sẵn để đo chuyển động cơ học cơ mặt rồi nhúng trực tiếp làm watermark động cho tiếng nói thoại là cách tiếp cận rất mới và sáng tạo.",
+  "credibility": "Bản thảo đăng tải trên arXiv đến từ các viện nghiên cứu và công ty có uy tín (UMass, Amazon, Bloomberg, IU Bloomington), tài liệu thực hiện nghiêm túc nhưng chưa qua bình duyệt xuất bản chính thức.",
+  "technical": "Thiết kế kỹ thuật hoàn chỉnh và bài bản từ trích xuất I/Q siêu âm, fusion FiLM, loss căn chỉnh contrastive đa mục tiêu, đến tối ưu runtime native bằng Core ML và NCNN.",
+  "impact": "Giải quyết bài toán vishing nhức nhối hiện nay, tuy nhiên rào cản ứng dụng là yêu cầu cả người gọi và người nghe phải cùng sử dụng ứng dụng chuyên biệt hỗ trợ tính năng này.",
+  "evidence": "Thực nghiệm chi tiết với 22 người nói, 8 thiết bị điện thoại, kiểm tra nhiều hình thức tấn công (spoofing, adaptive, partial synthesis) và đo lường độ trễ thực tế trên phần cứng."
+ },
+ "summary": {
+  "tldr": "Ultrasound Watermark là giải pháp xác thực người gọi điện thoại thời gian thực bằng cách liên kết âm thanh tiếng nói với chuyển động phát âm (orofacial motion) thông qua sóng siêu âm phát/thu bằng chính loa và micro có sẵn của smartphone. Hệ thống tạo watermark động nhúng trực tiếp vào luồng thoại để phía người nghe kiểm tra tính nhất quán giữa tiếng nói và cử động cơ học, qua đó ngăn chặn các cuộc gọi lừa đảo mạo danh (vishing) dùng giọng nói tổng hợp (TTS), chuyển đổi giọng (VC) hay replay.",
+  "problem": "Các cuộc tấn công mạo danh qua điện thoại (voice phishing/vishing) ứng dụng TTS/VC gây thiệt hại tài chính nghiêm trọng và qua mặt tai người nghe thông thường. Các giải pháp phòng thủ hiện tại (deepfake detection, digital watermarking, liveness detection) thường chạy offline, suy giảm mạnh dưới biến dạng codec/telephony, hoặc chỉ kiểm tra liveness cơ bản mà không ràng buộc vật lý tiếng nói với cử động phát âm thời gian thực.",
+  "method": "Hệ thống bao gồm hai thành phần triển khai trực tiếp trên smartphone (iOS/Android) không cần phần cứng ngoài: (1) **Watermark Generator (phía người gọi)**: Smartphone liên tục phát tín hiệu siêu âm đa sóng mang $u(t) = \\sum_{i=0}^5 \\cos(2\\pi (f_0 + i \\times \\Delta f)t)$ với $f_0 = 20\\text{ kHz}$ và $\\Delta f = 300\\text{ Hz}$, thu lại phản xạ cử động miệng/hàm/má cùng với tiếng nói ở $48\\text{ kHz}$. Bộ lọc FIR và giải điều chế I/Q trích xuất biên độ $A_i(t)$ và pha $\\phi_i(t)$, sau đó tính sai phân biên độ và pha qua 6 sóng mang tạo bản đồ đặc trưng 12 kênh, đưa qua mạng temporal đa nhánh và dilated conv tạo latent siêu âm $h_u$. Tiếng nói được hạ mẫu xuống $16\\text{ kHz}$ và đưa qua mạng tích chập phần dư (lấy cảm hứng từ AudioSeal/Encodec) tạo latent âm thanh $h_a$. Hai luồng được hòa trộn bằng Feature-Wise Linear Modulation (FiLM): $z = (1 + \\gamma) \\odot h_a + \\beta$ với $\\gamma = \\sigma(g_{\\text{scale}}(h_u))$, $\\beta = g_{\\text{shift}}(h_u)$, sau đó giải mã bằng mạng transposed conv để nhúng watermark $x_w = x_a + \\alpha w$. (2) **Watermark Detector (phía người nghe)**: Trích xuất latent bằng Encodec-style encoder, upsampling và đầu $1 \\times 1$ conv + softmax tính xác suất watermark trên từng frame. Hệ thống được huấn luyện kết thúc-đến-kết thúc với 3 hàm mất mát: localization loss (NLL), alignment loss dạng contrastive hinge-margin ($L_{\\text{align}} = (1 - \\cos(h_a, h_u^+)) + \\max(0, \\cos(h_a, h_u^-) - \\delta)$), và perceptual loss tổng hợp ($L_{\\text{mel}} + 2L_{\\text{msspec}} + L_{\\text{sisnr}} + 10L_{\\text{loud}}$). Cơ chế streaming cửa sổ trượt (sliding-window) và speech gating theo RMS ($>0.05$) đảm bảo trễ thấp.",
+  "setup": "Tập dữ liệu thu thập gồm hơn 2.000 câu thoại (hơn 1.700 bản ghi thật từ 22 người nói, 150 mẫu TTS dùng WaveNet/Tacotron 2/FastSpeech, 150 mẫu VC dùng VAE/GAN/Diffusion) qua 8 thiết bị (4 iPhone, 4 Android) tại 4 môi trường (văn phòng, ngoài trời, lab, nhà) và 2 chế độ gọi (loa ngoài, tai nghe earpiece). Chia train/val/test theo tỉ lệ 80%/10%/10%. Mô hình huấn luyện trên 1 GPU NVIDIA RTX 5090 32GB (AudioCraft, batch size 16, 700k bước). Đánh giá tấn công: Audio-only, Random Ultrasound, Speech-synchronized Ultrasound, Adaptive Adversarial (Black/Grey/White-box), Partial Synthesis (so sánh với Nes2Net, AASIST3, CodecFake), và kiểm thử biến dạng mạng thoại (VoIP codecs, in-call distortions). Thử nghiệm người dùng (8 người, thang đo Likert 1-5).",
+  "results": [
+   "Khả năng phát hiện tấn công spoofing (với alpha = 1.0): Đạt AUC 1.00 và FPR 0.01 cho cả Audio-only replay và Audio-only synthesis; AUC 1.00 và FPR 0.00 cho Random ultrasound + replay/synthesis; đạt AUC 0.84 (FPR 0.37) cho Synchronized ultrasound + replay và AUC 0.88 (FPR 0.30) cho Synchronized ultrasound + synthesis; AUC trung bình toàn bộ đạt 0.95 với FPR 0.12.",
+   "Tấn công tổng hợp từng phần (Partial Synthesis Attacks): Khi tỉ lệ âm thanh tổng hợp r = 0.1, các mô hình baseline Nes2Net, CodecFake và AASIST3 đều có ASR = 1.0 (hoàn toàn bị qua mặt), trong khi Ultrasound Watermark giữ ASR thấp ở mức 0.30 (ở r = 0.5 là 0.26).",
+   "Độ trễ và hiệu năng biên (On-Device Inference): Độ trễ sinh watermark là 15.28 ms đến 23.54 ms trên các dòng iPhone (17 Pro, 16 Pro Max, 14 Pro Max) và 19.27 ms trên Samsung Z Fold 7; độ trễ kiểm tra watermark đều dưới 8 ms trên flagship và dưới 22 ms trên điện thoại cũ (Motorola Edge); tổng độ trễ tính toán duy trì < 200 ms cho đoạn âm thanh 200 ms.",
+   "Chất lượng âm thanh (Perceptual Quality): Âm thanh nhúng watermark đạt PESQ 3.99, SI-SNR 25.6 dB, STOI 0.922; đánh giá người dùng cho thấy điểm intelligibility đạt 4.5/5.0 (tương đương âm thanh gốc 4.5/5.0) và độ nhận biết tạp âm artifact ở mức thấp 2.2/5.0 (so với gốc 1.2/5.0).",
+   "Độ bền trước nén thoại (VoIP Codec Transcoding): Giữ vững TPR 0.98 (FPR 0.19) trên G.711 mu/A-law 64 kbps và TPR 0.97 (FPR 0.20) trên Opus 96 kbps; tuy nhiên suy giảm mạnh trên Opus 48 kbps (TPR 0.08, FPR 0.50) và Speex 16 kbps (TPR 0.06, FPR 0.01)."
+  ],
+  "limitations": "Tấn công phát lại có cử động nhép đồng bộ (speech-synchronized ultrasound) khiến FPR tăng lên 0.30–0.37 do đặc trưng cử động phát âm giữa các người nói có sự tương đồng; bị suy giảm nghiêm trọng trước các bộ lọc cắt dải tần hẹp (Band-pass AUC 0.76, High-pass AUC 0.54) và nén bitrate thấp (AAC compression AUC 0.46, TPR 0.01; Opus 48 kbps TPR 0.08); tấn công hai lớp watermark (Double-watermark attack) với ultrasound đồng bộ đạt ASR 0.46.",
+  "takeaways": "Khái niệm ràng buộc vật lý chéo phương thức (acoustic + ultrasonic Doppler/amplitude sensing) mở ra hướng đi khả thi để ngăn deepfake trong đàm thoại trực tiếp thời gian thực trên thiết bị di động mà không cần thêm cảm biến ngoài, nhưng cần lưu ý vấn đề tương thích codec thoại băng thông thấp và hiện tượng nhép miệng theo âm thanh.",
+  "strengths": [
+   "Không cần thêm phần cứng phụ trợ",
+   "Trễ tính toán thấp dưới 200 ms",
+   "Chất lượng âm thanh cao (PESQ 3.99)",
+   "Chống partial synthesis vượt trội baseline",
+   "Chạy native trên cả iOS và Android"
+  ],
+  "weaknesses": [
+   "FPR cao khi kẻ xấu nhép miệng đồng bộ",
+   "Kém bền trước nén bitrate thấp (AAC/Opus-48k)",
+   "Cần cả hai đầu cuộc gọi cài cùng app"
+  ],
+  "context": "Nhóm tác giả đến từ Bloomberg L.P., University of Massachusetts Amherst, Indiana University Bloomington, University of Maryland Baltimore County và Amazon; công bố trên arXiv (cs.CR)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

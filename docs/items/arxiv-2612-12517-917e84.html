@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="f2631a61">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speak Early, Commit Late: An Anchor-Producer Architecture for Thinking While Speaking in a Full-Duplex Voice Model · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W51</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · CRON 08:00</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">360</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">12</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W51</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">360</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">12</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W51.html">Issue 2026-W51</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-voice-agent" href="../feed.html?topic=Voice%20Agent">Voice &amp; Duplex</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="kicker-accent num">RANK #1 TIED · 2026-W51</span><span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span><span class="mono-tag">HF Daily Papers</span><span class="mono-tag">Papers with Code</span>  </div>
+
+  <h1 class="article-title">Speak Early, Commit Late: An Anchor-Producer Architecture for Thinking While Speaking in a Full-Duplex Voice Model</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text" title="Listed by arXiv, HF Daily Papers, Papers with Code inside the crawl window">Found <time class="num">Dec 9, 2026</time></span>
+<span class="dot-sep" aria-hidden="true">·</span>
+<span class="meta-text" title="Original publication / creation date">Pub <time class="num">Dec 8, 2026</time></span>
+</div>
+        <div class="byline-authors">Jie Jin, Ziyin Ma, Min Yin, Jinyu Chen, Haigang Song, Zhaoyi Zhang, Shude Yang, Yu Yao</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2612.12517" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2612.12517" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://github.com/adventists-ai/sophon-realtime" target="_blank" rel="noopener">Code <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2612-12517-917e84">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Streaming">Streaming</a>
+        <a class="mini-tag" href="../feed.html?tag=Full-Duplex">Full-Duplex</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=VoiceBench">VoiceBench</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=MMAU%20/%20MMAR">MMAU / MMAR</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2612-12517-917e84" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2612-12517-917e84" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2612-12517-917e84" data-compare-title="Speak Early, Commit Late: An Anchor-Producer Architecture for Thinking While Speaking in a Full-Duplex Voice Model" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2612-12517-917e84">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{jin2026speak,\n  title={{Speak Early, Commit Late: An Anchor-Producer Architecture for Thinking While Speaking in a Full-Duplex Voice Model}},\n  author={Jie Jin and Ziyin Ma and Min Yin and Jinyu Chen and Haigang Song and Zhaoyi Zhang and Shude Yang and Yu Yao},\n  year={2026},\n  eprint={2612.12517},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2612.12517}\n}", "brief": "**Speak Early, Commit Late: An Anchor-Producer Architecture for Thinking While Speaking in a Full-Duplex Voice Model** (`Voice \u0026 Duplex`, 80.0/100, 2026-W51)\n\u003e B\u00e1o c\u00e1o gi\u1edbi thi\u1ec7u Sophon-Realtime v2, m\u00f4 h\u00ecnh tho\u1ea1i full-duplex 29B m\u00e3 ngu\u1ed3n m\u1edf (Apache-2.0) ch\u1ea1y tr\u00ean m\u1ed9t GPU 80 GB, s\u1eed d\u1ee5ng ki\u1ebfn tr\u00fac Anchor\u2013Producer (Anchor\u2013EP) \u0111\u1ec3 v\u1eeba n\u00f3i s\u1edbm v\u1eeba suy lu\u1eadn ng\u1ea7m. Nh\u1edd commitment policy ng\u0103n n\u00f3i ra k\u1ebft lu\u1eadn tr\u01b0\u1edbc khi suy lu\u1eadn xong v\u00e0 c\u01a1 ch\u1ebf pacing theo t\u1ed1c \u0111\u1ed9 gi\u1ecdng n\u00f3i, h\u1ec7 th\u1ed1ng n\u00e2ng \u0111\u1ed9 ch\u00ednh x\u00e1c n\u00f3i tr\u00ean Big Bench Audio t\u1eeb 52.7% l\u00ean 97.6% (b\u1ea3n ph\u00e1t h\u00e0nh \u0111\u1ea1t 97.1%) trong khi \u00e2m thanh \u0111\u1ea7u ti\u00ean ph\u00e1t s\u1edbm h\u01a1n 4.4 s so v\u1edbi ngh\u0129 tr\u01b0\u1edbc n\u00f3i sau.\n- M\u1ed9t m\u00f4 h\u00ecnh 27B ch\u1ea1y ba vai tr\u00f2\n- Commitment policy gi\u1ea3m retraction r\u00f5 r\u1ec7t\n- \u0110\u1ed1i ch\u1ee9ng c\u00f9ng tr\u1ecdng s\u1ed1 c\u1ef1c k\u1ef3 ch\u1eb7t ch\u1ebd\n[Source](https://arxiv.org/abs/2612.12517) \u00b7 [PDF](https://arxiv.org/pdf/2612.12517) \u00b7 [Code](https://github.com/adventists-ai/sophon-realtime) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2612-12517-917e84.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 80.0 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">80.0</span>
+      <span class="mss-max num">/100</span>
+    </div>
+      <span class="mss-rank num">#1 TIED</span>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span>          </span>
+          <span class="mss-val num">5/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>Báo cáo giới thiệu <strong>Sophon-Realtime v2</strong>, mô hình thoại full-duplex 29B mã nguồn mở (Apache-2.0) chạy trên một GPU 80 GB, sử dụng kiến trúc <strong>Anchor–Producer (Anchor–EP)</strong> để vừa nói sớm vừa suy luận ngầm. Nhờ <strong>commitment policy</strong> ngăn nói ra kết luận trước khi suy luận xong và cơ chế <strong>pacing</strong> theo tốc độ giọng nói, hệ thống nâng độ chính xác nói trên Big Bench Audio từ 52.7% lên 97.6% (bản phát hành đạt 97.1%) trong khi âm thanh đầu tiên phát sớm hơn 4.4 s so với nghĩ trước nói sau.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>A voice assistant must start replying within a second, but a hard question needs seconds of reasoning. A live news anchor faces the same constraint: the anchor keeps the programme flowing without dead air, while an executive producer (EP) in the earpiece works out the facts, figures and conclusions. We build this division of labour into one full-duplex audio-language model: in Sophon-Realtime v2, a single 27B model on one GPU judges when the user has finished, reasons privately from the user's audio as the EP, and speaks as the anchor, clause by clause, reading whatever reasoning has arrived. The central question is when a spoken utterance may commit to an answer, since once heard it can only be retracted. Our commitment policy lets the anchor talk freely but not state a verdict or a number until the EP supports it. On the same weights and 1,000 Big Bench Audio questions, with thinking while speaking already in place, this policy alone raises the accuracy of the spoken answer from 83.1% to 97.6% and cuts retractions from 11.6% to 2.2% (159 questions corrected, 14 lost), for 0.34 s of extra delay to the first sound. Pacing, which lets the anchor write its next clause only when the queued speech is about to run out, holds its output to the speed of speech and leaves the compute to the EP. Against answering directly, the full structure raises Big Bench Audio from 52.7% to 97.6% (+40 to +51 points in each question type), VoiceBench BBH from 68.0 to 88.5 and MMSU from 59.2 to 82.3, and speaks 4.4 s earlier than thinking first. The released 29B system scores 97.1% judged on the audio it actually speaks, above every OpenAI realtime model on the public leaderboard. We also describe how the roles are trained to cooperate, where the structure helps and where it does not, and engineering lessons. Weights, code and evaluation scripts are released (Apache-2.0).</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Dec 14, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Trợ lý thoại full-duplex đối mặt mâu thuẫn căn bản: người dùng kỳ vọng phản hồi trong khoảng 1 s để tránh khoảng lặng chết, nhưng câu hỏi suy luận cần nhiều giây để tính toán. Trả lời trực tiếp cho độ chính xác gần mức đoán ngẫu nhiên (52.7% trên Big Bench Audio), còn suy nghĩ xong mới nói gây độ trễ 5.58 s. Ngay cả khi vừa nghĩ vừa nói đồng thời (TWS), lời đã nói không thể xóa ngầm nên cam kết đáp án quá sớm buộc phải đính chính (11.6% retraction) và làm giảm độ chính xác âm thanh xuống 83.1%.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p><strong>Kiến trúc một trọng số, ba vai trò</strong>: <strong>DuplexJev-27B</strong> (nền Qwen3.8-27B có native reasoning, gắn frozen speech encoder + MLP connector, nhận thẳng audio không qua ASR) chạy chung một GPU 80 GB với model TTS 2B (<strong>Sophon-TTS-Flash</strong>). Cùng một bộ trọng số đảm nhiệm ba vai trò đồng thời qua các prompt khác nhau: (1) <strong>Turn judge</strong> phân loại 4 trạng thái (<code>finished</code>, <code>still talking</code>, <code>back-channel</code>, <code>hesitating</code>) tại các mốc năng lượng thấp 0.2–2.0 s (ngưỡng <span class="math inline">P(\text{finished})</span> giảm từ 0.7 xuống 0.15, tự động lấy lượt sau 2 s); (2) <strong>Executive Producer (EP)</strong> khởi chạy phỏng đoán sau 0.2 s im lặng (0.05 s với lượt dưới 6 s), suy luận ngầm tối đa 1,600 token và bị hủy nếu người dùng nói tiếp; (3) <strong>Anchor</strong> bắt đầu nói ngay khi nhận lượt, sinh từng mệnh đề (clause) dựa trên phần suy luận đã có và stream theo ký tự tới TTS (~0.1 s ra tiếng đầu tiên).</p>
+<p><strong>Hai cơ chế cốt lõi</strong>: (a) <strong>Commitment policy</strong> chặn mọi mệnh đề mở đầu bằng phán quyết trần (<code>yes</code>, <code>no</code>, <code>valid</code>...), chứa phán quyết tính hợp lệ hoặc con số khi EP chưa xong; anchor sinh cụm câu giờ tối đa 2 lần, chờ tối đa 3 s rồi viết lại, và không được kết thúc câu trả lời trước EP (chờ tối đa 8 s). (b) <strong>Pacing</strong> chỉ gọi mệnh đề kế tiếp khi phần âm thanh còn lại dưới 1.2 s, phải tính cả văn bản đã viết nhưng chưa kịp tổng hợp tiếng và đóng phiên TTS khi chờ để tránh mô hình TTS bị đói chữ và cắt mất câu chốt; đồng thời giải phóng batch GPU cho EP (xong ở 6.03 s thay vì 6.78 s).</p>
+<p><strong>Huấn luyện hợp tác</strong>: sau bước alignment và listening/dialogue LoRA, anchor học từ <em>clause-level teacher rollouts</em> (phát dòng suy luận 35–51 token/s theo đồng hồ giả lập, tính loss chỉ trên mệnh đề kế tiếp, loại bỏ mẫu đoán sớm/sai); EP học suy luận ngắn gọn qua 2 vòng group-relative step (lấy mẫu 8 chuỗi/câu, thưởng chuỗi đúng trong 400 token và ngắn hơn, giảm trung vị từ 313 xuống 214 token), kết hợp replay quỹ đạo từng mệnh đề để tránh xung đột giữa các vai trò.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p><strong>Benchmarks</strong>: Big Bench Audio (1,000 câu suy luận nói, 4 nhóm <span class="math inline">\times</span> 250), Full-Duplex-Bench v1.0 (727 mẫu), VoiceBench (BBH 1,000; MMSU 3,074; OpenBookQA 455; SD-QA 11 giọng vùng miền; AlpacaEval/CommonEval/WildVoice; IFEval 345; AdvBench 520).</p>
+<p><strong>Giao thức đánh giá</strong>: phát audio thời gian thực; ghi lại âm thanh phản hồi, nhận dạng bằng <code>whisper-large-v3-turbo</code> và chấm nghiêm ngặt bởi <code>GPT-4.1</code> (temperature 0; thiếu đáp án rõ hoặc mâu thuẫn đều tính sai).</p>
+<p><strong>Chỉ số</strong>: strict spoken accuracy, first-stated answer accuracy, retraction rate, trung vị độ trễ tính từ cuối câu hỏi (first sound, reasoning complete, answer spoken).</p>
+<p><strong>So sánh &amp; Triển khai</strong>: đối chứng cùng bộ trọng số (Direct, TWS, TWS + hold concl., Full, Think first; ablation pacing trên 200 câu) và bảng xếp hạng Artificial Analysis. Chạy trên 1 GPU 80 GB; mở mã nguồn serving, script đánh giá và trọng số (bản 29B và 4-bit) theo giấy phép Apache-2.0.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>Big Bench Audio đối chứng cùng trọng số (1,000 câu)</strong>: Full (0.2 s start) đạt <strong>97.6%</strong> spoken accuracy, <strong>97.0%</strong> first-answer accuracy và <strong>2.2%</strong> retraction, tăng <strong>+44.9 điểm</strong> so với Direct (52.7%, 95% CI [41.6, 48.1]) và <strong>+14.5 điểm</strong> so với TWS không có commitment policy (83.1%, 11.6% retraction), tiệm cận Think first (98.1%, <span class="math inline">p=0.38</span>) trong khi tiếng đầu tiên đến ở <strong>1.22 s</strong> (sớm hơn 4.4 s so với 5.58 s của Think first).</li>
+<li><strong>So với bảng xếp hạng Big Bench Audio</strong>: bản phát hành 29B đạt <strong>97.1%</strong> spoken accuracy (first sound 1.15 s, reasoning xong 6.2 s, nói đáp án 12.3 s), vượt mọi mô hình realtime của OpenAI (GPT-Realtime-2 High: 96.6%), vượt Gemini 3.8 Live (91.7%), cao hơn <strong>+39 điểm</strong> so với mô hình S2S mở tốt nhất trước đó trên bảng xếp hạng (Sophon-Realtime v1 đạt 81.8%) và chỉ kém hệ thống đóng đứng đầu (Qwen Audio 3.0 Realtime Plus: 99.2%) 2.1 điểm.</li>
+<li><strong>VoiceBench cùng trọng số</strong>: Anchor–EP tăng mạnh các tác vụ suy luận như BBH (<strong>68.0 → 88.5</strong>, +20.5), MMSU (<strong>59.2 → 82.3</strong>, +23.1), OpenBookQA (<strong>90.1 → 93.6</strong>, +3.5), nhưng chỉ tăng nhẹ SD-QA (<strong>43.7 → 47.0</strong>, +3.3) và giảm mạnh IFEval (<strong>66.9 → 50.1</strong>, −16.8); điểm tổng VoiceBench đạt 78.0 so với 82.8 của bản v1.</li>
+<li><strong>Full-Duplex-Bench v1.0 (727 mẫu)</strong>: v2 đạt trung bình <strong>98.2</strong> (v1: 84.3), giảm mạnh tỷ lệ cướp lời sai khi người dùng ngập ngừng (<strong>3.2% / 0.0%</strong> real/synthetic vs 35.2% / 22.6%) và back-channel (<strong>0.0%</strong> vs 34.5%), dừng khi bị ngắt lời <strong>100%</strong>, nhưng độ trễ lấy lượt tăng lên <strong>2.32 s</strong> (v1: 0.64 s).</li>
+<li><strong>Ablation pacing (200 câu)</strong>: tính cả chữ đã chờ phát và đóng TTS khi đợi giữ <strong>97.0%</strong> spoken accuracy (so với tụt xuống <strong>83.5%</strong> nếu để mở TTS), rút ngắn câu trả lời từ 34 xuống <strong>25 từ</strong> và nói đáp án sớm hơn 1.9 s (<strong>10.1 s</strong> vs 12.0 s).</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Mọi mức tăng đều chỉ đo trên benchmark tiếng Anh công khai và chưa có nghiên cứu người nghe (listening study) để kiểm chứng người dùng có thích nghe dẫn dắt vấn đề hơn chờ im lặng hay không, bởi thời điểm nói ra đáp án thực tế chậm hơn (12.5 s vs 5.6 s ở Think first). Commitment policy hiện dựa trên luật cho từ phán quyết/con số tiếng Anh–Trung, chưa bao phủ tên riêng/thực thể (khiến SD-QA tăng thấp) và làm giảm mạnh IFEval (−16.8). Cơ chế pacing sửa lỗi mới chỉ đánh giá trên 200 câu; điểm bảng xếp hạng là tự đo qua Whisper + GPT-4.1 chưa tách sai số của ASR/judge; dùng chung trọng số gây nhiễu chéo giữa các vai trò khi fine-tune.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Kiến trúc Anchor–EP đặc biệt hữu ích cho voice agent thực tế cần tính toán (báo giá, kiểm tra lịch/điều kiện, gia sư, so sánh phương án), ít giá trị với hội thoại xã giao hay hỏi đáp một từ. Ba bài học kỹ thuật rất đáng áp dụng ngay: (1) không bao giờ để streaming TTS bị đói văn bản—phải đóng phiên hoặc lấp đầy lời nói khi chờ; (2) TTS nhanh hơn sẽ làm lộ lỗi turn-taking nên cần cửa sổ xác nhận tường minh (0.5 s cho lượt &gt; 6 s); (3) khi fine-tune LoRA phải đảm bảo suy luận và đáp án nhất quán (thought–answer agreement) kèm replay quỹ đạo mệnh đề, và hướng tối ưu lâu dài là tách adapter riêng cho từng vai trò trên cùng backbone.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2612-12517-917e84">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W51</span>
+<span class="rank-inline num">TOP =9</span><span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span><span class="code-tag">CODE</span>            <span class="related-score num">71.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/hf-model-adventists-ai-sophon-realtime-v2-29b-22eb95.html">adventists-ai/Sophon-Realtime-v2-29B</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">MMAU / MMAR</span>
+              <span class="reason-pill">VoiceBench</span>
+              <span class="reason-pill">Full-Duplex</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="hf-model-adventists-ai-sophon-realtime-v2-29b-22eb95" data-compare-title="adventists-ai/Sophon-Realtime-v2-29B" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W43</span>
+<span class="rank-inline num">TOP =1</span><span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span>            <span class="related-score num">91.3</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-17780-6f5861.html">Full-duplex Spoken Language Modeling with Discrete Diffusion</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">MMAU / MMAR</span>
+              <span class="reason-pill">VoiceBench</span>
+              <span class="reason-pill">Full-Duplex</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-17780-6f5861" data-compare-title="Full-duplex Spoken Language Modeling with Discrete Diffusion" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W40</span>
+<span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span><span class="code-tag">CODE</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2609-13814-46297c.html">Realtime-Venus: A full-duplex interaction system with asynchronous delegation</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">MMAU / MMAR</span>
+              <span class="reason-pill">VoiceBench</span>
+              <span class="reason-pill">Full-Duplex</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2609-13814-46297c" data-compare-title="Realtime-Venus: A full-duplex interaction system with asynchronous delegation" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W41</span>
+<span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2609-34461-f78ae7.html">CharDuplex: Building Character-Consistent Full-Duplex Spoken Dialogue Models</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">MMAU / MMAR</span>
+              <span class="reason-pill">VoiceBench</span>
+              <span class="reason-pill">Full-Duplex</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2609-34461-f78ae7" data-compare-title="CharDuplex: Building Character-Consistent Full-Duplex Spoken Dialogue Models" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W40</span>
+<span class="rank-inline num">TOP 4</span><span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span>            <span class="related-score num">85.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2609-14005-b13af6.html">StepAudio 3 Realtime Technical Report</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">MMAU / MMAR</span>
+              <span class="reason-pill">Full-Duplex</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2609-14005-b13af6" data-compare-title="StepAudio 3 Realtime Technical Report" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W51">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/arxiv-2612-15097-7beab3.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W51 · #=1</span>
+            <span class="pager-title">WeMM-Embedding-Omni: Pushing the Embedding Frontier Across Modalities, Tasks, and Scales</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2612-13983-228d8e.html">
+            <span class="pager-dir">Next in 2026-W51 · #3<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">Decoupled Dual-Consumer Manifold Distillation: Accelerating Frozen Hierarchical Speech Models</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W51.html">Issue 2026-W51</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">80.0</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+            <span class="dossier-rank num">#1 TIED IN 2026-W51</span>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 247.5,109.57 203.26,197.54 116.74,197.54 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="247.5" cy="109.57" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Ý tưởng phân tách thinker–talker và pacing đã có tiền lệ, nhưng việc hợp nhất 3 vai trò vào một bộ trọng số full-duplex cùng commitment policy đo trên âm thanh thực, clause-level rollout và cơ chế pacing tính văn bản chờ phát mang lại đóng góp thiết kế mới mẻ và sắc nét.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 5/5: Độ sâu kỹ thuật và hệ thống xuất sắc: thiết kế trọn vẹn từ mô hình 29B một GPU, huấn luyện clause-level rollout và group-relative brevity cho EP, đến phân tích định lượng lỗi đói văn bản của streaming TTS, cửa sổ xác nhận turn-taking và chống quên hợp tác khi fine-tune LoRA.</title>Technical <tspan class="radar-value">5</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Thực nghiệm đối chứng cùng trọng số trên 1,000 câu Big Bench Audio kèm khoảng tin cậy bootstrap và kiểm định McNemar, cùng kết quả trên VoiceBench và Full-Duplex-Bench rất thuyết phục, nhưng còn thiếu listening study của người dùng và ablation pacing mới chỉ chạy trên 200 câu.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Tác động thực tiễn lớn cho voice agent thời gian thực với trọng số 29B/4-bit, mã serving và bộ đánh giá mở hoàn toàn theo Apache-2.0, đạt hiệu năng vượt mọi mô hình realtime của OpenAI trên Big Bench Audio cùng tín hiệu cộng đồng tốt (822 GitHub stars, 48 HF upvotes).</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Báo cáo từ Adventists AI cùng các đại học uy tín, trình bày minh bạch cả điểm tự đo, các hạn chế (IFEval, SD-QA) lẫn các hướng thử nghiệm thất bại, kèm mã nguồn và trọng số mở Apache-2.0, dù hiện là preprint arXiv chưa qua bình duyệt.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Ý tưởng phân tách thinker–talker và pacing đã có tiền lệ, nhưng việc hợp nhất 3 vai trò vào một bộ trọng số full-duplex cùng commitment policy đo trên âm thanh thực, clause-level rollout và cơ chế pacing tính văn bản chờ phát mang lại đóng góp thiết kế mới mẻ và sắc nét.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Báo cáo từ Adventists AI cùng các đại học uy tín, trình bày minh bạch cả điểm tự đo, các hạn chế (IFEval, SD-QA) lẫn các hướng thử nghiệm thất bại, kèm mã nguồn và trọng số mở Apache-2.0, dù hiện là preprint arXiv chưa qua bình duyệt.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span>                </span>
+                <span class="crit-val num">5/5</span>
+              </dt>
+              <dd>Độ sâu kỹ thuật và hệ thống xuất sắc: thiết kế trọn vẹn từ mô hình 29B một GPU, huấn luyện clause-level rollout và group-relative brevity cho EP, đến phân tích định lượng lỗi đói văn bản của streaming TTS, cửa sổ xác nhận turn-taking và chống quên hợp tác khi fine-tune LoRA.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Tác động thực tiễn lớn cho voice agent thời gian thực với trọng số 29B/4-bit, mã serving và bộ đánh giá mở hoàn toàn theo Apache-2.0, đạt hiệu năng vượt mọi mô hình realtime của OpenAI trên Big Bench Audio cùng tín hiệu cộng đồng tốt (822 GitHub stars, 48 HF upvotes).</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thực nghiệm đối chứng cùng trọng số trên 1,000 câu Big Bench Audio kèm khoảng tin cậy bootstrap và kiểm định McNemar, cùng kết quả trên VoiceBench và Full-Duplex-Bench rất thuyết phục, nhưng còn thiếu listening study của người dùng và ablation pacing mới chỉ chạy trên 200 câu.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Một mô hình 27B chạy ba vai trò</li><li>Commitment policy giảm retraction rõ rệt</li><li>Đối chứng cùng trọng số cực kỳ chặt chẽ</li><li>Bài học kỹ thuật streaming TTS rất thực tế</li><li>Mở mã nguồn và trọng số Apache-2.0</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Chưa có đánh giá cảm nhận người nghe</li><li>Commitment policy dựa luật, chưa xử lý thực thể</li><li>Giảm mạnh IFEval và tổng điểm VoiceBench</li><li>Pacing sửa lỗi mới thử trên 200 câu</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Jie Jin và cộng sự (Adventists AI, Zhejiang University, University of Virginia, University of Sydney); technical report Sophon-Realtime v2 trên arXiv tháng 12/2026 kèm phát hành mở Apache-2.0.</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

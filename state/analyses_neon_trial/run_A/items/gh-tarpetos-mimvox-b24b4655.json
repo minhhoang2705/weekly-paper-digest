@@ -1,0 +1,79 @@
+{
+  "run": "run_A",
+  "id": "gh:tarpetos/mimvox",
+  "slug": "gh-tarpetos-mimvox-b24b4655",
+  "kind": "repo",
+  "topic": "TTS",
+  "title": "tarpetos/mimvox",
+  "analyzed_week": "2026-W47",
+  "old_total": 46.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 47.89,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2162,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2162
+      }
+    ],
+    "prompt_token_count": 11823,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 11823
+      }
+    ],
+    "thoughts_token_count": 2712,
+    "total_token_count": 16697
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Mimvox là ứng dụng desktop mã nguồn mở chạy hoàn toàn offline để nhân bản giọng nói cá nhân, tổng hợp tiếng nói đa ngôn ngữ (~60+ ngôn ngữ), đọc sách nói và lồng tiếng video. Hệ thống kết hợp kiến trúc UI bằng Rust với Python speech engine gồm zero-shot TTS (OmniVoice, VoxCPM2, Chatterbox, HolosTTS) và hậu xử lý âm sắc bằng RVC, kèm Local HTTP API tương thích OpenAI và MCP server cho trợ lý AI.",
+    "problem": "Các dịch vụ voice cloning trên đám mây gây lo ngại về quyền riêng tư dữ liệu sinh trắc học giọng nói, trong khi công cụ mã nguồn mở thường rời rạc, khó cài đặt và thiếu quy trình khép kín từ thu âm kiểm định chất lượng đến huấn luyện và triển khai. Mimvox giải quyết vấn đề này bằng một ứng dụng desktop offline duy nhất, bảo đảm dữ liệu thu âm, mô hình và âm thanh đầu ra không rời khỏi máy người dùng.",
+    "method": "Mimvox sử dụng pipeline hai tầng **Zero-shot TTS + RVC timbre refinement**: (1) Từ đoạn thu âm mẫu (`15-30 s` reference clip), **OmniVoice** (k2-fsa) sinh tiếng nói zero-shot ở tần số `24 kHz` cho ~60 ngôn ngữ; người dùng có thể chọn thêm **VoxCPM2**, **Chatterbox**, hoặc **HolosTTS** (đọc tiếng Ukraina theo phoneme kèm trọng âm từ điển và ngữ pháp). (2) Với giọng đã huấn luyện (preset **Standard** 6-7 phút hoặc **Pro** 15-20 phút, kèm kiểm tra SNR, clipping, loudness và độ phủ phoneme), mô hình **RVC** (huấn luyện qua **Applio** với pitch extractor `rmvpe`) chuyển đổi âm sắc đầu ra lên `40 kHz` rồi resample về `44.1 kHz`; khi nói ngôn ngữ khác ngôn ngữ thu âm, tỷ lệ RVC index bị giới hạn tối đa `0.3` để giữ độ rõ lời. Để nói tiếng Anh giọng bản xứ (Native American), hệ thống dùng giọng mẫu Mỹ từ corpus **CMU ARCTIC** rồi chuyển đổi âm sắc bằng **Seed-VC** (zero-shot) hoặc RVC đã huấn luyện. Về kiến trúc hệ thống, ứng dụng viết bằng **Rust** (UI dùng **Rune**, thu/phát âm thanh qua `cpal` và `hound`) giao tiếp bất đồng bộ qua JSON lines trên stdin/stdout với tiến trình con Python (`mimvox_engine`), tách riêng virtualenv cho Applio (`rvc_worker.py`). Engine nạp mô hình theo nhu cầu, tự giải phóng bộ nhớ sau `10 phút` nhàn rỗi và giới hạn bộ nhớ khả dụng cho từng tiến trình để tránh OOM. Ngoài chế độ đọc sách nói đa giọng (dùng **Gemma 4 12B** cục bộ nhận diện người nói) và lồng tiếng video (tách nhạc nền, dịch qua **Whisper** + **NLLB-200 1.3B**, giữ nguyên video stream), Mimvox còn cung cấp API HTTP cục bộ (`POST /v1/audio/speech`, `/rpc`, `/events` SSE), `mimvox-server` headless và `mimvox-mcp`.",
+    "setup": "**Nền tảng & phần cứng:** Windows x64 (CUDA, phát triển trên RTX 4070 12 GB; GPU AMD/Intel chạy CPU), Linux x64 (CUDA; ROCm thử nghiệm trên RX 9070 XT), macOS Apple Silicon M1+ (MPS, kiểm chứng trên M5 Pro); không hỗ trợ Intel Mac (cần PyTorch >= 2.11) và ARM64 Windows/Linux. Khuyến nghị >= `8 GB` VRAM (`12 GB` chạy mọi mô hình); card `4 GB` VRAM + `8 GB` RAM chạy được Chatterbox và HolosTTS. **Dung lượng đĩa:** ~`13 GB` tối thiểu đến ~`30-33 GB` đầy đủ (cần `34-40 GB` trống khi cài). **Ngôn ngữ:** Tiếng Anh, Ukraina và ~60+ ngôn ngữ khác (67 ngôn ngữ có văn bản thu âm hướng dẫn). **Cài đặt & sử dụng:** Bộ cài đặt sẵn (`setup.exe`, `.dmg`, `.AppImage`, `.deb`), biên dịch từ nguồn qua `./setup.sh` + `cargo run --release`, hoặc chạy qua HTTP API (`127.0.0.1:8765`) và MCP.",
+    "results": [
+      "Độ tương đồng người nói (ECAPA) trên đoạn văn tiếng Anh: RVC nâng điểm từ ~`0.81` (OmniVoice zero-shot) lên ~`0.94`, tương đương mức `0.93` giữa các bản thu thật của chính người nói.",
+      "Độ trễ sinh âm thanh trên RTX 4070: mẫu zero-shot (15 s reference từ CMU ARCTIC `slt`, EN/UK/DE) mất ~`1.6-1.8 s`/clip; phát âm đầu tiên dạng streaming mất ~`1-3 s` (warm), ~`10 s` sau khi xả bộ nhớ (RVC riêng lẻ ~`16 s` cold so với `1.7 s` warm); chạy thuần CPU mất ~`1-4 phút`/câu ngắn.",
+      "So sánh mô hình TTS: OmniVoice thay thế IndexTTS-2.5 với độ rõ tương đương, giống giọng hơn, nhanh hơn ~`4x` và tốn chưa tới một nửa bộ nhớ; VoxCPM2 chậm hơn OmniVoice ~`7x` và Chatterbox chậm hơn ~`3x`.",
+      "Mức đỉnh VRAM / RAM đo trên RTX 4070 (Linux, văn bản 145 từ hoặc thu âm 60 s): OmniVoice `4.5 GB` (`5.7 GB` native accent) / `3.1 GB` (`6.4-7.5 GB` CPU); VoxCPM2 `6.1 GB` / `10.9 GB`; Chatterbox `3.2 GB` / `5.1 GB`; HolosTTS `1.2 GB` / `2.1 GB`; RVC inference `1.9 GB` / `2.1 GB`; Voice training `5.8 GB` / `2.6 GB`; Whisper `2.4 GB` (`4.8 GB` kèm dịch) / `2.2 GB`; Gemma 4 12B `7.3 GB` / `6.9 GB`.",
+      "Khi nhàn rỗi sau `10 phút`, ứng dụng tự giải phóng GPU (`0 GB` VRAM) và chỉ giữ ~`0.3 GB` RAM."
+    ],
+    "limitations": "Dự án đang ở giai đoạn sớm do một cá nhân phát triển (tác giả cảnh báo rõ có lỗi và có thể hỏng trên cấu hình chưa kiểm thử). Tài liệu không cung cấp đánh giá chuẩn hóa về WER/CER, MOS hay benchmark đa ngôn ngữ có hệ thống. Giấy phép **PolyForm Noncommercial 1.0.0** cùng trọng số OmniVoice và NLLB-200 (**CC BY-NC 4.0**) nghiêm cấm mọi mục đích thương mại. Dung lượng cài đặt lớn (`30-33 GB`) do phải duy trì hai môi trường Python độc lập kèm PyTorch.",
+    "takeaways": "Mimvox là mẫu tham khảo kỹ thuật rất thực tế cho kỹ sư speech khi xây dựng ứng dụng desktop offline: kết hợp zero-shot TTS tốc độ cao với RVC để kéo speaker similarity sát giọng thật mà không cần fine-tune toàn bộ TTS, tách tiến trình Python/Applio qua JSON-lines IPC, quản lý vòng đời VRAM/RAM theo cơ chế lazy-load và idle timeout, đồng thời mở rộng tích hợp AI agent bằng OpenAI-compatible API và MCP.",
+    "strengths": [
+      "Pipeline offline khép kín: thu âm, huấn luyện, TTS, dubbing",
+      "Kiến trúc Rust + Python IPC tối ưu VRAM và chống OOM",
+      "Hỗ trợ sẵn OpenAI-compatible HTTP API và MCP server",
+      "Hồ sơ đo đạc VRAM/RAM chi tiết cho từng mô hình"
+    ],
+    "weaknesses": [
+      "Chỉ dùng phi thương mại (PolyForm NC, CC BY-NC 4.0)"
+    ],
+    "context": "Phát triển độc lập bởi `tarpetos` (dự án cá nhân mã nguồn mở trên GitHub, 1,120 stars, 108 forks, phát hành bộ cài đa nền tảng)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 2
+  },
+  "reasons": {
+    "novelty": "Tích hợp khéo léo nhiều thành phần hiện có (OmniVoice/VoxCPM2/Chatterbox, RVC, Seed-VC, Gemma 4, MCP) vào một ứng dụng offline thống nhất, nhưng không đề xuất mô hình hay thuật toán speech mới.",
+    "credibility": "Dự án cá nhân giai đoạn đầu không qua bình duyệt học thuật, bù lại rất minh bạch về cấu hình kiểm thử, giới hạn phần cứng, rủi ro lỗi và giấy phép bên thứ ba.",
+    "technical": "Thiết kế hệ thống chắc chắn với Rust UI bất đồng bộ, Python engine giao tiếp JSON-lines, cô lập virtualenv RVC, cơ chế tự xả VRAM sau 10 phút, memory fencing chống OOM và hỗ trợ đa backend CUDA/ROCm/MPS.",
+    "impact": "Đạt mức đón nhận tốt (1,120 GitHub stars, 108 forks) với bộ cài sẵn đa nền tảng, API tương thích OpenAI và MCP, dù bị giới hạn mở rộng bởi giấy phép phi thương mại và trạng thái early version.",
+    "evidence": "Có bảng đo VRAM/RAM chi tiết, độ trễ cold/warm và vài chỉ số sơ bộ (ECAPA 0.81 lên 0.94, 3 mẫu audio CMU ARCTIC), nhưng thiếu hoàn toàn benchmark chuẩn hóa như WER, MOS hay đánh giá đa ngôn ngữ có hệ thống."
+  },
+  "total": 55.0
+}

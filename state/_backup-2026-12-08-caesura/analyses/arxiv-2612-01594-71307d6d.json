@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.01594",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Mở rộng thành công model stitching sang quỹ đạo TTS tự do (free-running) xuyên suốt các frame rate và không gian mã hóa dị biệt (RVQ, FSQ, Mel) với bridge <0.16% tham số, đồng thời làm rõ các điều kiện kiến trúc quyết định khả năng ghép nối.",
+  "credibility": "Bài báo là preprint mới từ nhà nghiên cứu độc lập và NUS (chưa qua bình duyệt), nhưng trình bày minh bạch, có kiểm toán zero-overlap, bootstrap CI và kho ModelScope công khai ban đầu.",
+  "technical": "Thiết kế thực nghiệm rất bài bản với giao thức khóa quỹ đạo 3 nhánh, phân tách nhân tố 3x2 trên cùng mã rời rạc, ablation sâu về tính cục bộ/dữ liệu/tham số và kỹ thuật tối ưu C++/GGML thực tế (Q4_0 QAT, chưng cất 3L, gộp nhóm G4).",
+  "impact": "Có bản phát hành mở ban đầu và chứng minh triển khai thời gian thực ấn tượng trên CPU ARM64 (RTF ~0.31, nhanh hơn 6.1x–7.4x), mở ra hướng lắp ghép mô-đun \"stitch-then-optimize\" rất thiết thực cho TTS on-device.",
+  "evidence": "Số liệu thực nghiệm phong phú trên 8 cặp ghép, 9 baseline CPU và khoảng tin cậy bootstrap 10,000 lần, nhưng chưa đạt điểm tối đa do thiếu kiểm thử nghe của con người (MOS/ABX) và tập test kích thước nhỏ."
+ },
+ "summary": {
+  "tldr": "Bài báo chứng minh một speech generator đóng băng hoàn toàn có thể điều khiển một neural acoustic decoder độc lập, đóng băng khác thông qua một feedforward temporal bridge siêu nhỏ ($0.007\\%$–$0.16\\%$ tổng tham số, không attention/diffusion/recurrence, lookahead tối đa 1 frame / $80\\text{ ms}$). Kết hợp với tối ưu hóa phía generator (Q4_0 QAT, chưng cất predictor, gộp nhóm dư hình học G4), pipeline Qwen3-TTS+LiquidCodec đạt tăng tốc $6.1\\times$–$7.4\\times$ trên CPU ARM64 (RTF $\\approx 0.31$).",
+  "problem": "Các hệ thống neural TTS hiện đại gắn chặt generator với acoustic decoder được huấn luyện đồng thời, buộc phải huấn luyện lại toàn bộ mô hình khi muốn đổi đặc tính phần cứng hay chất lượng âm thanh. Khác với codec translator trên audio ghi âm sẵn (như BridgeCodec), TTS chạy tự do (free-running) tự sinh quỹ đạo latent không có tham chiếu âm học gốc. Nghiên cứu đặt câu hỏi liệu một giao diện học siêu hẹp có thể ghép nối các \"gã khổng lồ\" đóng băng qua nhiều frame rate và không gian mã hóa khác nhau hay không, và ranh giới thành công/thất bại nằm ở đâu.",
+  "method": "Với generator đóng băng $G$ tạo bản ghi $\\tau$ và đặc trưng tại điểm trích xuất (tap) $l$ là $\\phi^{(l)}(\\tau)$, một toán tử căn chỉnh tốc độ khung tất định $\\mathcal{R}_{f_{\\text{src}}\\to f_{\\text{tgt}}}$ đưa đặc trưng về lưới đích $\\tilde{\\mathbf{z}}_{1:T}$, sau đó bridge $\\mathcal{B}_\\theta$ ánh xạ sang không gian latent đích và đi qua giao diện cố định $\\mathcal{I}_{\\text{tgt}}$ vào decoder đóng băng $\\mathcal{D}_{\\text{tgt}}$: $\\widehat{W}=\\mathcal{D}_{\\text{tgt}}(\\mathcal{I}_{\\text{tgt}}(\\mathcal{B}_\\theta(\\tilde{\\mathbf{z}}_{1:T})))$. Trên cặp chủ lực Qwen3-TTS-0.6B ($12.5\\text{ Hz}$, 16-codebook RVQ) $\\to$ LiquidCodec ($12.5\\text{ Hz}$, $12\\times 4$ FSQ-iSTFT), đầu vào là tổng 16 RVQ embedding chuẩn hóa $\\mathbf{u}_t\\in\\mathbb{R}^{512}$ kèm 1 sentinel frame và cờ 2-bit $\\mathbf{f}_t$. Bridge tiêu chuẩn $1.48\\text{M}$ tham số gồm 2 nhánh song song: nhánh cục bộ $\\mathbf{h}_t^{\\text{loc}}=\\mathbf{W}_r\\mathbf{u}_t+\\mathbf{W}_u\\sigma(\\text{Conv1d}_{k=3}^{\\text{left}}(\\mathbf{u})_t)$ và mạng 6-layer causal dilated depthwise-separable ConvNet (dilation $\\{1,2,4,8,16,32\\}$, vùng cảm nhận 127 frame, đánh giá tại độ lệch $\\Delta=+1$). Đầu ra qua phép chiếu bị chặn $\\hat{\\mathbf{q}}_t=\\mathbf{m}+\\mathbf{h}\\odot\\tanh[\\mathbf{W}_o(\\mathbf{h}_{t+\\Delta}^{\\text{loc}}+\\mathbf{W}_e\\mathbf{x}_{t+\\Delta}^{(6)})+\\mathbf{b}_o]$ tạo 48 tọa độ float32 liên tục (không làm tròn/STE). Hàm mất mát kết hợp dạng sóng (MR-STFT + $0.05\\,\\mathcal{L}_{\\text{L1}}$ với round-trip $W_C$) và Huber loss chuẩn hóa trên tọa độ đích ($\\lambda_{\\text{coord}}=19.20$). Ở giai đoạn triển khai on-device (§6), $\\mathcal{D}_{\\text{tgt}}$ và 16 bảng embedding/head giữ nguyên; backbone dùng Q4_0 STE QAT, residual predictor chưng cất từ 5 xuống 3 tầng, và 15 bước dư tuần tự được gộp thành 4 nhóm hình học $G_1=\\{1\\}, G_2=\\{2,3\\}, G_3=\\{4..7\\}, G_4=\\{8..15\\}$ với vector tóm tắt $\\bar{\\mathbf{e}}_{t,g}=\\frac{1}{\\sqrt{|G_g|}}\\sum_{j\\in G_g}\\mathbf{E}_j(c_{t,j})$, giảm độ sâu tuần tự từ $15$ xuống $\\lceil\\log_2(15+1)\\rceil=4$ lượt mà vẫn giữ nguyên tổng 16 embedding phản hồi $\\mathbf{z}_{t+1}^{\\text{loop}}$.",
+  "setup": "**Mô hình:** 6 generator (Qwen3-TTS-0.6B, Audio8-TTS, CosyVoice-300M 25/50 Hz, ZipVoice-Distill, VoxCPM2, Spark-TTS-0.5B) ghép với 3 decoder đóng băng (LiquidCodec $36.4\\text{M}$, Mimi, Vocos) trên 8 cặp. **Giao thức:** Khóa quỹ đạo $\\tau$ tạo bộ ba $(W_A, W_B, W_C)$ để triệt tiêu phương sai lấy mẫu. **Dữ liệu:** Tập huấn luyện Qwen$\\to$Liquid gồm 19,842 luồng ($25.06\\text{ h}$, 35 giọng); ablation trên 168 clip held-out (144 re-encoded + 24 pure-AR); đánh giá đa ngôn ngữ 40 yêu cầu (680 đơn vị), 15 câu EN không trùng lặp (300 từ), và 44 văn bản zero-exposure cho triển khai (Std-15, Zero-20, MultiVoice-20, Blind-28). **Thước đo:** Whisper-large-v3 (EN WER, MIX MER), Paraformer-zh (ZH CER), WavLM-SV (SIM-nat, SIM-ref), ViSQOL 16 kHz, UTMOS, Meta Audiobox PQ/CE, $R^2$. **Phần cứng:** 4 luồng CPU không GPU/NPU trên Orin NX (Tegra234 Linux) và Snapdragon 8+ (SM8475 Android) qua C++/GGML, so sánh với 9 baseline CPU ngoài.",
+  "results": [
+   "**Ghép nối đóng băng (Qwen3-TTS$\\to$LiquidCodec, 1.48M / 0.155% tham số):** Bảo toàn độ rõ gần bản gốc (tổng lỗi $1.18\\%$ vs $1.03\\%$ native; EN WER $0.88\\%$, ZH CER $0.0\\%$, SIM-nat $0.673$, ViSQOL $2.290$), kế thừa tốc độ giải mã CPU nhanh hơn $17.70\\times$ ($4,844\\text{ ms}\\to 274\\text{ ms}$ / $10\\text{ s}$ audio) với chi phí bridge $<2\\%$ ($5.45\\text{ ms}$).",
+   "**Tương thích chéo & điểm trích xuất:** Trên Audio8-TTS, Vocos vượt xa LiquidCodec (ViSQOL $3.008$ vs $1.519$, tổng lỗi $1.32\\%$ vs $4.26\\%$). Chọn tap sâu giảm WER tới $10\\times$ trên Audio8 ($54.00\\%\\to 5.33\\%$); ZipVoice warm-start đạt $1.33\\%$ WER (vượt native $2.00\\%$); ngược lại Spark-TTS tách sớm ($21.00\\%$–$>100\\%$ WER) và VoxCPM2 patch thô ($57\\%$–$84\\%$ WER) thất bại rõ rệt.",
+   "**Tính cục bộ, tối giản tham số & dữ liệu (Qwen$\\to$Liquid):** MLP 1-frame ($k=1$, không ngữ cảnh thời gian) đã đạt $85.9\\%$ pure-AR $R^2$; bridge full-schedule ($\\Delta=+1$) đạt $87.5\\%$ $R^2$ (MR-STFT SC $0.262$). Thu nhỏ xuống $65\\text{K}$ ($0.0068\\%$, $0.86\\text{ ms}$ CPU) vẫn giữ $67.5\\%$ $R^2$; chỉ cần $5\\text{ h}$ dữ liệu (~6 phút trên 1 GPU) đạt $80.2\\%$ $R^2$, tiệm cận mức $25\\text{ h}$ ($80.6\\%$).",
+   "**Triển khai CPU ARM64 (Std-15, 4 luồng):** Bridge-Q4 (S15-Aligned, 3L) đạt tăng tốc $3.68\\times$ (Orin NX, RTF $0.524$, UTMOS $3.587$) và $4.29\\times$ (SM8475, RTF $0.534$, UTMOS $3.652$), loại bỏ hoàn toàn lỗi loop-stop ($3/15\\to 0/15$). Bản gộp nhóm Bridge-Q4 (G4, 3L) đạt **$6.09\\times$** (Orin NX, RTF $0.317$, TTFA $238\\text{ ms}$) và **$7.44\\times$** (SM8475, RTF $0.308$, TTFA $218\\text{ ms}$) với $0\\%$ lỗi EN/ZH.",
+   "**Phân tách nhân tố $3\\times 2$ cùng mã (63 utterances, bootstrap 95% CI):** Gần như toàn bộ suy giảm độ tương đồng giọng nói đến từ việc đổi decoder LiquidCodec (SIM-ref giảm $0.09$–$0.11$, UTMOS giảm $0.39$–$0.55$, Audiobox PQ tăng $+0.11$–$0.12$), trong khi gộp nhóm G4 không gây suy giảm SIM-ref có ý nghĩa thống kê (CI chứa 0) và chỉ đánh đổi UTMOS mức $-0.26$ đến $-0.34$."
+  ],
+  "limitations": "Đánh giá chất lượng âm học chỉ dựa trên các bộ chấm tự động (ViSQOL, UTMOS, Audiobox PQ/CE, WavLM-SV) kèm bootstrap CI chứ chưa có thử nghiệm nghe MOS/ABX từ người thật. Số lượng mẫu đánh giá khá nhỏ (40 câu đa ngôn ngữ, 15 câu EN, 15–28 câu triển khai). Đo tốc độ chỉ thực hiện trên CPU ARM64 và x86_64 4 luồng, chưa khảo sát GPU/NPU. Ngoài ra, ghép nối không mang tính phổ quát: thất bại trên kiến trúc tách rời speaker sớm (Spark-TTS) hoặc nén thời gian quá thô (VoxCPM2), và gây giảm nhẹ độ tương đồng giọng nói khi đổi sang LiquidCodec.",
+  "takeaways": "Kỹ sư speech có thể áp dụng quy trình \"stitch-then-optimize\": giữ nguyên generator mạnh (đóng băng), ghép vào decoder siêu nhẹ như LiquidCodec bằng một mạng ConvNet cục bộ $<1.5\\text{M}$ tham số chỉ với $1$–$5\\text{ h}$ dữ liệu để gỡ nút cổ chai giải mã, sau đó mới lượng tử hóa backbone và gộp bước residual predictor (G4) cho thiết bị biên. Khi thiết kế hoặc chọn điểm nối, cần trích xuất ở tầng đã hòa trộn ngữ nghĩa–âm học sâu (sau flow hoặc subframe) và không nên chỉ dựa vào điểm round-trip của codec đích để dự đoán độ tương thích.",
+  "strengths": [
+   "Bridge siêu nhẹ 0.007%–0.16% tham số, lookahead 1 frame",
+   "Khảo sát rộng 6 generator, 3 hệ decoder khác nhau",
+   "Phân tích rõ cả điểm thành công lẫn giới hạn thất bại",
+   "Phân tách nhân tố bit-exact 3x2 cực kỳ chặt chẽ",
+   "Tăng tốc thực tế 6.1x–7.4x trên CPU ARM64"
+  ],
+  "weaknesses": [
+   "Chưa có đánh giá chủ quan MOS/ABX từ người nghe",
+   "Tập kiểm thử có kích thước tương đối nhỏ",
+   "Đổi sang LiquidCodec làm giảm nhẹ speaker similarity",
+   "Gói mã nguồn và checkpoint đầy đủ chưa phát hành hết"
+  ],
+  "context": "Shengjie Chen (Independent Researcher) và Bohan Li (National University of Singapore); Preprint trên arXiv (12/2026), có bản phát hành mở ban đầu trên ModelScope (OrTTS-Qwen3-LFM-0.6B)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="f2631a61">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LongCat-AudioDiT2: Unified Post-Training for Autoregressive and Non-Autoregressive Diffusion TTS · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W51</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · CRON 08:00</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">360</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">12</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W51</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">360</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">12</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W51.html">Issue 2026-W51</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-tts" href="../feed.html?topic=TTS">TTS</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="kicker-accent num">RANK #4 TIED · 2026-W51</span><span class="topic-label topic-fg-tts">TTS</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">LongCat-AudioDiT2: Unified Post-Training for Autoregressive and Non-Autoregressive Diffusion TTS</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Dec 10, 2026</time></span>
+</div>
+        <div class="byline-authors">Detai Xin, Chengzuo Yang, Chen Huang, Guoqiao Yu, Guanglu Wan, Xunliang Cai</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2612.16022" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2612.16022" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2612-16022-36756f">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Flow%20Matching">Flow Matching</a>
+        <a class="mini-tag" href="../feed.html?tag=Diffusion">Diffusion</a>
+        <a class="mini-tag" href="../feed.html?tag=Streaming">Streaming</a>
+        <a class="mini-tag" href="../feed.html?tag=RL%20/%20Preference%20Opt">RL / Preference Opt</a>
+        <a class="mini-tag" href="../feed.html?tag=Multilingual">Multilingual</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=UTMOS%20/%20UTMOSv2">UTMOS / UTMOSv2</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=NISQA%20/%20DNSMOS">NISQA / DNSMOS</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2612-16022-36756f" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2612-16022-36756f" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2612-16022-36756f" data-compare-title="LongCat-AudioDiT2: Unified Post-Training for Autoregressive and Non-Autoregressive Diffusion TTS" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2612-16022-36756f">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{xin2026longcat,\n  title={{LongCat-AudioDiT2: Unified Post-Training for Autoregressive and Non-Autoregressive Diffusion TTS}},\n  author={Detai Xin and Chengzuo Yang and Chen Huang and Guoqiao Yu and Guanglu Wan and Xunliang Cai},\n  year={2026},\n  eprint={2612.16022},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2612.16022}\n}", "brief": "**LongCat-AudioDiT2: Unified Post-Training for Autoregressive and Non-Autoregressive Diffusion TTS** (`TTS`, 75.0/100, 2026-W51)\n\u003e LongCat-AudioDiT2 \u0111\u1ec1 xu\u1ea5t khung post-training th\u1ed1ng nh\u1ea5t, ho\u00e0n to\u00e0n unsupervised (ch\u1ec9 d\u00f9ng d\u1eef li\u1ec7u text) k\u1ebft h\u1ee3p reinforcement learning (diffusionNFT) v\u00e0 few-step distillation (D-DMD) cho c\u1ea3 NAR v\u00e0 AR diffusion TTS. Khung n\u00e0y \u0111\u1ea1t t\u1ed1c \u0111\u1ed9 inference nhanh h\u01a1n 7\u00d7 \u0111\u1ebfn 20\u00d7 v\u1edbi 2 b\u01b0\u1edbc l\u1ea5y m\u1eabu, c\u1ea3i thi\u1ec7n m\u1ea1nh \u0111\u1ed9 b\u1ec1n v\u1eefng (ZH-Hard CER 4.72%) v\u00e0 \u0111\u1ed9 t\u1ef1 nhi\u00ean (UTMOSv2 3.37/3.54) c\u00f9ng chi ph\u00ed b\u1ed9 nh\u1edb th\u1ea5p nh\u1edd LoRA.\n- Khung post-training th\u1ed1ng nh\u1ea5t cho c\u1ea3 NAR v\u00e0 AR\n- Ho\u00e0n to\u00e0n unsupervised, ch\u1ec9 c\u1ea7n 900 c\u00e2u text\n- T\u0103ng t\u1ed1c 7\u00d7\u201320\u00d7 v\u1edbi ch\u1ea5t l\u01b0\u1ee3ng v\u01b0\u1ee3t baseline\n[Source](https://arxiv.org/abs/2612.16022) \u00b7 [PDF](https://arxiv.org/pdf/2612.16022) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2612-16022-36756f.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 75.0 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">75.0</span>
+      <span class="mss-max num">/100</span>
+    </div>
+      <span class="mss-rank num">#4 TIED</span>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>LongCat-AudioDiT2 đề xuất khung post-training thống nhất, hoàn toàn unsupervised (chỉ dùng dữ liệu text) kết hợp reinforcement learning (diffusionNFT) và few-step distillation (D-DMD) cho cả NAR và AR diffusion TTS. Khung này đạt tốc độ inference nhanh hơn 7× đến 20× với 2 bước lấy mẫu, cải thiện mạnh độ bền vững (ZH-Hard CER 4.72%) và độ tự nhiên (UTMOSv2 3.37/3.54) cùng chi phí bộ nhớ thấp nhờ LoRA.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Post-training for diffusion-based text-to-speech (TTS) relies on reinforcement learning (RL) and few-step distillation. However, existing literature largely investigates these components in isolation, lacking a cohesive post-training paradigm. To bridge this gap, we present a fully unsupervised, unified post-training framework applicable to both autoregressive (AR) and non-autoregressive (NAR) diffusion TTS. Initially, we extend the NAR LongCat-AudioDiT to an AR variant utilizing block-wise flow matching. We then introduce a diffusion-tailored RL algorithm to enhance generation capabilities, followed by Distribution Matching Distillation (DMD) to distill the model into a few-step generator for rapid inference. To ensure training stability, we design architecture-specific strategies, notably employing a Self-Forcing mechanism to mitigate the exposure bias inherent in AR diffusion TTS. Furthermore, we leverage Low-Rank Adaptation to enable parameter-efficient post-training, achieving performance on par with full-parameter fine-tuning at a fraction of the parameter cost. Extensive evaluations indicate that incorporating simple reward functions significantly improves model robustness and speech quality, while distillation yields a 7x to 20x speedup. Crucially, integrating RL mitigates the performance degradation typically associated with distillation, with the entire pipeline requiring no supervised data. Finally, our ablation shows that reinforcing the teacher before distillation yields larger gains than adding RL to student distillation, suggesting that teacher quality is the main factor limiting few-step student performance in our setting. The model weights, training code, and inference code will be publicly released.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Dec 14, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Post-training cho diffusion TTS hiện chủ yếu tách rời reinforcement learning (tăng chất lượng) và few-step distillation (tăng tốc độ), đồng thời các phương pháp RL dựa trên Policy Gradient (như Flow-GRPO) cần chuyển ODE sang SDE nên nhiễu và kém ổn định. Ngoài ra, các mô hình AR diffusion TTS (block-wise diffusion) có tốc độ inference chậm gấp <span class="math inline">M</span> lần NAR, dễ bị exposure bias khi distill và gặp hiện tượng reward hacking kéo dài thời lượng phát âm khi huấn luyện RL.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>LongCat-AudioDiT2 mở rộng backbone NAR <strong>LongCat-AudioDiT</strong> (CFM trên waveform VAE 24 kHz) sang biến thể AR <strong>Block CFM (BCFM)</strong> bằng cách bỏ cross-attention, ghép tiền tố text trước chuỗi speech latent chia thành <span class="math inline">M=\lceil L/B\rceil</span> block, áp dụng block-wise causal mask và huấn luyện với <span class="math inline">\mathcal{L}_{\text{BCFM}}=\frac{1}{M}\sum_{i=1}^{M}\mathbb{E}_{t_i,z_0^i,z_1^i}\|(z_1^i-z_0^i)-v(z_t^i,t_i,z_1^{&lt;i},q;\theta)\|^2</span>. Để tự dừng sinh trong không gian liên tục, nhóm thiết kế frame <code>&lt;EOP&gt;</code> gồm nửa số <span class="math inline">1</span> và nửa số <span class="math inline">-1</span> (mean <span class="math inline">0</span>, variance <span class="math inline">1</span> khớp chuẩn Gaussian của VAE), dừng khi khoảng cách L1 <span class="math inline">&lt;0.2</span>. Về <strong>RL</strong>, <strong>diffusionNFT</strong> tối ưu trực tiếp trên forward ODE không cần tính log-likelihood qua hai policy ẩn <span class="math inline">v_\theta^+:=(1-\beta)v_{\text{old}}+\beta v_\theta</span> và <span class="math inline">v_\theta^-:=(1+\beta)v_{\text{old}}-\beta v_\theta</span> với <span class="math inline">\mathcal{L}_{\text{NFT}}=\mathbb{E}[r\|v_\theta^+-v\|^2+(1-r)\|v_\theta^--v\|^2]</span>, cập nhật <span class="math inline">v_{\text{old}}</span> bằng EMA. Reward gồm WER (tiếng Trung dùng tonal pinyin <span class="math inline">r_{\text{wer}}=\mathbf{1}\{\text{PER}=0\}</span>), SIM, UTMOS, DNSMOS chuẩn hóa theo nhóm (GRPO-style); riêng AR bổ sung <strong>duration reward</strong> <span class="math inline">r_{\text{dur}}=\mathbf{1}\{|\hat{\ell}-\ell_{\text{ref}}|\le\gamma\ell_{\text{ref}}\}</span> (<span class="math inline">\ell_{\text{ref}}=\ell_{\text{ctx}}|q|/|q_{\text{ctx}}|</span>, <span class="math inline">\gamma=0.2</span>) để chặn reward hacking. Về <strong>distillation</strong>, <strong>Decoupled DMD (D-DMD)</strong> (<span class="math inline">\alpha=4.0</span>) tách thành phần DM (<span class="math inline">t_1\in[0,1]</span>) và CFG (<span class="math inline">t_2\in[\tau,1]</span>); riêng AR tích hợp <strong>Self-Forcing</strong> (chỉ tính gradient tại một time step ngẫu nhiên mỗi block và detach block khỏi đồ thị trước khi đưa vào KV-cache) để khử exposure bias. Quy trình mặc định gồm: RL tạo teacher mạnh, rồi huấn luyện đồng thời 2-step student với <span class="math inline">\mathcal{L}_{\text{DMDR}}=\lambda_{\text{NFT}}\mathcal{L}_{\text{NFT}}+\lambda_{\text{DMD}}\mathcal{L}_{\text{DMD}}</span> (<span class="math inline">\lambda_{\text{NFT}}=1.0, \lambda_{\text{DMD}}=0.1</span>, cold-start <span class="math inline">T_c</span>), tái sử dụng cùng nhóm mẫu từ <span class="math inline">v_\theta</span> và dùng <strong>LoRA</strong> độc lập cho <span class="math inline">v_\theta, v_{\text{fake}}, v_{\text{old}}</span> trên một base model đóng băng (giảm <span class="math inline">&gt;10\times</span> bộ nhớ).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Pretraining BCFM dùng tập dữ liệu nội bộ 100K giờ (bản nhỏ 0.75B) và 1M giờ (bản lớn 2.5B) tiếng Trung/Anh 24 kHz (cắt tối đa 60s), tương ứng với NAR 1B và 3.5B. Post-training chỉ dùng 900 câu text nội bộ (chứa phát âm khó, lặp từ, code-switching) và prompt audio lấy ngẫu nhiên, không cần speech đích có nhãn. Cấu hình: distillation 2 bước, RL group size 16, LoRA rank 128 (mô hình nhỏ) và 256 (mô hình lớn), AdamW (<span class="math inline">\beta_1=0.9, \beta_2=0.95</span>). Đánh giá trên Seed benchmark (ZH, EN, ZH-Hard) theo CER/WER, SIM, UTMOSv2 (tránh bias do UTMOS là reward), DNSMOS và RTFx (trên seed-ZH, 1 GPU NVIDIA H800; LoRA chưa merge trong Bảng 2). So sánh với F5-TTS, F5R-TTS, ZipVoice, Seed-DiT, AuK, Qwen-Audio-3.0, Seed-ICL, Qwen3-TTS, VoxCPM2, CosyVoice3.5.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li>RL teacher cải thiện rõ độ bền vững: <code>NAR-3.5B-NFT</code> giảm ZH-Hard CER từ 6.18% xuống 5.01% (vượt baseline tốt nhất CosyVoice3.5 ở mức 5.71%) và EN WER từ 1.52% xuống 1.31%; <code>AR-2.5B-NFT</code> giảm EN WER từ 2.34% xuống 1.76%.</li>
+<li>Student 2-step tăng tốc 7×–20× và giữ chất lượng cao: <code>NAR-3.5B-2step-dmdr</code> đạt ZH-Hard CER tốt nhất 4.72% (EN WER 1.31%) với RTFx 33.62 (so với 3.53 bản 16-step); <code>NAR-1B-2step-dmdr</code> đạt RTFx 117.64 (so với 6.03 bản 16-step và 8.36 của ZipVoice 0.1B).</li>
+<li>AR student vượt trội về độ tự nhiên và chất lượng âm thanh: <code>AR-2.5B-2step-dmdr</code> dẫn đầu toàn bảng về UTMOSv2/DNSMOS trên cả ZH (3.37/3.55) và EN (3.54/3.52), vượt Qwen3-TTS (3.19/3.40 ZH, 3.30/3.30 EN) với RTFx 11.46 (so với 0.89 của Qwen3-TTS và 1.31 bản AR 16-step).</li>
+<li>Đánh đổi SIM sau distillation: SIM giảm ở cả 4 student so với teacher NFT (ví dụ <code>NAR-3.5B</code> giảm từ 0.822 xuống 0.793 trên ZH và 0.808 xuống 0.735 trên EN; <code>AR-2.5B</code> từ 0.811 xuống 0.756 trên ZH), nhưng vẫn cạnh tranh với các baseline.</li>
+<li>Ablation chất lượng teacher (Seed-ZH): <code>DMD-reinforced</code> (CER 1.30%, SIM 0.778, UTMOSv2 3.20, DNSMOS 3.51) vượt <code>DMDR-pretrained</code> (CER 1.41%, SIM 0.753, UTMOSv2 3.12, DNSMOS 3.47), chứng tỏ chất lượng teacher quyết định ngưỡng trên mạnh hơn việc thêm RL lúc distill; <code>DMDR-reinforced</code> tốt nhất về CER (1.29%) và SIM (0.793).</li>
+<li>Ablation số bước (NAR 3.5B, Seed-ZH): 2-step (RTFx 33.62, CER 1.29%, SIM 0.793) nhanh gấp 1.9× bản 4-step (RTFx 17.77) với chất lượng nghe tương đương; đẩy xuống 1-step (RTFx 62.79) làm SIM tụt xuống 0.704 và sinh artifact nặng dù UTMOSv2 (3.20) và DNSMOS (3.42) vẫn cao hơn bản 16-step (3.08/3.39).</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Distillation 1-step bị sụp đổ với artifact nghe rõ và SIM giảm sâu (0.704), cho thấy các chỉ số khách quan hiện tại (UTMOSv2, DNSMOS) chưa phản ánh đủ chất lượng cảm nhận ở chế độ ít bước cực đoan. Bài báo thiếu đánh giá chủ quan có hệ thống từ người nghe (MOS/ABX), chỉ kiểm tra thính giác thủ công sơ bộ. SIM giảm nhất quán sau distillation trên mọi cấu hình. Dữ liệu huấn luyện là nội bộ, chỉ đánh giá tiếng Trung/Anh và một số siêu tham số (kích thước block <span class="math inline">B</span>, <span class="math inline">T_c</span>, chi phí GPU huấn luyện) không được nêu trong tài liệu.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Các kỹ sư TTS có thể áp dụng pipeline post-training hoàn toàn không cần dữ liệu speech ghép cặp (chỉ 900 câu text) cùng multi-LoRA để vừa nâng chất lượng vừa tăng tốc 7×–20× cho cả NAR và AR diffusion TTS. Phát hiện thực tiễn quan trọng nhất là nên đầu tư tăng cường teacher bằng RL (diffusionNFT) trước khi distill thay vì chỉ dựa vào joint RL lúc distill; đồng thời với AR diffusion TTS, Self-Forcing và duration reward là hai thành phần then chốt để chạy real-time ổn định mà không bị kéo dài phát âm.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2612-16022-36756f">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W41</span>
+<span class="rank-inline num">TOP =3</span><span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">80.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2609-38658-0d6124.html">Tacit-TTS: From Autoregressive Decoding to Masked Prediction for Efficient Transcript-Free Voice Cloning</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2609-38658-0d6124" data-compare-title="Tacit-TTS: From Autoregressive Decoding to Masked Prediction for Efficient Transcript-Free Voice Cloning" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W43</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-20181-dfa245.html">Noise-Aware Lombard Speech Synthesis via Flow-GRPO for Intelligibility Optimization</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-20181-dfa245" data-compare-title="Noise-Aware Lombard Speech Synthesis via Flow-GRPO for Intelligibility Optimization" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W45</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">63.7</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-39427-5b996f.html">EmpDPO: Enabling Emphasis Control in TTS via Direct Preference Optimization</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-39427-5b996f" data-compare-title="EmpDPO: Enabling Emphasis Control in TTS via Direct Preference Optimization" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W50</span>
+<span class="rank-inline num">TOP =2</span><span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-05689-cf4dd7.html">Long-Form Joint Speech and Gesture Synthesis from Text with Diffusion Forcing</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-05689-cf4dd7" data-compare-title="Long-Form Joint Speech and Gesture Synthesis from Text with Diffusion Forcing" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W43</span>
+<span class="rank-inline num">TOP 3</span><span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">86.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-18010-b5cefe.html">Fish Audio Drama 3 Technical Report</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Multilingual</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-18010-b5cefe" data-compare-title="Fish Audio Drama 3 Technical Report" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W51">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/arxiv-2612-14829-7dc805.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W51 · #=4</span>
+            <span class="pager-title">X-Live: Concurrent Speaking and Acting in Real-Time Voice Agents</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/hf-model-adventists-ai-sophon-realtime-v2-29b-22eb95.html">
+            <span class="pager-dir">Next in 2026-W51 · #=9<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">adventists-ai/Sophon-Realtime-v2-29B</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W51.html">Issue 2026-W51</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">75.0</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+            <span class="dossier-rank num">#4 TIED IN 2026-W51</span>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Lần đầu thống nhất D-DMD và diffusionNFT trong post-training không giám sát cho cả AR (BCFM) và NAR diffusion TTS, kèm thiết kế frame &lt;EOP&gt; chuẩn Gaussian, Self-Forcing và duration reward cho AR dù kế thừa các thuật toán nền từ lĩnh vực ảnh/video.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kỹ thuật chặt chẽ từ chuyển đổi BCFM, diffusionNFT trên forward ODE, D-DMD kết hợp Self-Forcing đến chia sẻ nhóm mẫu và multi-LoRA giảm &gt;10× bộ nhớ, chỉ thiếu một vài chi tiết cấu hình như block size B, T_c và chi phí huấn luyện.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Đánh giá toàn diện trên Seed-ZH/EN/ZH-Hard trước nhiều baseline mạnh (CosyVoice3.5, Qwen3-TTS, Qwen-Audio-3.0, AuK) kèm các ablation thuyết phục về teacher vs joint RL, phân phối thời lượng và số bước, nhưng chưa có thử nghiệm MOS/ABX chính thức từ người nghe.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Đạt tăng tốc 7×–20× (RTFx tới 117.64 cho NAR và 14.26 cho AR) chỉ với 900 câu text và có công bố phát hành công khai mã nguồn cùng weights NAR-3.5B và AR-2.5B trên GitHub/HuggingFace, mở ra khả năng triển khai real-time cho AR diffusion TTS.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Thực hiện bởi Meituan LongCat Team (nhóm phát triển LongCat-AudioDiT) với lập luận toán học rõ ràng, báo cáo trung thực các hạn chế (sụp đổ 1-step, giảm SIM, LoRA chưa merge) và cung cấp link mã nguồn/weights, dù mới là bản preprint arXiv.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Lần đầu thống nhất D-DMD và diffusionNFT trong post-training không giám sát cho cả AR (BCFM) và NAR diffusion TTS, kèm thiết kế frame <code>&lt;EOP&gt;</code> chuẩn Gaussian, Self-Forcing và duration reward cho AR dù kế thừa các thuật toán nền từ lĩnh vực ảnh/video.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thực hiện bởi Meituan LongCat Team (nhóm phát triển LongCat-AudioDiT) với lập luận toán học rõ ràng, báo cáo trung thực các hạn chế (sụp đổ 1-step, giảm SIM, LoRA chưa merge) và cung cấp link mã nguồn/weights, dù mới là bản preprint arXiv.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thiết kế kỹ thuật chặt chẽ từ chuyển đổi BCFM, diffusionNFT trên forward ODE, D-DMD kết hợp Self-Forcing đến chia sẻ nhóm mẫu và multi-LoRA giảm &gt;10× bộ nhớ, chỉ thiếu một vài chi tiết cấu hình như block size <span class="math inline">B</span>, <span class="math inline">T_c</span> và chi phí huấn luyện.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Đạt tăng tốc 7×–20× (RTFx tới 117.64 cho NAR và 14.26 cho AR) chỉ với 900 câu text và có công bố phát hành công khai mã nguồn cùng weights NAR-3.5B và AR-2.5B trên GitHub/HuggingFace, mở ra khả năng triển khai real-time cho AR diffusion TTS.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Đánh giá toàn diện trên Seed-ZH/EN/ZH-Hard trước nhiều baseline mạnh (CosyVoice3.5, Qwen3-TTS, Qwen-Audio-3.0, AuK) kèm các ablation thuyết phục về teacher vs joint RL, phân phối thời lượng và số bước, nhưng chưa có thử nghiệm MOS/ABX chính thức từ người nghe.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Khung post-training thống nhất cho cả NAR và AR</li><li>Hoàn toàn unsupervised, chỉ cần 900 câu text</li><li>Tăng tốc 7×–20× với chất lượng vượt baseline</li><li>Giải quyết tốt exposure bias và reward hacking AR</li><li>Tiết kiệm &gt;10× bộ nhớ nhờ kiến trúc multi-LoRA</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Thiếu đánh giá chủ quan MOS/ABX từ người nghe</li><li>SIM giảm nhất quán sau bước distillation</li><li>Chế độ 1-step phát sinh nhiều artifact thính giác</li><li>Thiếu chi tiết một số siêu tham số và compute</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Meituan LongCat Team (Detai Xin, Chengzuo Yang, Chen Huang, Guoqiao Yu, Guanglu Wan, Xunliang Cai cùng cộng sự), arXiv:2612.16022v1 (10 Dec 2026), công bố link GitHub và HuggingFace cho weights/code (NAR-3.5B, AR-2.5B).</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

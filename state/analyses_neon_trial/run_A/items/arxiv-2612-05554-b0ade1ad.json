@@ -1,0 +1,86 @@
+{
+  "run": "run_A",
+  "id": "arxiv:2612.05554",
+  "slug": "arxiv-2612-05554-b0ade1ad",
+  "kind": "paper",
+  "topic": "Voice Agent",
+  "title": "TurnMaster: A Synthetic Spoken Dialogue Benchmark for Voicebot End-Of-Turn detection",
+  "analyzed_week": "2026-W50",
+  "old_total": 70.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 61.06,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2324,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2324
+      }
+    ],
+    "prompt_token_count": 23296,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 15496
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 7800
+      }
+    ],
+    "thoughts_token_count": 3862,
+    "total_token_count": 29482
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Bài báo giới thiệu **TurnMaster**, bộ dữ liệu hội thoại hướng tác vụ tổng hợp quy mô lớn (305–522 giờ sau lọc) dành cho bài toán End-of-Turn (EOT) detection trên tiếng Anh, kèm mã nguồn và dữ liệu công khai. Đồng thời, nhóm tác giả đề xuất mô hình streaming **Conformer-Transducer** điều kiện hóa theo ngân sách thời gian phản hồi (response-time budget), cho phép điều chỉnh đánh đổi latency/cutoff ngay lúc suy luận mà không cần huấn luyện lại.",
+    "problem": "Các voicebot thời gian thực cần phát hiện chính xác điểm kết thúc lượt nói (EOT) để phản hồi nhanh mà không ngắt lời người dùng khi họ ngập ngừng. Tuy nhiên, các bộ dữ liệu hiện có thường thiếu đồng thời quy mô lớn, cấu trúc hội thoại user-agent hướng tác vụ, transcript sạch bằng tiếng Anh và khả năng kiểm soát biến thiên thời gian. Về mặt mô hình, các hệ thống EOT trước đây (như VAP hay label-delayed codec) thường khóa cứng đánh đổi latency/cutoff qua độ trễ huấn luyện cố định hoặc ngưỡng hậu xử lý.",
+    "method": "Phương pháp gồm hai phần chính: **(1) Xây dựng TurnMaster**: trích xuất các lượt nói của người dùng từ Taskmaster 1–4, tổng hợp giọng nói bằng `Qwen3-TTS-12Hz-1.7B-Base` (voice cloning từ người nói LibriSpeech). Để tránh rò rỉ người nói (speaker leakage), chia tập train/dev/test tuân theo đúng phân tách người nói gốc của LibriSpeech và giữ cố định một giọng cho mỗi hội thoại. Khâu lọc dữ liệu dùng dual-ASR (`Whisper-large-v3` và `Parakeet-CTC-1.1B`), chỉ loại mẫu khi cả hai có WER > 0.2 sau chuẩn hóa Whisper, kết hợp lọc độ dài 1–18 giây. Ba biến thể đánh giá được tạo thêm: `Silence` (dùng energy-based VAD phát hiện khoảng lặng và chèn khung giá trị 0 dài 0.1–2 giây), `Disfluences` (chèn filler `uh`, `hmm` đều ngẫu nhiên trước khi tổng hợp, trừ vị trí cuối), và `Silence + Disfluences`. **(2) Hệ thống EOT điều kiện hóa thời gian phản hồi**: dùng streaming Conformer-Transducer nhân quả (6 lớp encoder, $d_{\\text{model}}=256$, 8 heads RoPE MHA, $d_{\\text{ffn}}=1024$, GELU, dropout 0.1; prediction network $d_{\\text{dec}}=256$; joint network $d_{\\text{joint}}=640$; từ vựng 1,000 unigram gồm blank và `<eot>`). Khác với baseline chỉ dùng $\\mathcal{L}_{\\text{base}}=\\mathcal{L}_{\\text{RNNT}}$ với khoảng lặng cuối cố định, mô hình đề xuất lấy mẫu ngân sách thời gian $r_b\\sim\\mathcal{U}(0.5,1.5)$ giây cho mỗi câu, nối thêm $r_b$ giây khoảng lặng cuối, và đưa vô hướng $r_b$ làm đặc trưng điều kiện hóa vào đầu ra encoder sau downsampling. Hàm mất mát kết hợp thêm frame-level BCE $\\mathcal{L}_{\\text{delay}}$ phân biệt lớp End Of Turn với các lớp khác: $\\mathcal{L}=\\mathcal{L}_{\\text{RNNT}}+\\lambda\\mathcal{L}_{\\text{delay}}$ ($\\lambda=0.5$), kèm auxiliary CTC loss (trọng số 0.3 trong 30 epoch đầu).",
+    "setup": "Đầu vào là đặc trưng 80-dim log Mel-filterbank (16 kHz, 512-point FFT, cửa sổ 32 ms). Mô hình huấn luyện từ đầu (không pretraining) tối đa 60 epoch, 1,000 warmup steps, peak LR $8\\times 10^{-4}$, weight decay 0.01, grad clip 5.0, effective batch size 64 (32×2), FP16; phần cứng tính toán không được nêu trong tài liệu. Đánh giá theo giao thức LiveKit **EOT-Bench** (quét bộ ba ngưỡng $\\theta$, action delay $a$, timeout $T$) trên các biến thể TurnMaster và tập out-of-domain EOT-Bench (400 lượt nói tiếng Anh) với 3 chỉ số: Response-time, Cutoff rate (trên hold spans) và Mean EOT latency (trên EOT spans). Baselines gồm `UltraVAD`, `Smart-Turn-V3` (~8M tham số), energy-based VAD, các mô hình fixed-budget (500–1500 ms) và các API thương mại trên EOT-Bench. Dữ liệu và mã nguồn phát hành tại Hugging Face (`turnmaster/TurnMaster`).",
+    "results": [
+      "**Quy mô và lọc TurnMaster**: từ 549,107 mẫu thô (399 giờ, trung bình 2.6159 s), bản `Filtered` giữ 374,691 mẫu (305 giờ, trung bình 2.9334 s); `Filtered + silence` đạt 522 giờ (5.0181 s); `Disfluences filtered + silence` đạt 430 giờ với 300,370 mẫu (5.1610 s).",
+      "**Chất lượng dữ liệu (ECAPA-TDNN & WhisQA)**: xác minh người nói trên 40,000 cặp dương/âm mỗi cặp split đạt EER 3.36% (train-dev), 3.54% (train-test), 4.17% (dev-test) với cosine dương ~0.67–0.68 so với âm ~0.15; phân bố MOS từ WhisQA gần với `SpokenWOZ` hơn là LibriSpeech sạch.",
+      "**Khái quát hóa out-of-domain trên EOT-Bench**: dù không pretraining, mô hình đạt độ trễ thấp thứ 6/10 hệ thống tại cutoff rate ~1.8%, ngang bằng hoặc vượt VAD baseline trên toàn dải cutoff, và chỉ chậm hơn `Smart-Turn-V3` khoảng 90 ms tại mức cutoff ~1.8%.",
+      "**Động (dynamic) so với cố định (fixed budget)**: một mô hình duy nhất huấn luyện với $r_b\\in[500,1500]$ ms đạt cutoff rate thấp hơn ở cùng mức latency so với 5 mô hình fixed-budget riêng lẻ (500, 750, 1000, 1250, 1500 ms) trên phần lớn dải latency của cả TurnMaster và EOT-Bench.",
+      "**Khả năng kiểm soát thời gian phản hồi**: thời gian phản hồi trung bình và cận trên non-outlier (quy tắc Tukey) bám sát ngân sách $r_b$ yêu cầu lúc suy luận trên cả TurnMaster lẫn EOT-Bench."
+    ],
+    "limitations": "TurnMaster hoàn toàn dựa trên giọng nói tổng hợp và nhiễu nhân tạo (chèn khung 0 không có tiếng thở/nhiễu nền, chèn filler `uh`/`hmm` đều ngẫu nhiên) nên chưa phản ánh trọn vẹn ngữ điệu và phân bố ngập ngừng thực tế. Các câu ngắn dưới 1 giây bị loại bỏ dù quan trọng trong hội thoại thực. Ngoài ra, đánh giá mới chạy ở chế độ streaming giả lập thay vì pipeline voicebot thời gian thực hoàn chỉnh, thiếu bảng số liệu chi tiết cho các đường cong và chưa đánh giá các biến thể tăng cường bằng LLM.",
+    "takeaways": "Kỹ sư hệ thống thoại có thể tận dụng TurnMaster làm benchmark chuẩn hóa, speaker-disjoint cho EOT tiếng Anh, đặc biệt khi cần kiểm thử khả năng chống ngắt lời trong khoảng lặng dài. Kỹ thuật điều kiện hóa scalar budget $r_b$ kết hợp frame-level BCE trên Conformer-Transducer là giải pháp gọn nhẹ để triển khai một mô hình duy nhất nhưng tùy biến được độ nhạy/độ trễ theo từng ngữ cảnh ứng dụng ngay lúc suy luận.",
+    "strengths": [
+      "Bộ dữ liệu mở quy mô lớn, speaker-disjoint",
+      "Cơ chế điều chỉnh độ trễ trực tiếp lúc suy luận",
+      "Lọc dual-ASR kết hợp kiểm định ECAPA-TDNN, WhisQA",
+      "Khái quát hóa tốt sang tập thực tế EOT-Bench"
+    ],
+    "weaknesses": [
+      "Khoảng lặng chèn khung 0 thiếu tự nhiên âm học",
+      "Loại bỏ các câu ngắn dưới 1 giây",
+      "Thiếu bảng số liệu định lượng chi tiết cho biểu đồ",
+      "Chưa kiểm thử trên pipeline voicebot thời gian thực"
+    ],
+    "context": "Camille Lavigne, Youness Dkhissi, Valentin Vielzeuf, Antoine Caubrière, Olivier Zhang, Jean-Emile Dartois (Orange Research, Pháp) — NeurIPS 2026 Workshop: Real-Time Multimodal Conversational AI (arXiv:2612.05554)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 4,
+    "technical": 3,
+    "impact": 4,
+    "evidence": 3
+  },
+  "reasons": {
+    "novelty": "Ý tưởng điều kiện hóa streaming Conformer-Transducer theo response-time budget động kết hợp auxiliary BCE và quy trình tổng hợp TurnMaster là đóng góp thực tiễn tốt, nhưng mang tính cải tiến kỹ thuật hơn là đột phá mô hình mới.",
+    "credibility": "Nghiên cứu từ nhóm tác giả Orange Research, đăng tại workshop của NeurIPS 2026, công khai dữ liệu và mã nguồn trên Hugging Face, đồng thời phân tích minh bạch các yếu tố gây nhiễu như tiếng click micro trong EOT-Bench.",
+    "technical": "Kiến trúc streaming nhân quả, hàm mất mát và quy trình lọc dual-ASR/speaker verification được thiết kế chặt chẽ, nhưng việc chèn khoảng lặng bằng khung 0 và filler đồng đều còn đơn giản, và BCE chỉ là hàm thay thế mức khung.",
+    "impact": "Việc phát hành mở bộ dữ liệu 305–522 giờ có kiểm soát thời gian cùng cơ chế điều chỉnh latency lúc suy luận giải quyết trực tiếp bài toán thiếu dữ liệu chuẩn và tối ưu đánh đổi latency/cutoff cho voicebot.",
+    "evidence": "Có đánh giá in-domain, out-of-domain trên EOT-Bench với nhiều baseline mạnh và ablation fixed-vs-dynamic budget, nhưng phần lớn kết quả chính chỉ hiển thị qua biểu đồ nhỏ thiếu bảng số liệu chính xác, thiếu đánh giá WER của ASR và chưa có thử nghiệm người dùng."
+  },
+  "total": 58.8
+}

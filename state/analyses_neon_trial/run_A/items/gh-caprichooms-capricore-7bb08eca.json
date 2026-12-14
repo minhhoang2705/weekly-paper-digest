@@ -1,0 +1,82 @@
+{
+  "run": "run_A",
+  "id": "gh:caprichooms/capricore",
+  "slug": "gh-caprichooms-capricore-7bb08eca",
+  "kind": "repo",
+  "topic": "Voice Agent",
+  "title": "CapriChooms/CapriCore",
+  "analyzed_week": "2026-W48",
+  "old_total": 30.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 59.32,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2171,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2171
+      }
+    ],
+    "prompt_token_count": 6968,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 6968
+      }
+    ],
+    "thoughts_token_count": 4205,
+    "total_token_count": 13344
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "CapriCore (Capri 1.3.0) là một AI desktop companion mã nguồn mở (GPL-3.0-only) chạy trên nền OpenClaw, tích hợp chat văn bản/giọng nói, bộ nhớ bền vững, avatar hoạt họa và tự động hóa desktop. Dự án cho phép chuyển đổi linh hoạt giữa local LLM (qua llama.cpp Vulkan), Hugging Face GGUF và OpenAI-compatible API, kết hợp pipeline ASR/TTS cục bộ (Chatterbox, Qwen3-TTS) cùng cơ chế kiểm soát tài nguyên chủ động.",
+    "problem": "Việc triển khai một AI desktop companion có giọng nói, bộ nhớ cục bộ và quyền thao tác ứng dụng thường đòi hỏi cấu hình môi trường phức tạp (Python/Node), gây ngốn RAM/VRAM liên tục khi nạp sẵn model âm thanh, hoặc phụ thuộc hoàn toàn vào cloud API. CapriCore giải quyết bài toán đóng gói trải nghiệm trợ lý desktop theo hướng local-first, cho phép người dùng cuối cài đặt qua wizard không cần terminal và kiểm soát chi tiết mức tiêu thụ phần cứng.",
+    "method": "CapriCore xây dựng ứng dụng desktop bằng Node.js (v24.22.1+) kết hợp Python 3.11 cho thành phần speech và quản lý trực tiếp runtime `llama.cpp` Windows x64 Vulkan (`b12317`, `llama-server.exe`). **1) Suy luận LLM và định tuyến**: Hỗ trợ các model đóng gói sẵn (Qwen3.5 0.8B/2B/4B/9B, BETA Ministral 3 3B, Gemma 4 E2B), nhập GGUF (kể cả split GGUF) từ Hugging Face hoặc kết nối OpenAI-compatible API (OpenRouter, DeepSeek, Google Gemini, ProxyAPI, HF Inference Providers, local Lemonade server). Kể cả ở chế độ Cloud API, một **CPU request classifier** và local embedding model vẫn chạy cục bộ để phục vụ tìm kiếm bộ nhớ (searchable memory facts) và local document knowledge base. **2) Pipeline Voice & Audio**: Micro và TTS mặc định tắt ở mỗi lần khởi chạy và giữ ở trạng thái unloaded cho tới khi người dùng kích hoạt. ASR chạy cục bộ trên CPU (tách gói tiếng Anh và đa ngôn ngữ). TTS hỗ trợ 3 hướng độc lập: GPU **Chatterbox Turbo** (English) / **Chatterbox Multilingual** (BETA) qua NVIDIA CUDA hoặc AMD ROCm thử nghiệm trên Windows 11; CPU **Qwen3-TTS 0.6B Base** (BETA) không cần VRAM; hoặc chuyển tải sang **External Voice API**. Hệ thống hỗ trợ chỉnh voice pitch, wake sound, follow-up listening, phát hiện nhạc hệ thống kèm hoạt họa theo BPM và tính năng gọi thoại qua virtual cable. **3) Quản lý tài nguyên và công cụ**: Tích hợp bộ điều khiển tải CPU/GPU thời gian thực (mặc định adaptive target 85%), nạp model cục bộ theo nhu cầu (on-demand), tự giải phóng khi rảnh (idle unloading) và xuất bộ đếm bộ nhớ trong `resources.json`. Avatar có biểu cảm nhiều lớp, nhép miệng, roaming (chu kỳ 30 giây đến 30 phút) cùng hệ thống tool (file/app, Spotify, Discord, web search, computer control BETA có nút hủy Escape).",
+    "setup": "Hệ điều hành hỗ trợ chính thức là Windows 10 22H2 và Windows 11 x64 (cài đặt đồ họa qua `CapriSetup` hoặc `Install Capri.cmd` không cần Python/Node toàn cục; bản source yêu cầu Node.js 24.22.1+, npm và `llama.cpp` Vulkan `b12317`). Có hướng dẫn preview cho Linux x86-64 và macOS Apple Silicon nhưng một số tích hợp desktop yêu cầu Windows. Yêu cầu tối thiểu 8 GiB RAM hệ thống (bản cài sạch API text-only cần khoảng 3 GiB tải về và 8 GiB ổ cứng trống). Ngôn ngữ giao diện, hội thoại, ASR và TTS được cấu hình độc lập. Tài liệu không nêu dataset huấn luyện, kiến trúc chi tiết của bộ ASR CPU hay tập benchmark đánh giá chất lượng.",
+    "results": [
+      "Không có benchmark định lượng về chất lượng hay tốc độ xử lý giọng nói (WER, MOS, độ trễ end-to-end hoặc RTF) và không có so sánh thực nghiệm với baseline trong tài liệu.",
+      "Chế độ Cloud API (text-only) yêu cầu tối thiểu 8 GiB RAM, khoảng 3 GiB tải xuống và 8 GiB dung lượng đĩa trống; lõi ứng dụng và truy xuất bộ nhớ tạm ước tính cần 2–4 GiB RAM và 0.2–1.2 GiB bộ nhớ đồ họa.",
+      "Ước tính tài nguyên cho local LLM (ngữ cảnh 32K): Qwen3.5 0.8B (1.3–2.2 GiB VRAM, 8 GiB RAM), 2B (2.8–4 GiB VRAM, 8 GiB RAM GPU / 16 GiB CPU), 4B (4–6 GiB VRAM, 12/24 GiB RAM), 9B (7–10 GiB VRAM, 16/32 GiB RAM); Ministral 3 3B BETA (3.5–6 GiB VRAM) và Gemma 4 E2B BETA (8–12 GiB VRAM).",
+      "Ước tính tài nguyên cho TTS cục bộ: English Chatterbox cần 2–4 GiB RAM và 2.5–4 GiB VRAM; Multilingual Chatterbox (BETA) cần 3–6 GiB RAM và 3–6 GiB VRAM; Qwen3-TTS 0.6B Base trên CPU (BETA) cần 4–8 GiB RAM, 0 GiB VRAM và có thể chạy chậm hơn thời gian thực.",
+      "Ước tính tài nguyên cho ASR trên CPU: English recognition cần 1–3 GiB RAM (0 GiB VRAM), Multilingual recognition cần 2–5 GiB RAM (0 GiB VRAM); CPU request classifier chiếm 0.1–0.5 GiB RAM."
+    ],
+    "limitations": "Tài liệu không cung cấp số đo thực nghiệm về độ trễ phản hồi giọng nói, độ chính xác nhận dạng hay chất lượng tổng hợp tiếng nói; toàn bộ số liệu RAM/VRAM chỉ là ước tính kế hoạch. Lịch sử hội thoại, tệp đính kèm và bộ nhớ thông thường được lưu cục bộ không mã hóa toàn phần (chỉ thông tin đăng nhập API và private memory có bảo vệ riêng). Bộ cài Windows chưa được ký số (unsigned), chưa hỗ trợ camera, nhiều thành phần quan trọng vẫn ở trạng thái BETA (API mode, HF GGUF, Chatterbox Multilingual, Qwen3-TTS CPU, computer control) và Qwen3-TTS CPU có thể chậm hơn thời gian thực.",
+    "takeaways": "CapriCore cung cấp một mẫu thiết kế kỹ thuật thực tế cho các kỹ sư xây dựng voice agent desktop theo mô hình hybrid (local/cloud): tách rời vòng đời nạp/xả model ASR và TTS khỏi LLM (lazy-load khi bật mic/loa), duy trì request classifier siêu nhẹ trên CPU và áp dụng giới hạn tải GPU thích ứng (85%) kèm log chẩn đoán `resources.json`. Tuy nhiên, do tài liệu không công bố kiến trúc streaming audio, cơ chế VAD/turn-taking hay số đo độ trễ, kỹ sư cần tự benchmark Chatterbox và Qwen3-TTS trên phần cứng thực tế trước khi tái sử dụng pipeline này.",
+    "strengths": [
+      "Đóng gói local-first trọn gói, dễ cài đặt",
+      "Quản lý bộ nhớ tốt: lazy-load, idle-unload, giới hạn 85%",
+      "Linh hoạt chuyển đổi local LLM/TTS và cloud API",
+      "Tài liệu cấu hình phần cứng và phân quyền rõ ràng"
+    ],
+    "weaknesses": [
+      "Không có benchmark định lượng (WER, MOS, latency)",
+      "Nhiều tính năng voice và agent còn ở mức BETA",
+      "Hội thoại cục bộ lưu không mã hóa toàn phần",
+      "Phụ thuộc nặng vào Windows, bộ cài chưa ký số"
+    ],
+    "context": "Dự án mã nguồn mở do CapriChooms phát triển trên nền OpenClaw, phát hành công khai trên GitHub (phiên bản Capri 1.3.0, giấy phép GPL-3.0-only, 461 stars, 63 forks)."
+  },
+  "scores": {
+    "novelty": 2,
+    "credibility": 3,
+    "technical": 3,
+    "impact": 3,
+    "evidence": 2
+  },
+  "reasons": {
+    "novelty": "Dự án chủ yếu tích hợp các thành phần mã nguồn mở sẵn có (OpenClaw, llama.cpp, Qwen3.5, Chatterbox, Qwen3-TTS) thành ứng dụng desktop companion thay vì đề xuất phương pháp hay kiến trúc speech mới.",
+    "credibility": "Kho mã nguồn công khai minh bạch với bản phát hành ổn định v1.3.0, quy trình CI, chính sách bảo mật và 461 stars, nhưng là dự án cộng đồng chưa qua phản biện khoa học và bộ cài Windows chưa ký số.",
+    "technical": "Kỹ thuật hệ thống tốt ở tầng đóng gói, quản lý tài nguyên (lazy-load, adaptive 85% load, diagnostics) và định tuyến hybrid, nhưng tài liệu không trình bày sâu kiến trúc ASR, VAD hay streaming audio pipeline.",
+    "impact": "Có mã nguồn mở, bộ cài công khai và mức độ quan tâm vừa phải (461 stars, 63 forks), hữu ích cho cộng đồng desktop companion nhưng phạm vi ảnh hưởng tới nghiên cứu hoặc sản phẩm speech rộng hơn còn hạn chế.",
+    "evidence": "Cung cấp bảng ước tính tài nguyên phần cứng chi tiết và mã nguồn chạy được, nhưng hoàn toàn thiếu số liệu thực nghiệm, benchmark định lượng (WER, MOS, độ trễ) hay so sánh với baseline."
+  },
+  "total": 38.7
+}

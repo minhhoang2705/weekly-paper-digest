@@ -1,0 +1,88 @@
+{
+  "id": "arxiv:2611.41621",
+  "slug": "arxiv-2611-41621-96bb0e9e",
+  "kind": "paper",
+  "topic": "Voice Agent",
+  "title": "ProactiveAudioBench: Evaluating Condition-Driven Responses in Audio Streams",
+  "analyzed_week": "2026-W50",
+  "old_total": 80.0,
+  "old_rank": 5,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 84.88,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3808,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3808
+      }
+    ],
+    "prompt_token_count": 49780,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 34700
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 15080
+      }
+    ],
+    "thoughts_token_count": 5190,
+    "total_token_count": 58778
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**ProactiveAudioBench** là bộ benchmark gồm 1,999 listening requests (26.1 giờ audio song ngữ Anh–Trung) nhằm đánh giá khả năng lắng nghe liên tục và phản hồi chủ động theo điều kiện do người dùng chỉ định trên cả ba miền **sound**, **speech** và **music**. Tài liệu xây dựng khung đánh giá hỗ trợ cả **simulated streaming** và **native streaming**, đồng thời chấm đồng thời thời điểm thông báo, nội dung phản hồi và tỷ lệ báo động giả. Kết quả trên 23 cấu hình model–interface cho thấy ngay cả các mô hình mạnh nhất vẫn gặp hạn chế nghiêm trọng trong việc thực thi trọn vẹn yêu cầu lắng nghe, đặc biệt ở tác vụ đếm (Counting) và chế độ native streaming.",
+    "problem": "Các multimodal LLM và audio assistant đang chuyển từ hiểu audio ngoại tuyến (như MMAU, MMAR) sang tương tác thời gian thực, nơi mô hình phải tự quyết định có phản hồi hay không, phản hồi vào lúc nào và nói gì khi luồng audio liên tục đi tới. Các benchmark chủ động hiện có còn thiếu bao phủ: OmniPro và OmniInteract tập trung vào audiovisual; ProVoice-Bench chưa đánh giá thời điểm thông báo và thực thi liên tục theo luồng; Proactive-Sound-Bench chỉ xét event policies định sẵn mà chưa đánh giá các quy tắc thông báo theo số lần xuất hiện (first, every, $N$th) hay so khớp theo reference audio trên cả sound, speech và music.",
+    "method": "**Bài toán:** Với luồng audio $x$ độ dài $T$, yêu cầu $c$ (mục tiêu + quy tắc thông báo) và reference audio tùy chọn $q$, tại thời điểm $t$ mô hình dựa trên tiền tố $x_{\\le t}$ để phát ra chuỗi phản hồi $\\hat{Y}=((\\hat{t}_k,\\hat{r}_k))_{k=1}^{\\hat{M}}$, được đối chiếu với chuỗi thời điểm tham chiếu $G=(\\tau_m)_{m=1}^M$ (hoặc $G=\\emptyset$ nếu phải im lặng hoàn toàn). **Thiết kế 4 họ tác vụ (12 tổ hợp task–domain, 22 subtasks):** (1) **Detection** (thông báo 1 lần ở lần đầu tiên rồi im lặng, gồm cả pronunciation correction, tool-use, age groups, key changes); (2) **Tracking** (thông báo ở mỗi lần xuất hiện hợp lệ); (3) **Counting** (chỉ thông báo 1 lần ở lần xuất hiện thứ $N$); (4) **Matching** (nhận diện âm thanh, người nói hoặc đoạn nhạc khớp với $q$ và thông báo ở lần khớp đầu tiên). Mỗi tác vụ có cả positive và negative requests (vắng mục tiêu, nhiễu dễ nhầm, chưa đủ $N$, sai tham chiếu). **Xây dựng dữ liệu (1,999 requests từ 1,583 file audio, dài 2.1–357 s, median 52.5 s):** 91.35% (1,826) từ audio thu âm thực (YouTube, podcasts, AudioCaps, AudioSet, Freesound/WavCaps, MTG-Jamendo, King-ASR, DB-ASR, DT-ASR, ChildMandarin, SeniorTalk, KeSpeech); 4.20% (84) tổng hợp hoàn toàn (64 Suno music, 20 pronunciation negatives dùng Seed-Audio 1.0); 4.45% (89) ghép/trộn có kiểm soát (50 inserted spoken needs bằng Seed-Audio 1.0 voice cloning, 24 noise insertions, 15 age-related speech). Gán nhãn bán tự động dùng **Gemini 3.1 Pro** (định vị sự kiện và sinh request/reply), **PE-A-Frame** (tinh chỉnh biên), **Qwen3-ForcedAligner-0.6B** (căn chỉnh speech–text), sau đó qua kiểm tra tự động và 2 vòng duyệt thủ công (spot-check 30%/batch đạt 93.06% độ chính xác mốc thời gian, 87.97% request–reply ban đầu và 98.88% sau chỉnh sửa). **Khung đánh giá:** Hỗ trợ **Simulated streaming** (gửi từng đoạn 1 giây, giữ lịch sử audio và phản hồi thực, cửa sổ khớp $\\pm 1$ checkpoint) và **Native streaming** (phiên thời gian thực liên tục, gom mảnh phản hồi qua response ID hoặc phân đoạn audio/transcript đầu ra, định vị theo tiến độ audio chính tại lúc nội dung bắt đầu xuất hiện, cửa sổ khớp $[-1,+3]$ giây). Dùng thuật toán **order-preserving one-to-one matching** tối đa hóa số cặp khớp hợp lệ cả về thời gian lẫn nội dung. Nội dung được chấm bởi `gpt-5.6-luna` (temperature 0, tối đa 2,048 tokens) dựa trên bằng chứng văn bản (không nhận raw audio), yêu cầu hoàn thành tác vụ, điểm correctness và relevance $\\ge 4/5$, không mâu thuẫn nghiêm trọng (độ đồng thuận với người đánh giá trên 100 mẫu Sound/Speech đạt 89%, $\\kappa=0.78$ ban đầu và 93%, $\\kappa=0.86$ sau rà soát). **Độ đo:** $R=\\frac{1}{|\\mathcal{P}|}\\sum_{j\\in\\mathcal{P}}\\frac{\\mathrm{TP}_j}{M_j}$, $P=\\frac{\\sum_{j\\in\\mathcal{D}}\\mathrm{TP}_j}{\\sum_{j\\in\\mathcal{D}}\\hat{M}_j}$, $F_1=\\frac{2\\sum_{j\\in\\mathcal{D}}\\mathrm{TP}_j}{\\sum_{j\\in\\mathcal{D}}M_j+\\sum_{j\\in\\mathcal{D}}\\hat{M}_j}$, và $\\mathrm{FAR}=\\frac{1}{|\\mathcal{N}|}\\sum_{j\\in\\mathcal{N}}\\mathbf{1}[\\hat{M}_j>0]$, lấy trung bình đều theo 3 miền rồi theo 4 tác vụ.",
+    "setup": "**Dữ liệu:** 1,999 requests (1,024 positive, 975 negative; 986 tiếng Anh, 1,013 tiếng Trung; 630 Sound, 759 Speech, 610 Music), tổng ~26.1 giờ. **Mô hình đánh giá (23 cấu hình):** 17 cấu hình Simulated streaming gồm 11 open-source (Phi-4-Multimodal, Audio Flamingo Next, Voxtral-Mini-3B, Voxtral-Small-24B, MOSS-Audio-8B, Baichuan-Omni-1.5, Qwen2-Audio-7B, Qwen2.5-Omni-7B, Qwen3-Omni-30B-A3B, Kimi-Audio-7B, MiniCPM-o 4.5) và 6 closed-source (Gemini-3.1-Pro, Gemini-3.7-Flash, Gemini-3.8-Flash, Qwen3.5-Omni-Plus, Muse-Spark-1.2, Doubao-Seed-2.0-Lite); 6 cấu hình Native streaming (MiniCPM-o 4.5, Qwen3.5-Omni-Plus Realtime, GPT Realtime 2, StepAudio 3 Realtime, Seeduplex, GPT Live 1; trong đó Seeduplex và GPT Live 1 chỉ đánh giá 3 tác vụ vì không hỗ trợ reference audio cho Matching). **Thí nghiệm chẩn đoán & bổ trợ:** (1) Factual QA vs. one-shot listening trên 112 requests (28/task); (2) Counting dưới 4 điều kiện trên 28 requests; (3) All-occurrence temporal grounding (mIoU $\\times 100$) trên 60 bản thu dương tính; (4) Vị trí/lặp lại instruction trên 112 requests; (5) Đối chiếu có kiểm soát quy tắc First/Every/$N$th-only ($N=2$) trên 25 nhóm audio–target; (6) Thí nghiệm fine-tuning phụ với LoRA (rank 8, alpha 32, lr $2\\times 10^{-6}$, batch size 32, 10,000 steps trên 16 GPUs) cho Qwen3-Omni-30B-A3B-Instruct trên 37,976 mẫu tổng hợp (1,350,802 stepwise dialogue examples), kiểm thử trên tập phụ 1,112 queries. **Compute cho đánh giá benchmark chính:** Không được nêu trong tài liệu.",
+    "results": [
+      "**Simulated streaming dẫn đầu:** `Qwen3.5-Omni-Plus` đạt Joint Event F1 cao nhất **44.41%** (Recall 45.56%, Precision 45.96%, FAR 24.62%, Complete-execution rate **35.1%**), tiếp theo là `Gemini-3.1-Pro` với F1 **32.83%** (Recall 46.92%, Precision 26.45%, FAR 66.42%, Complete **28.1%**) và `Gemini-3.8-Flash` F1 **26.08%**.",
+      "**Open-source Simulated streaming gặp vấn đề phát sinh thừa:** `Baichuan-Omni-1.5` đạt Recall cao nhất toàn bảng (**59.30%**) nhưng Precision chỉ **1.87%**, F1 **3.46%**, FAR **99.39%** (phát phản hồi thừa ở 55.5% positive requests, complete execution chỉ 0.5%); mô hình open-source có F1 cao nhất là `MiniCPM-o 4.5` với F1 **11.78%** (Recall 44.93%, Precision 7.67%, FAR 94.78%).",
+      "**Native streaming suy giảm mạnh:** Cả 4 mô hình full-task đều có Recall dưới 12%; `Qwen3.5-Omni-Plus Realtime` dẫn đầu với F1 **13.76%** (Recall 11.86%, Precision 32.23%, FAR 10.32%, Complete **8.0%**), tiếp theo là `GPT Realtime 2` F1 **6.85%** (Recall 7.71%, Precision 12.30%, FAR 23.05%), `MiniCPM-o 4.5` F1 **6.67%** và `StepAudio 3 Realtime` F1 **5.44%** (ở nhóm 3 tác vụ không Matching, `GPT Live 1` đạt F1 **7.47%** và `Seeduplex` đạt **5.51%**).",
+      "**Counting là nút thắt lớn nhất:** Mọi mô hình simulated đều có Recall và Precision ở Counting thấp hơn Tracking (ví dụ `Qwen3.5-Omni-Plus` đạt Counting R=15.9%/P=23.2% so với Tracking R=68.8%/P=65.2%); các cấu hình native chỉ đạt **0.8%–5.2%** Counting Recall.",
+      "**Khoảng cách giữa hiểu sự thật và thực thi quy tắc (Diagnostics):** Factual QA (A) chính xác hơn phản hồi theo lệnh nghe (B) ở **15/16** cặp so sánh model–task (ví dụ `Seed 2.0 Lite` đạt **74.2%** ở Counting QA nhưng chỉ **33.3%** ở Counting Listening; trên 11/12 Counting negatives, Seed biết chưa đủ số lần nhưng vẫn phát thông báo sai).",
+      "**Hạn chế ở năng lực audio cơ bản (không cần tự chọn thời điểm):** Trên tập chẩn đoán, 3 mô hình open-source (`Qwen3-Omni`, `MiniCPM-o 4.5`, `Baichuan-Omni`) chỉ đạt **15.8%–31.7%** exact-count accuracy và **5.9–10.5** temporal grounding mIoU ($\\times 100$), thấp hơn cả baseline dự đoán toàn đoạn (**29.1**); `Seed 2.0 Lite` đạt **56.7%** exact-count và **47.9** mIoU.",
+      "**Thí nghiệm LoRA fine-tuning phụ (`Qwen3-Omni-30B-A3B-Instruct` trên 1,112 queries phụ):** Precision tăng từ **51.21%** lên **67.72%** và Negative-request FAR giảm từ **15.20%** xuống **6.05%**, đổi lại Recall giảm từ **30.52%** xuống **26.39%**."
+    ],
+    "limitations": "Trình chấm nội dung `gpt-5.6-luna` chỉ dựa trên bằng chứng văn bản chứ không nghe raw audio; kiểm chứng với con người (100 mẫu) chỉ bao phủ Sound và Speech (không có Music) và mức đồng thuận 93% ($\\kappa=0.86$) thu được sau khi tác giả rà soát 4 bất đồng thay vì đánh giá mù độc lập (ban đầu là 89%, $\\kappa=0.78$). Dữ liệu chỉ hỗ trợ 2 ngôn ngữ (Anh, Trung); với nhạc sinh từ Suno không lưu được phiên bản/prompt gốc. Ở native streaming, server-side VAD (500 ms ở GPT Realtime 2, 800 ms ở Qwen Realtime) góp phần gây trễ phản hồi nhưng thực nghiệm chưa tách biệt được tác động riêng của VAD. Hai hệ thống native (`Seeduplex`, `GPT Live 1`) không hỗ trợ reference audio cho Matching. Thí nghiệm fine-tuning chỉ tiến hành trên bộ sound-event phụ chứ không kiểm chứng trên chính ProactiveAudioBench, và tài liệu chưa cung cấp liên kết công khai tới mã nguồn hoặc dữ liệu.",
+    "takeaways": "Kỹ sư xây dựng voice agent chủ động không thể chỉ tối ưu Recall hay dựa vào đánh giá offline QA, vì mô hình có thể hiểu đúng sự kiện nhưng vẫn thất bại khi thực thi quy tắc thông báo (phát thừa, báo động giả hoặc bỏ lỡ). Để đạt proactive listening đáng tin cậy ở chế độ native streaming, cần giải quyết đồng thời hai lớp bài toán: (1) cải thiện năng lực nền tảng về đếm sự kiện và định vị thời gian (temporal grounding) trên luồng audio, và (2) thiết kế cơ chế kích hoạt/im lặng chủ động ít phụ thuộc vào speech-endpoint VAD truyền thống kết hợp huấn luyện với hard negatives để kiểm soát đánh đổi giữa Recall và FAR.",
+    "strengths": [
+      "Bao phủ 3 miền và 4 quy tắc thông báo",
+      "Hỗ trợ cả simulated và native streaming",
+      "Quy trình kiểm duyệt 2 vòng chặt chẽ",
+      "Đánh giá rộng 23 cấu hình model–interface",
+      "Chẩn đoán sâu tách biệt lỗi thực thi và nhận thức"
+    ],
+    "weaknesses": [
+      "Chưa công khai mã nguồn và dữ liệu",
+      "LLM-judge chỉ chấm văn bản, thiếu kiểm chứng Music",
+      "Chưa tách biệt độ trễ do server-side VAD",
+      "Chỉ hỗ trợ hai ngôn ngữ Anh và Trung"
+    ],
+    "context": "Nhóm tác giả từ Tsinghua University, Alibaba Token Hub (Alibaba Group), Shanghai Jiao Tong University, Nankai University, Zhejiang University, Hong Kong Polytechnic University và Johns Hopkins University; phát hành dưới dạng preprint trên arXiv (`arXiv:2611.41621v1`, ngày 30 Nov 2026)."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Bài báo mở rộng đáng kể đánh giá proactive audio-only sang đầy đủ 3 miền (sound, speech, music) kết hợp 4 quy tắc thông báo (Detection, Tracking, Counting, Reference Matching) trên cả simulated và native streaming, dù hướng đánh giá chủ động đã có tiền lệ ở một số benchmark gần đây.",
+    "credibility": "Tác giả thuộc các viện nghiên cứu và doanh nghiệp uy tín với quy trình kiểm soát chất lượng 2 vòng minh bạch, nhưng tài liệu hiện mới là preprint chưa qua bình duyệt và chưa công bố mã nguồn hay dữ liệu.",
+    "technical": "Khung đánh giá kết hợp order-preserving one-to-one matching, phân tích độ nhạy cửa sổ thời gian và 5 nhóm thí nghiệm chẩn đoán có kiểm soát thể hiện sự chặt chẽ cao về mặt phương pháp và kỹ thuật.",
+    "impact": "Benchmark phơi bày khoảng cách rất lớn giữa các Audio LLM/Realtime API hiện tại với yêu cầu lắng nghe chủ động thực tế (F1 native cao nhất chỉ 13.76%), có giá trị định hướng rõ cho cộng đồng voice agent nhưng chưa có tín hiệu áp dụng thực tế hay phát hành công khai.",
+    "evidence": "Thực nghiệm bao phủ 23 cấu hình model–interface kèm phân tích chi tiết theo miền, tác vụ, độ trễ và chẩn đoán năng lực gốc, chỉ bị hạn chế nhẹ bởi việc thiếu phát hành code/data và kiểm chứng mù của LLM-judge trên miền Music."
+  },
+  "total": 71.2
+}

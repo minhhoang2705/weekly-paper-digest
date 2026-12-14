@@ -1,0 +1,80 @@
+{
+  "run": "run_A",
+  "id": "gh:5235aa-web/pebble_companionchat",
+  "slug": "gh-5235aa-web-pebble-companionchat-b42b5100",
+  "kind": "repo",
+  "topic": "Voice Agent",
+  "title": "5235aa-web/Pebble_companionchat",
+  "analyzed_week": "2026-W48",
+  "old_total": 25.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 57.27,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2172,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2172
+      }
+    ],
+    "prompt_token_count": 5952,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 5952
+      }
+    ],
+    "thoughts_token_count": 4264,
+    "total_token_count": 12388
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**Pebble Companion Chat (P.C.C)** `v1.0.6` là ứng dụng desktop và web mã nguồn mở cho AI character chat đa phương thức (văn bản, giọng nói, hình ảnh, Live2D), hỗ trợ cả mô hình local GGUF lẫn cloud API. Dự án đóng gói sẵn `audio.cpp` cho vòng lặp thoại streaming **ASR → LLM → TTS** có Silero VAD barge-in cùng bộ nhớ dài hạn BM25 không cần vector store, giúp người dùng Windows chạy ngay mà không cần cài Python hay Node.js.",
+    "problem": "Các công cụ AI roleplay và companion thường đòi hỏi thiết lập phức tạp (cài Python, Node.js, vector database, nhiều server rời rạc cho LLM/ASR/TTS) hoặc phụ thuộc hoàn toàn vào dịch vụ đám mây, gây khó khăn cho việc giữ quyền kiểm soát dữ liệu cục bộ và tương tác đa giác quan. P.C.C giải quyết bài toán này bằng một không gian làm việc nhẹ, lưu toàn bộ hội thoại, thẻ nhân vật và trí nhớ trên máy người dùng nhưng vẫn tích hợp đầy đủ voice call, nhóm đa nhân vật, tạo ảnh và Live2D.",
+    "method": "Hệ thống sử dụng kiến trúc client-server cục bộ gồm backend **FastAPI 0.136 + SQLite + WebSockets** (đóng gói độc lập qua PyInstaller) và frontend **Vue 3 + Pinia + Vite + TypeScript** (`frontendV2`), đóng gói thành ứng dụng desktop nhẹ bằng **Tauri 2**. Toàn bộ dữ liệu người dùng được lưu tại `~/.pebblecompanion` (`companions.db`, `uploads/`, `outputchat/`, `config/`, `voice/`). **Pipeline Voice Agent:** triển khai vòng lặp streaming nối tầng **ASR → LLM → TTS** có thể hoán đổi engine, tích hợp **Silero VAD** cho cơ chế ngắt lời (barge-in). Phía local dùng `audio.cpp` (đóng gói sẵn trong bản cài đặt) hỗ trợ ASR (`Qwen3-ASR`, `Confucius4-R2T2`, custom GGUF) và TTS (`OmniVoice`, `DotTTS`, `Fish Audio`, `Ming 3.0`, custom GGUF), song song với các endpoint cloud/OpenAI-compatible (MiniMax, ElevenLabs). **LLM & Bộ nhớ:** kết nối local (`llama.cpp` qua `llama-server` hỗ trợ GGUF, `mmproj` vision và MTP; Ollama; LM Studio) hoặc cloud qua giao thức OpenAI-compatible `/chat/completions`. Trí nhớ dài hạn dùng thuật toán truy xuất **BM25** không cần embedding hay vector store, kết hợp đếm token theo từng provider và nén ngữ cảnh thủ công. **Đa phương thức & Sân khấu:** bản `v1.0.6` xử lý video đính kèm qua FFmpeg (đo thời lượng, tìm keyframe đồng thời, đóng gói lưới storyboard `2×2`/`3×3`/`4×4` có timestamp, tự động thu gọn lưới khi vượt giới hạn payload) kèm **10-minute chunked STT** và dọn tệp đính kèm an toàn theo tham chiếu. Ngoài ra có Group Stage tối đa `3` nhân vật (chế độ Relay, Narration Mode), Script Mode với giao thức `<<<STATE>>>`, Picture Studio (ComfyUI/cloud), và mô-đun Live2D tùy chọn (`See-through`: `seethroughv0.0.2_layerdiff3d` + `seethroughv0.0.1_marigold`) tạo puppet WebGL2 có TTS lip-sync.",
+    "setup": "**Cài đặt & Vận hành:** Khuyến nghị dùng bộ cài Windows NSIS (`.exe`) từ GitHub Release (chạy ngay, đã tích hợp sẵn `audio.cpp`; nếu muốn P.C.C tự quản lý GGUF LLM thì tải riêng `llama-server.exe` và cấu hình tại **Backstage → Paths**). Chạy từ mã nguồn (macOS/Linux/dev) cần **Python 3.10+** và **Node.js 18+**, khởi chạy FastAPI trên cổng `8002` và Vite trên cổng `5176` (build Tauri 2 cần thêm Rust toolchain). Mô-đun Live2D tùy chọn cần PyTorch (ví dụ CUDA `cu126`) trong venv tách biệt `~/.pebblecompanion/inochi2d-venv`. **Định dạng & Ngôn ngữ:** Giao diện song ngữ **English / 中文** (kèm dịch hiển thị thẻ nhân vật và World Book không sửa prompt gốc); nhập thẻ SillyTavern `PNG`/`JSON`, `CHARX`, RisuAI `.risum` và log SillyTavern JSONL. **Dữ liệu/Baseline/Compute:** Không được nêu trong tài liệu.",
+    "results": [
+      "Các chỉ số đánh giá định lượng (WER, latency, TTFB, RTF, MOS, mức tiêu thụ RAM/VRAM hoặc so sánh baseline với SillyTavern/LiveKit) không được nêu trong tài liệu.",
+      "Tín hiệu đón nhận ban đầu trên GitHub đạt `105` stars và `1` fork, với bản phát hành mới nhất `v1.0.6` đi kèm Windows installer, CI workflow và video demo giao diện.",
+      "Thông số giới hạn vận hành được nêu: hỗ trợ tối đa `3` nhân vật trong một Group Stage, xử lý giọng nói video theo `10-minute chunked STT` và ghép khung hình storyboard theo lưới `2×2`, `3×3`, `4×4`.",
+      "Tùy biến giao diện hỗ trợ `2` chế độ Day/Night, `7` bảng màu nhấn (Amber, Ember, Celadon, Moon, Plum, Jade, Rose) và giao diện song ngữ English / 中文."
+    ],
+    "limitations": "Tài liệu hoàn toàn thiếu benchmark kỹ thuật (độ trễ đầu-cuối của vòng lặp ASR → LLM → TTS, độ nhạy barge-in của Silero VAD, chất lượng truy xuất BM25 hay tải phần cứng khi chạy đồng thời `llama.cpp` và `audio.cpp`). Bộ cài đóng gói sẵn hiện chỉ có cho Windows (macOS/Linux phải chạy từ mã nguồn và Live2D trên macOS/Linux còn ở mức thử nghiệm) và chưa ký số ứng dụng (gây cảnh báo Windows SmartScreen). Anthropic và Gemini không hỗ trợ gọi trực tiếp theo API gốc mà cần gateway/proxy tương thích OpenAI.",
+    "takeaways": "Với kỹ sư speech/voice agent, P.C.C là một ví dụ thực tế về cách đóng gói ứng dụng desktop local-first bằng **Tauri 2 + FastAPI + `audio.cpp`**, tích hợp ASR/TTS local (Qwen3-ASR, OmniVoice, Fish Audio) cùng Silero VAD barge-in mà không bắt buộc người dùng cài PyTorch. Giải pháp trí nhớ BM25 không embedding và xử lý video bằng storyboard grid + chunked STT 10 phút cũng là các mẫu thiết kế gọn nhẹ, ít phụ thuộc đáng tham khảo cho tác nhân đa phương thức chạy cục bộ.",
+    "strengths": [
+      "Đóng gói Windows installer kèm sẵn `audio.cpp`",
+      "Vòng lặp ASR → LLM → TTS có Silero VAD",
+      "Bộ nhớ BM25 nhẹ, không cần vector database",
+      "Tương thích thẻ SillyTavern, CHARX và RisuAI"
+    ],
+    "weaknesses": [
+      "Hoàn toàn thiếu benchmark độ trễ và chất lượng",
+      "Chưa có bộ cài sẵn cho macOS/Linux",
+      "Thiếu chi tiết kiến trúc streaming và tối ưu hiệu năng"
+    ],
+    "context": "Phát triển bởi tác giả cá nhân `5235aa-web`, phát hành mã nguồn mở trên GitHub (bản `v1.0.6`)."
+  },
+  "scores": {
+    "novelty": 2,
+    "credibility": 2,
+    "technical": 3,
+    "impact": 3,
+    "evidence": 1
+  },
+  "reasons": {
+    "novelty": "Dự án chủ yếu tích hợp các thành phần có sẵn (SillyTavern cards, cascaded ASR-LLM-TTS với Silero VAD, `llama.cpp`, `audio.cpp`, BM25, Live2D) thành một ứng dụng hoàn chỉnh thay vì đề xuất phương pháp hay mô hình mới.",
+    "credibility": "Repo cá nhân (`5235aa-web`) có bản phát hành `v1.0.6`, CI workflow và demo video hoạt động, nhưng không gắn với phòng thí nghiệm/tổ chức uy tín hay quy trình bình duyệt và thiếu thông tin kiểm chứng chi tiết.",
+    "technical": "Kiến trúc full-stack thực dụng và gọn nhẹ (FastAPI + SQLite + Vue 3 + Tauri 2, đóng gói sẵn `audio.cpp`, Silero VAD barge-in, BM25 không embedding, trích xuất video FFmpeg đa luồng và chunked STT 10 phút), dù chưa trình bày sâu cơ chế tối ưu độ trễ audio.",
+    "impact": "Có mã nguồn mở, Windows installer chạy ngay và mức quan tâm ban đầu khá tích cực (`105` stars, `1` fork), phù hợp cho cộng đồng AI companion chạy local nhưng phạm vi ảnh hưởng tới ngành speech rộng hơn còn hạn chế.",
+    "evidence": "Tài liệu không cung cấp bất kỳ số liệu định lượng, benchmark (WER, độ trễ, MOS, VRAM) hay so sánh với baseline nào ngoài ảnh chụp giao diện và video demo."
+  },
+  "total": 30.0
+}

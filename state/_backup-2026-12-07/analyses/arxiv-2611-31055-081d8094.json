@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.31055",
+ "topic": "Speech Understanding",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Ý tưởng không tạo ra mô hình mới mà kết hợp khéo léo Demucs, Whisper, VAD và LLM API thành một kiến trúc phân cấp thực dụng.",
+  "credibility": "Bài báo đến từ nhóm kỹ sư tại Warner Brothers Discovery với dữ liệu thực tế từ hệ thống production đã vận hành quy mô lớn.",
+  "technical": "Kỹ thuật thiết kế hệ thống rất chặt chẽ, tối ưu chi tiết từ padding silence, chẩn đoán truncation đến thuật toán split search sửa lỗi lặp.",
+  "impact": "Đưa ra nhiều kinh nghiệm thiết kế thực chiến giá trị cho cộng đồng subtitling/captioning, tuy nhiên mã nguồn và dữ liệu in-house không được mở.",
+  "evidence": "Đánh giá chi tiết bằng cả chỉ số khách quan (WER, SubER, D/I/S breakdown trên in-house và 3 tập public) lẫn nghiên cứu blind test thời gian biên tập viên chuyên nghiệp."
+ },
+ "summary": {
+  "tldr": "CAST (Captioning ASR Stack for Television) là pipeline speech-to-text được triển khai trong môi trường production tại Warner Bros. Discovery để tạo phụ đề (closed captioning) cho truyền hình giải trí. Bằng cách kết hợp mô hình Whisper large-v3 đóng băng (frozen) với VAD phân cấp đa tầng, phân tầng nhận diện ngôn ngữ (LID cascade), định tuyến lời bài hát và cơ chế sửa lỗi lặp từ, hệ thống giảm đáng kể tỷ lệ từ bị bỏ sót (deletions) và tiết kiệm 12.71% thời gian biên tập phụ đề của con người.",
+  "problem": "Tạo closed captioning (CC) tự động cho nội dung truyền hình giải trí gặp nhiều thách thức do âm thanh phức tạp (nhạc nền, tiếng ồn, hiệu ứng âm thanh, tiếng hát, nói chồng chéo). VAD một lượt thông thường rơi vào thế tiến thoái lưỡng nan: nếu đặt ngưỡng chặt sẽ bỏ sót tiếng nói nhỏ/faint (tạo ra lỗi deletion vĩnh viễn), còn nếu đặt ngưỡng lỏng sẽ đẩy các đoạn im lặng/nhiễu vào bộ giải mã autoregressive, gây hiện tượng lặp từ và ảo giác (hallucination).",
+  "method": "Pipeline xử lý trên một GPU NVIDIA L4 bao gồm các công đoạn nối tiếp:\n- **Tách nguồn âm thanh (Source Separation)**: Dùng Demucs để tách và chỉ giữ lại vocal stem cho toàn bộ pipeline ASR, loại bỏ hoàn toàn stem nhạc nền và hiệu ứng.\n- **VAD phân cấp và Residual Admission**: Sử dụng Pyannote VAD quét đệ quy qua 4 cấp độ nới lỏng dần (Level 1: onset 0.85, speech $\\ge$ 300 ms; ...; Level 4: onset 0.75, speech $\\ge$ 50 ms). Phần âm thanh bị loại sau 4 cấp (terminal residual) chỉ được giữ lại nếu vượt qua đồng thời 3 cổng: độ dài 300 ms - 20 s; kiểm tra ngữ nghĩa bằng Gemini 2.5 Pro (xác nhận có từ/âm tiết có nghĩa); kiểm tra âm học bằng Silero VAD (ngưỡng 0.5, yêu cầu $\\ge$ 250 ms voiced audio). Sau đó cắt lấy đợt phát âm dài nhất (trim to burst, padding tối đa 120 ms mỗi bên).\n- **Language Identification (LID) Cascade**: Nhận diện tiếng Anh qua mô hình chi phí thấp đến cao cho các đoạn > 650 ms: Whisper-base (nếu xác suất English > 0.8) $\\rightarrow$ MMS-LID-4017 (chấp nhận nếu confidence $\\ge$ 0.6) $\\rightarrow$ Gemini 2.5 Pro cho các ca không chắc chắn hoặc thuộc danh sách 33 nhãn dễ nhầm lẫn. Các đoạn non-English bị loại bỏ.\n- **Định tuyến lời bài hát (Lyric Routing)**: Dùng Gemini 2.5 Pro phát hiện đoạn hát/rap; nếu có sẽ chuyển sang giải mã nguyên văn bằng Gemini 2.5 Pro thay vì Whisper.\n- **Giải mã và bảo vệ cắt cụt**: Whisper large-v3 (English, temp 0). Tự động chèn 50 ms leading silence khi cần. Sau khi decode, chạy forced alignment tính tỷ lệ $r = \\frac{e_K - s_K}{T}$; nếu $r > 0.30$ (dấu hiệu từ cuối bị cắt cụt), thử giải mã lại với 50 ms rồi 100 ms trailing silence.\n- **Phát hiện và sửa lỗi lặp (Repetition Repair)**: Phát hiện n-gram lặp ($\\text{max\\_ngram}=15$, $\\text{min\\_repeats}=6$) hoặc lặp ký tự $\\ge 5$ lần. Thực hiện sửa lỗi trên audio gốc qua 2 bước: decode lại cả cửa sổ với dải temperature fallback (0.0 đến 1.0); nếu vẫn lặp, tiến hành split search dò điểm cắt tại điểm khởi phát lặp hoặc lùi dần 1 giây từ cuối phân đoạn.",
+  "setup": "Đánh giá trên hai tập dữ liệu so với baseline WhisperX:\n- **Tập in-house**: 100 chương trình truyền hình tiếng Anh (60.46 giờ, 569,651 từ tham chiếu, 80,653 caption cues) thuộc 48 series trên 9 kênh (gameshow nấu ăn, cải tạo nhà cửa, factual, paranormal...).\n- **Tập công khai**: CORAAL, Earnings-22 (119 giờ) và Rev16.\n- **Hạ tầng**: Chạy trên Google Cloud Platform (GCP); toàn bộ cascade tiêu thụ khoảng 9 đến 12 GB VRAM trên 1 GPU NVIDIA L4, trung bình 27.4 phút tính toán cho mỗi giờ âm thanh; bộ nhớ host yêu cầu 16 GB đến 32 GB RAM.\n- **Chỉ số**: WER, SubER (Subtitle Edit Rate), và Edit rate (số phút chỉnh sửa/giờ media qua nghiên cứu blind test với 15 biên tập viên chuyên nghiệp trên 35 video / 19.9 giờ).",
+  "results": [
+   "Trên 100 asset in-house: CAST giảm WER từ 6.99% xuống 5.36% (giảm 23.31% tương đối) và giảm SubER từ 14.72% xuống 11.18% (giảm 24.06% tương đối) so với WhisperX.",
+   "Phân rã lỗi in-house: Tỷ lệ deletion giảm mạnh 33.79% (từ 28.79 xuống 19.06 / 1k từ), substitutions giảm 22.12% (từ 22.08 xuống 17.20 / 1k từ), insertions giảm 8.85% (từ 19.07 xuống 17.39 / 1k từ); đạt WER tốt hơn trên 95/100 assets và SubER tốt hơn trên 97/100 assets.",
+   "Nghiên cứu thời gian biên tập (35 assets): CAST giảm thời gian biên tập từ 254.2 xuống 221.9 phút/giờ media (giảm 32.3 phút/giờ, tức tiết kiệm 12.71% thời gian, kiểm định Wilcoxon p = 5.8 x 10^-11); tổng thời gian sửa đổi giảm từ 84.4 giờ xuống 73.7 giờ.",
+   "Trên public benchmarks: Giảm mạnh deletions (CORAAL: 152.7 -> 141.7; Earnings-22: 68.0 -> 56.2; Rev16: 69.8 -> 58.5 / 1k từ); WER cải thiện nhẹ: CORAAL (21.52% -> 21.30%), Earnings-22 (14.04% -> 13.46%), Rev16 (13.07% -> 12.90%).",
+   "Vận hành pipeline: Nhánh nhanh Whisper-base giải quyết được 93.5% (9,206/9,842) quyết định ngôn ngữ; Repetition repair kích hoạt trên 0.61% số phân đoạn (55/9,001 đoạn), trong đó 37 đoạn sửa thành công bằng full-window retry và 14 đoạn xử lý qua split search."
+  ],
+  "limitations": "Chỉ hỗ trợ nội dung tiếng Anh và loại bỏ hoàn toàn các phân đoạn ngoại ngữ; chỉ so sánh với duy nhất baseline WhisperX; nhãn tham chiếu in-house là human production feedback captions nên có thể tồn tại reference bias; thiếu các bài thực nghiệm bóc tách (ablation on/off) cho từng thành phần riêng lẻ (residual path, repair stage); chưa xử lý trường hợp nhiều người nói đè (overlapping speech); chi phí split search dao động lớn (lên tới 29 lần decode thử cho đoạn 95 giây).",
+  "takeaways": "Trong các hệ thống captioning thực tế, cải thiện chất lượng tiền xử lý và hậu xử lý xung quanh mô hình nền tảng (foundation model) đem lại hiệu quả vượt trội hơn việc cố gắng fine-tune mô hình. Thiết kế hệ thống nên có tính bất đối xứng: đối với người biên tập phụ đề, lỗi bỏ sót từ (deletion) tốn công sửa chữa gấp nhiều lần lỗi thêm từ thừa (insertion), do đó việc chấp nhận VAD permissiveness cao kết hợp semantic/acoustic filters là một đánh đổi rất kinh tế.",
+  "strengths": [
+   "Thiết kế VAD phân cấp kết hợp bộ lọc ngữ nghĩa thông minh",
+   "Giảm mạnh tỷ lệ deletion và thời gian biên tập thực tế",
+   "Kiến trúc cascade tối ưu hóa chi phí compute hiệu quả",
+   "Báo cáo chi tiết các số liệu vận hành và bài học production"
+  ],
+  "weaknesses": [
+   "Chỉ hỗ trợ tiếng Anh, bỏ qua đa ngôn ngữ",
+   "Thiếu kiểm chứng ablation riêng rẽ cho từng module",
+   "Phụ thuộc vào external API (Gemini 2.5 Pro)",
+   "Chi phí split search thiếu ổn định khi gặp lặp từ dài"
+  ],
+  "context": "Nhóm tác giả thuộc Warner Brothers Discovery; công bố trên arXiv (arXiv:2611.31055v1) mô tả hệ thống STT thực tế đã được đưa vào vận hành production từ cuối tháng 8/2026."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

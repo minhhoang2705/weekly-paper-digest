@@ -1,0 +1,81 @@
+{
+  "run": "run_A",
+  "id": "gh:threerocks/article2media",
+  "slug": "gh-threerocks-article2media-504486a2",
+  "kind": "repo",
+  "topic": "TTS",
+  "title": "threerocks/article2media",
+  "analyzed_week": "2026-W48",
+  "old_total": 61.3,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 57.98,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2185,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2185
+      }
+    ],
+    "prompt_token_count": 17991,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 17991
+      }
+    ],
+    "thoughts_token_count": 4243,
+    "total_token_count": 24419
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "`article2media` (v2.3.1, MIT) là bộ 10 Claude Code / Codex skill độc lập kèm 1 skill tổng hợp, biến bài viết hoặc video thành nội dung thị giác tiếng Trung sẵn sàng đăng tải (ảnh dài, thẻ Xiaohongshu, bài WeChat, video thuyết minh dọc 9:16, bảng trắng, truyện tranh). Với kỹ sư speech, điểm nhấn là pipeline chuyển video thành bản ghi bằng `mlx-whisper` và dựng video khẩu ngữ tự động dùng VoxCPM2 48 kHz cục bộ, căn chỉnh từng chữ và kiểm duyệt âm thanh/phụ đề tự động.",
+    "problem": "Việc chuyển thể bài viết dài hoặc video sang nhiều nền tảng (Xiaohongshu, WeChat, Douyin, Bilibili) tốn nhiều giờ dàn trang, thu âm, ghép phụ đề và kiểm lỗi thủ công. Công cụ AI tạo ảnh trực tiếp thường vẽ sai chữ Hán, còn công cụ ghép video từ kho tư liệu không bám sát cấu trúc lập luận của bài gốc. Dự án tách biệt phần đọc hiểu/biên tập cho LLM và phần render, tổng hợp giọng nói, hậu kiểm tự động cho các script tất định.",
+    "method": "Hệ thống gồm 10 skill độc lập (`article-fetch`, `video-transcript`, `article-rewrite`, `article-translate`, `long-image`, `image-cards`, `wechat-layout`, `explainer-video`, `logic-whiteboard`, `article-comic`) dùng chung `skills/article2media/engine/` và giao tiếp qua file trong thư mục làm việc (`article.md`, `article.zh.md`, `content.json`, `rewrite.md`). LLM xử lý đọc hiểu, tóm tắt, dịch thuật hoặc đóng vai đạo diễn viết `video.json`; script Node.js 22 (0 npm dependencies) dùng WebSocket/fetch có sẵn điều khiển Chrome không đầu qua CDP để render HTML/CSS ở tỷ lệ 2x (13 theme chính, 15 loại biểu đồ tham số hóa). Ở nhánh speech: (1) `video-transcript` ưu tiên lấy phụ đề thủ công hoặc phụ đề tự động ngôn ngữ gốc qua `yt-dlp`, nếu thiếu sẽ nhận dạng cục bộ bằng `mlx-whisper` (`whisper-large-v3-turbo`), sau đó chuyển Phồn thể sang Giản thể (bảng OpenCC), lọc ảo giác im lặng/lặp vòng, tách đoạn theo điểm ngắt câu và sửa danh từ riêng qua `--prompt` và `--terms`. (2) `explainer-video` dựng video 1080×1920 với 3 tầng TTS dự phòng: VoxCPM2 cục bộ (48 kHz trên Apple Silicon qua `mlx-audio`) → `edge-tts` → giọng hệ thống macOS; hỗ trợ chỉnh sắc thái/phương ngữ bằng ngoặc đầu câu và đi kèm 6 giọng mẫu thiết kế thuần từ mô tả văn bản. Từng câu TTS được hậu kiểm tự động (tỷ lệ sai chữ, tốc độ nói ~4.5 chữ/giây, cắt cụt, clipping, trôi âm sắc, bỏ sót tiếng Anh), tự đổi seed thử lại hoặc làm chậm giữ nguyên cao độ nếu quá nhanh, và cache theo câu. Whisper căn chỉnh dấu thời gian mức từ để kích hoạt 10 kiểu cảnh động và phụ đề đơn dòng không nhấp nháy. Mọi đầu ra đều qua kiểm định tự động (sổ cái khối văn bản khóa SHA-256 cho bản gốc; `review.json` kiểm tra rớt phụ đề từng khung hình, câu mở đầu ≤ 5 giây, độ lớn -14 LUFS, ducking nhạc nền) và thoát mã khác 0 khi có lỗi.",
+    "setup": "Yêu cầu cốt lõi chỉ gồm Node.js ≥ 22 và Chrome/Chromium, cài đặt qua Claude Code plugin (`threerocks/article2media`), `npx skills add`, hoặc chép thư mục `skills/`. Các năng lực tùy chọn được tự dò tìm và hạ cấp an toàn: `ffmpeg` cho video; Apple Silicon + `mlx-audio` + VoxCPM2 cho TTS cục bộ; `mlx-whisper` (`whisper-large-v3-turbo`) cho ASR và căn chỉnh từ; `yt-dlp` cho YouTube/Bilibili/Douyin; Codex CLI hoặc API key OpenAI/Gemini cho minh họa AI/truyện tranh; `fonts.mjs` tải ~65 MB font về máy để render ngoại tuyến. Đầu vào hỗ trợ X/web/WeChat/Markdown, video Douyin/YouTube/Bilibili/nội bộ và `.srt`/`.vtt`; hỗ trợ tiếng Trung (mặc định) và tiếng Anh (`--lang en`). Bộ tự kiểm gồm `run-all.mjs`, `unit.mjs`, `visual.mjs` và `eval-score.mjs`.",
+    "results": [
+      "Tốc độ ASR cục bộ (`mlx-whisper` + `whisper-large-v3-turbo` trên Apple Silicon): chuyển bản ghi video Bilibili dài 6 phút trong 16 giây và video dài 14 phút trong 29 giây.",
+      "Hồi quy đổi mô hình (`tests/eval-score.mjs` trên 3 bài gồm kỹ thuật tiếng Anh, hướng dẫn tiếng Trung, kinh nghiệm tiếng Trung cho luồng tóm tắt → thẻ Xiaohongshu): ở điểm quy tắc khách quan, Haiku tăng từ 70%–95% của Opus lên trên 100% (xử lý toàn bộ nhắc lỗi của `check.mjs` về 0).",
+      "Chấm mù mức người đọc (3 vòng, hoán đổi vị trí trên cùng 3 bài thử nghiệm): Haiku đạt 85%–91% hiệu quả của Opus (trung bình khoảng 88%); khoảng cách chủ yếu ở độ hiểu sâu như sót phương pháp chính hoặc nhầm số liệu gần nhau.",
+      "Thông số chất lượng giọng nói và video đầu ra: TTS cục bộ VoxCPM2 đạt 48 kHz, 6 giọng mẫu đi kèm có tốc độ tham chiếu 4.2–5 chữ/giây, tốc độ thuyết minh mục tiêu ~4.5 chữ/giây, chuẩn âm lượng -14 LUFS, câu mở đầu ≤ 5 giây và cảnh tĩnh ≤ 5 giây.",
+      "Tín hiệu cộng đồng và mức gọn nhẹ: 635 GitHub stars, 101 forks, 0 npm dependencies, bộ nhớ đệm font cục bộ khoảng 65 MB."
+    ],
+    "limitations": "Tài liệu không công bố các chỉ số đánh giá speech chuẩn như WER, MOS hay RTF cho VoxCPM2/Whisper, và chưa so sánh định lượng với các pipeline tạo video/TTS khác. Chất lượng TTS cục bộ tốt nhất và tốc độ ASR được nêu phụ thuộc phần cứng Apple Silicon (`mlx-audio`, `mlx-whisper`); nền tảng khác phải hạ cấp sang `edge-tts` hoặc giọng hệ thống. Chưa hỗ trợ tự tạo nhạc nền, chưa hỗ trợ một số nguồn (Xiaohongshu, Zhihu, Weibo, podcast, video X), và mô hình nhỏ vẫn kém Opus ~12% về độ hiểu sâu.",
+    "takeaways": "Với kỹ sư speech và hệ thống agent, đây là thiết kế tham khảo thực dụng cho quy trình sản xuất âm thanh/video tự động: kết hợp LLM lập kịch bản với script tất định để kiểm soát chất lượng TTS từng câu (kiểm tra sai chữ, trôi âm sắc, clipping, đổi seed thử lại, làm chậm giữ cao độ, căn chỉnh Whisper mức từ và chuẩn hóa -14 LUFS). Cơ chế phân tầng bản quyền giọng nói (giọng thiết kế từ văn bản đi kèm repo, giọng clone chỉ lưu cục bộ kèm cảnh báo cấp quyền, gắn nhãn AI ở khung đầu và metadata MP4) cũng rất hữu ích cho triển khai thực tế.",
+    "strengths": [
+      "Kiến trúc 10 skill tách rời, 0 npm dependencies",
+      "Kiểm định TTS từng câu và hậu kiểm video chặt",
+      "Tự dò tìm, hạ cấp mượt 3 tầng TTS",
+      "Phân tầng bản quyền giọng và gắn nhãn AI rõ"
+    ],
+    "weaknesses": [
+      "Thiếu benchmark speech chuẩn (WER, MOS, RTF) ",
+      "TTS/ASR cục bộ tối ưu chủ yếu Apple Silicon",
+      "Đánh giá đổi mô hình mới thử trên 3 bài"
+    ],
+    "context": "Dự án mã nguồn mở (MIT) của tác giả `threerocks` trên GitHub (v2.3.1, tiền thân `article2img`, 635 stars, 101 forks), đóng gói dạng Claude Code plugin và Codex skills."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 3
+  },
+  "reasons": {
+    "novelty": "Tích hợp khéo léo các mô hình sẵn có (VoxCPM2, Whisper, edge-tts) với bộ skill agent và cơ chế hậu kiểm chặt chẽ, nhưng không đề xuất mô hình hay phương pháp speech mới và một số chế độ được lấy cảm hứng từ `ljg-skills`.",
+    "credibility": "Là dự án mã nguồn mở độc lập giấy phép MIT có tài liệu kỹ thuật minh bạch, bộ tự kiểm đầy đủ và nêu rõ hạn chế, nhưng không đến từ phòng lab nghiên cứu speech hay hội nghị phản biện.",
+    "technical": "Thiết kế kỹ thuật vững chắc với 0 npm dependencies, 10 skill giao tiếp qua file, 3 tầng TTS dự phòng, kiểm duyệt TTS từng câu (sai chữ, trôi âm sắc, clipping, đổi seed), căn chỉnh từ bằng Whisper và kiểm tra khung hình/âm lượng -14 LUFS.",
+    "impact": "Mã nguồn mở hoàn toàn với mức độ đón nhận thực tế tốt (635 stars, 101 forks) và giá trị ứng dụng cao cho quy trình tự động hóa nội dung đa phương tiện tiếng Trung, dù vẫn thiên về Apple Silicon cho trải nghiệm speech cục bộ tốt nhất.",
+    "evidence": "Cung cấp số liệu đo tốc độ ASR (16 giây/6 phút, 29 giây/14 phút), thử nghiệm hồi quy Haiku vs Opus trên 3 bài viết cùng âm thanh/video mẫu, nhưng thiếu các benchmark speech định lượng chuẩn (WER, MOS, RTF) và đối chứng với baseline cạnh tranh."
+  },
+  "total": 60.0
+}

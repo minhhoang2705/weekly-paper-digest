@@ -1,0 +1,82 @@
+{
+  "run": "run_A",
+  "id": "gh:renakoni/voicebag",
+  "slug": "gh-renakoni-voicebag-5e042823",
+  "kind": "repo",
+  "topic": "TTS",
+  "title": "Renakoni/VoiceBag",
+  "analyzed_week": "2026-W50",
+  "old_total": 66.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 60.05,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2817,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2817
+      }
+    ],
+    "prompt_token_count": 11864,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 11864
+      }
+    ],
+    "thoughts_token_count": 4647,
+    "total_token_count": 19328
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**VoiceBag** (v1.3.0) là ứng dụng Android mã nguồn mở (AGPL-3.0) tích hợp 6 mô hình TTS và zero-shot voice cloning hiện đại (GPT-SoVITS, Ming-TTS, Qwen3-TTS, VoxCPM 1.5, CosyVoice3, OmniVoice) chạy hoàn toàn offline trên điện thoại. Bằng kiến trúc backend mô-đun kết hợp tăng tốc dị thể CPU/GPU/NPU (Qualcomm QNN, Hexagon HTP), ứng dụng đạt tốc độ nhanh hơn thời gian thực ($\\text{RTF} < 1.0$) trên Snapdragon 8 Gen 3 mà không cần cloud hay GPU desktop.",
+    "problem": "Các mô hình neural TTS và voice cloning mã nguồn mở mới nhất thường đòi hỏi GPU desktop hoặc dịch vụ cloud để suy luận, gây rào cản về quyền riêng tư, độ trễ mạng và khả năng sử dụng di động. Việc triển khai nhiều kiến trúc TTS khác nhau (autoregressive, flow matching, diffusion) lên smartphone gặp khó khăn do dung lượng APK lớn, thiếu runtime thống nhất và khó khai thác đồng thời GPU di động lẫn NPU chuyên dụng để đạt tốc độ thời gian thực.",
+    "method": "VoiceBag tách biệt phần vỏ ứng dụng (app shell) với các inference bridge và gói tài nguyên mô hình tải theo yêu cầu, dùng chung thư viện giọng nói, xuất audio, gửi tin nhắn thoại QQ gốc và local HTTP API (`127.0.0.1`, hỗ trợ truy cập từ desktop qua ADB port forwarding). Điểm cốt lõi là điều phối nhiều runtime (**ONNX Runtime**, **ggml**, **MNN**) và tăng tốc dị thể GPU (**WebGPU**, **Vulkan**, **OpenCL**, **QNN GPU**) kết hợp NPU (**Qualcomm QNN**, **Hexagon HTP**) tùy theo từng kiến trúc:\n- **GPT-SoVITS** (V2 Pro/V2 Pro Plus/V4 4-step/V5 Turbo): Dùng custom ONNX Runtime có vá WebGPU; chế độ GPU+NPU kết hợp Hexagon HTP (bản V4 chạy 3 bước HTP + 1 bước WebGPU cho mỗi acoustic chunk), hỗ trợ chuyển đổi trực tiếp trọng số `.ckpt`/`.pth` trên thiết bị.\n- **Ming-TTS 0.5B**: Chạy CPU+WebGPU và tăng tốc tổng hợp âm học qua QNN (cache ngữ cảnh ~205 MB sau lần biên dịch đầu), tích hợp 93 giọng chính thức, điều khiển cảm xúc/phương ngữ.\n- **Qwen3-TTS-0.6B** (`0.6B-Base Q4_K_M`, 10 ngôn ngữ): Talker chạy 4 luồng CPU (`int8mm` kernel), codec chạy `Vulkan0`, chế độ NPU đẩy các tầng DAC lên Hexagon v75 (`HTP0`); hỗ trợ chuyển đổi `.safetensors` trên máy.\n- **VoxCPM 1.5** (`Q8_0`, 44.1 kHz): Giải mã audio trên Adreno OpenCL, chế độ NPU đưa các bước LocDiT lên Hexagon HTP giúp giảm độ trễ trung vị mỗi patch từ `111.11 ms` xuống `42.33 ms`.\n- **CosyVoice3-0.5B-2512** (`0.5B Q4`, 9 ngôn ngữ): LLM chạy qua `cosyvoice.cpp`/`ggml`, Flow chạy trên Adreno OpenCL (MNN), tùy chọn đẩy một phần HiFT decoder sang HTP.\n- **OmniVoice** (`FP16`, 9 ngôn ngữ): Chạy CPU + QNN GPU, kết hợp Hexagon HTP (xử lý 6 phân đoạn nội bộ trên graph `b384` cho đoạn dài).",
+    "setup": "- **Yêu cầu thiết bị & build**: Android 11+ (`arm64-v8a`), tối ưu riêng cho Qualcomm Snapdragon; VoxCPM 1.5, CosyVoice3-0.5B và OmniVoice cần Android 12+ (OmniVoice bắt buộc Snapdragon QNN GPU). Build từ nguồn cần JDK 21, Android SDK 37 (NDK + CMake) và Python 3.12+. Voice cloning dùng đoạn mẫu sạch ~3–10 giây (khuyến nghị ~5 giây) kèm transcript.\n- **Cấu hình benchmark**: Xiaomi 14 (Snapdragon 8 Gen 3, 16 GB RAM), trạng thái warm cache, lặp 10 lần/cấu hình ở nhiệt độ thường không thermal throttling (báo cáo mean ± std). Dữ liệu gồm 1 câu tiếng Trung ngắn (~3.5–5 s) và 1 đoạn dài (~19–26 s), dùng clip mẫu 4.325 s (hoặc preset `灵小柔` cho Ming-TTS).\n- **Baseline & độ đo**: So sánh GPU thuần vs GPU+NPU và bản CUDA chính thức của GPT-SoVITS trên RTX 3070 Ti Laptop (8 GB VRAM). Các chỉ số: $\\text{RTF} = \\frac{\\text{Inference time}}{\\text{Audio duration}}$, thời gian End-to-End, First PCM, sai số RMS tương đối so với FP32 ($\\frac{\\text{RMS}(\\text{phone} - \\text{official})}{\\text{RMS}(\\text{official})} \\times 100\\%$), và ASR agreement bằng SenseVoice offline ($1 - \\frac{\\text{char edit distance}}{\\text{ref length}}$).",
+    "results": [
+      "**VoxCPM 1.5** đạt tốc độ nhanh nhất ở chế độ GPU+NPU: Short RTF `0.504 ± 0.006` (-41.5% so với GPU `0.861 ± 0.034`), Long RTF `0.462 ± 0.004` (-46.6% so với GPU `0.865 ± 0.030`), First PCM `0.93 s` / `1.11 s`, ASR agreement `100.00%` (44.1 kHz).",
+      "**CosyVoice3-0.5B** chạy nhanh hơn thời gian thực ngay trên GPU thuần (`CPU + Adreno OpenCL`): Short RTF `0.730 ± 0.004`, Long RTF `0.610 ± 0.006`, ASR `100.00%` (`0 / 2120` lỗi ký tự); bật HTP làm chậm thêm `+19.0%` (short `0.868`) và `+6.5%` (long `0.650`).",
+      "**OmniVoice** đạt mức tăng tốc NPU lớn nhất: Hexagon HTP tăng tốc **3.32×** câu ngắn (`2.917 → 0.879`) và **3.37×** đoạn dài (`3.436 → 1.019`), ASR agreement `100.00%`, không clipping.",
+      "**GPT-SoVITS**: V2 Pro Plus trên GPU+NPU đạt Long RTF `0.511 ± 0.007` (so với RTX 3070 Ti Laptop `0.265 ± 0.007`), sai số RMS chỉ `0.2323%` / `0.2351%`, ASR `99.72%` (vs `99.06%` CUDA). V4 (4-step) và V5 Turbo trên GPU+NPU giảm Long RTF xuống `0.927` (-49.1%) và `0.954` (so với `0.278` trên RTX 3070 Ti).",
+      "**Qwen3-TTS-0.6B** (runtime v6) & **Ming-TTS 0.5B**: Qwen3 đạt Short/Long RTF `0.991` / `0.707` trên GPU+NPU (First PCM `1.48 s` khi clone, `0.307 s` khi tổng hợp trực tiếp, ASR `100.00%`, nhanh hơn v5 9.6%–15.5% với độ khớp bit-exact 10/10); Ming-TTS giảm Long RTF **45.5%** (`1.055 → 0.574`, ASR `99.89%`)."
+    ],
+    "limitations": "Ứng dụng chỉ tối ưu cho chip Qualcomm Snapdragon (không tối ưu cho MediaTek Dimensity do tác giả thiếu thiết bị thử nghiệm). Toàn bộ benchmark chính chỉ đo trên một máy flagship duy nhất (Xiaomi 14 / Snapdragon 8 Gen 3) với hai đoạn văn bản tiếng Trung, thiếu đánh giá chất lượng cảm thụ (MOS) và độ tương đồng giọng nói (speaker similarity). Ngoài ra, luồng HTP của VoxCPM 1.5 có thể crash khi gặp file WAV mẫu siêu ngắn (~100 ms) hoặc bị cắt cụt; chi phí warmup lần đầu còn cao (CosyVoice3 OpenCL mất `44.27 s`, biên dịch QNN của Ming-TTS mất `17.53 s`).",
+    "takeaways": "VoiceBag là tài liệu tham khảo thực chiến giá trị cho kỹ sư speech về việc chạy đa mô hình TTS 0.5B–0.6B offline ở tốc độ nhanh hơn thời gian thực trên điện thoại Android. Các kết quả đối chứng cho thấy đẩy tải lên NPU không phải lúc nào cũng nhanh hơn (như CosyVoice3 trên Adreno OpenCL nhanh hơn HTP), đòi hỏi profiling chi tiết từng tầng (LocDiT, DAC, HiFT) và chiến lược lập lịch dị thể linh hoạt.",
+    "strengths": [
+      "Tích hợp 6 mô hình TTS SOTA chạy hoàn toàn offline",
+      "Tối ưu dị thể đa runtime (ORT, ggml, MNN, QNN/HTP)",
+      "Kiến trúc mô-đun tải theo yêu cầu, có local HTTP API",
+      "Benchmark chi tiết RTF, RMS, nhiệt độ và ASR"
+    ],
+    "weaknesses": [
+      "Chỉ tối ưu cho Qualcomm Snapdragon, thiếu hỗ trợ Dimensity",
+      "Benchmark trên 1 thiết bị duy nhất và chủ yếu tiếng Trung",
+      "Thiếu đánh giá chủ quan MOS và speaker similarity",
+      "Một số lỗi biên ở HTP và thời gian warmup cao"
+    ],
+    "context": "Dự án mã nguồn mở cá nhân của Renakoni (không nêu tổ chức/phòng lab), phát hành trên GitHub (v1.3.0, giấy phép GNU AGPL-3.0, 604 stars, 51 forks)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 3
+  },
+  "reasons": {
+    "novelty": "Không đề xuất mô hình TTS mới nhưng nổi bật về mặt tích hợp kỹ thuật khi kết hợp 6 kiến trúc TTS hiện đại với lập lịch dị thể GPU/Hexagon HTP và chuyển đổi trọng số trực tiếp trên Android.",
+    "credibility": "Phát hành bởi nhà phát triển độc lập trên GitHub không qua phản biện khoa học, nhưng có mã nguồn AGPL-3.0, bản phát hành APK công khai và báo cáo thực nghiệm minh bạch cả các trường hợp HTP chậm hơn hoặc crash.",
+    "technical": "Kỹ thuật hệ thống di động sâu và bài bản: điều phối đa runtime (custom WebGPU ONNX Runtime, ggml, MNN), chia tải chi tiết tới từng tầng mạng trên Qualcomm QNN/Hexagon HTP và quản lý gói mô hình mô-đun.",
+    "impact": "Mã nguồn mở kèm APK chạy thực tế nhanh hơn thời gian thực trên Android, cung cấp local HTTP API cho ứng dụng ngoài và đạt mức đón nhận tốt với 604 GitHub stars và 51 forks.",
+    "evidence": "Cung cấp bộ benchmark hiệu năng rất kỹ (10 lần lặp warm, mean ± std, đối chiếu RTX 3070 Ti, RMS, SenseVoice ASR và nhiệt độ), nhưng mới thử trên 1 máy Snapdragon 8 Gen 3, chủ yếu tiếng Trung và thiếu MOS hay speaker similarity."
+  },
+  "total": 60.0
+}

@@ -1,0 +1,88 @@
+{
+  "run": "run_A",
+  "id": "arxiv:2612.01849",
+  "slug": "arxiv-2612-01849-b6c6a43d",
+  "kind": "paper",
+  "topic": "TTS",
+  "title": "Dr.EMO: De-biased Reward Optimization for Emotionally Expressive Text-to-Speech",
+  "analyzed_week": "2026-W50",
+  "old_total": 66.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 61.7,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3125,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3125
+      }
+    ],
+    "prompt_token_count": 30593,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 21233
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 9360
+      }
+    ],
+    "thoughts_token_count": 3399,
+    "total_token_count": 37117
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**Dr.EMO** là khung post-training cho emotional TTS kết hợp mô hình thưởng cảm xúc khử thiên lệch (`Qwen2.5-Omni-SER`) với multi-objective GRPO. Bài báo chỉ ra các mô hình SER huấn luyện trên giọng người thật bị lệch mạnh khi đánh giá giọng tổng hợp, từ đó xây dựng tập 8K mẫu tổng hợp lọc thủ công để hiệu chỉnh reward model. Kết quả đạt Emotion Success Rate (ESR) 91.1% trên CosyVoice2 và 91.7% trên CosyVoice3, vượt các hệ thống thương mại trong khi vẫn bảo toàn năng lực TTS tổng quát.",
+    "problem": "Các phương pháp reinforcement learning (RL) cho emotional TTS thường dùng mô hình Speech Emotion Recognition (SER) huấn luyện trên giọng người thật (như Emotion2vec) làm reward model. Tuy nhiên, khoảng cách phân phối giữa giọng thật và giọng tổng hợp khiến dự đoán SER lệch nghiêm trọng so với đánh giá của con người: trên 1K câu tổng hợp từ CosyVoice2, Emotion2vec chỉ đạt độ đồng thuận 58.7% và Qwen2.5-Omni-3B chỉ đạt 36.4%. Tín hiệu thưởng bị thiên lệch này dẫn hướng sai quá trình tối ưu hóa policy, giới hạn khả năng biểu cảm.",
+    "method": "Dr.EMO gồm hai giai đoạn chính: **(1) Reward De-biasing (`Qwen2.5-Omni-SER`)**: Nhóm tác giả xây dựng tập SFT gồm 8K câu tổng hợp (tạo bởi CosyVoice2, lọc thủ công để đảm bảo cảm xúc rõ ràng) và 4K câu giọng người thật, cân bằng 5 cảm xúc (*angry, happy, neutral, sad, surprised*). Khi tinh chỉnh, cả speech encoder (Whisper encoder của Qwen2.5-Omni-3B) và prediction head đều được mở khóa để học mẫu prosody của giọng tổng hợp. Kết quả nâng độ đồng thuận với con người lên 84.1% (+47.7 điểm so với Qwen2.5-Omni gốc, +25.4 điểm so với Emotion2vec), vượt xa Emotion2vec-SFT (63.9%). **(2) Multi-objective GRPO**: Với đầu vào $(D_T,C)$, policy $S_\\theta$ lấy mẫu $K$ ứng viên $D_S^{(k)}\\sim S_\\theta(\\cdot\\mid D_T,C)$ và tối ưu lợi thế tương đối theo nhóm $A^{(k)}=\\frac{r^{(k)}-\\mathrm{mean}(\\{r^{(j)}\\}_{j=1}^K)}{\\mathrm{std}(\\{r^{(j)}\\}_{j=1}^K)}$ kèm clipping và KL regularization chuẩn của GRPO. Phần thưởng tổng hợp $R=R_{\\mathrm{emo}}+\\lambda_{\\mathrm{asr}}R_{\\mathrm{asr}}+\\lambda_{\\mathrm{dur}}R_{\\mathrm{dur}}$ ($\\lambda_{\\mathrm{asr}}=1, \\lambda_{\\mathrm{dur}}=1.0$) gồm ba thành phần: (a) *De-biased Emotion Reward* rời rạc bất đối xứng từ $\\hat{C}=\\arg\\max_c R_\\phi(c\\mid D_S)$: $R_{\\mathrm{emo}}=+3$ nếu $\\hat{C}=C$, ngược lại $-1$; (b) *ASR Reward* dùng `SenseVoiceSmall` phiên âm $\\hat{D}_T=A(D_S)$ với $R_{\\mathrm{asr}}=\\max(0,1-\\mathrm{WER}(D_T,\\hat{D}_T))$, kèm cơ chế ghi đè đặt $R_{\\mathrm{emo}}=-2$ nếu $R_{\\mathrm{asr}}<0.5$ để chặn mẫu sai nội dung; (c) *Group-relative Duration Reward* $R_{\\mathrm{dur}}(D_S^{(k)})=-\\left|\\frac{l_S^{(k)}-\\tilde{l}_S}{\\tilde{l}_S}\\right|$ với $\\tilde{l}_S=\\mathrm{median}(\\{l_S^{(j)}\\}_{j=1}^K)$ nhằm chống lỗi nói chậm và kéo dài đuôi câu do ASR reward gây ra.",
+    "setup": "**Backbones & Baselines**: Áp dụng trên `CosyVoice2-0.5B` và `CosyVoice3-0.5B`; so sánh với checkpoint gốc, GRPO dùng `Emotion2vec` hoặc `Qwen2.5-Omni` gốc, cùng hệ thống ngoài `IndexTTS2`, `GPT-4o-TTS`, `Gemini-2.5-Pro`. **Dữ liệu**: SFT reward model dùng 8K câu tổng hợp (văn bản LibriTTS-test, SeedTTS-test; prompt âm thanh RAVDESS) + 4K câu thật (TESS, CREMA-D). GRPO dùng 15K câu train (3K/cảm xúc) và 3K câu val từ LibriTTS-train ghép prompt RAVDESS; tập đánh giá held-out gồm 200 câu LibriTTS-train rời rạc $\\times 5$ cảm xúc = 1K câu. Đánh giá tổng quát trên Seed-TTS-Eval và CV3-Eval (tiếng Anh). **Chỉ số**: WER (Whisper-Large-V3), SS (WavLM-large; ERes2Net trên CV3-Eval), DNSMOS, UTMOSv2, E-SIM, E2V-Acc, chỉ số chính là Human ESR (2 người chấm mù + trọng tài) và Human MOS (1,000 mẫu). **Compute**: SFT 20 epochs, batch size 4, lr $1\\times 10^{-5}$ trên 4× NVIDIA A800; GRPO global batch size 32, lr $1\\times 10^{-6}$ trên 2× NVIDIA A800.",
+    "results": [
+      "**Độ đồng thuận Reward Model (1K held-out)**: `Qwen2.5-Omni-SER` đạt 84.1% agreement (Balanced Accuracy 72.6%, Sensitivity 90.8%, Specificity 54.3%), vượt `Emotion2vec` (58.7%), `Emotion2vec-SFT` (63.9%) và `Qwen2.5-Omni` gốc (36.4%).",
+      "**Hiệu năng Emotional TTS (Human ESR, Table 2)**: `CosyVoice2 + Dr.EMO` đạt 91.1% ESR (+29.6 điểm so với gốc 61.5%, +11.8 điểm so với Emotion2vec 79.3%); `CosyVoice3 + Dr.EMO` đạt 91.7% ESR (+35.0 điểm so với gốc 56.7%, +8.0 điểm so với Emotion2vec 83.7%) cùng WER thấp nhất 2.79% (gốc 4.01%). Cả hai đều vượt `Gemini-2.5-Pro` (77.7%), `IndexTTS2` (60.5%) và `GPT-4o-TTS` (41.2%).",
+      "**Độ tự nhiên & Nghịch lý metric tự động**: Dù UTMOSv2 giảm nhẹ (3.48→3.21 trên CosyVoice2; 3.47→3.25 trên CosyVoice3), đánh giá Human MOS (1,000 mẫu) tăng nhẹ +0.020 trên cả hai backbone (CosyVoice2: 3.792→3.812; CosyVoice3: 3.820→3.840). Đáng chú ý, E2V-Acc bị đảo ngược thứ hạng so với Human ESR (trên CosyVoice3, Emotion2vec đạt 96.1% E2V-Acc nhưng chỉ 83.7% ESR so với 82.0% / 91.7% của Dr.EMO).",
+      "**Tổng quát hóa chéo của Reward Model**: Trên 949 mẫu Positive từ 3 hệ thống chưa từng thấy (`IndexTTS2`, `GPT-4o-TTS`, `Gemini-2.5-Pro`), `Qwen2.5-Omni-SER` đạt 81.98% consistency so với 56.38% của `Emotion2vec`, vượt trội trên 4/5 cảm xúc (trừ *happy*: 57.7% vs. 65.8%).",
+      "**Bảo toàn năng lực TTS tổng quát (Seed-TTS-Eval & CV3-Eval)**: WER giảm ở hầu hết thiết lập, gồm CV3-Eval TTS-EN Hard (CosyVoice2: 14.3%→13.7%; CosyVoice3: 10.19%→7.88%) và X-ling.→EN (CosyVoice2: 10.49%→8.99%; CosyVoice3: 4.22%→3.78%), với DNSMOS chênh lệch trong khoảng 0.01.",
+      "**Ablation phần thưởng (Table 6)**: Bỏ $R_{\\mathrm{asr}}$ khiến WER tăng vọt lên 78.95%; thêm $R_{\\mathrm{dur}}$ với $\\lambda_{\\mathrm{dur}}=1.0$ giảm Prolonged Speech Rate (PSR) từ 7.7% xuống 0.0%, ADR từ 1.16 xuống 1.13 và WER từ 3.62% xuống 3.39%."
+    ],
+    "limitations": "Hệ thống mới chỉ xử lý 5 cảm xúc rời rạc trên tiếng Anh, chưa đánh giá điều khiển cường độ mịn hay hướng dẫn ngôn ngữ tự nhiên. `Qwen2.5-Omni-SER` vẫn có specificity thấp (54.3%) với các mẫu biểu cảm thất bại và yếu hơn Emotion2vec ở lớp *happy* khi tổng quát hóa chéo (chỉ đánh giá trên tập Positive). Dữ liệu tổng hợp huấn luyện reward chỉ lấy từ CosyVoice2 và RL mới thử trên họ CosyVoice-0.5B; quy trình lọc thủ công 8K mẫu khó mở rộng, đồng thời thiếu so sánh trực tiếp với các baseline RL cảm xúc khác như Emo-DPO hay RRPO.",
+    "takeaways": "Không nên tin tưởng mù quáng vào `Emotion2vec` (E2V-Acc, E-SIM) hay MOS tự động làm thước đo hoặc tín hiệu thưởng cho emotional TTS vì dễ xảy ra reward hacking và đảo ngược thứ hạng so với tai người. Việc thích nghi một multimodal encoder mạnh (`Qwen2.5-Omni`) trên dữ liệu tổng hợp có kiểm duyệt, kết hợp GRPO đa mục tiêu với ràng buộc ASR override và duration tương đối theo nhóm là công thức thực tiễn, ít tốn tài nguyên (2× A800) để nâng mạnh biểu cảm mà không làm hỏng WER hay độ tự nhiên.",
+    "strengths": [
+      "Chứng minh rõ thiên lệch SER trên giọng tổng hợp",
+      "Công bố mã nguồn và tập 8K mẫu lọc thủ công",
+      "ESR vượt 91%, hơn cả GPT-4o-TTS và Gemini-2.5-Pro",
+      "Đánh giá con người nghiêm ngặt (ESR mù + MOS)",
+      "Bảo toàn và cải thiện WER trên benchmark ngoài miền"
+    ],
+    "weaknesses": [
+      "Chỉ hỗ trợ 5 cảm xúc cơ bản, tiếng Anh",
+      "Specificity của reward model còn thấp (54.3%)",
+      "Thiếu đối chiếu với các baseline RL như Emo-DPO",
+      "Phụ thuộc lọc dữ liệu thủ công từ một backbone"
+    ],
+    "context": "Haishu Zhao, Yuan Ge, Tong Xiao và cộng sự (Northeastern University; Kunming University of Science and Technology); Preprint trên arXiv (`arXiv:2612.01849v1`), có phát hành mã nguồn GitHub."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Ý tưởng khắc phục thiên lệch SER trên giọng tổng hợp kế thừa trực tiếp phân tích trước đó (Ge et al., 2026) và kết hợp SFT hiệu chỉnh reward model với multi-objective GRPO + duration reward (Gao et al., 2025b) một cách thực dụng hơn là tạo ra mô hình hóa hoàn toàn mới.",
+    "credibility": "Đây là bản preprint trên arXiv chưa qua phản biện hội nghị, xuất phát từ nhóm nghiên cứu NLP/Speech có uy tín tại Northeastern University kèm đường dẫn kho mã nguồn công khai.",
+    "technical": "Thiết kế kỹ thuật chặt chẽ và rõ ràng từ việc mở khóa encoder+head khi khử thiên lệch reward model, cơ chế thưởng cảm xúc rời rạc kèm ngưỡng ghi đè ASR, đến phần thưởng thời lượng tương đối theo nhóm và phân tích mất cân bằng lớp.",
+    "impact": "Bài báo công khai mã nguồn cùng tập dữ liệu 8K mẫu lọc thủ công và đạt mức ESR >91% vượt trội các hệ thống thương mại trong khi giữ nguyên chất lượng TTS tổng quát, mang lại giá trị ứng dụng cao cho cộng đồng.",
+    "evidence": "Bằng chứng thực nghiệm vững chắc với đánh giá ESR mù có trọng tài, Human MOS trên 1,000 mẫu, kiểm thử giữ năng lực trên Seed-TTS-Eval/CV3-Eval, tổng quát hóa chéo và ablation đầy đủ, dù còn thiếu so sánh trực tiếp với các phương pháp RL cảm xúc khác."
+  },
+  "total": 65.0
+}

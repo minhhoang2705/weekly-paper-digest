@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2611.30390",
+ "topic": "Speech Understanding",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Ứng dụng và kết hợp các kỹ thuật quen thuộc (HuBERT, Bagging, MC Dropout) cho bài toán sàng lọc ASD thay vì đề xuất kiến trúc hoặc thuật toán hoàn toàn mới.",
+  "credibility": "Preprint arXiv từ các nhà nghiên cứu thuộc trường đại học của Algeria và Pháp, tuân thủ đúng quy trình thực nghiệm (LOSO cross-validation).",
+  "technical": "Pipeline thiết kế logic, mô tả toán học rõ ràng cho temporal pooling, MC Dropout, soft-voting và subject aggregation kèm phân tích hiệu chuẩn/bất định đầy đủ.",
+  "impact": "Cung cấp giải pháp mẫu mực cho bài toán speech pathology khi dữ liệu thiếu và mất cân bằng, dù phạm vi tác động hiện ở mức nghiên cứu lâm sàng chuyên sâu.",
+  "evidence": "Báo cáo ablation study 4 cấu hình với nhiều độ đo chi tiết ở cả 2 cấp độ (segment, subject), nhưng bị giới hạn bởi cỡ mẫu nhỏ (12 ca AD) trên duy nhất một bộ dữ liệu và chưa có mã nguồn."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu đề xuất khung sàng lọc tự kỷ (ASD) dựa trên giọng nói kết hợp mô hình self-supervised HuBERT, balanced bagging và Monte Carlo Dropout để xử lý mất cân bằng dữ liệu và ước lượng độ bất định. Phương pháp đạt Balanced Accuracy 86.30% ở cấp độ câu và 95.04% ở cấp độ cá nhân (subject level) trên bộ dữ liệu Child Pathological Speech Database (CPSD).",
+  "problem": "Sàng lọc sớm ASD qua tiếng nói gặp khó khăn do dữ liệu lâm sàng hạn chế và mất cân bằng nghiêm trọng giữa nhóm bệnh nhân và nhóm đối chứng (dễ dẫn đến thiên vị lớp đa số và overfitting). Thêm vào đó, việc sử dụng một mô hình tất định (deterministic) thông thường không cung cấp mức độ tin cậy/độ bất định, làm giảm tính diễn giải và độ an toàn khi triển khai hỗ trợ quyết định lâm sàng.",
+  "method": "Pipeline gồm 5 giai đoạn: (i) Tiền xử lý: Resample âm thanh về 16 kHz và nạp qua HuBERT feature extractor. (ii) Leave-One-Subject-Out (LOSO) kết hợp balanced bagging: Để tránh rò rỉ dữ liệu giữa các người nói, mỗi lượt LOSO giữ lại toàn bộ mẫu Autistic Disorder (AD) và lấy mẫu ngẫu nhiên có hoàn lại/không hoàn lại (under-sampled) lớp Control (CTR) để tạo $K=3$ tập con cân bằng. (iii) HuBERT classification: Dùng backbone `hubert-base-ls960`, đóng băng (freeze) convolutional feature encoder, chỉ fine-tune Transformer encoder và sequence classification head qua temporal pooling ($z = \\frac{1}{T}\\sum_{t=1}^T H_t$). (iv) MC Dropout và Ensemble: Giữ active dropout khi inference với $N=15$ stochastic forward passes trên mỗi mô hình ($p_k = \\frac{1}{N}\\sum_{n=1}^N M_k^{(n)}(z)$), kết hợp soft-voting giữa $K$ mô hình ($P(y=1|z) = \\frac{1}{K}\\sum_{k=1}^K p_k$); đo epistemic uncertainty bằng độ lệch chuẩn và predictive entropy từ xác suất cuối. (v) Aggregation cấp subject: Lấy trung bình xác suất của tất cả câu thuộc cùng đối tượng ($P_s = \\frac{1}{L_s}\\sum_{i=1}^{L_s} P_i$).",
+  "setup": "Dữ liệu: Tập Child Pathological Speech Database (CPSD) với tác vụ kể chuyện 'Frog, Where Are You?' (khoảng 10 giờ); nghiên cứu tập trung phân biệt 12 trẻ AD và 70 trẻ đối chứng CTR. Huấn luyện: PyTorch, AdamW, learning rate $1 \\times 10^{-5}$, batch size 4, huấn luyện 3 epochs per fold. Đánh giá: Giao thức LOSO cross-validation; đo đạc phân loại (Balanced Accuracy - BACC, Sensitivity/Recall, Specificity, PPV, NPV, ROC-AUC, PR-AUC, EER), hiệu chuẩn (Brier score, ECE với $B=10$ bins) và độ bất định (Predictive Entropy, tương quan point-biserial, error-detection ROC-AUC). Compute không được nêu trong tài liệu.",
+  "results": [
+   "Ở cấp độ utterance (segment), cấu hình đầy đủ A3 (HuBERT + Balanced Bagging + Ensemble + MC Dropout) đạt Balanced Accuracy 86.30% so với 75.83% của baseline A0; Recall(AD) tăng từ 0.55 (A0) lên 0.79 (A3); F1(AD) tăng từ 0.63 lên 0.73.",
+   "Ở cấp độ utterance, ROC-AUC đạt 0.9374 (A3) so với 0.9195 (A0); PR-AUC đạt 0.7594 (A3) so với 0.7063 (A0); EER giảm từ 0.1708 (A0) xuống 0.1298 (A3); Brier score giảm từ 0.0805 xuống 0.0675; ECE giảm từ 0.0730 xuống 0.0515.",
+   "Ở cấp độ subject, A3 đạt Balanced Accuracy 95.04% so với 78.37% của baseline A0; Sensitivity đạt 0.9167 (so với 0.5833 của A0); Specificity duy trì ở mức 0.9841; PPV tăng từ 0.8750 lên 0.9167; NPV tăng từ 0.9254 lên 0.9841.",
+   "Ở cấp độ subject, ROC-AUC của A3 đạt 0.9630 (A0 là 0.9735, cấu hình A1 đạt 0.9881); Brier score giảm từ 0.0520 (A0) xuống 0.0400 (A3).",
+   "Predictive entropy phản ánh chính xác lỗi phân loại: các mẫu dự đoán sai có entropy trung bình 0.4605 ± 0.2314 so với mẫu đúng là 0.1717 ± 0.1830 (khoảng cách 0.2888); tương quan point-biserial $r = 0.3981$ ($p = 7.38 \\times 10^{-170}$); khả năng phân biệt đúng/sai bằng entropy đạt ROC-AUC 0.8359."
+  ],
+  "limitations": "Mô hình vẫn còn sai số hiệu chuẩn (ECE = 0.0515) và có xu hướng tự tin thái quá (over-confident) ở dải xác suất cao; mới chỉ đánh giá trên một bộ dữ liệu duy nhất (CPSD) với số lượng trẻ AD khá nhỏ (12 trẻ); chưa mở rộng sang các nhóm rối loạn khác có trong tập dữ liệu như PDD-NOS hay SLI.",
+  "takeaways": "Kết hợp balanced bagging với MC Dropout trên nền mô hình SSL (như HuBERT) là một giải pháp thiết thực, hiệu quả để xử lý dữ liệu y tế âm thanh bị mất cân bằng trầm trọng và kích thước nhỏ, đồng thời cung cấp thước đo độ bất định (entropy) đáng tin cậy để cảnh báo các ca dự đoán sai.",
+  "strengths": [
+   "Đánh giá nghiêm ngặt bằng Leave-One-Subject-Out",
+   "Kết hợp hiệu quả bagging và MC Dropout",
+   "Cải thiện mạnh độ nhạy trên tập mất cân bằng",
+   "Ước lượng độ bất định tương quan cao với lỗi"
+  ],
+  "weaknesses": [
+   "Tập dữ liệu nhỏ (12 ca bệnh AD)",
+   "Vẫn còn hiện tượng over-confident (ECE > 0.05)",
+   "Chưa công bố mã nguồn hay trọng số"
+  ],
+  "context": "Nhóm tác giả thuộc Đại học Abu Bekr Belkaid (Algeria) và Viện IRIT, Đại học Toulouse (Pháp); bản preprint được đăng tải trên arXiv (mã cs.AI)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

@@ -1,0 +1,146 @@
+---
+license: apache-2.0
+base_model:
+  - higurashi-ai/Haru-4B
+base_model_relation: quantized
+pipeline_tag: audio-to-audio
+language:
+  - de
+  - en
+  - es
+  - fr
+  - ja
+  - ko
+  - pt
+  - ru
+  - zh
+tags:
+  - gguf
+  - ggml
+  - speech.cpp
+  - haru
+  - full-duplex
+---
+
+# Haru-4B GGUF for speech.cpp
+
+These files run only in [speech.cpp](https://github.com/nyosegawa/speech.cpp) 0.11.0 or later. Their layout is
+speech.cpp's own, so llama.cpp, LM Studio, Ollama and other GGUF readers cannot run them.
+
+Each holds [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B), its Qwen3.5 language model, its MeanFlow head and its
+VibeVoice codec in one file, with the wording of its character card in nine languages. Haru-4B holds a spoken
+conversation, listening and speaking at the same time: every 133 ms it hears a frame of audio and gives a frame of its
+own with the text it began to say in it. It is a pretrained base model, released for research: it holds a natural
+conversation, but it is not a reliable source of facts, does not follow instructions as an assistant does, and breaks
+easily. It can speak in the voice of a recording; only use voices you have the right to use.
+
+## Use
+
+[Install speech.cpp](https://github.com/nyosegawa/speech.cpp#install), then:
+
+```sh
+speech talk haru-4b --live                                   # through the microphone and the speakers; use headphones
+speech talk haru-4b --live --language ja --name ハル --persona "落ち着いた話し方をする大学生。"
+speech talk haru-4b --add-voice me=me.wav --voice me -o reply.wav question.wav
+speech serve haru-4b --open                                  # the page's Talk tab, and /v1/dialogue
+```
+
+The name `haru-4b` fetches the F16 file the first time it is used, and `haru-4b:q8_0` and the like another type; a path
+to a downloaded file works as well. A program holds a conversation through the C API's `speech_dialogue_start()`,
+speech.cpp's worker or the WebSocket `/v1/dialogue` of `speech serve`. speech.cpp's documentation has the
+[model's page](https://github.com/nyosegawa/speech.cpp/blob/main/docs/models/haru.md), the
+[command line](https://github.com/nyosegawa/speech.cpp/blob/main/docs/cli.md) and the
+[server](https://github.com/nyosegawa/speech.cpp/blob/main/docs/server.md).
+
+## Files
+
+| File | What it holds | Size | SHA-256 |
+|---|---|---|---|
+| `Haru-4B-F16.gguf` | the model in F16, what `haru-4b` fetches | 10.56 GB (10,561,406,688 bytes) | `ea6caae8deccbf58f9b87dd11f893b13dfb96510357393994be94ce4258cc489` |
+| `Haru-4B-F16.gguf.json` | what `speech info --json` prints of the file | | |
+| `Haru-4B-Q8_0.gguf` | the language model and its embedding in Q8_0, the rest as in F16 | 6.62 GB (6,623,102,720 bytes) | `c372a527e63ca4251429a48863535b8bca03ebd6f414bbf31f28a9d175349934` |
+| `Haru-4B-Q8_0.gguf.json` | what `speech info --json` prints of the file | | |
+| `Haru-4B-Q6_K.gguf` | the language model and its embedding in Q6_K, the rest as in F16 | 5.61 GB (5,605,707,520 bytes) | `8db05e86acca046bc183d4e30fbda22ac775ba4767ae5a10bcd0d48f8d7db793` |
+| `Haru-4B-Q6_K.gguf.json` | what `speech info --json` prints of the file | | |
+| `Haru-4B-Q5_K.gguf` | the language model and its embedding in Q5_K, the rest as in F16 | 5.05 GB (5,047,781,120 bytes) | `9b0f703a03c764d14a8e66ff8af1fa20a444d3cf2510c145288a5accf7d935ce` |
+| `Haru-4B-Q5_K.gguf.json` | what `speech info --json` prints of the file | | |
+| `Haru-4B-Q4_K.gguf` | the language model and its embedding in Q4_K, the rest as in F16 | 4.52 GB (4,522,673,920 bytes) | `e0e5fdd049b41c0510cac04f30468795565ec7f532aeb4552730d75406be19df` |
+| `Haru-4B-Q4_K.gguf.json` | what `speech info --json` prints of the file | | |
+| `LICENSE-APACHE-2.0` | the Apache License 2.0 of Haru-4B | | |
+| `LICENSE-MIT` | the MIT License of the VibeVoice acoustic tokenizer, whose parameters the codec holds | | |
+
+The MeanFlow head, the audio projections and the codec are in F16 in every file, as the official 8-bit model keeps them
+unquantized, and the norms, the biases, the codec's scales and depthwise kernels, the rows of the two silent tokens and
+the Gated DeltaNet's convolution and the projections of its decay and write strength in F32.
+
+## Character card and voice
+
+The card's fields are request options, written into the card in the conversation's `language`: `name`, `persona`,
+`gender` (`female` or `male`), `backchannel` (`low`, `mid` or `high`), `other_name`, `relationship` and `situation`. A
+voice is a recording of one speaker of at least 3 seconds, of which the last 3 minutes are kept, added as it is
+(`--add-voice me=me.wav`) or as a voice file that `speech voice haru-4b me.wav me.voice.gguf` makes once; a voice file
+works with every file here.
+
+## Accuracy
+
+Each stage is checked against the official code at commit 7fe6b76 on two conversations dumped from it in float32. On
+an Apple M5 each layer of the language model lies 109.6 dB from the official's on the CPU and 63.5 dB on Metal, as on an
+RTX 2080 with Vulkan, and the codec 90.9 to 136.5 dB on the CPU and 47.6 to 90.8 dB on Metal; a whole conversation
+replayed gives the official text on every frame.
+
+At the first frame of a conversation, on the M5 with Metal, the language model's last hidden state, the logits that
+decide whether the model speaks and the audio latent lie this far from the official float32:
+
+| Type | Hidden state | Speak or not | Latent |
+|---|---|---|---|
+| F16 | 66.5 dB | 74.8 dB | 57.4 dB |
+| Q8_0 | 40.1 dB | 40.7 dB | 28.0 dB |
+| Q6_K | 26.7 dB | 17.3 dB | 17.7 dB |
+| Q5_K | 9.0 dB | -4.0 dB | 9.0 dB |
+| Q4_K | 7.4 dB | -3.6 dB | 2.7 dB |
+| official MLX, float32 | 65.9 dB | 77.7 dB | 54.8 dB |
+| official MLX, bfloat16 | 41.4 dB | 53.4 dB | 29.9 dB |
+| official MLX, 8-bit | 33.2 dB | 22.5 dB | 23.2 dB |
+
+F16 lies as close as the official code in float32, and Q8_0 between the official app's 8-bit and bfloat16 models. Q6_K
+and below lie further than the official 8-bit model; Q4_K's text breaks into runs of punctuation and stray characters.
+
+## Speed
+
+speech.cpp's `measure/haru-timing` with a 19.1 s recording of a question and a voice of 16 s, keys and values for 60
+minutes unless noted, steps computed one after another, the medians of three runs, 2026-11-15, with the M5's screen
+locked so that nothing else drew on its GPU. A conversation keeps up while its steps take less than a frame, 133 ms.
+
+| Device | Type | Step p50 | Step p99 | RTFx |
+|---|---|---|---|---|
+| Apple M5, Metal | F16 | 89 ms | 92 ms | 1.50 |
+| Apple M5, Metal | Q8_0 | 60 ms | 64 ms | 2.20 |
+| Apple M5, Metal | Q6_K | 54 ms | 57 ms | 2.49 |
+| Apple M5, Metal | Q5_K | 49 ms | 51 ms | 2.71 |
+| Apple M5, Metal | Q4_K | 46 ms | 47 ms | 2.91 |
+| Apple M5, CPU | Q8_0 | 118 ms | 122 ms | 1.12 |
+| NVIDIA GeForce RTX 2080, Vulkan | Q8_0, 600 s | 34 ms | 35 ms | 3.94 |
+| NVIDIA GeForce RTX 2080, Vulkan | Q4_K | 26 ms | 28 ms | 5.07 |
+
+A screen that draws shares the GPU: on the same M5 with its screen on and the desktop drawing, five runs took 92 to
+108 ms a step in F16 and 65 to 81 ms in Q8_0, and the official MLX session 89 to 109 ms in bfloat16 and 58 to 83 ms in
+8-bit. With the screen locked, the official session took 86 ms in bfloat16 and 56 ms in 8-bit over 428 steps. On the
+CPU use Q8_0: F16 is too slow there, and on an ARM CPU adds its products in half precision, which overflows.
+
+`speech talk` on the recording peaks at 10.84 GB of memory in F16, 6.90 GB in Q8_0, 5.89 GB in Q6_K, 5.33 GB in Q5_K
+and 4.80 GB in Q4_K on the M5, with keys and values for 60 minutes.
+
+## Source
+
+Converted by speech.cpp's [`reference/haru/convert.py`](https://github.com/nyosegawa/speech.cpp/tree/main/reference/haru)
+from `model.safetensors` (10,540,113,510 bytes, SHA-256 `ad2c3534ef6bd88525e22e5da3ac4fb739368406bf3b1c852cbafbade647c0fa`),
+`config.json` and `tokenizer.json` of [higurashi-ai/Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) at revision
+`8d6e83bcd3701a76fc27a764965665da1df7da78`, with the card's wording and the session's settings from the official code,
+[higurashi-ai/Haru](https://github.com/higurashi-ai/Haru) at commit `7fe6b76`, to F32, from which
+`speech quantize --type f16`, `q8_0`, `q6_k`, `q5_k` and `q4_k` made these files.
+
+## License
+
+Haru-4B is higurashi-ai's, released under the [Apache License 2.0](LICENSE-APACHE-2.0). The codec's parameters are
+those of Microsoft's VibeVoice acoustic tokenizer, released under the [MIT License](LICENSE-MIT). These files are
+distributed under both. higurashi-ai's card asks to use only voices you have the right to use.

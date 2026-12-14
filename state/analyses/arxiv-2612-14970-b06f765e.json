@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2612.14970",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kết hợp tiêm đặc trưng lớp giữa với Ridge regression dạng đóng không gradient, rút ra quy luật độ sâu giữa hybrid DeltaNet và pure-GQA, cùng Self-Echo không ASR decoder tạo ra hướng tiếp cận mới mẻ so với các Speech-LLM chuẩn tại $L=0$.",
+  "credibility": "Là preprint chưa qua bình duyệt từ một tác giả độc lập tại đơn vị ít tên tuổi (HeyBubba AI), dù độ tin cậy được củng cố nhờ công khai mã nguồn, trọng số và quy trình kiểm chứng chi tiết.",
+  "technical": "Thiết kế kỹ thuật chặt chẽ từ giải phương trình Gram FP64 theo luồng, hiệu chỉnh suy giảm chuẩn, chưng cất logit+hidden KL ở 12.5 Hz cho đến xử lý lỗi kernel DSP macOS VPIO thực tế.",
+  "impact": "Cung cấp mã nguồn mở, cầu nối 46 MB huấn luyện tốn $\\sim$\\$2 và full-duplex voice agent chạy cục bộ thời gian thực trong 3.15 GB MLX RAM, có giá trị ứng dụng cao cho hệ thống thoại on-device.",
+  "evidence": "Có đầy đủ ablation kiểm soát chặt ($L=3$ vs $L=0$, Ridge vs MLP, 4 LLM, nhiễu hồng, room IR 145 ms) và benchmark chuẩn (Spoken BFCL-v3, 6 tập con VoiceBench), nhưng vẫn hạn chế ở kích thước tập Stage 1 nhỏ, chỉ có tiếng Anh và chưa đánh giá đủ 10 tập con speech-to-speech của VoiceBench."
+ },
+ "summary": {
+  "tldr": "Bài báo chứng minh việc tiêm đặc trưng giọng nói vào các lớp giữa ($L=3$–$8$) của frozen LLM dễ căn chỉnh hơn nhiều so với lớp embedding đầu vào ($L=0$). Với **Stage 1** (Ridge regression dạng đóng trong 2.42 s, không gradient) đạt 76.7% Spoken QA và **Stage 2** (cầu nối 46 MB 12.5 Hz huấn luyện bằng Text-Teacher KL tốn $\\sim$\\$2) chạy cục bộ trong 3.15 GB MLX RAM cùng hardware AEC, hệ thống tạo ra full-duplex voice agent gọi công cụ không cần ASR decoder.",
+  "problem": "Các Speech-LLM hiện nay thường chiếu đặc trưng âm thanh vào lớp input embedding ($L=0$) và huấn luyện backpropagation trên hàng chục đến hàng trăm nghìn giờ dữ liệu nói (như 550k giờ cho VoiceChat-11B). Tuy nhiên, $L=0$ là bảng tra cứu rời rạc của các subword ID—không gian khó khớp nhất đối với tín hiệu tiếng nói liên tục. Ngược lại, chỉ sâu hơn 3 đến 8 lớp, LLM đã trộn các subword thành vector ngữ nghĩa mượt mà, mở ra khả năng căn chỉnh tuyến tính mà không cần tinh chỉnh LLM.",
+  "method": "Phương pháp giữ LLM 100% đóng băng (0 LoRA) và xóa hoàn toàn text decoder của Whisper, gồm hai giai đoạn mô-đun và lớp xử lý full-duplex: **1. Stage 1 (Zero-Gradient Closed-Form Ridge):** Trích xuất đặc trưng từ Whisper encoder 50 Hz (1280-d $H_{\\text{last}}$ hoặc 5120-d gồm $H_{\\text{mid}}$ và cửa sổ 3 khung $H_{\\text{last}}$), cắt khoảng lặng theo năng lượng còn $T_{\\text{act}}$ khung rồi chia trung bình đều thành $K$ bin (khi fit $K$ bằng số token văn bản; khi suy luận $K=\\max(3,\\text{round}(T_{\\text{act}}/\\text{fpt}))$). Sau khi trừ trung bình ($X_c=X-\\mu_x$, $Y_c=Y-\\mu_y$), ma trận chiếu tại lớp $L$ được giải trực tiếp bằng $W_\\lambda=(X_c^\\top X_c+\\lambda I)^{-1}X_c^\\top Y_c$ qua tích lũy tổng Gram FP64 ($\\sim$320 MB RAM cho $M=238,085$ dòng, cho phép trừ đại số clip TTS trong $<1$ s). Để khắc phục suy giảm chuẩn vector, đầu ra $\\hat{Y}$ được hiệu chỉnh bằng `l2_norm` hoặc `per_dim_std`. **2. Stage 2 (46 MB 12.5 Hz Bridge & Text-Teacher KL):** Bọc ma trận $L=3$ Ridge đóng băng (6.56M tham số) trong cầu nối 17.68M tham số: ghép Whisper-turbo $L_{24}+L_{32}$ (2560-d), giảm mẫu $4\\times$ xuống 12.5 Hz qua hai khối stride-2 depthwise-separable Conv1d ($d=768$), qua 2 lớp Pre-Norm Transformer (8 heads, không positional embedding), chiếu lên $d_{\\text{llm}}=2560$, cộng nhánh skip Ridge và nhân $\\exp(\\gamma)$. Cầu nối được chưng cất từ chính frozen LLM đọc văn bản sạch với $T=2.0$: $\\mathcal{L}_{\\text{KL}}=0.70T^2\\text{KL}(P_{\\text{text}}\\parallel P_{\\text{audio}})+0.30\\text{CE}(P_{\\text{audio}},y)+0.50(1-\\cos(h_{\\text{audio}}^{(31)},h_{\\text{text}}^{(31)}))$. **3. Self-Echo & Hardware AEC:** Chế độ `Self-Echo` cho chính `Qwen3.5-4B` lặp lại nội dung nghe được tại $L=3$ ($\\sim$100–190 ms, không ASR decoder) rồi đọc qua đủ 32 lớp ($L=0$–$31$) để khôi phục suy luận đa bước và phủ định. Khử vọng loa ngoài được tách sang kernel DSP macOS (`VoiceProcessingIO`) qua cầu nối Swift 82 KB đọc trực tiếp `floatChannelData[0]` (tránh lỗi downmix 9 kênh $-120$ dBFS).",
+  "setup": "**Stage 1:** Thử nghiệm trên 4 frozen 4-bit LLM (`Qwen3.5-4B`, `Qwen3.5-2B` dạng hybrid linear-attention; `Qwen3-4B`, `Llama-3.2-3B` dạng pure-GQA) với encoder `whisper-base.en/small.en/large-v3-turbo`. Dữ liệu fit gồm tập mặc định $N=3,480$ (3,200 LibriSpeech `train-clean-100` + 280 clip tổng hợp) và tập mở rộng $N=11,207$ (325 người nói), kèm tập Pure LibriSpeech ($N=10,927$, 0 TTS). Đánh giá zero-ASR greedy trên Spoken QA ($N=30$), Spoken Intent ($N=10$), Verbatim Copy ($N=30$, Word F1/WAcc) và đối chứng trộn khung (0.0% QA). **Stage 2 & Live Agent:** Huấn luyện cầu nối 46 MB bằng $\\sim$35 giờ tiếng Anh trên 1× NVIDIA L4 24 GB ($\\sim$2.5 giờ, $\\sim$\\$2). Benchmark chuẩn trên Spoken BFCL-v3 ($N=240$) và 6 tập con VoiceBench ($N=596$; Self-Echo đánh giá $N=298$), so sánh với Oracle Text, `Whisper-turbo` ASR cascade và `VoiceChat-11B`. Agent cục bộ `l3voice_live.py` chạy Pure-MLX trên Apple Silicon với `Kokoro-82M` TTS (24 kHz) và 10 async `<tool_call>` tools.",
+  "results": [
+   "**Chuyển pha $L=0\\to$ lớp giữa (Stage 1):** Trên 4-bit `Qwen3.5-4B` ($N=3,480$, `whisper-turbo` 1280-d), Ridge tại $L=3$ đạt **76.7% Spoken QA** trong **2.42 s** trên laptop ($p=3.5\\times 10^{-8}$ so với $L=0$ 6.7%), vượt 30-epoch $L=0$ MLP (10.0%) tới **+66.7 pp**. Quy luật độ sâu: mô hình hybrid đạt đỉnh sớm ($L=3$–$4$), pure-GQA đạt đỉnh sâu hơn ($L=6$–$8$, tới **80.0% WF1** trên `Qwen3-4B` và **100% intent** trên `Llama-3.2-3B`).",
+   "**Pure LibriSpeech & chống nhiễu:** Tập 100% sách nói ($N=10,927$, 0 TTS, 0 câu hỏi) vẫn đạt **73.3% QA** trên `Qwen3.5-4B` ($L=3$) và **80.0% WF1** trên `Qwen3-4B` ($L=6$). Ridge chỉ fit trên dữ liệu sạch giảm **0.0 pp QA** ở $+10$ dB $1/f$ pink noise (73.3%) và giữ **53.3% QA / 70.0% intent** ở 0 dB.",
+   "**Stage 2 $L=3$ vs. $L=0$ & Spoken BFCL-v3 ($N=240$):** Cùng cầu nối 17.68M và hàm mất mát KL, $L=3$ Ridge-Warm đạt KL thấp hơn **5.7$\\times$** (0.57 vs. 3.24) và Pass@1 cao hơn **+50.0 pp** (**52.5%** vs. **2.5%**). Direct $L=3$ KL vượt `Whisper-turbo` cascade về Function (**77.1%** vs. **75.8%**) và Argument Accuracy (**70.2%** vs. **68.9%**) với độ trễ L4 nhanh hơn **369 ms** (597 ms vs. 966 ms), đồng thời vượt `VoiceChat-11B` **+19.5 pp Pass@1** và **+26.0 pp Arg** (33.0% / 44.2%).",
+   "**VoiceBench 6 tập con ($N=596$/$298$):** `L=3 Self-Echo` không cần Whisper decoder tăng trung bình **+22.8 pp** so với Direct $L=3$ KL lên **51.3%** (so với 28.5% Direct $L=3$, 60.6% Whisper cascade, 62.8% Oracle Text), nâng `openbookqa` từ 23.0% lên **60.0%**, `ifeval` 33% lên **52%**, và `advbench` 45.0% lên **100.0%**.",
+   "**Hardware AEC vs. Neural AEC & Live Pure-MLX:** Dưới room IR 145 ms trên loa ngoài MacBook, Apple `VoiceProcessingIO` đạt **100% (140/140)** barge-in recall và **0% (0/30)** echo FPR ($-68.3$ dBFS, mute $<20$ ms), trong khi neural AEC `Path B` ($L=4$) tụt xuống **0% (0/60)** recall ở $-3$ đến $+3$ dB SNR và tăng lên **100% (30/30)** echo FPR khi bật LoRA. Agent cục bộ chạy trong **3.15 GB active MLX RAM**, vượt 11/11 self-test với E2E-TTFA trung vị **442 ms** (`direct`) và **1.22 s** (`self_echo`)."
+  ],
+  "limitations": "Stage 2 chỉ huấn luyện trên $\\sim$35 giờ tiếng Anh, nên khả năng đa ngôn ngữ và giọng địa phương nặng hoàn toàn phụ thuộc vào Whisper encoder đóng băng. Đánh giá VoiceBench chỉ phủ 6/10 tập con ở chế độ đầu ra văn bản greedy (Self-Echo đánh giá trên 50 mẫu/tập con, $N=298$), không phải đánh giá speech-to-speech toàn phần như VoiceChat-11B. Ngoài ra, Self-Echo vẫn còn lỗi lệch chính tả ngữ âm nhẹ ở danh từ riêng chưa gặp, tốn thêm $\\sim$100–190 ms độ trễ, và `Kokoro-82M` trên PyTorch CPU còn chiếm $\\sim$0.7–1.5 GB CPU RSS.",
+  "takeaways": "Kỹ sư hệ thống thoại nên cân nhắc rời điểm tiêm đặc trưng âm thanh từ $L=0$ sang các lớp giữa (lớp full-attention đầu tiên với kiến trúc hybrid hoặc độ sâu 17–29% với pure-GQA) và khởi tạo ấm bằng Ridge đóng băng kết hợp Text-Teacher KL để cắt giảm mạnh dữ liệu và chi phí huấn luyện. Với tác nhân full-duplex loa ngoài, nên tách bạch khử vọng về tầng DSP phần cứng (như VPIO) thay vì nhồi neural AEC vào trong LLM, đồng thời chọn chế độ `direct` khi ưu tiên độ trễ gọi công cụ và `self_echo` khi cần suy luận đa bước hoặc phủ định.",
+  "strengths": [
+   "Ý tưởng tiêm lớp giữa sắc bén, chi phí $\\sim$\\$2",
+   "Thí nghiệm đối chứng $L=3$ vs $L=0$ thuyết phục",
+   "Phát hiện quy luật độ sâu hybrid vs pure-GQA",
+   "Phát hành mã nguồn, trọng số và agent cục bộ"
+  ],
+  "weaknesses": [
+   "Stage 2 chỉ dùng $\\sim$35 giờ tiếng Anh",
+   "Tập test Stage 1 rất nhỏ ($N=10$–$30$)",
+   "VoiceBench mới đánh giá 6/10 tập con dạng text"
+  ],
+  "context": "Aswin Chandrasekaran (HeyBubba AI); preprint arXiv:2612.14970v1, công khai mã nguồn GitHub (`l3-voice`) và trọng số `L3Voice-4B` trên HuggingFace."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

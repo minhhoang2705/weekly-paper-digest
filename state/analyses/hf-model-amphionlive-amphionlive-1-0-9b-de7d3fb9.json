@@ -1,0 +1,51 @@
+{
+ "id": "hf-model:AmphionLive/AmphionLive-1.0-9B",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 3,
+  "impact": 4,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Kết hợp tương tác full-duplex khung 80 ms với khả năng gọi công cụ và ủy quyền cho coding agent trên nền LLM 9B là hướng ứng dụng thiết thực, nhưng tài liệu không trình bày đổi mới thuật toán cụ thể so với các kiến trúc Thinker-Talker hiện có.",
+  "credibility": "Phát hành bởi nhóm AmphionLive/AmphionTeam (có Zhizheng Wu trong danh sách tác giả) với đầy đủ trọng số Apache 2.0, repo GitHub, dataset EmiliaDuplex, video demo và trích dẫn arXiv:2612.13684, dù chưa có thông tin phản biện đồng cấp.",
+  "technical": "Thiết kế hệ thống phục vụ khá bài bản (streaming Nemotron 0.6B encoder, merged BF16 Thinker + duplex heads, shared Talker, batched server, bản FP8 và MLX 4-bit), nhưng model card thiếu hoàn toàn chi tiết về kiến trúc nội tại và công thức huấn luyện.",
+  "impact": "Việc mở hoàn toàn trọng số Apache 2.0, mã nguồn serving, đa dạng biến thể triển khai (GPU, SGLang-Omni FP8, Apple Silicon MLX) cùng ứng dụng voice coding-agent và tín hiệu cộng đồng ban đầu tốt (21 likes, 594 downloads) tạo giá trị thực tiễn cao.",
+  "evidence": "Tài liệu chỉ cung cấp một số đo tài nguyên duy nhất (28.4 GiB VRAM trên A100 80 GB) và một video demo, hoàn toàn không có benchmark định lượng, so sánh baseline hay thử nghiệm ablation."
+ },
+ "summary": {
+  "tldr": "**AmphionLive-1.0-9B** là checkpoint lớn nhất trong họ mô hình tương tác giọng nói đa ngôn ngữ full-duplex **AmphionLive-1.0**, phát hành mở theo giấy phép Apache 2.0. Mô hình xử lý âm thanh đầu vào theo từng khung **80 ms** ngay khi đang nói để hỗ trợ ngắt lời, kết hợp với AmphionLive harness cho hỏi đáp giọng nói, gọi công cụ và ủy quyền tác vụ cho coding agent. Tài liệu chỉ là model card hướng dẫn triển khai, chưa có benchmark định lượng.",
+  "problem": "Các voice agent cần khả năng tương tác song công (full-duplex) đa ngôn ngữ để người dùng có thể ngắt lời tự nhiên ngay giữa câu trả lời thay vì chờ hết lượt nói. Bên cạnh hỏi đáp giọng nói cơ bản, checkpoint 9B này hướng đến các tác vụ phức tạp hơn như gọi công cụ (tool use) và ủy quyền các tác vụ dài cho backend agent hoặc coding agent. Phân tích chi tiết về hạn chế của các hệ thống trước đó không được nêu trong tài liệu.",
+  "method": "Hệ thống sử dụng kiến trúc mô-đun gồm ba thành phần chính cho suy luận streaming full-duplex: (1) **Streaming ASR Encoder** dùng checkpoint ngoài `nvidia/nemotron-3.5-asr-streaming-0.6b` (`nemotron-3.5-asr-streaming-0.6b.nemo`, khai báo qua `encoder_path`) để xử lý âm thanh đầu vào theo khung **80 ms** song song khi mô hình đang nói; (2) **Thinker (checkpoint 9B này)** là mô hình BF16 đã gộp (merged) LoRA adapter vào backbone `XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B` (xuất phát từ `Qwen/Qwen3.5-9B`), đóng gói kèm tokenizer, chat template theo Xiaomi MiMo, **audio projector** và các **duplex heads** phục vụ điều phối song công, gọi công cụ và ủy quyền tác vụ qua AmphionLive harness; (3) **Shared Talker** dùng checkpoint `AmphionLive/AmphionLive-1.0-Talker` (BF16, khai báo qua `dots_path` với `talker_bridge: false`) để phát thoại. Toàn bộ pipeline chạy qua `amphionlive1.batched_server`, kết nối được với trình duyệt web hoặc các host hỗ trợ coding-agent delegation. Ngoài bản BF16, nhóm phát hành thêm gói **MLX 4-bit** cho Apple Silicon (`AmphionLive-1.0-9B-MLX-4bit`) và **FP8 Thinker** cho SGLang-Omni (`AmphionLive-1.0-9B-FP8`). Chi tiết kiến trúc bên trong của audio projector, duplex heads, hàm mất mát (training objectives), quy trình huấn luyện và cấu trúc dữ liệu `EmiliaDuplex` không được nêu trong tài liệu.",
+  "setup": "**Triển khai (NVIDIA GPU)**: chạy từ thư mục `model_serving/` của repo `AmphionTeam/AmphionLive` trên môi trường CUDA; tải 3 checkpoint (`AmphionLive-1.0-9B`, `nvidia/nemotron-3.5-asr-streaming-0.6b`, `AmphionLive-1.0-Talker`), đặt `encoder_path`, `dots_path`, `talker_bridge: false` trong `config/model.yaml`, rồi khởi chạy `python -m amphionlive1.batched_server`. **Biến thể & phần cứng**: bản BF16 đo trên **A100 80 GB**; có thêm bản **MLX 4-bit** (Apple Silicon) và **FP8 Thinker** (SGLang-Omni). **Ngôn ngữ & dữ liệu**: hỗ trợ đa ngôn ngữ (danh sách cụ thể không được nêu trong tài liệu); liên kết tới tập `EmiliaDuplex`. **Giấy phép**: Apache 2.0 (AmphionLive, Qwen3.5-9B) và MIT (MiMo). Tập đánh giá, baseline và metric chuẩn không được nêu trong tài liệu.",
+  "results": [
+   "**VRAM tối đa (BF16 full server)**: đạt đỉnh **28.4 GiB** từ cold start đến khi xong một câu trả lời streaming trên GPU **A100 80 GB** (Thinker 9B BF16 đã merge + Talker BF16 dùng chung).",
+   "**Độ phân giải khung âm thanh**: xử lý luồng audio đầu vào theo khung **80 ms** song song trong lúc đang phát thoại để cho phép ngắt lời giữa câu.",
+   "**Quy mô họ mô hình**: checkpoint **9B** là phiên bản lớn nhất trong họ gồm **0.6B**, **1.7B**, **4B** và **9B**, dùng chung Talker và streaming encoder **0.6B**.",
+   "**Tín hiệu cộng đồng (Hugging Face)**: ghi nhận **21** likes, **594** lượt tải (downloads) và điểm trending **21**.",
+   "**Các chỉ số đánh giá định lượng (WER, MOS, độ trễ end-to-end, tỷ lệ ngắt lời, hiệu năng tool-use và so sánh baseline)**: Không được nêu trong tài liệu."
+  ],
+  "limitations": "Model card chỉ cung cấp hướng dẫn vận hành, thiếu hoàn toàn benchmark định lượng (độ trễ, WER, MOS, độ chính xác ngắt lời, hiệu năng gọi công cụ) và không có so sánh baseline. Danh sách ngôn ngữ cụ thể, thiết kế chi tiết của duplex heads/audio projector và quy trình huấn luyện không được nêu trong tài liệu. Ngoài ra, bản BF16 cần tới **28.4 GiB** VRAM nên vượt ngưỡng GPU 24 GB phổ thông, trong khi hiệu năng và mức VRAM của bản FP8 và MLX 4-bit chưa được báo cáo.",
+  "takeaways": "AmphionLive-1.0-9B mang lại một stack voice agent full-duplex mã nguồn mở (Apache 2.0/MIT) dễ triển khai, kết hợp streaming ASR 0.6B, Thinker 9B hỗ trợ tool-use/coding-agent và Talker dùng chung. Hệ sinh thái kèm `batched_server`, bản FP8 (SGLang-Omni) và MLX 4-bit thuận tiện cho cả thử nghiệm cục bộ lẫn server GPU. Tuy vậy, kỹ sư cần tự đo đạc độ trễ, chất lượng thoại và độ ổn định ngắt lời hoặc tham khảo thêm bài báo arXiv:2612.13684 trước khi dùng trong production.",
+  "strengths": [
+   "Trọng số mở Apache 2.0, kèm code serving",
+   "Hỗ trợ full-duplex 80 ms và ngắt lời",
+   "Tích hợp tool calling và coding-agent delegation",
+   "Có sẵn biến thể BF16, FP8 và MLX-4bit",
+   "Báo cáo rõ mức VRAM thực tế (28.4 GiB)"
+  ],
+  "weaknesses": [
+   "Không có benchmark chất lượng, độ trễ, baseline",
+   "Thiếu chi tiết kiến trúc và huấn luyện",
+   "Không liệt kê cụ thể ngôn ngữ hỗ trợ",
+   "Bản BF16 vượt ngưỡng VRAM GPU 24 GB"
+  ],
+  "context": "Tác giả: Jiaqi Li, Yutong Bian, Yanglin Zhang, Zihao Wang, Wancheng Niu, Luoyuan Zhang, Junjie Ma, Yingda Shen, Yuxiang Wang và Zhizheng Wu (nhóm AmphionLive / AmphionTeam; đơn vị công tác không được nêu trong tài liệu); phát hành trên Hugging Face kèm trích dẫn arXiv:2612.13684 (2026)."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

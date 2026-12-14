@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="f2631a61">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Decoupled Dual-Consumer Manifold Distillation: Accelerating Frozen Hierarchical Speech Models · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W51</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · CRON 08:00</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">360</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">12</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W51</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">360</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">12</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W51.html">Issue 2026-W51</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-speech-llm" href="../feed.html?topic=Speech%20LLM">Speech LLM</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="kicker-accent num">RANK #3 · 2026-W51</span><span class="topic-label topic-fg-speech-llm">Speech LLM</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">Decoupled Dual-Consumer Manifold Distillation: Accelerating Frozen Hierarchical Speech Models</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Dec 8, 2026</time></span>
+</div>
+        <div class="byline-authors">Yixuan Tang</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2612.13983" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2612.13983" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2612-13983-228d8e">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Neural%20Codec">Neural Codec</a>
+        <a class="mini-tag" href="../feed.html?tag=Zero-Shot%20/%20Cloning">Zero-Shot / Cloning</a>
+        <a class="mini-tag" href="../feed.html?tag=Expressive%20/%20Emotion">Expressive / Emotion</a>
+        <a class="mini-tag" href="../feed.html?tag=On-Device%20/%20Edge">On-Device / Edge</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=Seed-TTS-eval">Seed-TTS-eval</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=UTMOS%20/%20UTMOSv2">UTMOS / UTMOSv2</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2612-13983-228d8e" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2612-13983-228d8e" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2612-13983-228d8e" data-compare-title="Decoupled Dual-Consumer Manifold Distillation: Accelerating Frozen Hierarchical Speech Models" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2612-13983-228d8e">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{tang2026decoupled,\n  title={{Decoupled Dual-Consumer Manifold Distillation: Accelerating Frozen Hierarchical Speech Models}},\n  author={Yixuan Tang},\n  year={2026},\n  eprint={2612.13983},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2612.13983}\n}", "brief": "**Decoupled Dual-Consumer Manifold Distillation: Accelerating Frozen Hierarchical Speech Models** (`Speech LLM`, 76.2/100, 2026-W51)\n\u003e DCMD-BRIDGE l\u00e0 c\u1ea7u n\u1ed1i hai \u0111\u1ea7u \u0111\u1ed9c l\u1eadp (stateless dual-head bridge) gi\u00fap t\u0103ng t\u1ed1c c\u00e1c m\u00f4 h\u00ecnh ng\u00f4n ng\u1eef n\u00f3i ph\u00e2n c\u1ea5p RVQ \u0111\u00f3ng b\u0103ng (Qwen3-Omni-30B-A3B, Sesame CSM-1B) b\u1eb1ng c\u00e1ch c\u1eaft ng\u1eafn v\u00f2ng l\u1eb7p depth decoder v\u00e0 ch\u01b0ng c\u1ea5t tr\u1ef1c ti\u1ebfp qua t\u1eebng consumer \u0111\u00f3ng b\u0103ng. V\u1edbi tr\u1ecdng s\u1ed1 g\u1ed1c gi\u1eef nguy\u00ean v\u00e0 bi\u00ean d\u1ecbch g\u1ecdn trong m\u1ed9t static CUDA graph to\u00e0n khung h\u00ecnh, ph\u01b0\u01a1ng ph\u00e1p \u0111\u1ea1t t\u0103ng t\u1ed1c 1.9\u00d7\u20133.3\u00d7 (PyTorch CG) v\u00e0 2.1\u00d7\u20134.1\u00d7 (vLLM-Omni) v\u1edbi ch\u1ea5t l\u01b0\u1ee3ng t\u1ef1 \u0111\u1ed9ng g\u1ea7n t\u01b0\u01a1ng \u0111\u01b0\u01a1ng b\u1ea3n g\u1ed1c.\n- Ph\u00e2n t\u00edch h\u00ecnh h\u1ecdc Jacobian\u2013Grassmann ch\u1eb7t ch\u1ebd, s\u00e2u s\u1eafc\n- Thi\u1ebft k\u1ebf Asym-Skip gi\u1ea3i quy\u1ebft g\u1ecdn l\u1ed7i tr\u00f4i v\u00f2ng k\u00edn\n- Gi\u1eef nguy\u00ean 100% tr\u1ecdng s\u1ed1 g\u1ed1c, ch\u1ea1y 1 static CUDA graph\n[Source](https://arxiv.org/abs/2612.13983) \u00b7 [PDF](https://arxiv.org/pdf/2612.13983) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2612-13983-228d8e.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 76.2 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">76.2</span>
+      <span class="mss-max num">/100</span>
+    </div>
+      <span class="mss-rank num">#3</span>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span>          </span>
+          <span class="mss-val num">5/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p><strong>DCMD-BRIDGE</strong> là cầu nối hai đầu độc lập (stateless dual-head bridge) giúp tăng tốc các mô hình ngôn ngữ nói phân cấp RVQ đóng băng (Qwen3-Omni-30B-A3B, Sesame CSM-1B) bằng cách cắt ngắn vòng lặp depth decoder và chưng cất trực tiếp qua từng consumer đóng băng. Với trọng số gốc giữ nguyên và biên dịch gọn trong một static CUDA graph toàn khung hình, phương pháp đạt tăng tốc <strong>1.9×–3.3×</strong> (PyTorch CG) và <strong>2.1×–4.1×</strong> (vLLM-Omni) với chất lượng tự động gần tương đương bản gốc.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Serial residual vector quantization (RVQ) decoding takes 65% of static-KV CUDA graph latency in Qwen3-Omni-30B-A3B, 82% in Sesame CSM-1B, and up to 89% under fused vLLM-Omni Talker decoding. Naive truncation breaks closed-loop generation; single-space resynthesis and isotropic L2 bridges degrade at shallow depths. Jacobian analysis identifies two causes: consumers respond on low-rank slices (1.9-36.4x effective-rank compression) with 33%-93% disjoint subspaces, while 90%-98% of dropped variance is unpredictable (<span class="math inline">R^2 &lt; 0.10</span>), shrinking L2 norms to 0.33x. We introduce DCMD-Bridge, pairing two stateless single-frame heads with optional frozen linear anchors trained via end-to-end nonlinear distillation through each frozen consumer. With pretrained weights frozen, each truncated frame compiles into a single full-frame static CUDA graph. On Qwen3-Omni, K=4 accelerates standalone graphs 1.9x and fused vLLM-Omni Talker decoding 2.1x-2.8x with near-native automated quality on bilingual (4.20 vs. 4.27 UTMOS; 3.8% vs. 3.3% word/character error rate, ERR) and zero-shot multimodal speech (4.18 vs. 4.25 UTMOS; 0.8% ERR). On 32-codebook CSM-1B across 31 unseen speakers, K=8/4 reach 2.5x/3.3x speedups, outperforming tuned L2 MLPs by up to +1.93 UTMOS; omitting only the backbone anchor (Asym-Skip) cuts bridge weights, eliminates runaways (100% EOS), reaches 3.74/3.52 UTMOS (3.76 native; 2.25%/1.72% WER), and transfers zero-shot to expressive bilingual prosody and 3-turn conversations.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Dec 14, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Ngay cả sau khi bắt toàn bộ khung hình 80 ms vào static CUDA graph, vòng lặp giải mã RVQ tuần tự vẫn chiếm <strong>65.2%</strong> độ trễ khung hình trên Qwen3-Omni (15 bước), <strong>81.6%</strong> trên CSM-1B (31 bước) và tới <strong>88.6%</strong> khi dùng kernel hợp nhất vLLM-Omni. Tuy nhiên, cắt ngắn trực tiếp (naive truncation) làm sụp đổ sinh chuỗi vòng kín (closed-loop exposure drift, mất EOS), trong khi hồi quy <span class="math inline">L_2</span> đẳng hướng và các cầu nối đơn không gian (single-space resynthesis) suy giảm mạnh ở độ sâu nông do không giải quyết được đồng thời hai consumer khác biệt là autoregressive backbone và waveform decoder.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Phân tích Jacobian đầu vào–đầu ra trên cả hai mô hình chỉ ra hai nguyên nhân gốc rễ: (1) độ nhạy của hai consumer đóng băng (backbone <span class="math inline">\text{A}</span> và vocoder <span class="math inline">\text{W}</span>) tập trung vào không gian con hạng thấp (nén effective rank <strong>1.91×–36.40×</strong>, chỉ chiếm 1.5%–6.9% chiều không gian) và tách rời nhau <strong>33%–93%</strong> trong không gian đặc trưng chung; (2) tại độ sâu nông (<span class="math inline">K=4</span>), <strong>90%–98%</strong> phương sai phần dư bị bỏ đi là không thể dự đoán tuyến tính (<span class="math inline">R^2&lt;0.10</span>), khiến hồi quy <span class="math inline">L_2</span> co chuẩn vector về <strong>0.33–0.34×</strong> và làm méo hài âm cao tần lẫn trôi trạng thái ẩn. Để khắc phục, <strong>DCMD-BRIDGE</strong> cắt vòng lặp depth còn <span class="math inline">K \ll Q-1</span> bước, tạo đặc trưng nhân quả không trạng thái (<span class="math inline">k=1</span>) <span class="math inline">x_t=[h_t,z_{t,K},E_K^{(\text{A})}[c_{t,K}],s_{t,\le K}^{(\text{A})},s_{t,\le K}^{(\text{W})}]</span> (<span class="math inline">d_{\text{in}}=5120</span> trên Qwen3-Omni, <span class="math inline">7680</span> trên CSM-1B) và dùng hai đầu tách biệt hoàn toàn (<span class="math inline">\theta_{\text{A}} \perp \theta_{\text{W}}</span>) để ước lượng phần dư bị lược bỏ <span class="math inline">\hat{y}_t^{(m)}=f_{\theta_m}^{(m)}(x_t)</span> cộng vào <span class="math inline">\mu_{&gt;K}^{(m)}</span> (mặc định là trung bình bảng mã <span class="math inline">\mu_{\text{tab}}</span>): <span class="math block">f_{\theta_m}^{(m)}(x_t)=\gamma_m(W_{\text{ridge}}^{(m)}x_t+b_{\text{ridge}}^{(m)})+\alpha_m W_{\text{out}}^{(m)}\psi_{\theta_m}^{(m)}(\text{LN}(x_t)),\quad \gamma_m\in\{0,1\}</span> Trong đó neo tuyến tính đóng băng <span class="math inline">(W_{\text{ridge}}^{(m)},b_{\text{ridge}}^{(m)})</span> được giải đóng bằng Ridge, còn <span class="math inline">\psi^{(m)}</span> là khối bottleneck dư SiLU/learnable-<span class="math inline">\alpha</span> khởi tạo <span class="math inline">W_{\text{out}}^{(m)}=0</span>. Biến thể <strong>Asym-Skip</strong> (<span class="math inline">\gamma=(0,1)</span>) bỏ neo tuyến tính ở backbone (<span class="math inline">\gamma_{\text{A}}=0</span>) để chặn ngoại suy tuyến tính làm khuếch đại nhiễu trạng thái ẩn <span class="math inline">\delta h_t</span> (<span class="math inline">\epsilon_{\text{state}}</span>) trong vòng kín, đồng thời giữ neo ở vocoder vòng hở (<span class="math inline">\gamma_{\text{W}}=1</span>) để ổn định phổ. Huấn luyện chưng cất phi tuyến thực hiện tuần tự trên 1 GPU qua từng consumer đóng băng: đầu <span class="math inline">\theta_{\text{A}}</span> tối ưu <span class="math inline">\mathcal{L}_{\text{A}}</span> gồm KL của <span class="math inline">c_{t,0}</span> (tăng trọng số EOS 2.0×–2.5×), MSE trạng thái ẩn chuẩn hóa phương sai (<span class="math inline">\beta_{\text{hid}}=0.25</span>) và chuẩn trust-region (<span class="math inline">\beta_{\text{trust}}\in\{0.02,0.03\}</span>); đầu <span class="math inline">\theta_{\text{W}}</span> tối ưu <span class="math inline">\mathcal{L}_{\text{W}}^{\text{perc}}</span> gồm 4-scale log-Mel, 4-scale MR-STFT, feature matching nội bộ và cân bằng năng lượng <span class="math inline">\ge 4\text{ kHz}</span>. Khi suy luận, toàn bộ 5 giai đoạn khung hình (backbone, lấy mẫu <span class="math inline">c_{t,0}</span>, <span class="math inline">K</span> bước depth, gom <span class="math inline">x_t</span>, cộng hai đầu) biên dịch vào một static CUDA graph duy nhất với jitter P95–P50 <span class="math inline">\le 11\,\mu\text{s}</span>.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Đánh giá trên 2 kiến trúc 24 kHz đóng băng (12.5 Hz): <strong>Qwen3-Omni-30B-A3B</strong> (16 codebook, 20L MoE Talker + Code2Wav) và <strong>Sesame CSM-1B</strong> (32 codebook, 16L Llama-3 + Mimi) trên GPU NVIDIA A800 80GB (BF16, PyTorch 2.8 + FA2 và vLLM-Omni 0.32.0 TritonExperts FusedMoE). Hiệu chuẩn chỉ mất <strong>3.6–8 phút/đầu</strong> (180 câu Seed-TTS-Eval EN+ZH, 15.5 phút cho Qwen3-Omni) và <strong>2–5 phút/đầu</strong> (400+30 câu Seed-TTS-Eval EN, 331 người nói, 24.0 phút cho CSM-1B). Tập kiểm thử gồm: song ngữ <span class="math inline">N=210</span> (3 seed), zero-shot đa phương thức <span class="math inline">N=36</span> (Seed-TTS audio, CASIA2 ảnh, MOSI/MELD/MER video), LOSO chéo giới tính (<span class="math inline">N=20</span>), biểu cảm song ngữ (<span class="math inline">N=60</span>), 31 người nói chưa thấy trên CSM-1B (<span class="math inline">N=40\times 3</span>) và hội thoại 3 lượt (<span class="math inline">N=48</span>). So sánh với Mean-Emb, Dual-Ridge, FrozenSkip/Std-NoSkip MLP (<span class="math inline">L_2</span>), single-consumer, cross-space, GIR/Liu single-space và LoRA-Talker (<span class="math inline">r=8</span>). Đo bằng UTMOS22, TorchAudio-SQUIM (WB-PESQ, STOI, SI-SDR, SQUIM-MOS), WavLM (SIM-O/P/N), Whisper-large-v3-turbo (WER/CER/ERR), EOS (%), tỷ số năng lượng <span class="math inline">&gt;4\text{ kHz}</span> (HF med), <span class="math inline">F_0</span>/RMS và wav2vec2-emotion (EmoCos).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>Qwen3-Omni song ngữ (<span class="math inline">N=210</span>, official decode):</strong> Ở <span class="math inline">K=4</span> (bỏ 73% depth), tăng tốc <strong>1.87×</strong> standalone CG (20.09 → 10.74 ms/f) và <strong>2.13×–2.78×</strong> trên vLLM-Omni Stage-1 Talker (2.95–3.32 ms/f, <span class="math inline">B=1</span>); đạt <strong>4.20 vs. 4.27</strong> native UTMOS, <strong>3.80% vs. 3.33%</strong> AVG ERR, <strong>100.0%</strong> EOS, <strong>0.98</strong> SIM-O (vượt Std-NoSkip MLP <span class="math inline">L_2</span> +0.176 UTMOS; <span class="math inline">d_b=16</span> chỉ 0.11M tham số/đầu vẫn đạt 4.184 UTMOS). Ở <span class="math inline">K=2</span> (2.23× CG; tới <strong>4.13×</strong> vLLM-Omni), Asym-Skip đạt <strong>3.726</strong> UTMOS (vượt <span class="math inline">L_2</span> 2.726 tới +1.000 UTMOS) và 100.0% EOS.</li>
+<li><strong>Qwen3-Omni Zero-shot Multimodal (<span class="math inline">N=36</span>) &amp; 2-GPU E2E:</strong> Hiệu chuẩn chỉ từ văn bản nhưng chuyển giao zero-shot sang audio/ảnh/video ở <span class="math inline">K=4</span> đạt <strong>4.180 vs. 4.254</strong> native UTMOS, <strong>0.81% vs. 0.64%</strong> AVG ERR, <strong>100.0%</strong> EOS (vượt <span class="math inline">L_2</span> +0.196 UTMOS). Trong pipeline 2-GPU E2E, <span class="math inline">K=4</span> giảm Talker từ 21.43 → <strong>12.04 ms/f</strong> (1.78× CG, 5.76× HF eager, 2.23× <code>torch.compile</code>), giảm pipelined RTF từ 0.378 → <strong>0.262</strong> (1.44×).</li>
+<li><strong>Sesame CSM-1B Unseen Speakers (31 người nói, 3 seed):</strong> <span class="math inline">K=8</span> tăng tốc <strong>2.46×</strong> CG (22.46 → 9.12 ms/f, E2E RTF 0.115) và <span class="math inline">K=4</span> đạt <strong>3.31×</strong> CG (6.79 ms/f, RTF 0.086). Sym-Skip vượt Std-NoSkip MLP (<span class="math inline">L_2</span>) tới +1.432 (<span class="math inline">K=8</span>) và +1.925 UTMOS (<span class="math inline">K=4</span>). <strong>Asym-Skip</strong> cắt 64.5% trọng số cầu nối, xóa sạch runaway (<strong>100.0%</strong> EOS), giảm HF ratio <span class="math inline">K=4</span> từ 1.97 → 1.22, đạt <strong>3.739</strong> (<span class="math inline">K=8</span>, 2.25% WER; WB-PESQ 3.055 tương đương native 3.094) và <strong>3.515</strong> UTMOS (<span class="math inline">K=4</span>, 1.72% WER) so với native 3.760 / 2.50%.</li>
+<li><strong>Zero-shot Expressive Prosody (<span class="math inline">N=60</span>) &amp; 3-Turn Dialogue (<span class="math inline">N=48</span>):</strong> Trên Qwen3-Omni biểu cảm, Asym-Skip giữ <span class="math inline">F_0</span>/RMS stdR quanh 1.0 và EmoCos <strong>0.90</strong> (<span class="math inline">K=4</span>) / <strong>0.882</strong> (<span class="math inline">K=2</span>, vượt <span class="math inline">L_2</span> +1.145 UTMOS). Trên hội thoại 3 lượt CSM-1B, Std-NoSkip <span class="math inline">L_2</span> vỡ (49.24% WER, 54.2% EOS) và Sym-Skip trôi độ dài (81.2% EOS, 15.55% WER), còn Asym-Skip <span class="math inline">K=8</span> đạt <strong>95.8%</strong> EOS, <strong>5.75%</strong> WER, <strong>3.087</strong> UTMOS (không khác biệt có ý nghĩa so với native 3.261).</li>
+<li><strong>So sánh LoRA-Talker (<span class="math inline">r=8</span>) &amp; Single-Space:</strong> LoRA-Talker đứng riêng sụp đổ (2.913 UTMOS ở <span class="math inline">K=4</span>) khi thiếu đầu Code2Wav tách biệt; khi ghép DCMD-C2W, LoRA tương đương DCMD-BRIDGE ở <span class="math inline">K=4</span> (4.213 vs. 4.199 UTMOS, n.s.) nhưng gây dịch chuyển logit trên chế độ gốc <span class="math inline">K=15</span> (0.0427–0.0489 KL) và tăng <strong>+4.33%–7.98%</strong> độ trễ nếu chạy unmerged multi-tier.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Ở mức cắt sâu (<span class="math inline">K=2</span> trên Qwen3-Omni, <span class="math inline">K=4</span> trên CSM-1B), chất lượng vẫn thấp hơn bản gốc, đặc biệt với giọng nữ cao tần <code>chelsie</code> (3.399 UTMOS ở <span class="math inline">K=2</span>) mà cả Wave-GAN lẫn FiLM noise đều không bù đắp được; câu dài ở <span class="math inline">K=4</span> trên Qwen3-Omni cũng tăng nhẹ ERR (5.03% vs. 3.82%). Chi phí hiệu chuẩn và độ rộng bottleneck tăng theo độ đa dạng người nói (<span class="math inline">d_b=256, N_{\text{tr}}=400</span> cho 331 người nói). Nghiên cứu chưa có đánh giá nghe mù từ con người (human listening test), chưa kiểm thử kênh nhiễu/ngôn ngữ khác ngoài EN/ZH, chưa dùng on-policy training (DAgger), và benchmark vLLM-Omni mới đo riêng Stage-1 Talker chưa có lịch trình đồng thời Thinker+Talker+Code2Wav.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Với các kỹ sư triển khai speech LLM phân cấp RVQ, việc cắt ngắn độ sâu mà giữ nguyên trọng số gốc đòi hỏi hai đầu tách biệt cho backbone và vocoder, huấn luyện trực tiếp qua đồ thị đạo hàm của consumer thay vì MSE đẳng hướng. Cấu hình <strong>Asym-Skip</strong> (<span class="math inline">\gamma=(0,1)</span>) là lựa chọn thực dụng tối ưu: vừa chống trôi vòng kín trong hội thoại dài/đa lượt, vừa giảm bộ nhớ và độ trễ, lại dễ dàng bật/tắt giữa tầng tốc độ cao (<span class="math inline">K=4/8</span>) và tầng gốc (<span class="math inline">K=15/31</span>) trong cùng một hệ thống phục vụ static CUDA graph mà không làm lệch phân phối mô hình gốc.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2612-13983-228d8e">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W49</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-30723-7f2d5b.html">BiSAT: Bidirectionally Aligned Semantic-Acoustic Tokenization for Speech Language Models</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Seed-TTS-eval</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Neural Codec</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-30723-7f2d5b" data-compare-title="BiSAT: Bidirectionally Aligned Semantic-Acoustic Tokenization for Speech Language Models" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W44</span>
+<span class="rank-inline num">TOP =9</span><span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-29434-39d78e.html">RubatoCodec: Budgeted Adaptive Speech Tokenization with Streaming Decoding</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Seed-TTS-eval</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Neural Codec</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-29434-39d78e" data-compare-title="RubatoCodec: Budgeted Adaptive Speech Tokenization with Streaming Decoding" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W50</span>
+<span class="rank-inline num">TOP 1</span><span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">90.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-00514-f1c3a1.html">LFM3 Technical Report</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Seed-TTS-eval</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Neural Codec</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-00514-f1c3a1" data-compare-title="LFM3 Technical Report" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W40</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">80.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/isca-interspeech-2026-zhu26e-interspeech-416351.html">OmniVoice: Towards Omnilingual Zero-Shot Text-to-Speech with Diffusion Language Models</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Seed-TTS-eval</span>
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Expressive / Emotion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="isca-interspeech-2026-zhu26e-interspeech-416351" data-compare-title="OmniVoice: Towards Omnilingual Zero-Shot Text-to-Speech with Diffusion Language Models" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W44</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-27403-ac691f.html">Steering intonational tunes in text-to-speech synthesis</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">UTMOS / UTMOSv2</span>
+              <span class="reason-pill">Expressive / Emotion</span>
+              <span class="reason-pill">Neural Codec</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-27403-ac691f" data-compare-title="Steering intonational tunes in text-to-speech synthesis" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W51">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/arxiv-2612-12517-917e84.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W51 · #=1</span>
+            <span class="pager-title">Speak Early, Commit Late: An Anchor-Producer Architecture for Thinking While Speaking in a Full-Duplex Voice Model</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2612-14317-62a200.html">
+            <span class="pager-dir">Next in 2026-W51 · #=4<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">Easy to Reconstruct, Hard to Generate: Measuring the Writability of Speech Generation Targets</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W51.html">Issue 2026-W51</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">76.2</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+            <span class="dossier-rank num">#3 IN 2026-W51</span>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 247.5,109.57 203.26,197.54 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="247.5" cy="109.57" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Chẩn đoán hình học Jacobian hai consumer (tách rời 33%–93%, nén rank 1.9–36.4×) kết hợp chưng cất phi tuyến tách đôi và cơ chế Asym-Skip trong một static CUDA graph mang lại cách tiếp cận hậu huấn luyện rất mới và có cơ sở lý thuyết rõ ràng cho speech LLM đóng băng.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 5/5: Chiều sâu kỹ thuật và lý thuyết xuất sắc với 3 mệnh đề có chứng minh đầy đủ, đo đạc Hutchinson VJP chính xác, kỹ thuật hệ thống static CUDA graph / vLLM-Omni FusedMoE kỹ lưỡng và hệ thống ablation toàn diện.</title>Technical <tspan class="radar-value">5</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Bằng chứng thực nghiệm rất mạnh trên hai kiến trúc, đa tác vụ zero-shot, kiểm định chéo bằng TorchAudio-SQUIM trên 16,176 mẫu và 2,000× paired bootstrap CI, chỉ thiếu đánh giá nghe mù từ người nghe và benchmark đa tầng đồng thời trên vLLM-Omni.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Phát hành mã nguồn và trọng số mở, mang lại tăng tốc thực tế 1.9×–4.1× không cần sửa trọng số gốc cho hai mô hình nói mã nguồn mở lớn (Qwen3-Omni, CSM-1B), dù chưa có tín hiệu áp dụng cộng đồng.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Là preprint arXiv chưa qua bình duyệt từ một tác giả đơn lẻ tại Jinan University, nhưng độ minh bạch cao nhờ công bố mã nguồn, checkpoint, báo cáo kết quả âm tính và kiểm định thống kê bài bản.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Chẩn đoán hình học Jacobian hai consumer (tách rời 33%–93%, nén rank 1.9–36.4×) kết hợp chưng cất phi tuyến tách đôi và cơ chế Asym-Skip trong một static CUDA graph mang lại cách tiếp cận hậu huấn luyện rất mới và có cơ sở lý thuyết rõ ràng cho speech LLM đóng băng.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Là preprint arXiv chưa qua bình duyệt từ một tác giả đơn lẻ tại Jinan University, nhưng độ minh bạch cao nhờ công bố mã nguồn, checkpoint, báo cáo kết quả âm tính và kiểm định thống kê bài bản.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span>                </span>
+                <span class="crit-val num">5/5</span>
+              </dt>
+              <dd>Chiều sâu kỹ thuật và lý thuyết xuất sắc với 3 mệnh đề có chứng minh đầy đủ, đo đạc Hutchinson VJP chính xác, kỹ thuật hệ thống static CUDA graph / vLLM-Omni FusedMoE kỹ lưỡng và hệ thống ablation toàn diện.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Phát hành mã nguồn và trọng số mở, mang lại tăng tốc thực tế 1.9×–4.1× không cần sửa trọng số gốc cho hai mô hình nói mã nguồn mở lớn (Qwen3-Omni, CSM-1B), dù chưa có tín hiệu áp dụng cộng đồng.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Bằng chứng thực nghiệm rất mạnh trên hai kiến trúc, đa tác vụ zero-shot, kiểm định chéo bằng TorchAudio-SQUIM trên 16,176 mẫu và 2,000× paired bootstrap CI, chỉ thiếu đánh giá nghe mù từ người nghe và benchmark đa tầng đồng thời trên vLLM-Omni.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Phân tích hình học Jacobian–Grassmann chặt chẽ, sâu sắc</li><li>Thiết kế Asym-Skip giải quyết gọn lỗi trôi vòng kín</li><li>Giữ nguyên 100% trọng số gốc, chạy 1 static CUDA graph</li><li>Đánh giá đa kiến trúc, vLLM-Omni, 3-seed và bootstrap CI</li><li>Công khai mã nguồn, checkpoint và mẫu âm thanh</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Chưa có đánh giá nghe mù chủ quan từ con người</li><li>Chất lượng giọng nữ cao tần vẫn giảm ở độ sâu nông</li><li>Benchmark vLLM-Omni chỉ đo riêng Stage-1 Talker</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Yixuan Tang (Jinan University), bài báo preprint trên arXiv (arXiv:2612.13983, 8/12/2026), kèm mã nguồn GitHub và checkpoint/demo trên HuggingFace.</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

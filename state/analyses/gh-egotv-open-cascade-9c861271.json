@@ -1,0 +1,50 @@
+{
+ "id": "gh:egotv/open-cascade",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Kiến trúc cascaded VAD-STT-LLM-TTS trên LiveKit không phải mô hình mới, nhưng việc kết hợp Gemma 4 31B persona fine-tune, cơ chế ephemeral turn-length/silence notes và bản vá MLX prompt cache thành giải pháp local hoàn chỉnh mang lại đóng góp thực tiễn tốt.",
+  "credibility": "Dự án phát hành công khai từ nhóm Ego AI kèm weights trên Hugging Face, demo gọi trực tiếp và công bố minh bạch các giới hạn giấy phép/phần cứng, nhưng chưa qua bình duyệt học thuật và thiếu tài liệu kỹ thuật về quy trình huấn luyện.",
+  "technical": "Kỹ thuật hệ thống vững chắc với script tự động nhận diện phần cứng (`./up.sh`), bản vá prompt cache cho `mlx_lm.server`, hỗ trợ đa dạng lượng tử hóa (FP8/Marlin, W4A16, GGUF, MLX 4/6/8-bit) và benchmark chi tiết trên cả Apple Silicon lẫn GPU NVIDIA.",
+  "impact": "Cung cấp mã nguồn mở Apache-2.0, weights công khai, demo trực tuyến và khả năng triển khai voice agent thời gian thực thay thế GPT-Live với 121 GitHub stars, có tính ứng dụng cao cho cộng đồng kỹ sư.",
+  "evidence": "Có đánh giá mù trên 31 người dùng Prolific, AI judge và số liệu độ trễ/bộ nhớ rõ ràng, nhưng thử nghiệm người dùng chỉ kiểm chứng bản hosted (Deepgram + Cartesia) thay vì stack local mặc định và thiếu ablation về quá trình fine-tune."
+ },
+ "summary": {
+  "tldr": "open-cascade là một voice agent speech-to-speech mã nguồn mở theo kiến trúc cascaded, hoạt động hoàn toàn cục bộ trên Apple Silicon hoặc GPU NVIDIA (hoặc hoán đổi sang cloud qua `.env`) như một giải pháp thay thế cho OpenAI GPT-Live. Kết hợp LiveKit, NVIDIA Parakeet, mô hình Gemma 4 31B fine-tuned (`Gemma-4-31B-Persona-Voice`) và Breeze TTS 2, phiên bản hosted với Cartesia voice đạt tỷ lệ thắng 17 vs 9 trước GPT-Live trong thử nghiệm gọi điện mù.",
+  "problem": "Các hệ thống hội thoại giọng nói thời gian thực có độ tự nhiên cao như OpenAI GPT-Live thường đóng mã nguồn, phụ thuộc cloud và khó tùy biến sâu về persona hoặc triển khai cục bộ. Dự án giải quyết bài toán xây dựng một pipeline speech-to-speech mã nguồn mở có độ trễ ngang ngửa GPT-Live (~1.8-2.0 s), giọng nói tự nhiên giống người thật, đồng thời cho phép người dùng tự vận hành trên máy cá nhân hoặc linh hoạt thay thế từng thành phần STT, LLM, TTS.",
+  "method": "Hệ thống sử dụng kiến trúc cascaded thời gian thực qua WebRTC với luồng `browser -> LiveKit room server -> agent.py (VAD -> turn detector -> STT -> LLM /v1/chat/completions -> TTS)`. Ba thành phần cốt lõi gồm: (1) **Local Speech Server** (`serve/speech.py`, cổng 8301): chạy **NVIDIA Parakeet TDT 0.6B v3** (int8 ONNX qua `onnx-asr`) trên CPU ở chế độ non-streaming (chờ 0.55 s im lặng từ VAD rồi mới gửi audio cả lượt nói). Phần TTS mặc định dùng **Breeze TTS 2** (MLX 4-bit qua `mlx-audio` trên Mac, hoặc bf16 với CUDA graphs trên PyTorch 2.9.1 cho NVIDIA), hỗ trợ voice cloning zero-shot từ clip 8-12 s (`serve/voices/mika.wav` hoặc tạo mới bằng voice design/ghi âm trên web) và stream từng câu; ngoài ra có lựa chọn local Apache-2.0 là **Qwen3-TTS 12Hz 0.6B CustomVoice**. (2) **LLM Fine-tune & Serving**: dùng **Gemma 4 31B instruct** đã fine-tune cho hội thoại persona (`Gemma-4-31B-Persona-Voice`, Apache-2.0), tắt cơ chế thinking qua `MODEL_EXTRA_BODY` (`chat_template_kwargs`), temperature 0.9, context 16384 tokens. Điểm kỹ thuật đáng chú ý là `serve/mlx/mlxserve.py` vá lại prompt cache của `mlx_lm.server` 0.32.2 để tránh việc đọc lại toàn bộ prompt sau mỗi lượt nói khi chèn ghi chú tạm thời. Trên NVIDIA, `serve/vllm.sh` tự động chọn FP8 (Marlin kernel trên Ampere, FP8 KV cache từ compute capability 8.9+) hoặc W4A16. (3) **Điều khiển hội thoại** (`kit/helpers.py`): ngoài persona prompt (tối đa 8000 ký tự), hệ thống chèn quy tắc chỉ xuất văn bản nói, và các system message tạm thời (không lưu vào lịch sử) sau mỗi lượt gọi như `SIZE_NOTE` (chọn ngẫu nhiên 1 trong 4 độ dài câu trả lời), `HELLO_NOTE`, `GOODBYE_NOTE` và `SILENCE_NUDGE_S=8` (nhắc tương tác nhiều bước rồi tự cúp máy). Dữ liệu và hàm mục tiêu fine-tune Gemma 4 31B không được nêu trong tài liệu.",
+  "setup": "Khởi chạy nhanh bằng một lệnh `./up.sh` (tự nhận diện phần cứng Mac 36/48/64+ GB, NVIDIA 24/48/80 GB, WSL2; tự cài `uv`, `livekit-server` và hỏi chấp thuận giấy phép) hoặc Docker Compose (`--profile nvidia`, chưa kiểm thử end-to-end). Cấu hình hoán đổi provider qua `.env`: `STT_PROVIDER` (`local`, `deepgram`, `openai`, `openai-compatible`), `TTS_PROVIDER` (`local`, `cartesia`, `elevenlabs`, `openai`, `openai-compatible`), LiveKit Cloud và mọi endpoint OpenAI-compatible (vLLM, MLX, llama.cpp GGUF). Đánh giá gồm: gọi điện mù trên Prolific (31 người dùng trả phí, 2 cuộc gọi tối đa 5 phút, thứ tự ngẫu nhiên, cùng prompt) so `open-cascade` (Deepgram STT + Cartesia `sonic-3.6` voice \"Cathy\") với `gpt-live-1` (voice \"gleam\"); AI judge so với GPT-Live và base Gemma 4 31B; đo latency và bộ nhớ trên Mac Studio M5 Ultra, A100 SXM 80 GB và A40 48 GB. Ngôn ngữ hỗ trợ không được nêu rõ trong tài liệu.",
+  "results": [
+   "**Đánh giá người dùng mù (31 callers, Prolific)**: `open-cascade + Cartesia voice` thắng **17 vs 9** (5 hòa) về ưu tiên tổng thể trước OpenAI GPT-Live; đạt **4.00 vs 3.68** về mức độ giống người thật, **3.84 vs 3.58** về chất lượng giọng, nhưng thấp hơn nhẹ về nội dung trả lời (**3.77 vs 3.90**).",
+   "**Đánh giá AI judge**: mô hình fine-tune đạt tỷ lệ thắng **72%** trước GPT-Live (77 lượt trả lời, 10 cuộc gọi; **82%** vs 32% vượt qua tiêu chí giống lượt nói thật) và **68%** trước base Gemma 4 31B (193 lượt, 21 cuộc gọi kịch bản). MLX 4-bit tương đương 8-bit (tỷ lệ chọn 0.51, 95% CI 0.46-0.56).",
+   "**Độ trễ phản hồi (median reply gap)**: đạt **1.83 s** trên A100 SXM 80 GB (max 2.96 s, 82/82 lượt trả lời trong cuộc gọi 13 phút, first audio TTS 0.21 s), **2.17 s** trên A40 48 GB (cuộc gọi 3 phút, 15/15 lượt) và **2.02 s** trên Mac Studio M5 Ultra chạy local hoàn toàn (max 4.68 s), tiệm cận **1.79 s** của GPT-Live.",
+   "**Tài nguyên bộ nhớ & tốc độ cục bộ**: chạy full-local 4-bit trên Mac Studio đạt đỉnh **29.72 GB** (cần Mac 48 GB+), STT mất 0.65 s (median); GPU peak **71.2 GiB** trên A100 80 GB và **44.3 GiB** trên A40 48 GB (`MAX_LEN=2000`). Bản GGUF Q4_K_M nặng **18.7 GB** (chạy được trên GPU 24 GB nếu dùng speech hosted).",
+   "**Hiệu năng MLX & Breeze TTS 2 (M5 Ultra)**: LLM 4-bit decode **43.9 tokens/s** (reply gap 1.48 s trên cuộc gọi 7 lượt) so với 6-bit (35.0 tok/s) và 8-bit (24.4 tok/s); Breeze TTS 2 4-bit có first audio **0.11-0.16 s**, RTF **0.26-0.29**, 1 lỗi từ trên 83 từ, RAM đỉnh 6.1 GB (trên A40: first audio 0.15-0.19 s, RTF 0.61-0.80, 8.25 GiB)."
+  ],
+  "limitations": "Kết quả thử nghiệm người dùng mù nổi bật (17 vs 9) sử dụng STT và TTS thương mại (`Deepgram` + `Cartesia`), chưa có đánh giá người dùng cho cấu hình chạy local hoàn toàn (`Parakeet` + `Breeze TTS 2`). Về mặt pháp lý, giọng mặc định Breeze TTS 2 (kể cả giọng Mika) bị giới hạn chỉ dùng cho nghiên cứu và phi thương mại, còn turn-detector bị ràng buộc với LiveKit Agents. Về kỹ thuật, STT cục bộ không streaming nên cộng thêm trễ, cuộc gọi local 14 phút trên Mac Studio có 5/82 lượt không được trả lời, yêu cầu phần cứng local khá cao (Mac 48 GB+ hoặc GPU 48-80 GB), và luồng Docker Compose lẫn cuộc gọi đầy đủ trên GPU 24 GB chưa được đo thực tế. Tài liệu cũng không công bố chi tiết dữ liệu và quy trình fine-tune LLM.",
+  "takeaways": "Các kỹ sư xây dựng voice agent có thể tận dụng `open-cascade` như một kiến trúc tham chiếu thực chiến để đạt chất lượng hội thoại tự nhiên ngang ngửa native speech-to-speech bằng pipeline cascaded: kết hợp LLM fine-tune chuyên biệt cho persona, kỹ thuật ephemeral turn-length/silence prompting và vá prompt cache cho MLX. Khi triển khai thương mại, cần thay Breeze TTS 2 bằng Qwen3-TTS preset (Apache-2.0) hoặc provider ngoài như Cartesia/ElevenLabs, đồng thời cân nhắc bổ sung streaming STT và lớp xác thực bảo mật trước endpoint `/token` và `/voices`.",
+  "strengths": [
+   "Kiến trúc cascaded linh hoạt local hoặc cloud",
+   "Trải nghiệm cài đặt một lệnh tự nhận phần cứng",
+   "Công bố đầy đủ weights MLX, GGUF, vLLM",
+   "Đo đạc chi tiết latency và bộ nhớ thực tế"
+  ],
+  "weaknesses": [
+   "Human eval dùng hosted STT/TTS, không phải local",
+   "Breeze TTS 2 mặc định cấm dùng thương mại",
+   "Thiếu tài liệu về dữ liệu và quy trình fine-tune",
+   "STT cục bộ không streaming, đòi hỏi RAM/VRAM cao"
+  ],
+  "context": "Phát triển bởi nhóm egotv / Ego AI (`ego-ai` trên Hugging Face), phát hành mã nguồn mở Apache-2.0 trên GitHub (121 stars, 12 forks) kèm demo trực tuyến."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

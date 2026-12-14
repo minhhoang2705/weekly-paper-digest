@@ -1,0 +1,49 @@
+{
+ "id": "hf-model:StudioYebisu-ship-it/Drama-3-Japanese-speech-cpp-gguf",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Dự án chủ yếu là công việc lượng hóa GGUF (imatrix) và tối ưu hóa runtime C++/CUDA cho mô hình có sẵn chứ không đề xuất kiến trúc TTS mới.",
+  "credibility": "Tài liệu kỹ thuật trình bày cực kỳ minh bạch, có checksum SHA-256, log kiểm thử trên Blackwell/RTX 4090, và trích dẫn rõ nguồn gốc mã nguồn cũng như dữ liệu.",
+  "technical": "Quy trình lượng hóa hybrid chi tiết theo từng loại tensor, xử lý tốt dải động cực đoan của MoE và cung cấp bản vá C++/CUDA Graph tăng tốc rõ rệt.",
+  "impact": "Hơn 81.000 lượt tải về và 103 lượt thích trên HF cho thấy sự quan tâm và mức độ ứng dụng thực tế rất lớn trong cộng đồng chạy TTS cục bộ.",
+  "evidence": "Cung cấp số liệu benchmark cụ thể về RTFx, TTFA, thời gian và dung lượng VRAM thực tế trên nhiều kịch bản, kèm mẫu âm thanh WAV chưa qua chỉnh sửa."
+ },
+ "summary": {
+  "tldr": "Kho lưu trữ cung cấp các bản lượng hóa GGUF được căn chỉnh bằng `imatrix` phân tầng cho mô hình TTS tiếng Nhật Drama-3-Japanese (dựa trên Fish Audio s2-pro), hỗ trợ suy luận tối ưu trên `speech.cpp` và `audio.cpp`. Phiên bản này cho phép chạy zero-shot voice cloning và tạo giọng đọc biểu cảm cục bộ trên cả Vulkan, CPU và GPU CUDA (nhờ bản vá tăng tốc đạt tới RTFx 3.88).",
+  "problem": "Mô hình MoE kích thước lớn Drama-35B-A3B-Japanese đòi hỏi tài nguyên tính toán và VRAM rất lớn nếu chạy ở độ chính xác gốc, đồng thời gặp hiện tượng tràn số FP16 trên CUDA do dải động kích hoạt cực lớn ở các tầng `ffn_down_exps` (lên tới $6.77 \\times 10^8$), khiến việc triển khai suy luận cục bộ trên phần cứng tiêu dùng gặp nhiều rào cản.",
+  "method": "Sử dụng quy trình lượng hóa GGUF kết hợp phân tầng độ chính xác (hybrid tensor precision) với 1.531 tensor/file được hiệu chuẩn `imatrix` ở định dạng BF16 qua 300 chuỗi tiếng Nhật (từ tập JSUT và JVNV):\n- **MoE routed experts**: Lượng hóa dạng `Q4_K` (18.12 GB), `Q5_K` (22.15 GB) hoặc `IQ3_XXS` (~9.09 GiB).\n- **Nhóm nhạy cảm (`Q8_0`, 3.34 GB)**: Attention (`attn_*`), SSM linear/output projections (`ssm_in_qkv`, `ssm_in_z`, `ssm_out`), embedding, semantic output head (4.097 hàng), shared experts (`ffn_*_shexp`), và adapter (`ad.*`).\n- **Độ chính xác cao**: `F16` (781.8 MB) cho codec convolutions/matrices; `F32` (107.1 MB) cho layer norms, MoE routers, SSM state/gate (`ssm_in_a`, `ssm_conv1d`, `ssm_norm`), codec codebooks và biases.\n- **Hỗ trợ runtime và bản vá**: Cung cấp `drama3-speechcpp-fast.patch` bổ sung tối ưu hóa CUDA Graph, logic pause-control (`expected_frames()`) và xử lý clamp khoảng lặng.",
+  "setup": "Triển khai suy luận qua `speech.cpp` (v0.11.2+) hoặc `audio.cpp`.\n- Full Q4_K/Q5_K khuyến nghị chạy trên Vulkan (yêu cầu tắt các cờ `GGML_VK_DISABLE_F16=1`, `GGML_VK_DISABLE_COOPMAT=1`, `GGML_VK_DISABLE_COOPMAT2=1`) hoặc CPU để tránh lỗi tràn số CUDA.\n- Bản `small-IQ3_XXS` chạy được trên GPU CUDA 12–24 GB (VRAM yêu cầu ~11–12 GiB).\n- Phần cứng kiểm thử: NVIDIA RTX 4090 (CUDA 12.8) và NVIDIA RTX PRO 6000 Blackwell (96 GB, Vulkan1).\n- Chỉ số đo đạc: Tỷ lệ thời gian thực (RTFx), độ trễ âm thanh đầu tiên (TTFA), thời gian xử lý (Wall time) và delta VRAM.",
+  "results": [
+   "Trên RTX 4090 với bản `small-IQ3_XXS` + `drama3-speechcpp-fast.patch`: Tốc độ tổng hợp tổng thể đạt aggregate RTFx 3.88 (so với 1.31 ở bản gốc), mang lại mức tăng tốc 2.96× và tiết kiệm 0.79 GiB VRAM đỉnh (từ +11.69 GiB xuống +10.90 GiB).",
+   "Tác vụ narration trên RTX 4090 (`small-IQ3_XXS`): RTFx tăng từ 1.19 lên 3.17 (tăng tốc 2.68×), TTFA giảm từ 0.403 s xuống 0.280 s, tiết kiệm 0.76 GiB VRAM.",
+   "Tác vụ clone giọng JVNV (`small-IQ3_XXS`): RTFx tăng từ 1.26 lên 3.68 (tăng tốc 2.93×), TTFA giảm từ 0.418 s xuống 0.292 s.",
+   "Tác vụ pause clamp (`small-IQ3_XXS`): RTFx tăng từ 1.40 lên 4.18 (tăng tốc 2.98×), sinh 12.678 s âm thanh chỉ trong 3.036 s wall time.",
+   "Xác thực 9/9 lượt chạy không lỗi trên RTX PRO 6000 Blackwell qua Vulkan: Full Q4_K đạt RTFx 1.59–1.91 (VRAM đỉnh ~23.16 GiB); Full Q5_K đạt RTFx 1.31–2.05 (VRAM đỉnh ~27.38 GiB); chế độ CPU fallback của Q4_K đạt RTFx 0.234."
+  ],
+  "limitations": "Bản Full Q4_K và Q5_K không thể chạy trực tiếp trên CUDA do lỗi tràn số FP16 trong upstream `ggml-cuda` (`block_q8_1.ds`). VRAM overhead của `speech.cpp` cộng thêm ~2.40 GiB dự phòng tính toán/KV cache khiến Q4_K trên GPU 24 GB Windows bị tràn 6–10 tầng MoE sang CPU. Giấy phép Fish Audio Community License 1.0 giới hạn cho phi thương mại và nghiên cứu cá nhân.",
+  "takeaways": "Để triển khai Drama-3 TTS tiếng Nhật cục bộ trên GPU phổ thông (12–24 GB như RTX 3060/4070/4080/4090), cấu hình tối ưu là dùng bản `small-IQ3_XXS` kèm bản vá `drama3-speechcpp-fast.patch` để đạt tốc độ RTFx > 3.5× mà không bị lỗi VRAM.",
+  "strengths": [
+   "Lượng hóa hybrid imatrix tỉ mỉ bảo vệ router MoE",
+   "Bản vá CUDA tăng tốc 2.96x trên RTX 4090",
+   "Tối ưu chạy tốt trên GPU tiêu dùng 12-24 GB",
+   "Đầy đủ script, checksum SHA256 và mẫu âm thanh kiểm thử"
+  ],
+  "weaknesses": [
+   "Bản Full Q4/Q5 không chạy được CUDA do lỗi upstream",
+   "License phi thương mại giới hạn ứng dụng sản phẩm",
+   "Thiếu đánh giá khách quan MOS hoặc độ chính xác âm sắc"
+  ],
+  "context": "Mô hình do tác giả/nhóm StudioYebisu-ship-it phát hành công khai trên Hugging Face dựa trên Drama-3-Japanese (Aratako) và Fish Audio s2-pro, tích hợp vào hệ sinh thái speech.cpp/audio.cpp."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

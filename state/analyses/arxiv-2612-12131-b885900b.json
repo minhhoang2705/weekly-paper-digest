@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.12131",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Cơ chế cue-anchored perturbations kèm báo cáo tỷ lệ thực thi sự kiện (460/468 cuộc gọi) là cải tiến thiết thực so với các benchmark neo theo thời gian, nhưng khung đánh giá pass^k, tool check và so sánh cascade kế thừa trực tiếp từ các công trình gần đây.",
+  "credibility": "Bài báo là preprint chưa qua bình duyệt từ một công ty thương mại có xung đột lợi ích rõ ràng, nhưng mức độ minh bạch rất cao khi công khai toàn bộ bản ghi âm, transcript, mã agent và phân tích thẳng thắn các yếu tố gây nhiễu.",
+  "technical": "Quy trình kỹ thuật và thống kê chặt chẽ (harness Pipecat thống nhất, tool check 5*F1 xác định, 10.000 lần clustered scenario-bootstrap, hiệu chỉnh Holm, kiểm toán mù judge), chỉ trừ điểm ở mock tool khớp mờ không trạng thái, prompt judge đóng và việc chạy trên nhiều commit.",
+  "impact": "Phát hành mở bộ test (CC BY 4.0), mã agent (MIT) cùng toàn bộ 2.952 bản ghi và điểm số, đồng thời chỉ ra bài học thực tiễn quan trọng về lỗi ghi tool âm thầm và độ ổn định pass^3 cho kỹ sư voice agent.",
+  "evidence": "Bằng chứng thực nghiệm phong phú trên 11 cấu hình realtime và 1 cascade (2.952 cuộc gọi) với khoảng tin cậy bootstrap và phân tích lỗi chi tiết đến từng trường dữ liệu, dù còn hạn chế do thiếu nhóm đối chứng tắt nhiễu, mẫu Medicare nhỏ (23 kịch bản) và việc rerun không đồng đều."
+ },
+ "summary": {
+  "tldr": "Cekura Bench là bộ benchmark gồm 82 kịch bản gọi thoại thời gian thực (live multi-turn audio) nhằm đánh giá độ ổn định ($\\text{pass}^3$) và độ chính xác gọi tool của các voice agent dưới các nhiễu neo theo ngữ cảnh hội thoại (cue-anchored perturbations). Thử nghiệm 2.952 cuộc gọi trên 11 cấu hình realtime speech và 1 hệ thống cascade cho thấy không có mô hình realtime nào vượt trội có ý nghĩa thống kê so với cascade, và 86% lỗi ở luồng Medicare bị LLM judge bỏ sót nhưng bị tool check phát hiện.",
+  "problem": "Các benchmark voice agent hiện nay hiếm khi kết hợp đồng thời cuộc gọi live nhiều lượt, lặp lại nhiều lần để đo độ ổn định ($\\text{pass}^3$), kiểm tra chính xác tham số ghi vào tool, và chèn nhiễu tại cùng một điểm hội thoại. Những thiết kế neo nhiễu theo thời gian cố định ($\\tau$-Voice, DuplexWorld, APEX-Voice) khiến sự kiện rơi vào các vị trí khác nhau tùy độ dài câu trả lời của agent. Ngoài ra, trong sản xuất thực tế, tỷ lệ hoàn thành 4/5 cuộc gọi là không đạt yêu cầu và dữ liệu ghi sai vào backend nghiêm trọng không kém lời nói sai.",
+  "method": "Cekura Bench gồm 82 kịch bản tiếng Anh Mỹ chia làm 2 luồng nghiệp vụ: **Appointments** (59 kịch bản đặt lịch phòng khám, prompt 1.382 từ, 5 bước, 4 tool với 1–3 tham số, thời lượng trung vị 98 s) và **Medicare intake** (23 kịch bản tiếp nhận tuân thủ quy định nghiêm ngặt, prompt 5.038 từ, 7 bước, 4 tool với 7–16 tham số, thời lượng trung vị 155 s). Điểm mới cốt lõi là **cue-anchored perturbations**: người gọi mô phỏng (LLM Gemma 4 ở temperature 0, fallback Gemini 3 Flash; ASR Deepgram Nova-3; TTS ElevenLabs/Cartesia) chạy theo kịch bản điều kiện (conditional script) ánh xạ dấu hiệu lời nói của agent sang câu trả lời kèm thẻ sự kiện như `<interruption time=\"2s\"/>`, `<silence time=\"6s\"/>`, `<noise sound=\"cough\"/>`, nhiễu nền hoặc mất gói tin. Kiểm toán bản ghi cho thấy các sự kiện ngắt lời, im lặng và ho kích hoạt đúng ở 460/468 cuộc gọi (247/252 lần ngắt lời, 235/247 có chồng lấp tiếng nói đo được; độ trễ trung vị 0,2–0,6 s sau offset). Các mock tool dùng bảng tra cứu không trạng thái (26 và 65 dòng), khớp chính xác hoặc fuzzy similarity $\\ge 30/100$, ngược lại trả `no_match`. Mỗi cuộc gọi chạy qua Pipecat v1.11.0 trên WebRTC và chỉ đạt khi vượt qua cả 3 kiểm tra tự động: (1) **Outcome judge** (DeepSeek-V4-Flash, temperature 0) gắn nhãn `yes`/`no`/`blocked` từng yêu cầu từ transcript có timestamp; (2) **Deterministic tool check** chuẩn hóa giá trị literal (ISO timestamp, số điện thoại chỉ gồm chữ số) và ràng buộc placeholder (`<freetext>`, `<string_array>`, `$one_of`, `<optional>`), chấm $5 \\times F_1$ trên 79 kịch bản có tool call (đạt ở mức 5); (3) **Infrastructure check** phát hiện lỗi kỹ thuật như agent bị treo (gắn cờ 114/2.952 cuộc gọi). Chỉ số chính là $\\text{pass}^3$ (cả 3 lần gọi độc lập của kịch bản đều đạt), ước lượng khoảng tin cậy 95% bằng 10.000 lần clustered scenario-bootstrap và hiệu chỉnh Holm.",
+  "setup": "Đánh giá 11 cấu hình realtime speech (10 mô hình native S2S; Deepslate Opal sinh text rồi phát âm qua ElevenLabs Flash v2.5; GPT-Live 1 ủy quyền suy luận và gọi tool cho GPT-6 Sol) so với 1 hệ thống **Cascade reference** (Deepgram Flux ASR + GPT-4.1 + ElevenLabs Flash v2.5). Toàn bộ chạy trong cùng file agent Pipecat mã nguồn mở (không fallback, không retry, dùng cấu hình reasoning và turn detection khuyến nghị của từng hãng) với 82 kịch bản $\\times$ 3 lượt = 246 cuộc gọi/hệ thống, tổng 2.952 cuộc gọi (thực hiện từ 23/09 đến 29/10/2026; Phonic v1 và Deepslate Opal được chạy lại và thay thế kết quả cũ). Chỉ số bổ sung gồm call pass rate, judged outcome rate, tool-check pass rate, thời gian phản hồi trung vị, tỷ lệ im lặng $\\ge 10\\text{ s}$ và chi phí mỗi cuộc gọi thành công. Bộ test (CC BY 4.0), mã agent (MIT) và toàn bộ 2.952 bản ghi/transcript/điểm số được công khai.",
+  "results": [
+   "**So sánh với Cascade ($\\text{pass}^3$ gộp 82 kịch bản):** Cascade đạt **82,9%** [75,6; 90,2]. Phonic v1 (bản rerun; lần đầu chỉ đạt 68,3%) dẫn đầu về mặt số học ở **89,0%** [81,7; 95,1], tiếp theo là GPT Realtime 2.1 (**79,3%**) và GPT-Live 1 + GPT-6 Sol (**75,6%**) — cả ba không khác biệt có ý nghĩa thống kê so với Cascade. 8 cấu hình còn lại thấp hơn đáng kể (7 cấu hình sau hiệu chỉnh Holm, khi Azure Realtime ở **70,7%** với $p=0,034$ không còn đạt ngưỡng); thấp nhất là Gemini 3.8 Live (**41,5%**).",
+   "**Chênh lệch lớn giữa hai luồng nghiệp vụ:** Trên Appointments, 6/11 cấu hình realtime đạt $\\ge 85\\%$ call pass và 3 cấu hình đạt $\\text{pass}^3 \\ge 91,5\\%$ (Phonic v1 **94,9%**, GPT-Live 1 **91,5%**, Grok Voice Think Fast 2.0 **91,5%**; Cascade **93,2%**). Trên Medicare, điểm sụt mạnh: Grok tụt còn **4,3%** ($-87,2$ điểm), Gemini 3.1 Flash Live Prev. còn **8,7%**, Deepslate Opal còn **4,3%**; Phonic v1 dẫn đầu (**73,9%**), GPT Realtime 2.1 (**60,9%**), Cascade (**56,5%**). Tương quan thứ hạng giữa hai luồng yếu (Spearman $\\rho=0,37$ trên $\\text{pass}^3$; $\\rho=0,18$ trên call pass).",
+   "**Xung đột giữa Outcome judge và Tool check trên Medicare:** LLM judge chấp nhận **92,8%–100%** cuộc gọi Medicare của mọi hệ thống, trong khi tool-check pass rate dao động từ **0%** (GPT Realtime 2.1 Mini) và **1,5%** (Amazon Nova 2 Sonic) đến **81,8%** (GPT Realtime 2.1, Cascade) và **90,9%** (Phonic v1). Trong 408 cuộc gọi Medicare thất bại của 11 cấu hình realtime, **349 cuộc gọi (86%)** được judge chấp nhận nhưng bị tool check loại bỏ (chiều ngược lại chỉ xảy ra 1 lần).",
+   "**Lỗi đi kèm nhiễu neo ngữ cảnh:** 10/13 kịch bản có nhiễu đạt $\\ge 91\\%$, nhưng 3 kịch bản chiếm 2/3 số lỗi: AS58 (im lặng 3 giây giữa số điện thoại) chỉ đạt **55,6%** khi **16/36 cuộc gọi** gửi sai số hoặc điền placeholder vào tool lookup (cả 16 đều lọt qua judge do mock khớp mờ); MS79 (ngắt lời khi đọc điều khoản tuân thủ) đạt **69,4%** (9/11 lỗi quên quay lại đọc thông báo); AS53 (ho khi đọc số) đạt **83,3%**.",
+   "**Độ ổn định, độ trễ và chi phí:** Khi tăng từ $k=1$ lên $k=3$, Gemini 3.8 Live mất **27,6 điểm** (69,1% xuống 41,5%) so với **10,2 điểm** của Cascade. Thời gian phản hồi trung vị từ **1,62 s** (Grok) và **1,63 s** (Phonic v1) đến **2,88 s** (Gemini 3.1 Flash Live Prev.; Cascade **2,17 s**; $\\rho=-0,44$ với $\\text{pass}^3$). Chi phí mỗi cuộc gọi thành công từ **$0,066** (GPT Realtime 2.1 Mini) đến **$0,336** (Deepslate Opal), bám sát giá theo phút ($r=0,94$)."
+  ],
+  "limitations": "Nhóm tác giả thuộc Cekura (đơn vị bán công cụ kiểm thử voice agent), tạo xung đột lợi ích thương mại dù đã giảm thiểu bằng việc công khai toàn bộ dữ liệu và mã nguồn. Outcome judge chỉ đọc transcript (không nghe audio), prompt không công khai nên không thể tái lập chính xác, và kiểm toán mù chỉ do 1 tác giả thực hiện trên 30 cuộc gọi ($\\kappa=0,94$ nhị phân, $0,80$ cho 3 nhãn). Các hệ thống chạy trên nhiều commit khác nhau trong 5 tuần và chỉ 2 hệ thống được chạy lại (Phonic nhảy từ 68,3% lên 89,0% do thay đổi phía vendor). Ngoài ra, người gọi tổng hợp quá chuẩn xác, mock tool không trạng thái có khớp mờ dễ dãi, chưa đo qua mạng điện thoại PSTN 8 kHz, quy mô Medicare nhỏ (23 kịch bản nên CI rộng) và chưa có đối chứng tắt nhiễu để tách riêng tác động nhân quả.",
+  "takeaways": "Kỹ sư xây dựng voice agent không nên chọn mô hình chỉ dựa trên benchmark ngắn hoặc đánh giá bằng LLM judge trên transcript, vì mô hình có thể nói rất trôi chảy nhưng ghi sai tham số quan trọng vào tool ở các luồng dài, nhiều quy tắc. Cần bắt buộc áp dụng kiểm tra tool call xác định (deterministic) song song với đánh giá hội thoại và đo độ ổn định qua nhiều lần chạy ($\\text{pass}^k$). Với các tác vụ tuân thủ phức tạp, kiến trúc cascade hiện vẫn là mốc tham chiếu rất mạnh về độ tin cậy so với đa số mô hình S2S thời gian thực.",
+  "strengths": [
+   "Nhiễu neo theo ngữ cảnh có kiểm toán thực thi",
+   "Công khai toàn bộ 2.952 bản ghi và mã nguồn",
+   "Phát hiện lỗ hổng lớn của transcript-only LLM judge",
+   "Thống kê chặt chẽ với bootstrap và hiệu chỉnh Holm",
+   "Đánh giá độ ổn định thực tế qua chỉ số pass^3"
+  ],
+  "weaknesses": [
+   "Chỉ chạy lại 2/12 hệ thống gây lệch thời điểm",
+   "Prompt của outcome judge không được công khai",
+   "Thiếu đối chứng tắt nhiễu để đo tác động nhân quả",
+   "Quy mô luồng Medicare nhỏ và chưa có PSTN 8 kHz"
+  ],
+  "context": "Cekura Team (Dileep Chagam, Luis Ojeda Aguiar, Shashij Gupta tại Cekura); công bố preprint trên arXiv (7/12/2026) kèm bộ dữ liệu công khai tại benchmarks.cekura.ai."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

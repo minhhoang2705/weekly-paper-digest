@@ -1,0 +1,49 @@
+{
+ "id": "hf-model:audio-cpp/Magenta-RealTime-3-GGUF",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 2,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Đây là bản đóng gói GGUF và chuyển đổi suy luận sang C++ native (`audio.cpp`) cho mô hình Google Magenta RealTime 3 đã có sẵn, không giới thiệu kiến trúc hay thuật toán học máy mới.",
+  "credibility": "Phát hành bởi nhóm cộng đồng `audio-cpp` dựa trên trọng số chính thức của Google với lệnh chạy, demo đối chiếu và bảng kiểm chứng minh bạch, dù chưa qua bình duyệt và có chi tiết nhỏ bất thường ở ngày kiểm chứng (`2026-12-09`).",
+  "technical": "Kỹ thuật đóng gói và triển khai hệ thống tốt (tích hợp transformer, SpectroStream, MusicCoCa, SOXR, streaming 40 ms, lượng tử hóa chọn lọc giữ codec F32), nhưng tài liệu ở mức model card nên không trình bày sâu thiết kế kernel hay cấu trúc nội bộ.",
+  "impact": "Giá trị thực tiễn cao nhờ loại bỏ hoàn toàn phụ thuộc Python/JAX, giảm VRAM xuống ~4 GiB và TTFA xuống ~18–20 ms cùng trọng số mở CC BY 4.0, đã có tín hiệu tiếp nhận tốt (9,298 lượt tải, 30 lượt thích, trending 30 trên HF).",
+  "evidence": "Có bảng đo Warm time, RTF, TTFA, VRAM so với baseline Python/JAX chính thức trên cả hai tác vụ cùng chỉ số cosine parity và demo âm thanh, nhưng thiếu đánh giá chất lượng âm thanh định lượng và thiếu benchmark cho CPU/Vulkan/Q4_K."
+ },
+ "summary": {
+  "tldr": "**audio-cpp/Magenta-RealTime-3-GGUF** là bộ gói mô hình GGUF native cho `audio.cpp` chuyển đổi từ Google Magenta RealTime 3 Base (`google/magenta-realtime-3`), cho phép sinh nhạc và đệm nhạc thời gian thực không cần Python, JAX, ONNX, TensorFlow Lite hay MLX. Trên RTX 5090, bản CUDA Q8 đạt tốc độ nhanh hơn tới **2.50×** và giảm peak VRAM từ **16,946 MiB** xuống **4,016 MiB** so với bản Python/JAX chính thức.",
+  "problem": "Triển khai mô hình sinh nhạc và đệm nhạc thời gian thực như Magenta RealTime 3 trong ứng dụng thực tế thường vướng rào cản phụ thuộc runtime nặng (Python, JAX) cùng mức tiêu thụ VRAM lớn (~16.9 GiB) và độ trễ khung đầu tiên (Compute TTFA) cao (66.1–76.4 ms). Gói GGUF này giải quyết bài toán đóng gói toàn bộ pipeline âm thanh vào một tệp duy nhất chạy C++ native với khả năng streaming độ trễ thấp.",
+  "method": "Mỗi tệp GGUF đóng gói trọn bộ thành phần của Magenta RealTime 3 Base gồm: **accompaniment transformer**, **SpectroStream encoder/decoder**, **MusicCoCa**, tokenizer, cấu hình và model contract. Dự án cung cấp 3 biến thể lưu trữ: `magenta-rt3-base-orig.gguf` (transformer F32, codec F32), `magenta-rt3-base-f16.gguf` (transformer F16 với norms/biases giữ F32, codec F32), và `magenta-rt3-base-q8_0.gguf` (transformer Q8_0 ở các tensor hỗ trợ, tensor còn lại giữ dấu phẩy động, codec F32). Ngoài các gói lượng tử hóa sẵn, tùy chọn `--session-option magenta_realtime_3.weight_type` hỗ trợ chuyển đổi trọng số transformer lúc khởi tạo session sang `native`, `f32`, `f16`, `bf16`, `q8_0` hoặc `q4_k` (có thể tăng thời gian chuẩn bị). Về xử lý tín hiệu, hệ thống nhận đầu vào mono/stereo, xuất âm thanh **48 kHz stereo** và dùng **runtime SOXR** để resample đầu vào khác 48 kHz. Chế độ `--mode streaming` xử lý đầu vào tăng dần và phát khung âm thanh **40 ms**; C++ session API hỗ trợ nạp chunk âm thanh trực tiếp mà không lưu giữ bản ghi. Khung encoder đầu tiên đóng vai trò priming và bị loại bỏ, còn khung codec cuối chưa đủ độ dài sẽ không được padding (do đó đầu vào 20 giây cho đầu ra 19.96 giây). Hệ thống hỗ trợ cả hai tác vụ: đệm nhạc theo audio (`--audio`, tùy chọn như `target_role=bass`, không dùng `duration_sec`) và sinh nhạc chỉ từ văn bản/masked-input (bỏ `--audio`, đặt `duration_sec`). Kiến trúc chi tiết bên trong transformer, mục tiêu huấn luyện và dữ liệu huấn luyện của mô hình gốc không được nêu trong tài liệu.",
+  "setup": "Đánh giá (ghi ngày `2026-12-09`) thực hiện trên **RTX 5090**, **CUDA 12.9**, bản build Debug có bật cuDNN, 8 luồng CPU. Baseline là bản chính thức **Python / JAX CUDA** chạy compute BF16; cả hai phía dùng codec F32, khớp prompt, guidance, sampling và seed; thời gian warm loại trừ khâu nạp mô hình và JIT. Metrics đo gồm: Warm time, RTF, Compute TTFA (tính tới khung âm thanh đầu tiên được phát, loại trừ thu micro và buffer phát lại), Peak process VRAM (đo xuyên suốt setup và inference), cùng độ tương đồng cosine so với Python. Ngoài CUDA, tài liệu ghi nhận kiểm tra hoàn tất chạy đầu vào audio trên CPU và Vulkan đã vượt qua. Dữ liệu benchmark chuẩn, số tham số mô hình, yêu cầu RAM/CPU tối thiểu và các ngôn ngữ prompt hỗ trợ ngoài tiếng Anh không được nêu trong tài liệu.",
+  "results": [
+   "**Sinh nhạc chỉ từ văn bản (20s output):** Official Python/JAX CUDA đạt Warm time **8.08 s**, RTF **0.404**, Compute TTFA **66.1 ms**, Peak VRAM **16,944 MiB**; `audio.cpp` CUDA F16 đạt **4.95 s** (**1.63×** nhanh hơn), RTF **0.248**, TTFA **21.0 ms**, VRAM **6,034 MiB**; CUDA Q8 đạt **3.83 s** (**2.11×** nhanh hơn), RTF **0.192**, TTFA **18.2 ms**, VRAM **4,006 MiB**.",
+   "**Đệm nhạc theo audio (20s input, 19.96s output):** Official Python/JAX CUDA đạt Warm time **10.48 s**, RTF **0.525**, Compute TTFA **76.4 ms**, Peak VRAM **16,946 MiB**; `audio.cpp` CUDA F16 đạt **5.34 s** (**1.96×** nhanh hơn), RTF **0.268**, TTFA **22.5 ms**, VRAM **6,044 MiB**; CUDA Q8 đạt **4.20 s** (**2.10×** RTF / **2.50×** nhanh hơn theo Warm time), RTF **0.210**, TTFA **20.3 ms**, VRAM **4,016 MiB**.",
+   "**Độ khớp số học với Python:** Forced-code decoder waveform cosine vượt **0.9999998**; encoder latent cosine đạt **0.9992** (sinh tự do free-running không hoàn toàn giống hệt nhau).",
+   "**Ổn định và đồng nhất streaming:** Các bài kiểm tra lặp yêu cầu (repeated-request), reset và live-streaming đều đạt trên CUDA; đầu ra native offline và live khớp chính xác trong cùng cấu hình và bộ nhớ ổn định; kiểm tra hoàn tất audio-input trên CPU và Vulkan đạt."
+  ],
+  "limitations": "Benchmark chỉ thực hiện trên một GPU cao cấp duy nhất (RTX 5090) với bản build Debug; chưa có số liệu tốc độ hay VRAM cho backend CPU, Vulkan hoặc mức lượng tử hóa `q4_k`. Tài liệu không cung cấp chỉ số đánh giá chất lượng âm thanh định lượng (như FAD hay đánh giá nghe mù) giữa F16/Q8 và bản Python gốc, chỉ có mẫu demo nghe thử. Quá trình sinh free-running không khớp tuyệt đối với Python và khung priming đầu tiên bị bỏ gây hụt 40 ms.",
+  "takeaways": "Các kỹ sư âm thanh và nhóm phát triển sản phẩm real-time có thể nhúng trực tiếp Magenta RealTime 3 vào ứng dụng C++/DAW hoặc edge GPU (~4–6 GiB VRAM) mà không cần stack Python/JAX, tận dụng streaming khung 40 ms với TTFA ~18–22 ms. Việc giữ codec và các lớp norm/bias ở F32 trong khi lượng tử hóa transformer sang F16/Q8_0 là thực hành đáng chú ý để giảm mạnh VRAM mà vẫn duy trì độ chính xác giải mã âm thanh rất cao.",
+  "strengths": [
+   "Đóng gói trọn bộ pipeline vào một GGUF",
+   "Chạy C++ native không cần Python hay JAX",
+   "Giảm VRAM ~4.2× và tăng tốc tới 2.50×",
+   "Hỗ trợ streaming 40 ms khớp hoàn toàn offline",
+   "Có demo so sánh và kiểm chứng cosine rõ ràng"
+  ],
+  "weaknesses": [
+   "Chỉ benchmark trên RTX 5090 bản Debug",
+   "Thiếu số liệu hiệu năng cho CPU và Vulkan",
+   "Chưa có metric chất lượng âm thanh định lượng"
+  ],
+  "context": "Phát hành bởi tổ chức cộng đồng `audio-cpp` (liên kết repo `0xShug0/audio.cpp`) trên Hugging Face dưới giấy phép CC BY 4.0 (trọng số gốc từ Google `google/magenta-realtime-3`, mã nguồn gốc Apache 2.0)."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

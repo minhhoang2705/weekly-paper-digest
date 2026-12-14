@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.14317",
+ "topic": "Speech LLM",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đề xuất tiêu chí writability cùng phép đo đối chứng đầu tiên trên 10 họ mục tiêu sinh tiếng nói và xây dựng hệ thống full-duplex nói trực tiếp bằng audio-input embedding của LLM, dù hướng dùng understanding space cho generation đã có tiền đề ở vision và WavCube.",
+  "credibility": "Dù là preprint chưa qua bình duyệt, độ tin cậy rất cao nhờ hợp tác giữa Adventists AI và các đại học uy tín, đóng băng 38 artifacts kèm mã SHA-256, công khai AI disclosure và báo cáo thẳng thắn các kết quả âm tính.",
+  "technical": "Thiết kế thí nghiệm tách bạch tốt các yếu tố gây nhiễu (discreteness, frame rate, convergence, reader) kết hợp kỹ thuật triển khai streaming thực chiến rất chỉn chu (reading cursor, flow+regression trên whitened PCA, 3-stage decoder, CUDA MPS/CUDA-graph).",
+  "impact": "Phát hiện về writability trực tiếp định hướng việc chọn representation cho Speech LLM và TTS, đi kèm mã nguồn mở được đón nhận (825 GitHub stars, 6 HF artifacts) và hệ thống thực tế đạt 0.24 s trên 1 H100, nhưng giới hạn bởi giấy phép non-commercial.",
+  "evidence": "Luận điểm chính được chứng minh vững chắc qua 10 targets × 2 seeds, independent recognisers, OOD FLEURS và closed-loop benchmarks, chỉ còn điểm trừ nhẹ ở listening test nhỏ (6 mẫu), 120k-step chỉ chạy 1 seed và thiếu baseline đối chứng cho các demo hệ thống."
+ },
+ "summary": {
+  "tldr": "Bài báo đề xuất tiêu chí **writability** để đo độ dễ sinh (khoảng cách CER so với mốc tái tạo của chính biểu diễn) trên 10 mục tiêu sinh tiếng nói với cùng một 350M talker và ngân sách cố định. Kết quả cho thấy không gian audio encoder của speech LLM dễ sinh hơn nhiều so với semantic/codec tokens (+0.4–0.8 vs. +1.9–2.9 CER). Tác giả ứng dụng điều này xây dựng hệ thống full-duplex nói trực tiếp bằng audio-input embedding của LLM, khép kín vòng nghe–nói không cần re-encoding với độ trễ first audio 0.24 s trên 1 H100.",
+  "problem": "Các mô hình sinh tiếng nói và hội thoại thường chọn biểu diễn mục tiêu dựa trên độ trung thực tái tạo (acoustic codec tokens hoặc semantic tokens), khiến hệ thống spoken dialogue bị phân tách: nghe qua continuous understanding encoder nhưng nói qua một không gian token riêng biệt. Tài liệu chỉ ra nghịch lý: biểu diễn tái tạo tốt nhất không hẳn là dễ sinh nhất dưới ngân sách huấn luyện cố định. Tuy nhiên, sự phân tách giữa khả năng tái tạo và khả năng sinh chưa từng được đo lường có kiểm soát xuyên suốt các họ mục tiêu khác nhau với cùng một generator và ngân sách.",
+  "method": "Tác giả định nghĩa **writability gap** của mục tiêu $R$ là $\\Delta_R = e_R - c_R$ (tính riêng từng ngôn ngữ), trong đó $c_R = \\text{CER}(\\rho_R(\\phi_R(x_i)), y_i)$ là reconstruction reference khi mã hoá và giải mã lại giọng teacher, còn $e_R = \\text{CER}(\\rho_R(g_R(y_i)), y_i)$ là lỗi của generator $g_R$ huấn luyện dưới ngân sách cố định. Từ phát hiện các không gian encoder của speech LLM có $\\Delta_R$ thấp nhất, nhóm xây dựng hệ thống full-duplex nói trực tiếp trong audio-input embedding $\\mathbf{u} = P(E(x)) \\in \\mathbb{R}^{5120}$ (6.5 vectors/s) tạo bởi frozen Qwen3-ASR encoder (13 Hz) và projector (ghép 2 frames qua RMSNorm + SwiGLU MLP) của 32B speech LLM, trích xuất theo block 30 s không cắt ngắn. **Talker** (~350M tham số huấn luyện, encoder-decoder Transformer $d=1024$, 16 heads: 4-layer text encoder, 12-layer autoregressive decoder) chỉ nhận reply text (không dùng hidden states của thinker), language embedding (zh/en/ja), word-level sound events (12-dim), utterance condition (15-dim) và previous turn (~25 s $\\mathbf{u}$ hoặc text qua 2-layer encoder). Cơ chế **reading cursor** $c_t$ giới hạn attention tới token $c_t+3$ và dự đoán bước tiến 0–3 tokens, giúp streaming sau 6 text tokens mà không cần duration model. Đầu ra dự đoán trong không gian whitened PCA $\\mathbf{z} = (\\mathbf{u} - \\boldsymbol{\\mu})\\mathbf{U}/\\mathbf{s}$: regression head dự đoán 5120 chiều, kết hợp flow-matching head (4 adaLN-MLP blocks, width 768, 8 Euler steps ở temperature 0) thay thế 1024 chiều đầu. **Streaming decoder** gồm 3 bước (24 kHz): (i) adapter (causal conv + 20 Transformer blocks banded attention, 2-vector look-ahead) huấn luyện self-supervised ánh xạ $\\mathbf{u}_t$ thành 25 CosyVoice 3 tokens/s + residual; (ii) CosyVoice 3 chunk-causal DiT giữ nguyên weights gốc (step-distill từ 20 xuống 4 steps, deploy 2 steps) nhận voice prompt; (iii) causal HiFT vocoder dùng absolute-phase continuation khử tiếng click. Nhờ dùng chung $\\mathbf{u}$, frozen 32B LLM đọc thẳng đầu ra của talker không cần vocoder hay re-encoding.",
+  "setup": "Thí nghiệm writability ladder huấn luyện cùng 350M Stage-1 talker trên 334k items (~670 giờ unique audio, 39% teacher speech từ Qwen3-Omni; 1,148 giờ per-item), 40k steps, khớp audio exposure (25.6k h) với 2 seeds cho 10 mục tiêu: $E$, $\\mathbf{u}$ (regression và flow+regression), Qwen2-Audio, Kimi-Audio, S3 tokens (25 Hz và 6.25 Hz), Whisper-large-v3, Qwen3-TTS 12.5 Hz codec tokens, continuous latent của codec (12.5/6.25 Hz), và cặp controlled fine-tune Whisper (2.4k h, 40k steps) với ASR decoder vs. Qwen3-1.7B LoRA. Tập kiểm thử gồm 150 long replies (zh/en/ja, trung bình 98 s), 298 câu polyphones tiếng Trung, CN-Celeb/VoxCeleb (80 unseen/124 seen speakers), FLEURS (100 câu/ngôn ngữ), NVV-SuperBench và 200 câu stress. Đánh giá bằng Qwen3-ASR, independent recognisers (Paraformer-large zh, Whisper-large-v3 en/ja), CAM++, UTMOS22, Gemini, WhiStress, emotion2vec+ large và listening test (23 raters). Hệ thống triển khai trên 1 GPU H100 (CUDA MPS: 32B FP8 thinker 45.0 GB, talker+decoder 25.5 GB); mã nguồn `sophon-realtime` (825 GitHub stars) và weights công bố dưới giấy phép non-commercial.",
+  "results": [
+   "**Writability ladder (150 long replies, zh+en CER gap, Qwen3-ASR):** Nhóm speech-LLM encoder spaces đạt $+0.38$ đến $+0.77$ ($\\mathbf{u}$ regression $+0.44$, Qwen2-Audio $+0.38$, Kimi-Audio $+0.75$, $E$ $+0.77$), vượt xa S3 tokens 6.25 Hz ($+1.92$, 25 Hz $+6.32$), Whisper-large-v3 ($+2.22$) và Qwen3-TTS codec tokens ($+2.85$) dù codec tái tạo tốt nhất (Ref. $0.79\\%$ vs. $0.99\\%$). Independent recognisers giữ nguyên sự tách biệt hai nhóm ($+0.91$–$+1.43$ vs. $+2.76$–$+5.39$).",
+   "**Vai trò của tính rời rạc và in-domain training:** Regress continuous latent của chính Qwen3-TTS codec (cùng decoder) giảm gap từ $+2.85$ xuống $+0.96$ (12.5 Hz) và $+1.10$ (6.25 Hz) trên Qwen3-ASR (nhưng vẫn kém encoder spaces trên independent recognisers: $+2.10$/$+3.20$ và giảm UTMOS từ 2.87 xuống 2.51). Fine-tune Whisper trên 2.4k h giảm một nửa gap cho cả ASR reader ($+1.03$) lẫn LLM reader ($+0.66$), chênh lệch giữa hai reader nằm trong dao động giữa các lần chạy (~0.3).",
+   "**Kích thước talker & Vòng lặp khép kín (150 long replies):** 350M deployed talker đạt 2.61% CER (zh 1.55%, en 1.94%, ja 4.34%, 0.0% collapse), tốt hơn 4B talker (2.82%) và kém 32B talker ~1 điểm (1.59%). Frozen 32B LLM đọc thẳng $\\mathbf{u}$ sinh ra đạt 2.18% CER, ngang bằng $\\mathbf{u}$ từ giọng teacher thật (2.42%) và tốt hơn khi re-encode qua audio (2.84%).",
+   "**Chất lượng giọng nói & Biểu cảm:** Trong listening test (23 raters, 6 replies, MOS 1–5), $\\mathbf{u}$ 4-step đạt 3.51, $\\mathbf{u}$ 2-step 3.08, trong khi Codec path bị chấm thấp nhất 1.70 (kém 1.38 điểm, trái ngược UTMOS). Trên NVV-SuperBench, F1 đạt 0.75 (en) / 0.85 (zh) (vượt Codec variant 0.63/0.77, dưới CosyVoice 3 tag cascade 0.80/0.86); Stress detection (WhiStress) đạt 91% khi có tag vs. 55% không tag (32B ear: 96%/59%).",
+   "**Độ trễ hệ thống (1 H100):** First audio packet đạt 0.23–0.26 s sau khi kết thúc lượt người dùng (1 stream); với 8/16/24/32 concurrent sessions trong 10 s, median/P90 latency lần lượt là 0.44/0.77 s, 0.44/0.56 s, 0.58/0.94 s và 0.67/0.80 s."
+  ],
+  "limitations": "Phép đo writability chỉ kiểm chứng ở một cỡ talker (350M), chủ yếu trên zh/en (tiếng Nhật có reference quá nhiễu) và ngân sách mở rộng 120k steps chỉ chạy 1 seed (codec diverge ở ~32k steps). Trên câu ngắn FLEURS, khoảng cách giữa Whisper gốc và audio-LLM encoders gần như biến mất, chỉ token targets tụt hậu rõ. Controlled fine-tune chỉ thử 1 LLM (1.7B, LoRA) với 1/4 dữ liệu trùng tập train talker nên chưa khẳng định được tác động riêng của LLM reader. Các kết quả hệ thống thiếu baseline khớp hoàn toàn; điều kiện emotion không học được (negative result), dialogue context không vượt shuffled context, listening test nhỏ (23 người bản ngữ tiếng Trung, 6 mẫu), và 2-step decoder hy sinh độ tự nhiên, unseen-voice similarity (0.465 vs. 0.517 ở 4 steps) lẫn độ nhấn trọng âm.",
+  "takeaways": "Khi thiết kế tokenizer hay hệ thống spoken dialogue, kỹ sư nên đo và báo cáo writability song song với reconstruction error thay vì chỉ tối ưu chất lượng tái tạo. Sinh trực tiếp trên continuous understanding space (đặc biệt là audio-input embedding của chính speech LLM) cho phép dùng talker rất nhỏ (~350M), loại bỏ bước re-encoding trong hội thoại đa lượt và đạt độ trễ thời gian thực; tuy nhiên cần giữ nguyên weights DiT của TTS nền để bảo toàn zero-shot voice cloning và cân nhắc đánh đổi giữa 2-step và 4-step decoding cho prosody và timbre.",
+  "strengths": [
+   "Định nghĩa writability rõ ràng, đo kiểm soát 10 mục tiêu",
+   "Thực nghiệm phản biện sâu (continuous latent, 120k steps, OOD)",
+   "Hệ thống full-duplex khép kín không re-encoding, 0.24 s",
+   "Minh bạch cao: đóng băng SHA-256, nêu rõ negative results",
+   "Công bố mã nguồn và trọng số chính thức"
+  ],
+  "weaknesses": [
+   "Chưa kiểm chứng writability với talker kích thước lớn hơn",
+   "Listening test quy mô nhỏ (23 người, 6 mẫu)",
+   "Điều kiện emotion và dialogue context chưa hiệu quả",
+   "2-step deployment làm suy giảm timbre và độ rõ stress"
+  ],
+  "context": "Jie Jin và các cộng sự (Adventists AI, Zhejiang University, University of Virginia, The University of Sydney); preprint arXiv:2612.14317 (12/2026), phát hành mã nguồn `adventists-ai/sophon-realtime` (825 stars) và 6 Hugging Face artifacts."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

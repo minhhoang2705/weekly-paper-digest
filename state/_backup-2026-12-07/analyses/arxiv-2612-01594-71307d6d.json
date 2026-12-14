@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.01594",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 5,
+  "credibility": 3,
+  "technical": 5,
+  "impact": 4,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Đây là công trình đầu tiên chứng minh việc ghép (stitch) các free-running generative speech models độc lập với các acoustic decoder khác biệt hoàn toàn về frame rate và manifold bằng bridge cực nhỏ (~0.1% params) mà không cần retrain hai đầu.",
+  "credibility": "Bài báo dạng preprint trên arXiv từ tác giả độc lập và NUS kèm liên kết repo ModelScope công khai; các thực nghiệm và kiểm soát thống kê (paired bootstrap CI) được trình bày rất chi tiết.",
+  "technical": "Thiết kế kỹ thuật xuất sắc với kiến trúc feedforward ConvNet chuẩn xác về mặt nhân quả/lookahead, cách dẫn truyền gradient liên tục qua FSQ, cơ chế grouped residual folding G4, và phân tích cơ chế tách lớp 3 × 2 factorial tỉ mỉ.",
+  "impact": "Mở ra hướng thiết kế module hóa 'stitch-then-optimize' thiết thực cho cộng đồng on-device speech, cho phép tái sử dụng các generator lớn với các neural vocoder/decoder siêu nhanh trên CPU ARM64.",
+  "evidence": "Bằng chứng thực nghiệm cực kỳ đầy đủ với 8 cặp mô hình ghép nối, so sánh bit-exact cùng mã sinh, kiểm chứng độ lệch khung (±1 frame), phân tích dữ liệu mở rộng (1h/5h/25h), và đo đạc thực tế trên hai phần cứng ARM64."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu giới thiệu kỹ thuật ghép mô hình (model stitching) giữa một speech generator đóng băng (frozen) và một neural acoustic decoder độc lập cũng đóng băng hoàn toàn thông qua một temporal bridge cực nhỏ chỉ chiếm 0.007%–0.16% tổng số tham số (≥99.84% frozen). Bridge dạng feedforward thuần túy (không attention/diffusion/recurrence, lookahead tối đa 1 frame / 80 ms) cho phép bộ tạo thừa hưởng các đặc tính tối ưu của decoder ngoài (như tốc độ giải mã CPU nhanh gấp 17.7× của LiquidCodec) mà vẫn giữ nguyên độ rõ âm tự nhiên.",
+  "problem": "Các hệ thống neural speech hiện đại gắn chặt generator với acoustic decoder được huấn luyện chung trong một khối nguyên khối (monolithic stack). Việc huấn luyện lại toàn bộ mô hình cho từng mục tiêu phần cứng hoặc chất lượng âm thanh đòi hỏi chi phí tính toán rất lớn. Các nghiên cứu trước (như BridgeCodec) chỉ dịch deterministic analysis latents từ âm thanh thực hoặc hoạt động trên cùng một tokenizer vocabulary, chưa giải quyết được việc ánh xạ free-running generative trajectories (không có ground-truth acoustic frames) giữa các frame rate và coding manifold khác nhau vào một decoder đóng băng.",
+  "method": "Phương pháp bao gồm các thành phần và cơ chế chính:\n- **Khung ghép đóng băng (Frozen Stitching Framework):** Cả $G$ (generator) và $D_{\\text{tgt}}$ (target decoder) đều đóng băng nghiêm ngặt; chỉ huấn luyện bridge $B_\\theta$. Dữ liệu đi qua toán tử căn chỉnh frame rate $R_{f_{\\text{src}} \\to f_{\\text{tgt}}}$, bridge $B_\\theta$, và toán tử định dạng cố định $I_{\\text{tgt}}$ để ra waveform $\\widehat{W} = D_{\\text{tgt}}(I_{\\text{tgt}}(B_\\theta(R(\\phi^{(l)}(\\tau)))))$.\n- **Kiến trúc Temporal Bridge tiêu chuẩn (1.48M params):** Không dùng attention hay recurrence; gồm 2 nhánh song song: một nhánh cục bộ $h_t^{\\text{loc}} \\in \\mathbb{R}^{512}$ (gồm framewise skip matrix $W_r$ và Conv1d $k=3$) và một nhánh 6-layer causal dilated depthwise-separable ConvNet ($dm \\in \\{1, 2, 4, 8, 16, 32\\}$, receptive field 127 frames một phía). Với $\\Delta = +1$ lookahead (80 ms ở 12.5 Hz), context bao quát chính xác $\\{t-125, \\dots, t+1\\}$. Đầu ra đưa qua phép chiếu giới hạn $W_o$ và kích hoạt tanh để ánh xạ vào 48 tọa độ continuous FSQ của LiquidCodec (12 × 4 groups) mà không làm tròn rời rạc (không STE) khi vào $D_{\\text{tgt}}$.\n- **Mục tiêu huấn luyện:** Tối ưu hóa $\\mathcal{L}_{\\text{bridge}} = \\mathcal{L}_{\\text{MR-STFT}}(\\widehat{W}, W_C) + 0.05\\mathcal{L}_{L1}(\\widehat{W}, W_C) + \\lambda_{\\text{coord}}\\frac{1}{T}\\sum_{t=1}^T \\mathcal{L}_{\\text{Huber}}(\\frac{\\hat{q}_t - q_t}{s_{\\text{FSQ}}})$, với $W_C$ là round-trip reference của target codec.\n- **Đồng tối ưu hóa triển khai (Deployment Co-optimization):** Trên pipeline Qwen3-TTS + LiquidCodec, áp dụng 4-bit Q4_0 QAT cho Talker backbone, chưng cất residual predictor 5 layer xuống 3 layer, và gom 15 lượt dự đoán residual tuần tự thành 4 nhóm hình học (G4: kích thước 1, 2, 4, 8; $\\lceil\\log_2(15+1)\\rceil = 4$) giữ nguyên giao diện 16 codebook.",
+  "setup": "Đánh giá 8 cặp nguồn–đích từ 6 generator (Qwen3-TTS-0.6B, Audio8-TTS, CosyVoice-300M, ZipVoice-Distill, VoxCPM2, Spark-TTS-0.5B) và 3 decoder đóng băng (LiquidCodec 12.5 Hz FSQ-iSTFT 36.4M, Mimi 12.5 Hz RVQ, Vocos 93.75 Hz Mel-iSTFT). Tập huấn luyện bridge chính gồm 19,842 stream (25.06 h; 35 giọng). Đánh giá chéo decoder trên 40 yêu cầu đa ngôn ngữ (680 units: EN/ZH/MIX), benchmark 15 câu tiếng Anh (300 từ Whisper-normalized), và tập ablation 168 clip. Kiểm thử triển khai edge chạy trên CPU 4 luồng không tăng tốc: Orin NX (Tegra234 ARM64) và Snapdragon 8+ (SM8475 ARM64). Đánh giá qua Whisper-large-v3 (WER/MER), Paraformer-zh (CER), WavLM-SV (SIM-ref/SIM-nat), ViSQOL, UTMOS, và Audiobox Aesthetics (PQ/CE).",
+  "results": [
+   "Trên Qwen3-TTS→LiquidCodec, bridge 1.48M giữ nguyên độ rõ âm gần như bản gốc (tổng lỗi 1.18% so với 1.03% native, 0.0% ZH CER) và đạt tốc độ giải mã decoder trên CPU 4 luồng nhanh hơn 17.70× (4,844 ms giảm xuống 274 ms trên 10 s audio), trong khi bridge chỉ chiếm dưới 2% (5.45 ms) độ trễ decoder-path.",
+   "Trên Audio8-TTS, việc lấy đặc trưng từ subframe thay vì tổng discrete code giúp giảm WER gấp 10× (từ 54.00% xuống 5.33% trên 15 EN benchmark). Ngược lại với Qwen, Audio8-TTS ghép với Vocos cho ViSQOL 3.008 tốt hơn hẳn ghép với LiquidCodec (ViSQOL 1.519).",
+   "Trên ZipVoice-Distill (flow-matching), warm-start adaptation đạt WER 1.33% (vượt mức 2.00% của native) và SIM-nat 0.616, trong khi huấn luyện từ đầu trên 16 clip bị overfit nặng (ViSQOL 1.20 so với 2.48).",
+   "Ablation trên Qwen3-TTS→LiquidCodec cho thấy ánh xạ đơn frame (affine projection 24.6k) giải thích được 62.8% phương sai mục tiêu ($R^2$), và MLP đơn frame (k=1) đạt 85.9% $R^2$; bridge micro 65K tham số (0.0068% endpoint) vẫn đạt 67.5% pure-AR $R^2$; dữ liệu chỉ cần 1 h và 5 h đã hội tụ nhanh và gần bão hòa hiệu năng của 25 h (80.2% so với 80.6% $R^2$).",
+   "Triển khai on-device co-optimization (Q4_0 QAT + chưng cất predictor 3L + folding G4) trên CPU ARM64 4 luồng tăng tốc từ 6.09× đến 7.44× end-to-end so với Qwen-Base (warm RTF 0.317 trên Orin NX, 0.308 trên SM8475), đạt 0.00% lỗi EN/ZH trên Std-15."
+  ],
+  "limitations": "Đánh giá chất lượng âm thanh dựa trên các metric tự động (ViSQOL, UTMOS, Audiobox) và bootstrap CI thay vì kiểm thử thính giác con người (formal human MOS/ABX). Đánh giá đo thời gian chỉ tập trung vào CPU ARM64 và CPU x86_64 4 luồng, chưa đánh giá trên bộ tăng tốc GPU/NPU. Kỹ thuật thất bại rõ rệt ở các kiến trúc tách biệt speaker từ sớm (Spark-TTS pre-head đạt 21% WER, mất speaker identity) hoặc nén temporal grid quá thô (VoxCPM2 dạng VAE patch giữ mức lỗi 57%–84% WER).",
+  "takeaways": "Kỹ thuật 'stitch-then-optimize' chứng minh rằng không cần retrain toàn bộ pipeline để đổi decoder. Một temporal bridge cực nhẹ (<0.2% tham số, lookahead 1 frame) là đủ để kết nối các speech foundation model đóng băng nếu điểm trích xuất giữ được cấu trúc âm học cục bộ (fused acoustic structure), mở đường cho việc lắp ghép linh hoạt (mix-and-match) các thành phần speech trên thiết bị biên.",
+  "strengths": [
+   "Bridge siêu nhẹ chỉ 0.007%–0.16% tham số",
+   "Giữ nguyên hai đầu đóng băng hoàn toàn",
+   "Tăng tốc giải mã CPU 17.7× cho Qwen",
+   "Phân tích cơ chế và điểm gãy rất sâu",
+   "Thực nghiệm phong phú trên 8 cặp mô hình"
+  ],
+  "weaknesses": [
+   "Thiếu đánh giá thính giác con người MOS/ABX",
+   "Chưa đo đạc trên bộ tăng tốc GPU/NPU",
+   "Thất bại với mô hình VAE patch hoặc early-decoupled"
+  ],
+  "context": "Tác giả Shengjie Chen (Independent Researcher) và Bohan Li (National University of Singapore); preprint công bố tháng 11/2026 trên arXiv (arXiv:2612.01594) cùng mã nguồn/mô hình mở trên ModelScope."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

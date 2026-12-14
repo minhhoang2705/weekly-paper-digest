@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.12745",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Dù các thành phần như nén CTC hay GRPO đã xuất hiện ở ASR/TTS, việc thiết kế giao diện soft prefix liên tục dùng chung cho nhiều AR TTS backbone kết hợp CTC phía bộ sinh và lần đầu áp dụng GRPO theo phần thưởng ASR cho DSR là đóng góp mới và hiệu quả.",
+  "credibility": "Tác giả đến từ các đơn vị nghiên cứu uy tín (PolyU, Nanjing University, Shenzhen Loop Area Institute), báo cáo minh bạch hạn chế và công khai mã nguồn, dù bản thảo hiện là arXiv preprint chưa qua phản biện chính thức.",
+  "technical": "Thiết kế 3 giai đoạn chặt chẽ, thích ứng mạch lạc trên 4 kiến trúc TTS khác nhau kèm phân tích biểu diễn sâu (t-SNE, linear probe, tương quan độ dài, lỗi phụ âm), chỉ thiếu thông tin chi phí tính toán và GRPO trên TORGO giới hạn ở câu ngắn.",
+  "impact": "Tính mô-đun cao giúp tái sử dụng các mô hình TTS tiền huấn luyện mới nhất cho DSR, kèm mã nguồn mở và mẫu nghe công khai giải quyết sự thiếu hụt công cụ mã nguồn mở trong lĩnh vực này, dù chưa hỗ trợ streaming.",
+  "evidence": "Chứng cứ thực nghiệm mạnh mẽ trên 3 benchmark (gồm cả LOSO unseen speakers và tiếng Trung), vượt các baseline tái lập mạnh kèm ablation đầy đủ và kiểm thử con người, tuy nhiên cỡ mẫu nghe thử còn nhỏ và baseline UASpeech lấy từ tài liệu cũ."
+ },
+ "summary": {
+  "tldr": "Bài báo đề xuất **CP-DSR** (Continuous-Prefix Dysarthric Speech Reconstruction), một framework mô-đun giúp thích ứng các mô hình TTS tiền huấn luyện dạng token (như CosyVoice2, VALL-E, Qwen3-TTS, GPT-SoVITS) cho bài toán tái tạo giọng nói khó phát âm (dysarthric speech) mà không cần văn bản trung gian khi suy luận. Nhờ nén đặc trưng liên tục theo căn chỉnh CTC kết hợp tinh chỉnh GRPO theo phần thưởng ASR, CP-DSR giảm đáng kể WER/CER trên TORGO, UASpeech và CDSD so với các hệ thống ASR–TTS và DSR trực tiếp.",
+  "problem": "Tái tạo giọng nói khó phát âm (DSR) nhằm cải thiện độ dễ nghe trong khi giữ đúng nội dung người nói muốn truyền đạt. Các hệ thống thác đổ (cascade) ASR–TTS dễ lan truyền lỗi nhận dạng vì bộ tổng hợp chỉ nhận một chuỗi văn bản cứng duy nhất, làm mất hoàn toàn bằng chứng âm học gốc. Ngược lại, các hệ thống speech-to-speech trực tiếp phải đồng thời giải quyết bài toán khôi phục từ bị méo âm, chuẩn hóa trường độ kéo dài bất thường và tái tạo ngữ điệu tự nhiên.",
+  "method": "CP-DSR xử lý ba khía cạnh (khôi phục phát âm, chuẩn hóa trường độ, tái tạo ngữ điệu) qua quy trình 3 giai đoạn. **Giai đoạn 1 (Frontend CTC):** Bộ mã hóa SSL trích xuất đặc trưng khung $\\mathbf{H}=[\\mathbf{h}_1,\\dots,\\mathbf{h}_T]$ ($\\mathbf{h}_t\\in\\mathbb{R}^{d_e}$), tối ưu cùng một lớp chiếu CTC tuyến tính bằng $\\mathcal{L}_{\\text{CTC}}^{\\text{front}}=-\\log p_{\\text{CTC}}(\\mathbf{u}\\mid x)$ trên tập ký tự (cho CosyVoice2, Qwen3-TTS) hoặc âm vị (cho GPT-SoVITS, VALL-E). Khi nén, đường CTC tham lam $\\hat{\\pi}_t=\\arg\\max_{v\\in\\mathcal{V}\\cup\\{\\varnothing\\}}p(v\\mid\\mathbf{h}_t)$ loại bỏ khung blank và lấy trung bình các khung trong mỗi chuỗi nhãn non-blank giống nhau liên tiếp: $\\mathbf{z}_i=\\text{Mean}(\\mathbf{h}_{b_i},\\dots,\\mathbf{h}_{d_i})$, tạo chuỗi liên tục $\\mathbf{Z}=[\\mathbf{z}_1,\\dots,\\mathbf{z}_N]$ ($N\\le T$) giúp triệt tiêu ảnh hưởng của âm kéo dài bất thường. **Giai đoạn 2 (Supervised Adaptation):** Đóng băng frontend và bộ giải mã sóng âm; một speech adaptor (chiếu tuyến tính + Transformer nhỏ) ánh xạ $\\mathbf{Z}$ thành soft prefix $\\mathbf{E}=\\text{Adaptor}(\\mathbf{Z})=[\\mathbf{e}_1,\\dots,\\mathbf{e}_N]$ ($\\mathbf{e}_n\\in\\mathbb{R}^{d_b}$) thay thế tiền tố văn bản đầu vào cho bộ sinh tự hồi quy $p_\\theta(\\mathbf{s}\\mid\\mathbf{E})=\\prod_{m=1}^M p_\\theta(s_m\\mid s_{<m},\\mathbf{E})$. Dữ liệu đích giả (pseudo-target) được tổng hợp từ nhãn văn bản bằng **Piper** (một giọng chuẩn cố định) rồi mã hóa thành token $\\mathbf{s}^*$. Hàm mất mát kết hợp dự đoán token và đầu CTC phụ $g$ trên trạng thái ẩn decoder $\\mathbf{h}^{\\text{dec}}$: $\\mathcal{L}=-\\log p_\\theta(\\mathbf{s}^*\\mid\\mathbf{E})+\\lambda\\mathcal{L}_{\\text{CTC}}(g(\\mathbf{h}^{\\text{dec}}),\\mathbf{u})$ với $\\lambda$ tăng tuyến tính từ 0 đến 0.3 trong 1000 bước đầu. **Giai đoạn 3 (ASR-guided GRPO):** Chỉ cập nhật bộ sinh AR (dùng LoRA cho CosyVoice2/Qwen3-TTS, fine-tune toàn bộ cho GPT-SoVITS/VALL-E). Với mỗi câu, lấy mẫu $K=4$ ứng viên (temperature 0.8, top-$p$ 0.95, top-$k$ 25), giải mã thành $\\hat{y}^{(k)}$ và dùng ASR đóng băng tính phần thưởng $r_k=-\\text{Err}(\\text{ASR}(\\hat{y}^{(k)}),\\text{Text}_{\\text{ref}})$ (WER trên TORGO với câu $\\le 4$ từ; lỗi chuỗi pinyin trên CDSD). Lợi thế nhóm $A_k=\\frac{r_k-\\text{mean}(r_{1:K})}{\\text{std}(r_{1:K})+\\epsilon}$ dùng tối ưu $\\mathcal{L}_{\\text{GRPO}}=-\\frac{1}{K}\\sum_{k=1}^K A_k\\sum_{m=1}^{M_k}\\log p_\\theta(s_m^{(k)}\\mid s_{<m}^{(k)},\\mathbf{E})$ với learning rate $10^{-6}$.",
+  "setup": "Đánh giá trên 3 bộ dữ liệu: **TORGO** (tiếng Anh, ~23 giờ, 8 người bệnh và 7 người đối chứng; chia text-disjoint phụ thuộc người nói và 4-fold LOSO độc lập người nói trên F01, M01, M02, M04), **UASpeech** (tiếng Anh, từ đơn lẻ, huấn luyện B1/B3, kiểm thử B2 trên F02, F04, M05, M07), và **CDSD** (tiếng Quan Thoại, 7 người nói Part B, chia 8:1:1). Giai đoạn 1–2 tiếng Anh ghép thêm LibriTTS-clean; tiếng Trung chỉ dùng CDSD; Giai đoạn 3 chỉ dùng tập huấn luyện của từng bộ dữ liệu đích. Frontend khởi tạo từ WavLM-large (Anh) và `kehanlu/mandarin-wav2vec2-aishell1` (Trung). So sánh với ASR–TTS (Whisper-medium + Piper hoặc CosyVoice2), Unit-based DSR, Flow-matching DSR (F5-TTS + BigVGAN) và các baseline công bố trên UASpeech (E2E-DSR, ASA-DSR, Unit-DSR, EA-VAE). Thước đo: WER (Whisper-medium trên TORGO; Jasper trên UASpeech), CER (U2++ Conformer trên CDSD), PER, UTMOS, SS và đánh giá con người (6 người nghe, 9 câu/bộ). Tài nguyên tính toán: Không được nêu trong tài liệu.",
+  "results": [
+   "**TORGO (text-disjoint):** Cả 4 biến thể CP-DSR đều vượt mọi baseline; tốt nhất là **CP-DSR (CosyVoice2)** đạt WER **0.3043** (30.43%), giảm 24.9% tương đối so với Fine-tuned ASR–TTS (0.4051) và 46.9% so với giọng gốc (0.5726), đặc biệt nhóm Severe giảm từ 1.0074 xuống 0.4134. VALL-E đứng thứ hai (0.3118, dẫn đầu nhóm Mild 0.1620 và Moderate 0.2392), vượt xa Unit-based DSR (0.5589) và Flow-matching DSR (0.7306).",
+   "**Chỉ số bổ trợ trên TORGO:** CP-DSR (CosyVoice2) đạt PER thấp nhất **0.2326** (so với 0.3147 của FT ASR–TTS Piper), UTMOS **3.7503** và SS **0.1972** (cao nhất trong các hệ thống không thác đổ; FT ASR–TTS giọng bệnh nhân có SS 0.2964 nhưng PER tăng vọt lên 0.7047).",
+   "**Khái quát hóa (LOSO, UASpeech, CDSD):** Trên TORGO LOSO (người nói chưa gặp), CP-DSR (CosyVoice2) đạt Macro/Micro WER **0.5117 / 0.5000**, tốt hơn FT ASR–TTS (0.5395 / 0.5219). Trên UASpeech B2, đạt **57.38%** WER (giảm 34.61% tương đối từ mức gốc 87.75%) so với EA-VAE 62.19%. Trên CDSD, đạt CER thấp nhất **0.4188** (so với 0.4248 của FT ASR–TTS và 0.5449 của giọng gốc).",
+   "**Nghiên cứu cắt bỏ (Ablations trên TORGO):** Thay CTC pooling bằng uniform pooling làm tăng WER từ 0.3521 lên **0.4592**; thay đặc trưng liên tục bằng nhãn cứng hoặc posterior làm tăng WER lên **0.4072** và **0.4305**; bỏ CTC phía bộ sinh làm tăng WER lên **0.3796**. Tinh chỉnh GRPO giúp giảm WER tương đối 6.0% (GPT-SoVITS), 19.2% (VALL-E: 0.3860 xuống 0.3118) và 13.6% (CosyVoice2: 0.3521 xuống 0.3043), còn Qwen3-TTS giữ nguyên 0.3542.",
+   "**Đánh giá con người (6 người nghe, 9 câu/bộ):** CP-DSR (CosyVoice2) đạt lỗi chép lời thấp nhất: **40.74%** WER trên TORGO (vs. 51.85% FT ASR–TTS) và **8.77%** CER trên CDSD (vs. 26.32% FT ASR–TTS), với hạng độ tự nhiên trung bình 2.20 trên TORGO (ngang FT ASR–TTS 2.24) và 1.19 trên CDSD (vs. 2.19)."
+  ],
+  "limitations": "Hệ thống hiện tại yêu cầu toàn bộ câu âm thanh đầu vào (offline), chưa hỗ trợ xử lý trực tuyến (streaming) có độ trễ thấp cho giao tiếp thời gian thực. Việc bảo toàn âm sắc đặc trưng của chính bệnh nhân (patient-specific vocal identity) vẫn còn hạn chế do đánh đổi giữa tách biệt nội dung–âm sắc và các token codec vẫn lưu thông tin người nói. Ngoài ra, đánh giá con người mới thực hiện trên mẫu nhỏ (6 người nghe, 9 câu/bộ), so sánh trên UASpeech dựa vào số liệu công bố có WER gốc khác biệt, và giai đoạn GRPO trên TORGO chỉ áp dụng cho câu có tối đa 4 từ.",
+  "takeaways": "Các kỹ sư speech có thể tận dụng trực tiếp sức mạnh phát âm và ngữ điệu của các mô hình AR TTS tiền huấn luyện hiện đại (như CosyVoice2, VALL-E) cho bài toán phục hồi giọng nói bệnh lý chỉ bằng một giao diện soft prefix liên tục được nén theo CTC mà không cần thay đổi bộ giải mã sóng âm gốc. Kết hợp CTC phía bộ sinh và tối ưu cấp chuỗi bằng GRPO với phần thưởng ASR mang lại cải thiện rõ rệt về độ dễ nghe, đặc biệt ở các âm khó như âm tắc-xát (affricates) và âm xát (fricatives). Mã nguồn mở giúp dễ dàng tái lập và mở rộng sang các TTS backbone mới.",
+  "strengths": [
+   "Giao diện soft prefix tương thích 4 TTS backbone",
+   "Giữ thông tin âm học, chuẩn hóa trường độ tốt",
+   "Lần đầu áp dụng GRPO có thưởng ASR cho DSR",
+   "Thực nghiệm kỹ lưỡng trên 3 bộ, 2 ngôn ngữ",
+   "Công khai mã nguồn, mẫu nghe và baseline"
+  ],
+  "weaknesses": [
+   "Chưa hỗ trợ streaming cho giao tiếp thời gian thực",
+   "Bảo toàn âm sắc gốc của bệnh nhân còn hạn chế",
+   "Đánh giá con người có cỡ mẫu nhỏ (9 câu)",
+   "Không nêu chi tiết tài nguyên tính toán huấn luyện"
+  ],
+  "context": "Haoshen Wang, Shuai Wang, Nizhuan Wang và Wai Ting Siok (The Hong Kong Polytechnic University, Nanjing University, Shenzhen Loop Area Institute, Shenzhen SolidMind Technology); arXiv preprint (arXiv:2612.12745v1), có công khai mã nguồn và mẫu nghe tại https://mors20.github.io/CP-DSR/."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

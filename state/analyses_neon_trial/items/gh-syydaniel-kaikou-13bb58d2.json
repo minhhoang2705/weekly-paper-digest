@@ -1,0 +1,79 @@
+{
+  "id": "gh:syydaniel/kaikou",
+  "slug": "gh-syydaniel-kaikou-13bb58d2",
+  "kind": "repo",
+  "topic": "TTS",
+  "title": "syydaniel/kaikou",
+  "analyzed_week": "2026-W48",
+  "old_total": 31.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 42.36,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2105,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2105
+      }
+    ],
+    "prompt_token_count": 2490,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2490
+      }
+    ],
+    "thoughts_token_count": 2132,
+    "total_token_count": 6727
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**Kaikou (开口)** là một skill mã nguồn mở dành cho các AI assistant (như Claude Code, Codex) giúp tự động hóa toàn bộ quy trình voice cloning cục bộ từ thu âm tham chiếu đến hậu kỳ. Dự án giải quyết vấn đề giọng clone vẫn mang \"chất AI\" dù mô hình TTS đã mạnh, bằng cách kiểm soát cả 7 khâu từ môi trường thu âm, chọn bản sinh (take selection), chỉnh sửa kịch bản đến xử lý âm thanh hậu kỳ mà không cần gọi API trả phí.",
+    "problem": "Các mô hình voice cloning mã nguồn mở hiện nay đã rất mạnh, nhưng cùng một người nói và cùng một mô hình lại có thể cho ra chất lượng chênh lệch rất lớn. \"Chất AI\" không chỉ nằm ở văn bản mà còn ẩn trong âm thanh ở mọi công đoạn: môi trường thu âm, cách đọc của file tham chiếu (reference), chọn bản sinh nào, cách viết lời thoại và cách xử lý hậu kỳ. Khác với các công cụ chỉ chỉnh sửa văn bản để giảm chất AI, Kaikou nhắm tới việc quản lý xuyên suốt toàn bộ chuỗi từ thu âm đến thành phẩm.",
+    "method": "Kaikou đóng gói quy trình sản xuất giọng nói thành một agent skill gồm `SKILL.md` (hướng dẫn tổng cho AI), `docs/` (quy tắc và lý do từng bước) và `tools/` (các công cụ thực thi) chạy qua 7 bước: (1) **Thu âm và tiền xử lý**: thu trống 5 giây để đo nhiễu nền (noise floor), yêu cầu đổi môi trường nếu không đạt, làm sạch audio tham chiếu và khử vang (dereverberation) khi tiếng vang lớn; (2) **Thu âm tham chiếu theo ngữ cảnh**: phân tách cách đọc theo từng mục đích sử dụng gồm giảng giải, trò chuyện, kể chuyện, xen kẽ Trung-Anh và mở đầu có lực; (3) **Voice cloning cục bộ**: chạy 3 mô hình mã nguồn mở cho phép dùng thương mại và không có công tắc cảm xúc là **Qwen3-TTS**, **VoxCPM1.5** và **LongCat-AudioDiT** qua `mlx-audio`, sinh từng câu một với 4 lượt mỗi câu; (4) **Chọn câu (take selection)**: dùng một AI khác nghe lại và đánh giá theo thứ tự ưu tiên gồm đọc đúng chữ, độ giống giọng gốc và sự hài hòa với câu trước/sau; (5) **Chỉnh sửa kịch bản**: nghe lại bản lồng tiếng để sửa những câu nghe giống AI theo các nguyên tắc như viết trọn câu, ưu tiên từ 2 âm tiết, đan xen câu dài-ngắn, chọn lọc từ ngữ khí/câu cửa miệng và dùng thành ngữ/tục ngữ vừa đủ; (6) **Hậu kỳ**: thay đổi tốc độ không đổi cao độ (pitch-preserving time-stretching), sắp xếp lại khoảng nghỉ (pause) theo ngữ nghĩa, cân bằng âm lượng (loudness leveling) từng câu và xử lý nhẹ; (7) **Thiết kế hiệu ứng âm thanh (tùy chọn)**: vang thung lũng, máy ghi âm cũ, nói dưới nước. Các chi tiết thuật toán cụ thể bên trong thư mục `tools/` (như mô hình AI nào dùng để nghe lại, thuật toán khử vang hay đo loudness) không được nêu trong tài liệu.",
+    "setup": "**Yêu cầu phần cứng và nền tảng**: máy Mac dùng Apple Silicon để chạy cục bộ 3 mô hình qua `mlx-audio` (nền tảng khác xem phương án thay thế trong `tools/doctor.py`); không cần kết nối mạng gọi API trả phí. **Dữ liệu đầu vào**: khoảng 20 phút thu âm giọng gốc (chỉ cần ứng dụng ghi âm trên điện thoại). **Cài đặt và sử dụng**: cài trực tiếp qua AI assistant hoặc chạy thủ công `git clone https://github.com/syydaniel/kaikou ~/.claude/skills/kaikou`, `pip install -r ~/.claude/skills/kaikou/tools/requirements.txt` và `python ~/.claude/skills/kaikou/tools/doctor.py`, sau đó ra lệnh cho AI dùng skill để lồng tiếng. **Ngôn ngữ hỗ trợ**: tài liệu tập trung vào tiếng Trung và kịch bản xen kẽ Trung-Anh; danh sách ngôn ngữ hỗ trợ đầy đủ không được nêu trong tài liệu. **Giấy phép**: repo theo giấy phép MIT; Qwen3-TTS và VoxCPM theo Apache-2.0; LongCat-AudioDiT theo MIT. **Hệ sinh thái**: là skill chị em với `kazi` (`https://github.com/syydaniel/kazi`), có thể ghép nối để Kaikou tạo giọng đọc rồi Kazi đồng bộ hình ảnh theo lời thoại.",
+    "results": [
+      "Không được nêu trong tài liệu: repo không trình bày số liệu đánh giá định lượng (như MOS, WER, speaker similarity), kiểm thử A/B hay so sánh với baseline nào.",
+      "Thông số vận hành nêu trong tài liệu: thu trống 5 giây đo nhiễu nền, chuẩn bị khoảng 20 phút thu âm tham chiếu, chạy cục bộ 3 mô hình (Qwen3-TTS, VoxCPM1.5, LongCat-AudioDiT), sinh 4 lượt mỗi câu."
+    ],
+    "limitations": "Tài liệu không cung cấp bất kỳ đánh giá định lượng, kiểm thử người nghe (human evaluation) hay nghiên cứu loại trừ (ablation) nào để chứng minh mức độ cải thiện độ tự nhiên. Chi tiết kỹ thuật về các công cụ trong `tools/` (mô hình chấm điểm nghe lại, thư viện DSP hậu kỳ, phương án thay thế ngoài Apple Silicon trong `tools/doctor.py`) không được mô tả trong README. Luồng mặc định phụ thuộc vào máy Mac Apple Silicon (`mlx-audio`), còn bộ quy tắc sửa kịch bản gắn chặt với đặc trưng tiếng Trung (từ 2 âm tiết, thành ngữ, xen kẽ Trung-Anh) nên chưa rõ mức độ phù hợp với ngôn ngữ khác. Tác giả cũng lưu ý yêu cầu phải có sự đồng ý của chính chủ trước khi clone giọng người khác.",
+    "takeaways": "Đối với kỹ sư speech và người xây dựng ứng dụng TTS, Kaikou minh họa một hướng thực hành đáng chú ý: chất lượng giọng clone trong sản xuất thực tế phụ thuộc lớn vào quy trình đầu-cuối (chất lượng audio tham chiếu theo đúng ngữ cảnh, oversampling nhiều lượt kết hợp reranking tự động, tối ưu văn bản đầu vào và hậu kỳ prosody/loudness) chứ không chỉ ở bản thân mô hình TTS. Việc đóng gói pipeline âm thanh thành agent skill cho Claude Code/Codex cũng là một mẫu kiến trúc thực dụng để tự động hóa các tác vụ sản xuất audio cục bộ.",
+    "strengths": [
+      "Bao phủ toàn bộ chuỗi từ thu âm đến hậu kỳ",
+      "Chạy hoàn toàn cục bộ, không cần API trả phí",
+      "Kết hợp 3 mô hình TTS mã nguồn mở thương mại",
+      "Tích hợp trực tiếp làm skill cho Claude Code/Codex",
+      "Có công cụ kiểm tra môi trường `doctor.py`"
+    ],
+    "weaknesses": [
+      "Không có benchmark hay đánh giá định lượng",
+      "Thiếu mô tả chi tiết kỹ thuật của `tools/`",
+      "Mặc định phụ thuộc Mac Apple Silicon (`mlx-audio`)",
+      "Quy tắc sửa kịch bản thiên về tiếng Trung"
+    ],
+    "context": "Phát hành bởi tác giả cá nhân `syydaniel` trên GitHub dưới giấy phép MIT (111 stars, 15 forks), là skill chị em của dự án `syydaniel/kazi`."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 2,
+    "technical": 2,
+    "impact": 3,
+    "evidence": 1
+  },
+  "reasons": {
+    "novelty": "Ý tưởng đóng gói trọn bộ quy trình sản xuất voice cloning (thu âm, chạy 3 mô hình cục bộ, AI nghe lại chọn câu, sửa kịch bản, hậu kỳ) thành một skill cho AI coding assistant là mới mẻ về mặt tự động hóa workflow, nhưng các khối kỹ thuật nền tảng đều dùng mô hình và kỹ thuật sẵn có.",
+    "credibility": "Đây là repository mã nguồn mở cá nhân trên GitHub (`syydaniel`) có giấy phép MIT và dự án liên quan (`kazi`), nhưng không xuất phát từ phòng thí nghiệm nghiên cứu lớn hay ấn phẩm qua phản biện.",
+    "technical": "Quy trình 7 bước thể hiện tư duy kỹ thuật âm thanh thực tế (đo noise floor, dereverb, sinh 4 lượt/câu, cân bằng loudness, đổi tốc độ giữ cao độ), nhưng tài liệu chỉ dừng ở mô tả tổng quan và thiếu hoàn toàn chi tiết thiết kế của các script trong `tools/` cũng như cơ chế AI chấm điểm.",
+    "impact": "Dự án đạt tín hiệu quan tâm ban đầu tích cực (111 GitHub stars, 15 forks) và giải quyết đúng bài toán thực tế là tự động hóa lồng tiếng cục bộ bằng các mô hình TTS mã nguồn mở cho phép dùng thương mại.",
+    "evidence": "Tài liệu không cung cấp bất kỳ kết quả thực nghiệm, benchmark, đánh giá MOS/WER hay so sánh baseline nào để chứng minh hiệu quả giảm chất AI, dù mã nguồn được công khai."
+  },
+  "total": 31.2
+}

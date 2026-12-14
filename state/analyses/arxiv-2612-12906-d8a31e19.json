@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.12906",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kiến trúc cascade 3 tầng chạy CPU có tính thực dụng cao nhưng kế thừa ý tưởng từ các hệ thống modular gần đây, với điểm mới nổi bật nhất là phát hiện thực nghiệm về sự phân kỳ giữa calibrated latency và raw false cut-off trên giọng người thật.",
+  "credibility": "Nhóm tác giả rất minh bạch về xung đột lợi ích, giới hạn hiệu lực và những điều dữ liệu không chứng minh được, nhưng tài liệu vẫn là báo cáo kỹ thuật chưa bình duyệt từ chính đơn vị thương mại hóa sản phẩm.",
+  "technical": "Phương pháp đánh giá hệ thống, đo năng lực CPU và kiểm định thống kê rất bài bản, song báo cáo xem các mô hình ASR/TTS/turn-detector như hộp đen và không công bố kiến trúc hay quy trình huấn luyện.",
+  "impact": "Kiến trúc CPU giá rẻ và bài học đánh giá turn-boundary rất hữu ích cho triển khai voice agent điện thoại, nhưng mức tác động bị giới hạn do không mở mã nguồn/trọng số sản phẩm và chưa có bằng chứng triển khai thực tế trên PSTN.",
+  "evidence": "Thực nghiệm phong phú trên 2,039 cuộc gọi mô phỏng, 1,492 mẫu người thật, text-oracle, negative control và production load test kèm khoảng tin cậy chặt chẽ, dù còn thiếu human MOS, A/A runs và đo đạc trên PSTN thật."
+ },
+ "summary": {
+  "tldr": "Ermis Voice là lớp giọng nói điện thoại chạy 100% trên CPU phổ thông (8 kHz $\\mu$-law, trọng tâm tiếng Bồ Đào Nha Brazil), giải quyết cục bộ 99.3% lượt gọi không cần LLM để hạ chi phí compute xuống US$ 0.0002–0.0014/min. Báo cáo chứng minh khi đã loại LLM khỏi phần lớn lượt nói, thành công của voice agent bị giới hạn bởi chất lượng nghe (listening) và kiểm soát ranh giới lượt nói (turn-boundary control), đồng thời cảnh báo rằng chạy theo raw latency làm tăng mạnh lỗi cắt lời người dùng khi ngập ngừng.",
+  "problem": "Các mô hình full-duplex speech-to-speech hiện đại (Moshi, PersonaPlex, Freeze-Omni) đòi hỏi GPU đắt đỏ, chủ yếu đánh giá trên 16–24 kHz wideband, cắt lời người dùng ở 58–99% khoảng ngập ngừng trên Full-Duplex-Bench v1.0 và chưa hỗ trợ tiếng Bồ Đào Nha Brazil (pt-BR). Ngược lại, các framework cascade mở (Pipecat, LiveKit Agents) buộc đội kỹ thuật tự lắp ghép và tinh chỉnh khử vọng, nhiễu nền, endpointing 8 kHz và trích xuất dữ liệu đọc chính tả. Vấn đề đặt ra là thiết kế một kiến trúc chạy CPU phổ thông cho điện thoại 8 kHz và xác định đúng điểm nghẽn quyết định tỷ lệ hoàn thành tác vụ.",
+  "method": "**Kiến trúc tách biệt audio ở edge**: Ứng dụng khách tạo phiên qua REST và giao tiếp với Ermis Voice qua hai WebSocket tách biệt: luồng audio 8 kHz $\\mu$-law (frame 20 ms) đi thẳng giữa nhà mạng (Twilio/SIP) hoặc trình duyệt tới Ermis, còn máy chủ khách hàng chỉ nhận/gửi sự kiện và lệnh JSON (`ask`, `expect_slot`, `expect_precise`, `speech_started/ended`, `transcript + usability`, `intent/slot`, `speak`, `thinking`, `end`). **Hệ phân cấp quyết định 3 tầng**: (1) **Layer 1 (`guard`)** tự xử lý lượt nói mờ, lạc đề hoặc im lặng bằng câu mẫu (tối đa `max_unclear=3`); (2) **Layer 2 (`Ermis Decide`)** phân loại tối đa 20 `custom_intents`, xác nhận có/không, trích xuất slot và tùy chọn gán nhãn sentiment (`negative`/`neutral`/`positive`, ngưỡng mặc định $p\\ge0.7$) ngay trong cùng bước đánh giá; (3) **Layer 3** chỉ gọi LLM/backend của khách hàng cho câu hỏi mở, che độ trễ bằng `waiting` phrases tự động (mặc định 800 ms). **Listening hai nhánh & Turn-boundary control**: Kết hợp `Ermis Listen Flash` (streaming nhanh, RTF 0.08 trên CPU, tinh chỉnh cho dữ liệu điện thoại) và `Ermis Listen Pro` (chính xác cao hơn), điều phối qua `profile` (`latency`, `balanced`, `accuracy`, `local_first`, `local_only`, chờ tối đa `precise_wait_ms` 800 ms cho trường quan trọng), đi kèm hai hạng TTS `Speak Flash`/`Pro`. Kiểm soát lượt nói dùng `vad.min_silence_ms` (400 ms), `smart_turn`, `barge_in` (150 ms) và `early_turn` (`speculate`, `pause_ms=160` ms). Chi phí compute lớp giọng nói được mô hình hóa theo $c_{\\text{min}}=\\frac{C_{\\text{VM}}}{60uN}$ (với $C_{\\text{VM}}$ là giá VM/giờ, $u$ mức sử dụng, $N$ số cuộc gọi đồng thời). Kiến trúc mạng và hàm mất mát huấn luyện nội bộ của các mô hình ASR/TTS/turn-detector không được nêu trong tài liệu.",
+  "setup": "Đánh giá trên **2,039 cuộc gọi mô phỏng** (1,303 cuộc gọi Battery 2 pt-BR với 15 persona, 4 tác vụ đặt lịch/đặt đồ ăn/trùng hóa đơn/IVR qua kênh 300–3400 Hz, 8 kHz $\\mu$-law ở 3 mức clean 28–35 dB / noisy 18–22 dB / bad 12–15 dB SNR; 552 cuộc gọi paired transcription modes; 184 cuộc gọi Decide vs. LLM; 92 cuộc gọi English battery) và **1,492 mẫu giọng người thật**: `eot-bench` (400 PT + 400 EN), `Full-Duplex-Bench v1.0` (592 EN) và `v3` (100 EN). Đánh giá độc lập ASR/TTS trên Common Voice pt (500 câu), CORAA v1.1 (500 câu), tập riêng tư CallCenter (500 câu) và WPP (198 tin nhắn), CMU ARCTIC (EN) và 415 câu sentiment pt-BR. Đối chiếu với Whisper large-v3-turbo, UTMOS, GPT Realtime/Realtime 2, Gemini Live 2.0/3.1, Soniox, Deepgram Flux, LiveKit EOT v1, Smart Turn v3.2, Moshi, PersonaPlex, Freeze-Omni, Ultravox v0.7 và open CPU cascade. Phần cứng chuẩn: AMD EPYC 9J45 Turin (16 vCPU, 30 GB RAM trên OCI, US$ 0.304/h) cho độ trễ/năng lực/chi phí và Intel Xeon Gold 6230R cho đánh giá chức năng.",
+  "results": [
+   "**Phân rã lỗi (Text-oracle & negative control)**: Trên 240 cuộc gọi pt-BR ghép cặp text oracle, 13.3% (32/240; 95% CI 9.6–18.2%) chỉ lỗi khi nghe audio (18 misrecognition, 10 premature turn closing, 4 missed speech) so với 2% khi có text hoàn hảo ($p<10^{-5}$). Với English negative control (Zipformer 16 kHz chưa tinh chỉnh qua 8 kHz $\\mu$-law), WER tăng lên 64.0% làm tỷ lệ hoàn thành chặt tụt còn 13% (so với 39.1% bản EN chung và 71–76% pt-BR); trên FDB v3 (Layer 3 là Gemini 2.5 Flash) đạt Pass@1 0.480 và tool-selection accuracy 0.909 (vượt Cloud Cascade 0.450 và Ultravox v0.7 0.410) nhưng tỷ lệ ngắt lời là 46.5%.",
+   "**Hệ phân cấp 3 tầng (Ermis Decide vs. LLM mọi lượt)**: Trên 92 cuộc gọi pt-BR ghép cặp (Turin, Gemini 2.5 Flash), Ermis Decide giảm tỷ lệ lượt gọi LLM từ 58% xuống 0.7% (0.05 vs. 5.10 lần/cuộc gọi, giảm $\\approx 80\\times$ chi phí LLM/phút: US$ 0.0000054 vs. 0.00045/min), giảm độ trễ trung vị 0.59 s (0.97 vs. 1.56 s; 95% CI 0.54–0.64) mà không thay đổi có ý nghĩa tỷ lệ thành công (65.2% vs. 59.8% judge, $p=0.38$; 76.1% vs. 73.9% rule, $p=0.82$).",
+   "**Turn-boundary control trên giọng người thật**: Trên `eot-bench` PT (Turin 0.5.4, 400 lượt), `latency` và `balanced` có độ trễ hiệu chuẩn @10% gần tương đương (745 vs. 722 ms) và hòa nhau trên cuộc gọi mô phỏng ($p\\ge0.45$), nhưng tỷ lệ cắt sớm thô (raw false cut-off) của `latency` là 45.0% (p50 341 ms) so với 17.8% của `balanced` (p50 561 ms) và 12.1% của `accuracy` (p50 701 ms). Trên FDB v1.0, Ermis Voice cắt nhầm 23.4% khoảng ngập ngừng và 1.8% backchannel (thấp hơn nhiều so với GPU full-duplex mở: 58.4–98.5% và 32.7–100%), xử lý ngắt lời 1.000 (open CPU cascade 0.915), smooth turn 0.955 (open cascade 0.995).",
+   "**ASR, TTS & Sentiment độc lập**: `Listen Pro` đạt WER 3.8%/4.8% trên Common Voice pt (16/8 kHz) và 14.9%/16.3% trên CORAA (vượt Whisper large-v3-turbo 6.5%/8.9% và 22.8%/26.4%); `Listen Flash` đạt 20.2% WER trên CallCenter riêng tư (so với Pro 22.0% và Whisper 24.3%) ở CPU RTF 0.08. `Speak Pro`/`Flash` đạt round-trip WER 8 kHz lần lượt 3.0%/4.1% và UTMOS 2.78/2.89 (giảm $\\approx 0.45$ điểm qua kênh 8 kHz). Sentiment (415 câu) đạt accuracy 0.87, Cohen's $\\kappa=0.73$ ở cấu hình mặc định (0.90 / $\\kappa=0.79$ không ngưỡng).",
+   "**Năng lực CPU, Production API & Chi phí**: Một VM 16-vCPU AMD EPYC Turin tải 24 cuộc gọi `Flash` (p50 683.4 ms, p95 1179.1 ms; 1–20 cuộc gọi p50 214–324 ms) hoặc 12 cuộc gọi `Pro` (p50 482.7 ms, p95 633.2 ms), cho chi phí compute lớp giọng nói US$ 0.00021–0.0014/min (mức dùng 100%–30%; giá niêm yết sản xuất US$ 0.027/min). Production API chạy ổn định 16 cuộc gọi liên tục ở p50 0.36 s / p95 0.43 s và hoàn thành 48/48 cuộc gọi với Gemini 2.5 Flash mọi lượt ở p50 1.07–1.13 s ($\\approx 0.45$ s Ermis Voice + $\\approx 0.65$ s LLM)."
+  ],
+  "limitations": "Báo cáo do chính đội ngũ phát triển và bán API thương mại Ermis Voice thực hiện nên có nguy cơ thiên lệch thiết kế test; mã nguồn và trọng số mô hình đều đóng. Các bài đo đa lượt dùng người gọi mô phỏng (ít ngập ngừng tự nhiên, kênh clean chưa kiểm chứng hiệu chuẩn với WER 35–42% trong capacity run), chưa đo trên mạng PSTN thực và chưa có kiểm thử MOS từ người nghe thật. Điểm vận hành `eot-bench` được tinh chỉnh post-hoc (vượt ngưỡng false-cut ở 40–50% held-out splits), FDB v1.0 chỉ chạy 1 lần/hàng và so sánh chéo khác băng thông (8 kHz vs. 16–24 kHz), đồng thời latency và synthesis không được biến thiên độc lập trong thí nghiệm oracle.",
+  "takeaways": "Kỹ sư voice agent không nên tối ưu một con số end-of-turn latency duy nhất hay chỉ dựa vào synthetic callers: cần báo cáo đồng thời calibrated latency, raw false cut-off và decision latency trên giọng người thật có ngập ngừng. Với tác vụ điện thoại doanh nghiệp, cô lập audio ở edge trên CPU và dùng phân cấp quyết định cục bộ trước khi gọi LLM giúp giảm mạnh chi phí, độ trễ và tăng tính xác định; ngoài ra cần ưu tiên tinh chỉnh ASR 8 kHz và chuẩn hóa slot theo miền vì LLM mạnh cũng không thể cứu bản ghi âm nhận dạng kém.",
+  "strengths": [
+   "Phân rã lỗi thuyết phục bằng text-oracle",
+   "Phát hiện quan trọng về calibrated vs. raw cut-off",
+   "Chứng minh năng lực và chi phí CPU rõ ràng",
+   "Minh bạch cao về giới hạn và xung đột lợi ích",
+   "Thống kê chặt chẽ với CI và kiểm định cặp"
+  ],
+  "weaknesses": [
+   "Hệ thống đóng, thiếu chi tiết kiến trúc mô hình",
+   "Chưa có thử nghiệm PSTN thực và human MOS",
+   "So sánh chéo khác băng thông và harness",
+   "Điểm vận hành eot-bench tinh chỉnh post-hoc"
+  ],
+  "context": "Lucas Rafael Stefanel Gris, Frederico Santos De Oliveira, Daniel Casanova, Beatriz Almeida Felício, Alef Iury Ferreira và Raul César Reis Mata (Ermis Research) công bố báo cáo kỹ thuật trên arXiv (tháng 12/2026) cho API thương mại Ermis Voice kèm bộ benchmark ermis-voice-bench."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

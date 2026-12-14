@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.01740",
+ "topic": "Speech Understanding",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Lần đầu đưa mô hình tách biệt nhận thức theo truy vấn và tối ưu bằng RL hướng suy luận (QRPO với 6 khía cạnh giọng nói và dual-objective SFT) vào lĩnh vực speech understanding, dù ý tưởng cốt lõi kế thừa từ RAPID (vision) và GRPO.",
+  "credibility": "Nhóm tác giả từ phòng thí nghiệm uy tín về speech tại CUHK (Helen M. Meng, Xixin Wu) trình bày rõ ràng, minh bạch về hạn chế và prompt, tuy hiện mới ở dạng bản thảo arXiv chưa qua bình duyệt.",
+  "technical": "Quy trình kỹ thuật chặt chẽ từ lọc dữ liệu đảm bảo đủ thông tin suy luận, dual-objective SFT chống quên năng lực nghe, đến thiết kế reward 3 thành phần trong QRPO có kiểm chứng đầy đủ.",
+  "impact": "Kiến trúc plug-and-play Reasoner có giá trị ứng dụng cao cho hệ thống speech thực tế, nhưng điểm bị giới hạn ở mức 3 do chưa phát hành mã nguồn/trọng số, chưa có demo công khai hay bằng chứng triển khai.",
+  "evidence": "Thực nghiệm rất toàn diện trên 4 benchmark, 3 chế độ đánh giá, nhiều backbone Perceiver/Reasoner, ablation đầy đủ, long-audio và đo độ trễ; chỉ hạn chế nhỏ ở đánh giá con người mới dừng ở 10 clip và chưa có code để tái lập."
+ },
+ "summary": {
+  "tldr": "Bài báo đề xuất **PERE**, một framework mô-đun tách biệt **Perceiver** (SLM huấn luyện được) và **Reasoner** (LLM đóng băng, plug-and-play), cùng thuật toán RL **QRPO** để tối ưu nhận thức giọng nói theo truy vấn (query-oriented) và hướng suy luận (reasoning-aware). Trên MMAU, MMSU, MMAR và AIR-Bench, PERE vượt trội các SLM hiện có cả ở thiết lập MCQ lẫn open-ended thực tế không có đáp án gợi ý.",
+  "problem": "Các Speech Language Model (SLM) hiện tại gặp hai hạn chế chính: nhóm nhận thức ẩn (implicit perception) sinh trực tiếp đáp án nên khó kiểm chứng thông tin đã nghe và dễ suy giảm năng lực suy luận do modality gap giữa giọng nói và văn bản; nhóm nhận thức tường minh (explicit perception) lại sinh caption chung chung, không phụ thuộc truy vấn (query-agnostic) và không tối ưu cho bước suy luận sau. Ngoài ra, đánh giá theo dạng trắc nghiệm (MCQ) tạo gợi ý ngữ nghĩa không sát thực tế.",
+  "method": "**PERE** tách hiểu giọng nói thành hai mô-đun: **Perceiver** huấn luyện được (nhận audio $a_i$, truy vấn $q_i$, tùy chọn $O_i$) và **Reasoner** đóng băng (chỉ nhận văn bản, thay được bằng mọi off-the-shelf LLM). **Dữ liệu**: Từ SpeechCraft trong AudioMCQ, nhóm định nghĩa 6 khía cạnh nhận thức $\\mathcal{A}=\\{\\alpha^{\\text{lex}},\\alpha^{\\text{int}},\\alpha^{\\text{emo}},\\alpha^{\\text{pro}},\\alpha^{\\text{flu}},\\alpha^{\\text{spk}}\\}$ (Lexical & Semantic, Intent & Pragmatics, Emotion & Affect, Prosody & Delivery, Fluency & Articulation, Speaker Traits). Qwen3-30B-A3B-Instruct-2507 chọn tập khía cạnh tối thiểu $\\mathcal{A}_i$ và lọc CoT thành mô tả thuần giọng nói $d_i$; bộ lọc Qwen2-7B-Instruct chỉ giữ mẫu mà $d_i$ đủ suy ra đúng đáp án $y_i$. **Huấn luyện 2 giai đoạn**: (1) **Dual-objective SFT** trên $\\mathcal{D}_{\\text{PERE}}^{\\text{weak}}$ với $\\mathcal{L}_{\\text{SFT}}(\\theta)=\\mathcal{L}_{\\text{SFT}}^{\\text{perc}}(\\theta)+\\mathcal{L}_{\\text{SFT}}^{\\text{ans}}(\\theta)$, vừa dạy xuất `<aspects>...</aspects><description>...</description>` vừa giữ nhánh `<answer>...</answer>` để tránh suy giảm năng lực nghe. (2) **QRPO** (dựa trên GRPO) trên $\\mathcal{D}_{\\text{PERE}}^{\\text{strong}}$: Perceiver sinh $G=8$ rollout $o_i^g$, đưa mô tả $\\hat{d}_i^g$ qua Reasoner đóng băng để dự đoán $\\hat{y}_i^g$ và tính reward $r_i^g=\\lambda_{\\text{fmt}}R_{\\text{fmt},i}^g+\\lambda_{\\text{asp}}R_{\\text{asp},i}^g+\\lambda_{\\text{rsp}}R_{\\text{rsp},i}^g$, gồm format $R_{\\text{fmt},i}^g\\in\\{0,1\\}$, aspect F1 $R_{\\text{asp},i}^g=\\text{F1}(\\hat{\\mathcal{A}}_i^g,\\mathcal{A}_i)$ và đáp án $R_{\\text{rsp},i}^g=\\mathbb{I}[\\hat{y}_i^g=y_i]$. Policy tối ưu theo clipped objective với group-relative advantage $A_i^g=(r_i^g-\\mu_i)/(\\sigma_i+\\delta)$ và KL penalty $\\beta\\mathbb{D}_{\\text{KL}}[\\pi_\\theta\\|\\pi_{\\text{ref}}]$.",
+  "setup": "**Dữ liệu**: SpeechCraft/AudioMCQ sau lọc chia thành $\\mathcal{D}_{\\text{PERE}}^{\\text{weak}}$ (74,475 mẫu; nhân đôi thành 147,950 train / 1,000 val cho SFT) và $\\mathcal{D}_{\\text{PERE}}^{\\text{strong}}$ (124,051 mẫu; 1,000 val cho RL). **Mô hình & Compute**: Perceiver mặc định là Qwen2.5-Omni-7B (thử thêm Qwen2.5-Omni-3B, Qwen2-Audio-Instruct); Reasoner là Qwen2-7B-Instruct khi RL và Qwen3-30B-A3B-Instruct-2507 khi đánh giá (thử thêm Gemma-4-26B-A4B-it, Llama-3.2-3B-Instruct). Huấn luyện trên 16 GPU NVIDIA H100 (bfloat16, DeepSpeed ZeRO-2, AdamW lr $1\\times10^{-6}$, SFT 5 epochs, RL 1 epoch, $\\lambda_{\\text{fmt}}=0.1$, $\\lambda_{\\text{asp}}=0.2$, $\\lambda_{\\text{rsp}}=0.7$, $\\beta=0.05$). **Benchmarks & Baselines**: So với 13 SLM trên MMAU (speech), MMSU, MMAR (speech), AIR-Bench (`speech_QA`) và LongSpeechBench-20s ($\\ge20\\text{s}$) ở 3 chế độ: MCQ, perceiver-blind (accuracy) và open-ended (LLM judge 1-10).",
+  "results": [
+   "**MCQ truyền thống**: PERE đạt **74.47%** (MMAU Test-mini), **69.73%** (MMAU Test), **63.16%** (MMSU Avg: Per. 48.01%, Rea. 80.36%) và **64.93%** (MMAR), vượt Qwen2.5-Omni-7B (70.57%, 68.90%, 60.57%, 59.86%) và EvA (68.47%, –, 62.24%, 63.01%).",
+   "**Perceiver-blind (ẩn phương án khỏi Perceiver)**: Đạt **65.47%** (MMAU Test-mini), **60.97%** (MMAU Test), **64.14%** (MMSU Avg) và **57.14%** (MMAR), vượt Audio-Reasoner (60.47%, 58.23%, 59.41%, 56.80%) và Qwen2.5-Omni-7B (58.86%, 49.77%, 60.50%, 47.96%).",
+   "**Open-ended (điểm LLM judge 1-10)**: Đạt **6.20** (MMAU Test-mini), **5.96** (MMSU Avg), **5.62** (MMAR) và **8.32** (AIR-Bench), vượt tất cả baseline (gần nhất là Qwen2.5-Omni-7B với 5.68, 5.57, 5.09, 7.79 và Audio-Reasoner với 5.41, 5.67, 5.23, 6.54).",
+   "**Ablation & Plug-and-play**: Bỏ $R_{\\text{fmt}}$, $R_{\\text{asp}}$ hoặc $R_{\\text{rsp}}$ làm MMAR giảm từ 64.93% xuống 62.52%, 61.16% và 60.82%; thay Reasoner sang Gemma-4-26B-A4B-it không cần retrain giúp MMAU Test-mini đạt **75.37%** (MCQ) và MMSU Avg đạt **67.61%** (perceiver-blind).",
+   "**Long audio, độ trung thực & độ trễ**: Trên LongSpeechBench-20s đạt **60.14%** Avg (vs Audio-Reasoner 58.25%). Độ trung thực mô tả do người đánh giá đạt **3.98/5** (vs Qwen2.5-Omni-7B 3.26/5). Độ trễ suy luận **1.57 s/query** (105.24 tokens), nhanh hơn nhiều so với Generic Captions + Reasoner (**20.70 s**, 515.79 tokens) nhưng chậm hơn end-to-end Qwen2.5-Omni-7B (**0.17 s**, 5.53 tokens)."
+  ],
+  "limitations": "PERE hiện chỉ thiết kế cho giọng nói (speech), chưa tổng quát trực tiếp sang âm thanh môi trường hay âm nhạc vì taxonomy 6 khía cạnh cần định nghĩa lại. Kiến trúc nối tiếp Perceiver-Reasoner tăng độ trễ (1.57 s vs 0.17 s) và tiêu thụ bộ nhớ hơn SLM end-to-end. Dữ liệu huấn luyện chỉ lấy từ một nguồn (SpeechCraft/AudioMCQ) với quy mô còn hạn chế, và lỗi/thiếu sót từ Perceiver sẽ lan truyền thẳng sang Reasoner mà không thể tự sửa. Tài liệu chưa đề cập việc công bố mã nguồn hay trọng số mô hình.",
+  "takeaways": "Tách biệt nhận thức và suy luận qua mô tả ngắn gọn theo truy vấn là hướng đi thực dụng giúp hệ thống speech tận dụng ngay sức mạnh của các text LLM mới nhất mà không phải huấn luyện lại từ đầu, đồng thời tăng tính giải thích khi gỡ lỗi. Khi tối ưu Perceiver bằng RL (QRPO), bước dual-objective SFT giữ nhánh trả lời gốc và tín hiệu giám sát trung gian qua chọn khía cạnh đóng vai trò then chốt để tránh suy giảm năng lực nghe hiểu.",
+  "strengths": [
+   "Tách biệt Perceiver-Reasoner, thay LLM không cần retrain",
+   "QRPO gắn kết trực tiếp nhận thức với suy luận",
+   "Thực nghiệm rộng trên cả MCQ và open-ended",
+   "Mô tả ngắn gọn, giảm mạnh độ trễ so với captioning",
+   "Phân tích ablation, long-audio và độ trung thực kỹ lưỡng"
+  ],
+  "weaknesses": [
+   "Chưa công bố mã nguồn và trọng số mô hình",
+   "Độ trễ cao hơn nhiều so với SLM end-to-end",
+   "Lỗi nhận thức từ Perceiver lan truyền không thể sửa",
+   "Chỉ giới hạn ở speech và một nguồn dữ liệu"
+  ],
+  "context": "Weidong Chen, Yayue Deng, Rongjie Huang, Jiankun Zhao, Yuanyuan Wang, Helen M. Meng và Xixin Wu (The Chinese University of Hong Kong); bản thảo arXiv (arXiv:2612.01740v1)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

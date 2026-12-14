@@ -1,0 +1,82 @@
+{
+  "run": "run_A",
+  "id": "gh:obiettivosalute/live-team-translation-in-gaming-cod-warzone",
+  "slug": "gh-obiettivosalute-live-team-translation-in-gaming-cod-warzone-e096a2c4",
+  "kind": "repo",
+  "topic": "Speech Understanding",
+  "title": "obiettivosalute/Live-team-translation-in-gaming-cod-warzone",
+  "analyzed_week": "2026-W50",
+  "old_total": 50.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 58.26,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2231,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2231
+      }
+    ],
+    "prompt_token_count": 8803,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 8803
+      }
+    ],
+    "thoughts_token_count": 3575,
+    "total_token_count": 14609
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "`livetrade-cod` là ứng dụng dịch voice chat thời gian thực chạy hoàn toàn cục bộ trên Windows cho các đội chơi game đa ngôn ngữ (tối ưu cho Call of Duty: Warzone). Hệ thống dùng WASAPI để tách âm thanh an toàn với anti-cheat, kết hợp Silero VAD, Whisper/Parakeet, Opus-MT và Kokoro TTS, đạt độ trễ phụ đề ~0,4 s sau khi kết thúc câu nhờ speculative ASR và phrasebook chuyên biệt.",
+    "problem": "Người chơi game bắn súng đồng đội đa ngôn ngữ cần hiểu callout tức thì nhưng không thể dùng công cụ can thiệp tiến trình game (dễ bị anti-cheat khóa tài khoản) hoặc pipeline nặng chiếm dụng GPU của game. Ngoài ra, tiếng lóng và thuật ngữ game (như \"gulag\", \"UAV\") thường bị ASR/MT phổ thông nhận dạng và dịch sai, trong khi độ trễ dịch theo câu đầy đủ quá chậm cho nhịp độ giao tranh.",
+    "method": "Pipeline theo kiến trúc nối tiếp (`audio -> VAD -> ASR -> glossary -> phrasebook | translator -> overlay/TTS/registry`) hỗ trợ hai chiều qua `pipeline.py`. **Thu âm và định tuyến:** chỉ dùng Windows WASAPI trên cổng xuất phụ (S/PDIF hoặc VB-CABLE `CABLE Input`) để thu riêng voice chat mà không dính tiếng súng, kết hợp `CABLE Output` để gửi giọng dịch vào game trong khi giữ micro thật cho Discord; không dùng DLL injection, hook hay đọc bộ nhớ. **VAD và giảm trễ:** dùng Silero VAD (`vad.end_silence_ms` = 250 ms, 400 ms khi thử trong trận) kết hợp **speculative ASR** (`vad.speculative_ms` = 180 ms) khởi chạy nhận dạng ngay trong khoảng lặng cuối câu; nếu khớp phrasebook (`vad.early_phrasebook` = true), hệ thống xuất ngay mà không đợi hết khoảng lặng. Chế độ **streaming tùy chọn** (`--mode flusso`) áp dụng `LocalAgreement-2` (từ `whisper_streaming`), nhận dạng lại mỗi 600 ms và chốt dịch theo mệnh đề khi 2 lần liên tiếp khớp từ. **Hai backend ASR:** mặc định là `faster-whisper` (`large-v3-turbo`, GPU NVIDIA ~1,5 GB VRAM, 99 ngôn ngữ, hỗ trợ `hotwords` từ glossary); lựa chọn nhẹ là Parakeet TDT 0.6B v3 qua `onnx-asr` (CPU 4 luồng, 25 ngôn ngữ châu Âu, nhận dạng ngôn ngữ từ văn bản bằng `lingua`, nhường trọn GPU cho game). Ngôn ngữ ngoài danh sách được phát hiện khi xác suất đạt `asr.outside_prob` = 0,8 trên tối thiểu 0,6 s audio và tải model nền. **Dịch thuật, giọng nói và cải thiện vòng lặp:** phrasebook viết tay ~120 callout (EN/ES/IT/FR/DE) bỏ qua bước dịch máy (<1 ms); các câu khác qua Opus-MT (CTranslate2 trên CPU) hoặc MADLAD (3 GB) kèm glossary bảo vệ thuật ngữ. Tổng hợp giọng dùng Kokoro-82M (`kokoro-onnx` + eSpeak NG, hỗ trợ prewarm phrasebook), lọc theo ngưỡng tin cậy (`speech.min_confidence` = 0,5; 0,6 cho câu $\\le 4$ từ), và gắn nhãn người nói A/B/C bằng WeSpeaker ResNet34 (`--speakers`). Log phiên (`.jsonl`) được phân tích qua lệnh `analyze` để tạo ứng viên bổ sung cho phrasebook/glossary.",
+    "setup": "Chạy trên Windows 10/11 (khuyến nghị GPU NVIDIA; chế độ CPU `--compute cpu --model small` không đáp ứng thời gian thực cho câu dài), Python 3.11–3.13, cài qua `livetrade-cod-setup.exe` (~400 KB, tự tải mã nguồn) hoặc `install.bat`. Lần chạy đầu tải model từ Hugging Face (~1,6 GB Whisper, 80 MB/cặp ngôn ngữ Opus-MT, 340 MB Kokoro). Giao diện PySide6 hỗ trợ 10 ngôn ngữ (EN, IT, ES, FR, DE, PT, PL, RU, NL, TR; chỉ EN/IT do người bản xứ viết), TTS hỗ trợ 5 ngôn ngữ (IT, EN, ES, FR, PT), game cần chạy chế độ borderless window để hiện overlay. Benchmark độ trễ được đo chủ yếu trên 1 máy RTX 5070 Ti với `large-v3-turbo`, câu dài 3 s không chạy game, và thử nghiệm file đơn lẻ; không có bộ benchmark WER/BLEU chuẩn hay baseline hệ thống bên ngoài.",
+    "results": [
+      "**Độ trễ thành phần (RTX 5070 Ti, `large-v3-turbo`, câu 3 s, không chạy game):** Whisper mất ~200 ms (nhiều ngôn ngữ) hoặc ~130 ms (1 ngôn ngữ); Parakeet (CPU 4 luồng) mất ~90–150 ms; Opus-MT (CPU) ~30 ms; phrasebook <1 ms; Kokoro TTS (CPU, đoạn đầu) 300–600 ms (0 ms nếu câu đã được đọc/cache).",
+      "**Speculative ASR trên file thử (`end_silence_ms` = 400 ms):** phụ đề hiện sau ~410 ms kể từ lúc dứt lời, giảm mạnh so với ~640 ms khi tắt speculative decoding.",
+      "**Early phrasebook trên file thử:** thời gian chờ giảm từ 256 ms xuống 192 ms khi câu khớp danh sách callout định sẵn.",
+      "**Chế độ streaming (`LocalAgreement-2`, chu kỳ 600 ms):** trên file tiếng Tây Ban Nha dài 7,8 s gồm 3 mệnh đề, hai đoạn đầu xuất hiện sau 2,7 s và 5,1 s đang nói, so với phải đợi hết 7,8 s ở chế độ dịch nguyên câu.",
+      "**Tranh chấp GPU trong trận Warzone thực tế:** khi cả ASR và MT cùng chạy trên GPU, độ trễ trung vị tăng lên 260 ms (ASR) và 270 ms (MT); mức cải thiện sau khi chuyển MT sang CPU chưa được đo lại trong trận."
+    ],
+    "limitations": "Hệ thống không có tách nguồn nói chồng lấn (nhiều người nói cùng lúc bị gộp thành một câu). Tiếng lóng mạnh và phương ngữ dễ bị nhận dạng sai; phrasebook ~120 câu chưa được người bản xứ rà soát đủ mọi ngôn ngữ, còn cơ chế placeholder bảo vệ thuật ngữ đôi khi làm hỏng mạo từ (ví dụ \"all'gulag\"). Parakeet không hỗ trợ hotwords nên làm sai lệch thuật ngữ như \"gulag\", \"UAV\". Chế độ streaming, nhận dạng ngôn ngữ ngoài danh sách và hiệu năng MT trên CPU chưa được đo trong trận thực tế; toàn bộ overlay và định tuyến mới thử trên một PC duy nhất. Các bản chuyển đổi Opus-MT CTranslate2 phụ thuộc repo bên thứ ba trên Hugging Face (`Sams200/...`, `gaudi/...`), và trình cài đặt chưa được ký số (gây cảnh báo Windows SmartScreen).",
+    "takeaways": "Repo là một bản thiết kế tham khảo thực dụng cho kỹ sư speech khi xây dựng hệ thống S2ST cục bộ độ trễ thấp trong môi trường tranh chấp tài nguyên (GPU chạy game): kết hợp speculative ASR trong khoảng lặng VAD, ngắt sớm bằng phrasebook miền hẹp, đẩy MT/TTS hoặc ASR (Parakeet) sang CPU, và dùng log người dùng để mở rộng từ điển thay vì fine-tune tốn kém. Tuy nhiên, nếu triển khai diện rộng, cần bổ sung kiểm thử định lượng chất lượng dịch (WER/BLEU), xử lý chồng lấn giọng nói và tự lưu trữ trọng số CTranslate2.",
+    "strengths": [
+      "Pipeline S2ST cục bộ đầy đủ, an toàn anti-cheat",
+      "Giảm trễ hiệu quả nhờ speculative ASR và phrasebook",
+      "Hỗ trợ hai backend ASR linh hoạt GPU/CPU",
+      "Có sẵn GUI, installer Windows và phân tích log"
+    ],
+    "weaknesses": [
+      "Thiếu đánh giá định lượng chất lượng ASR/MT",
+      "Nhiều chế độ chưa đo hiệu năng trong trận thực",
+      "Không tách được nhiều người nói chồng lấn",
+      "Mới kiểm thử trên một cấu hình PC duy nhất"
+    ],
+    "context": "Dự án mã nguồn mở (Apache-2.0) của tác giả độc lập `obiettivosalute` trên GitHub (62 stars, 14 forks; phiên bản tham chiếu `v0.10.7`)."
+  },
+  "scores": {
+    "novelty": 2,
+    "credibility": 2,
+    "technical": 3,
+    "impact": 3,
+    "evidence": 2
+  },
+  "reasons": {
+    "novelty": "Hệ thống chủ yếu tích hợp các mô hình và kỹ thuật sẵn có (Silero VAD, faster-whisper, Parakeet, Opus-MT, Kokoro, LocalAgreement-2), chỉ bổ sung cải tiến kỹ thuật nhỏ về speculative ASR kết hợp ngắt sớm bằng phrasebook cho bối cảnh gaming.",
+    "credibility": "Do một cá nhân độc lập phát triển không qua bình duyệt học thuật, trình cài đặt chưa ký số và mới thử nghiệm trên một máy tính duy nhất, dù mã nguồn mở minh bạch và nêu rõ giới hạn.",
+    "technical": "Kỹ thuật hệ thống khá bài bản với định tuyến WASAPI/VB-CABLE, tùy chọn ASR GPU/CPU, speculative decoding, chế độ streaming LocalAgreement-2, nhận dạng người nói WeSpeaker và vòng lặp cải thiện từ log, nhưng chưa giải quyết nói chồng lấn hay tối ưu hóa mô hình.",
+    "impact": "Cung cấp phần mềm chạy thực tế có mã nguồn mở, giao diện đồ họa và trình cài đặt Windows cùng mức quan tâm bước đầu (62 stars, 14 forks), nhưng phạm vi ứng dụng còn hẹp (game Warzone trên Windows) và chưa chứng minh triển khai rộng rãi.",
+    "evidence": "Chỉ cung cấp một số đo đạc độ trễ thành phần trên một GPU RTX 5070 Ti và vài file thử đơn lẻ, hoàn toàn thiếu benchmark độ chính xác (WER/BLEU), đánh giá người dùng và số liệu thực chiến cho các chế độ mới như streaming hay MT trên CPU."
+  },
+  "total": 35.0
+}

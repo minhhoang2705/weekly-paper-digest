@@ -1,0 +1,49 @@
+{
+ "id": "hf-model:mrfakename/overtone",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Kết hợp gọn gàng 2D Conv U-Net với dual-scale Axial DiT bottleneck (0–9 / 9–24 kHz) thực hiện flow matching 2 bước trực tiếp trên Mid/Side complex STFT nén $|Z|^{1/3}$ không cần vocoder, nhưng các thành phần nền tảng đều đã quen thuộc.",
+  "credibility": "Phát hành minh bạch từ tác giả mã nguồn mở độc lập (`mrfakename`) với trọng số, mã suy luận Apache 2.0, Demo Space và cảnh báo rõ tính chất thử nghiệm, song chưa có bài báo bình duyệt hay công bố chi tiết huấn luyện.",
+  "technical": "Lựa chọn biểu diễn Mid/Side complex STFT nén $|Z|^{1/3}$ và thiết kế dual-scale Axial DiT cho phép đạt 1.4x–4.2x realtime ở kích thước 18.7M–30.8M tham số, nhưng tài liệu thiếu hoàn toàn chi tiết huấn luyện, hàm mục tiêu và thông số STFT.",
+  "impact": "Đã mở trọng số Apache 2.0, mã suy luận cài qua pip, Demo Space và đạt 27 likes (trending 26 trên HF), nhưng tác động thực tế còn hạn chế do mới là bản thử nghiệm có audible artifacts và chưa có bằng chứng triển khai rộng rãi.",
+  "evidence": "Chỉ cung cấp số liệu kích thước mô hình, tốc độ MPS FP16 và 5 mẫu nhạc nghe thử định tính; hoàn toàn không có metric chất lượng âm thanh, không so sánh baseline và không có ablation."
+ },
+ "summary": {
+  "tldr": "**Overtone** (`mrfakename/overtone`) là bộ mô hình mã nguồn mở (Apache 2.0) thực hiện bandwidth extension và phục hồi codec cho âm thanh stereo lên 48 kHz chỉ trong 2 bước flow matching. Mô hình hoạt động trực tiếp trong miền Mid/Side complex STFT nén lập phương ($|Z|^{1/3}$) không cần neural vocoder riêng, đạt tốc độ ~1.4x–4.2x realtime trên MPS FP16. Đây là bản phát hành thử nghiệm đi kèm trọng số, mã suy luận và Demo Space.",
+  "problem": "Âm thanh stereo bị nén mạnh hoặc giới hạn băng thông (như MP3, AAC, Ogg Vorbis, Opus hoặc các bản thu qua bộ lọc lowpass) thường bị mất dải tần cao và xuất hiện codec artifacts. Overtone giải quyết bài toán khôi phục trực tiếp các tín hiệu suy hao này lên chuẩn 48 kHz stereo với tốc độ nhanh, mô hình gọn nhẹ và không phải phụ thuộc vào bước tái tạo sóng âm bằng neural vocoder tách rời.",
+  "method": "Overtone thực hiện phục hồi âm thanh bằng **flow matching** với mặc định **2 bước** (2 Euler steps). Thay vì dự đoán dạng sóng hoặc mel-spectrogram rồi qua vocoder, mô hình thao tác trực tiếp trên biểu diễn **Mid/Side complex STFT** đã qua nén biên độ lập phương $|Z|^{1/3}$, nhờ đó loại bỏ hoàn toàn neural vocoder riêng biệt. Kiến trúc lõi kết hợp **2D Conv U-Net** với nút cổ chai **Axial DiT bottleneck**. Bản phát hành cung cấp 2 biến thể (kèm file cấu hình JSON tương ứng `overtone-base.json` và `overtone-small.json`): (1) `overtone-base.safetensors` (30.8M tham số, 61.6 MB ở FP16) dùng **dual-scale 0–9 / 9–24 kHz Axial DiT bottleneck** kết hợp **gated residual** (mặc định); (2) `overtone-small.safetensors` (18.7M tham số, 37.4 MB ở FP16) dùng **uniform 32-band Axial DiT bottleneck** nhằm tối ưu tốc độ suy luận. Các chi tiết về hàm mất mát, thông số STFT (FFT size, hop length), công thức flow matching, dữ liệu và công thức huấn luyện đều Không được nêu trong tài liệu.",
+  "setup": "Tài liệu là model card nên không có thiết lập benchmark định lượng hay baseline so sánh (Không được nêu trong tài liệu). Về sử dụng: cài đặt qua `pip install git+https://github.com/fakerybakery/overtone.git`; hỗ trợ CLI (`overtone input.mp3 output.flac --fp16`, thêm `--model small` cho bản nhỏ) và Python API (`Overtone.from_pretrained(\"mrfakename/overtone\", variant=\"base\", fp16=True)` cùng `model.enhance_file(..., steps=2)`). Đầu vào hỗ trợ MP3, AAC, Ogg Vorbis, Opus và âm thanh lowpass-filtered; đầu ra là 48 kHz stereo (ví dụ FLAC). Tài liệu cung cấp 5 mẫu nghe thử dài 8 giây so sánh đầu vào suy hao (4 bản nhạc 32 kbps MP3 22 kHz và 1 bản 48 kbps AAC 24 kHz) với bản phục hồi 48 kHz từ `overtone-base`. Ngôn ngữ hỗ trợ, tập kiểm thử chuẩn và yêu cầu phần cứng chi tiết ngoài MPS FP16 Không được nêu trong tài liệu.",
+  "results": [
+   "`overtone-base.safetensors`: 30.8M tham số, kích thước 61.6 MB (FP16), tốc độ suy luận ~1.4x realtime trên MPS FP16 với 2 bước mặc định.",
+   "`overtone-small.safetensors`: 18.7M tham số, kích thước 37.4 MB (FP16), tốc độ suy luận ~4.2x realtime trên MPS FP16 với 2 bước mặc định.",
+   "Đánh giá định tính: cung cấp 5 đoạn nhạc mẫu 8 giây (Daft Punk, Radiohead, Fleetwood Mac, Dave Brubeck ở 32 kbps MP3, 22 kHz; Dua Lipa ở 48 kbps AAC, 24 kHz) phục hồi lên 48 kHz bằng `overtone-base` (2 Euler steps).",
+   "Các chỉ số đánh giá chất lượng định lượng (LSD, ViSQOL, FAD, MOS...) và so sánh với baseline: Không được nêu trong tài liệu."
+  ],
+  "limitations": "Tác giả nêu rõ đây là bản phát hành thử nghiệm (experimental release) và đầu ra vẫn có thể chứa audible artifacts, dự kiến sẽ có bản huấn luyện kỹ hơn trong tương lai. Tài liệu thiếu hoàn toàn đánh giá định lượng, không so sánh với bất kỳ baseline nào, không công bố tập dữ liệu, quy trình hay mã huấn luyện. Ngoài ra, cả 5 mẫu nghe thử đều là âm nhạc nên hiệu năng trên tín hiệu giọng nói (speech/TTS) chưa được đánh giá trong tài liệu.",
+  "takeaways": "Với kỹ sư âm thanh và speech, Overtone cho thấy một thiết kế thực dụng cho bandwidth extension 48 kHz stereo: dùng 2D Conv U-Net + Axial DiT trong miền Mid/Side complex STFT nén $|Z|^{1/3}$ giúp bỏ qua neural vocoder và chạy vượt realtime trên MPS FP16 chỉ với 2 bước flow matching. Nhờ giấy phép Apache 2.0 và API gọn nhẹ, có thể thử nghiệm nhanh làm bước hậu xử lý âm thanh nén thấp, nhưng chưa phù hợp cho production khi chưa có bản huấn luyện hoàn chỉnh và số liệu benchmark.",
+  "strengths": [
+   "Kiến trúc gọn nhẹ, không cần neural vocoder",
+   "Suy luận nhanh 1.4x–4.2x realtime (2 bước)",
+   "Xử lý trực tiếp stereo 48 kHz (Mid/Side)",
+   "Mở trọng số, mã suy luận Apache 2.0, có Demo"
+  ],
+  "weaknesses": [
+   "Bản thử nghiệm, vẫn còn audible artifacts",
+   "Không có chỉ số định lượng hay baseline",
+   "Thiếu thông tin dữ liệu và quy trình huấn luyện",
+   "Chưa kiểm chứng trên tín hiệu giọng nói"
+  ],
+  "context": "Phát triển bởi `mrfakename` (`fakerybakery/overtone`), phát hành trên Hugging Face Models kèm GitHub inference code và HF Demo Space dưới giấy phép Apache 2.0."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

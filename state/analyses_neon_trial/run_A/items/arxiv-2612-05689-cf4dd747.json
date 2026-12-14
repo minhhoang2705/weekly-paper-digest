@@ -1,0 +1,86 @@
+{
+  "run": "run_A",
+  "id": "arxiv:2612.05689",
+  "slug": "arxiv-2612-05689-cf4dd747",
+  "kind": "paper",
+  "topic": "TTS",
+  "title": "Long-Form Joint Speech and Gesture Synthesis from Text with Diffusion Forcing",
+  "analyzed_week": "2026-W50",
+  "old_total": 91.3,
+  "old_rank": 2,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 82.83,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3149,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3149
+      }
+    ],
+    "prompt_token_count": 67927,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 49207
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 18720
+      }
+    ],
+    "thoughts_token_count": 5828,
+    "total_token_count": 76904
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**Mahjong** là framework flow-matching đầu tiên giải quyết bài toán tổng hợp đồng thời giọng nói và cử chỉ 3D toàn thân dạng dài (long-form TTSG) trực tiếp từ văn bản. Nhờ cơ chế **Three-Tier Diffusion Forcing**, kiến trúc hai DiT căn chỉnh thời gian bằng RoPE và các khung nối không văn bản, mô hình sinh chuỗi dài nhiều phút ổn định, bắt chước zero-shot giọng nói lẫn phong cách cử chỉ mà không suy giảm chất lượng.",
+    "problem": "Các hệ thống speech-driven gesture generation (SDG) truyền thống phải ghép nối tầng với TTS khi triển khai, dẫn đến lệch miền dữ liệu (domain mismatch) và không thể lập kế hoạch đồng thời cho lời nói và cử chỉ. Trong khi đó, các mô hình TTSG hiện tại chủ yếu xử lý câu ngắn độc lập; khi kéo dài sang nhiều đoạn theo kiểu autoregressive, chúng dễ bị trôi danh tính người nói, tích lũy lỗi giữa các đoạn, giật cục tại điểm nối và mất đồng bộ đa phương thức.",
+    "method": "Mahjong gồm hai Diffusion Transformers huấn luyện chung bằng flow matching (~306.5M tham số, ~0.4B nếu tính cả Mimi codec và ReDimNet-M): (1) **Ph-DiT** (3.15M params, 2 blocks, dim 256) dự đoán thời lượng phoneme (gộp cả khoảng lặng sau từ) trong không gian Box-Cox ($y=\\frac{d^\\lambda-1}{\\lambda},\\lambda=-0.09$) từ phoneme embeddings (eSpeak-NG, vocab 124), 3 chỉ báo nhị phân (word-final, punctuation, sentence-initial) và speaker embedding ReDimNet-M (192-d); thời lượng mẫu $\\hat{d}_i$ được cộng dồn thành thời điểm bắt đầu $\\tau_i=\\sum_{j<i}\\hat{d}_j$ và số khung $T=\\lceil f\\sum\\hat{d}_i\\rceil$ ($f=12.5\\text{ Hz}$). (2) **MM-DiT** (303.39M params, 12 dual-stream blocks, dim 768) xử lý song song luồng speech (512-d Mimi continuous latents + 1 region marker) và gesture (319-d SMPL-H gồm 52 khớp 6D, 3 root velocity, 4 foot-contact resample về 12.5 Hz + 1 region + 3 frame-quality + 1 unconditional-view). Mỗi block gồm joint self-attention (tương tác speech-gesture), phoneme cross-attention và shared FFN, dùng **Temporal RoPE** theo giây để đồng bộ 3 modality; $\\text{AdaLN}_g$ nhận null speaker embedding để học style hoàn toàn từ reference. Điểm mới cốt lõi là **Three-Tier Diffusion Forcing** chia đầu vào theo 3 mức nhiễu trong flow matching $z_t=(1-t)x+t\\epsilon$: *clean reference* (marker 1, 63 frames $\\approx 5.04\\text{ s}$, không tính loss, dùng trục RoPE riêng để neo danh tính/style), *history nhiễu nhẹ* (marker 0.5, $t_H\\sim\\mathcal{U}(0,0.25)$ với xác suất 0.75, có tính loss; suy luận dùng 26 frames cuối re-noised tới $t_H=0.15$) và *target* (marker 0). Mô hình tích hợp **Built-in CFG** tự chưng cất $\\tilde{v}^m=\\text{sg}[v^m+(1-\\frac{1}{\\omega'_m})(v^m_c-v^m_u)]$ với $\\omega_m\\sim\\mathcal{U}(1,4)$ riêng cho từng modality (giữ nguyên history ở unconditional view) giúp chỉ cần 1 forward pass/bước. Hàm mất mát chung $\\mathcal{L}=\\mathbb{E}_{\\text{batch}}[\\sum_{m\\in\\{sp,g\\}}\\mathcal{A}(\\ell_m)]+0.1\\mathcal{L}_d$ với $\\mathcal{A}(\\ell_m)=\\ell_m/\\text{sg}(\\ell_m+0.01)$, kết hợp duration self-consistency (thay ground-truth onsets bằng sampled onsets với xác suất 0.5 khi $2/3\\le\\sum\\hat{d}_i/\\sum d_i\\le 3/2$). Khi sinh nối tiếp, 6 **text-free junction frames** (0.48 s) được chèn ở ranh giới đoạn thường để tạo chuyển tiếp mượt không cần hậu xử lý.",
+    "setup": "Huấn luyện và đánh giá trên **Seamless Interaction** (`improvised` + `naturalistic`, sau lọc còn 2,187.8 giờ: 2,132.8h train, 28.6h val, 26.37h test; 139 test speakers gồm 128 unseen; tập long-form 701 chuỗi 7 đoạn và 230 chuỗi 11 đoạn dài 36–145 s, kèm 30 chuỗi dài nhất 2.31–4.11 phút) và **BEAT2 English** (1,093 train / 106 val / 265 test recordings; 14.51h train sau lọc). Pretrain 300k steps trên Seamless, fine-tune 40k steps hỗn hợp BEAT2:Seamless tỉ lệ 2:1:1 bằng AdamW ($lr=10^{-4}$, batch 256) trên 2–4 GPU NVIDIA GH200. Suy luận dùng Euler 16 steps (Ph-DiT), 32 steps (MM-DiT), CFG scale 6 (speech) và 2 (gesture) dưới 2 giao thức reference (`other-ref.` và `conti.`). So sánh với 9 hệ thống SDG, 2 TTSG (Gelina, DualTrack) và 2 ablation nội bộ (`w/o DF`, `prev-seg ref.`) qua WER (Whisper-large-v3), UTMOS, NISQA, SpkSim, FGD, $\\text{FID}_g$, FD, BA, SRGR, Peak Jerk, SFD và đánh giá chủ quan chuẩn GENEA trên Prolific.",
+    "results": [
+      "**Chất lượng speech toàn bản ghi (BEAT2)**: Mahjong (`other-ref.` / `conti.`) đạt WER **3.07%** / **3.35%** (Ground truth: 2.45%), UTMOS **3.155** / **3.148** (GT: 3.051), NISQA **4.637** / **4.632** (GT: 4.411) và SpkSim **0.692** / **0.695** (GT: 0.720).",
+      "**Chất lượng gesture khách quan theo chuẩn GENEA (BEAT2)**: Mahjong (`conti.`) dẫn đầu các hệ thống cùng giao thức với FGD **0.138**, $\\text{FID}_g$ **0.239**, SRGR **0.579**, BA **0.646** (vượt xa Gelina `conti.`: FGD 2.833, $\\text{FID}_g$ 4.595, SRGR 0.488; và vượt SDG tốt nhất là SemanticGesticulator: FGD 0.473, $\\text{FID}_g$ 0.749, SRGR 0.398).",
+      "**Đánh giá chủ quan chuẩn GENEA (BEAT2)**: Đạt Motion Realism Elo **1075 [1032, 1120]** (khoảng tin cậy giao với Seamless **1096 [1074, 1118]** và Motion capture **1103 [1082, 1124]**) và độ khớp speech-gesture SGA WPR **0.610 [0.564, 0.655]** (vượt ngưỡng ngẫu nhiên 0.5, ngang các SDG như DiffuseStyleGesture 0.609 và HoloGest 0.600, dù thấp hơn Seamless 0.751).",
+      "**Ổn định long-form & vai trò Diffusion Forcing**: Duy trì WER, UTMOS, SpkSim và Static/Kinetic FD ổn định xuyên suốt 7–11 đoạn (và thử nghiệm tới 4.11 phút), hoàn thành 100% đoạn (Gelina lỗi dừng sớm trung bình **6.3%** số đoạn trên BEAT2). Bản `w/o DF` bị WER cao hơn và UTMOS/NISQA thấp hơn; `prev-seg ref.` suy giảm chất lượng và trôi giọng nghiêm trọng.",
+      "**Liên tục ranh giới & Zero-shot imitation**: Chèn 6 junction frames giảm 43-joint Peak Jerk tại biên từ **0.512/0.507** xuống **0.127/0.126** trên BEAT2 (GT: 0.05947), WPR chủ quan **0.542 [0.486, 0.596]** (gần 0.5, khó phân biệt với clip liên tục thật). Bắt chước phong cách cử chỉ từ ~5 s reference đạt WPR **0.728 [0.687, 0.767]** (**0.745** trên unseen speakers của Seamless) và giảm SFD từ **4.614** (không có gesture ref.) xuống **3.727**."
+    ],
+    "limitations": "Ph-DiT có xu hướng dự đoán thiếu thời lượng đoạn (tỉ lệ trung vị **0.942**, ngắn hơn ~5.8% so với forced alignment), đặc biệt ở phoneme cuối từ kèm khoảng lặng dài, và 6 junction frames không khắc phục được sai số tích lũy onset bên trong đoạn. Dữ liệu Seamless Interaction bị nhiễu ở thân dưới nên đánh giá chính chỉ xét 43 khớp thân trên; mô hình cũng chưa sinh biểu cảm khuôn mặt hay ánh mắt. Phạm vi mới giới hạn ở tiếng Anh từ văn bản cố định (chưa có ngữ cảnh hội thoại), số mẫu dài trên 3 phút còn ít (30 mẫu) và chưa phát hành mã nguồn hay trọng số công khai.",
+    "takeaways": "Thiết kế **Three-Tier Diffusion Forcing** (tách clean reference cố định để neo danh tính/style và history nhiễu nhẹ để nối tiếp) chứng minh tính hiệu quả rõ rệt cho sinh đa phương thức autoregressive dài hạn, đặc biệt trong việc bảo toàn độ rõ lời (WER) so với điều kiện hóa trên history sạch. Kỹ thuật chèn khung nối không gán văn bản giúp tự sinh chuyển tiếp âm học theo ngữ cảnh (như tiếng hít thở, khoảng lặng) và giảm mạnh độ giật cử chỉ mà không cần hậu xử lý, trong khi Built-in CFG giảm một nửa chi phí suy luận và cho phép chỉnh độc lập độ mạnh dẫn hướng từng modality.",
+    "strengths": [
+      "Giải quyết bài toán long-form TTSG ổn định",
+      "Three-tier DF và junction frames thiết kế tinh tế",
+      "Bắt chước zero-shot giọng và cử chỉ hiệu quả",
+      "Thực nghiệm, ablation và human eval rất kỹ lưỡng"
+    ],
+    "weaknesses": [
+      "Chưa công khai mã nguồn và trọng số mô hình",
+      "Ph-DiT hay dự đoán thiếu thời lượng khoảng lặng",
+      "Chỉ hỗ trợ tiếng Anh, thiếu biểu cảm mặt/mắt",
+      "Chưa đánh giá độ trễ hay khả năng streaming"
+    ],
+    "context": "Sen Yan, Éva Székely, Jonas Beskow và Gustav Eje Henter (Dept. of Speech, Music, and Hearing, KTH Royal Institute of Technology, Stockholm); arXiv preprint (`arXiv:2612.05689v1`, 3 Dec 2026) kèm project page."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 4,
+    "technical": 4,
+    "impact": 3,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Công trình đầu tiên áp dụng three-tier Diffusion Forcing cho bài toán long-form TTSG, kết hợp sáng tạo giữa clean reference cố định, history nhiễu nhẹ, built-in CFG đa phương thức và text-free junction frames.",
+    "credibility": "Đến từ nhóm nghiên cứu hàng đầu về tổng hợp giọng nói và cử chỉ tại KTH Royal Institute of Technology với báo cáo minh bạch về cả hạn chế lẫn bias của metric, dù hiện mới là bản preprint trên arXiv.",
+    "technical": "Kiến trúc Ph-DiT và MM-DiT thiết kế chặt chẽ với temporal RoPE chung, duration self-consistency, speaker dropout có kiểm soát và quy trình tiền xử lý dữ liệu đa phương thức rất bài bản.",
+    "impact": "Có tiềm năng lớn cho tác tử hội thoại và người ảo dài hạn, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn, trọng số công khai hay bằng chứng triển khai streaming/thực tế.",
+    "evidence": "Thực nghiệm dày dặn trên BEAT2 và Seamless Interaction với 9 SDG + 2 TTSG baselines, 4 bài đánh giá chủ quan chuẩn GENEA và nhiều ablation chi tiết, tuy nhiên chưa có code công khai và số mẫu trên 3 phút còn hạn chế."
+  },
+  "total": 70.0
+}

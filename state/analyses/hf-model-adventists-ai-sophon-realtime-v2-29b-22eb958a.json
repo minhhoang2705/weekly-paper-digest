@@ -1,0 +1,48 @@
+{
+ "id": "hf-model:adventists-ai/Sophon-Realtime-v2-29B",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kiến trúc Speak Early, Commit Late gộp 3 vai trò trên một mô hình 27B cùng cơ chế pacing theo buffer 1.2 s và chặn chốt sớm giải quyết hiệu quả đánh đổi độ trễ-suy luận trong full-duplex voice agent.",
+  "credibility": "Phát hành chính thức có trọng số, mã gateway, script đánh giá và demo Hugging Face Space công khai, nhưng mới ở dạng model card kèm preprint arXiv chưa qua phản biện và một số số liệu đến từ bản build trước.",
+  "technical": "Thiết kế hệ thống thời gian thực sâu và hoàn chỉnh (streaming từng ký tự qua shared-memory mailbox sang vLLM-Omni, quản lý turn/barge-in chi tiết, tích hợp vision, cloning, tool calling và Live mode), dù model card không trình bày chi tiết công thức huấn luyện.",
+  "impact": "Mở toàn bộ weights và code theo giấy phép Apache-2.0 kèm bản 4-bit/MLX/GGUF, demo công khai, tương thích trực tiếp OpenAI Realtime/LiveKit/Pipecat và có tín hiệu cộng đồng tốt (223 likes, trending #84 trên HF).",
+  "evidence": "Trình bày định lượng toàn diện trên Big Bench Audio (có script tái lập), 11 bộ paralinguistic, Full-Duplex-Bench v1.0/v3, VoiceBench và ablation có kiểm soát (87% vs 97.5%), nhưng bản phát hành mới chỉ có mẫu 150 câu Big Bench Audio và thiếu đánh giá MOS."
+ },
+ "summary": {
+  "tldr": "Sophon-Realtime-v2-29B là mô hình voice agent full-duplex mã nguồn mở (Apache-2.0) có khả năng \"suy luận trong khi nói\", đạt độ trễ phản hồi nhanh nhất 0.25 s và chạy gọn trên một GPU 80 GB (hoặc 32 GB bản 4-bit, ~23 GB trên Mac MLX). Mô hình đạt 97.1 trên Big Bench Audio và 51.5 trên 11 bộ dữ liệu paralinguistic, vượt mọi mô hình OpenAI realtime được so sánh, đồng thời tích hợp sẵn vision, zero-shot voice cloning và tool calling.",
+  "problem": "Các mô hình hội thoại giọng nói full-duplex thường đối mặt đánh đổi giữa độ trễ và năng lực suy luận: nếu nói ngay không có chính sách kiểm soát, mô hình dễ chốt sai đáp án trước khi kịp suy nghĩ (chỉ đạt 87% trên Big Bench Audio so với 97.5% khi suy nghĩ xong mới nói). Bên cạnh đó, hệ thống hội thoại tự nhiên cần xử lý trực tiếp tín hiệu cận ngôn ngữ (giọng điệu, nhấn âm, ngập ngừng) và phân biệt chính xác giữa ngắt lời (barge-in) với tín hiệu phản hồi ngắn như \"mm-hm\".",
+  "method": "Hệ thống kết hợp backbone 27B (**DuplexJev-27B**, phát triển từ Qwen3.8-27B), bộ tổng hợp giọng **Sophon-TTS-Flash** (trên vLLM-Omni) và vision encoder (`visual.safetensors`, 0.9 GB). Cốt lõi là kiến trúc **Speak Early, Commit Late** để một mô hình 27B đảm nhiệm đồng thời 3 vai trò: (1) **Turn judge** phân loại trực tiếp audio người dùng (kết thúc, đang nói, back-channel, ngập ngừng) và tiếp tục nghe lúc đang phát để phân biệt barge-in với \"mm-hm\", dựa trên ngưỡng `TURN_THRS` (`0.7,0.6,0.5,0.35,0.25,0.15` tại 0.2/0.35/0.5/0.8/1.3/2.0 s im lặng); (2) **Thinking stream** suy luận trực tiếp từ audio ngay khi có khoảng ngừng (`SPEC_AT=0.05` s) và hủy nếu người dùng nói tiếp; (3) **Speaking stream** đọc suy luận mới nhất trước từng mệnh đề và truyền text từng ký tự qua `/dev/shm/sophon_tts` vào talker (kèm patch streaming) để tổng hợp liền mạch. Năm quy tắc điều phối giúp xóa khoảng cách với chế độ think-first: suy luận từ khoảng ngừng, mở lời ngay không chờ, chỉ nói phần đã có suy luận, chỉ chốt kết luận/con số sau khi suy luận xong (mệnh đề có kết luận hoặc số bị kiểm tra và giữ lại nếu chưa có căn cứ), và chỉ phán đoán theo audio nghe được. Cơ chế **pacing** (`LEAD`) chỉ viết mệnh đề kế tiếp khi buffer âm thanh còn dưới 1.2 s, biến thời gian nói thành thời gian suy luận; `QUIET=0.8` s kiểm soát việc chờ im lặng hay nói câu đệm, `MINW=6` từ cho các mệnh đề sau. Ngoài ra có LoRA `adapters/identity/` áp riêng cho speaker và tùy chọn sound tags (`[laughter]`, `[sigh]`, `[breath]`, `<strong>`). Công thức loss và dữ liệu huấn luyện chi tiết không được nêu trong tài liệu (chỉ khuyến nghị khi fine-tune cần giữ suy luận nhất quán đáp án và trộn replay quỹ đạo toàn hệ thống).",
+  "setup": "Hỗ trợ 14 ngôn ngữ (`en, zh, ja, ko, de, fr, es, ru, it, pt, vi, th, ar, yue`). Bản full-precision cần 1 GPU Linux 80 GB (dùng ~77 GB, tải ~56 GB), Python 3.12, `vllm==0.30.0`, `vllm-omni==0.30.0`, `duplexjev-vllm==0.6.0` và `nvidia-cuda-nvcc==13.2.*`; có tùy chọn tách TTS sang GPU thứ 2 (`--tts-gpu`) và các bản nhẹ hơn: 4-bit (~27 GB trên GPU 32 GB), MLX (~23 GB cho Apple Silicon), GGUF (~33 GB trên llama.cpp). Giao tiếp qua WebSocket `ws://HOST:PORT/v1/realtime` (full/half-duplex), `POST /v1/chat/completions`, và `--live` (tương thích GPT-Live/LiveKit/Pipecat, dùng Silero VAD và Qwen3-ASR-0.6B ~2 GB). Hỗ trợ vision (~1 fps), voice cloning (mẫu 3–10 s hoặc 3–12 s) và function calling. Đánh giá tự chạy trên 1 H100 trên Big Bench Audio (1.000 câu stream thời gian thực, Whisper large-v3-turbo + GPT-4.1 chấm), 11 bộ paralinguistic (1.035 mẫu), Full-Duplex-Bench v1.0/v3 và VoiceBench.",
+  "results": [
+   "**Big Bench Audio (1.000 câu):** đạt **97.1**, vượt GPT-Realtime-2 High (**96.6**), GPT-Realtime-2.1 High (**95.8**), GPT-Live-1 (**90.1**), mô hình open full-duplex tốt nhất trước đó (**86.0**) và Sophon v1 (**81.8**). Ablation không policy chỉ đạt **87%** so với **97.5%** khi think-first.",
+   "**Paralinguistic understanding (11 bộ công khai, 1.035 mẫu):** đạt **51.5**, vượt GPT-audio-1.5 (**40.9**), GPT-Realtime-2.1 (**35.6**) và Sophon v1 (**50.2**).",
+   "**Full-Duplex-Bench v1.0:** trung bình 4 tác vụ đạt **98.2** (v1: **84.3**); tỷ lệ cướp lời khi người dùng chỉ nói \"mm-hm\" giảm từ **34.5%** xuống **0%**; cướp lời khi ngừng (real/synthetic) **3.2% / 0%** (v1: **35.2% / 22.6%**); dừng và phản hồi khi bị ngắt lời **100%** (v1: **97.5%**).",
+   "**Tool calling & VoiceBench:** Full-Duplex-Bench v3 Pass@1 đạt **49%** (v1: **43%**; trên rule-only scoring gateway hiện tại đạt **42%** vs **38%** của bản build trước trên 100 kịch bản). VoiceBench BBH / MMSU / OpenBookQA đạt **88.5 / 82.3 / 93.6** (v1: **77.5 / 74.4 / 92.1**).",
+   "**Độ trễ & mẫu bản phát hành:** nhanh nhất **0.25 s** từ lúc người dùng dừng đến từ đầu tiên trên 1 H100 (~**0.1 s** sau khi nhận lượt); trên gói phát hành hiện tại đạt **0.6 s** sau câu hỏi ngắn (**1.1 s** trên M1 Ultra MLX) và **94.7%** (spoken) / **97.3%** (text) trên mẫu 150 câu Big Bench Audio."
+  ],
+  "limitations": "Mô hình đôi khi chèn câu đệm ngắn trong lúc chờ suy luận và có thể mở lời sớm với câu hỏi dài có khoảng ngừng. Bản full-precision cần GPU 80 GB (~77 GB VRAM) và buộc dùng `nvidia-cuda-nvcc==13.2.*` do bản mới hơn làm hỏng kernel talker. Một số số liệu headline (như 49% tool calling) đo trên bản build trước; gói phát hành hiện tại mới có mẫu 150 câu Big Bench Audio (94.7% spoken) và chưa báo cáo MOS/chất lượng giọng nói hay chi tiết huấn luyện.",
+  "takeaways": "Cơ chế **Speak Early, Commit Late** kết hợp pacing theo buffer phát (`LEAD=1.2` s) là mẫu thiết kế rất đáng áp dụng cho các kỹ sư xây dựng voice agent cần cả độ trễ thấp lẫn suy luận sâu mà không phải hy sinh độ chính xác. Nhờ giấy phép Apache-2.0, giao thức tương thích OpenAI Realtime/LiveKit/Pipecat, và các bản lượng tử hóa (4-bit 32 GB, MLX, GGUF), đội ngũ sản phẩm có thể tự triển khai toàn bộ stack full-duplex (nghe cận ngôn ngữ, nhìn, gọi tool, clone giọng) trên hạ tầng riêng thay vì phụ thuộc API đóng.",
+  "strengths": [
+   "Suy luận song song khi nói, độ trễ 0.25 s",
+   "Dẫn đầu Big Bench Audio (97.1) và paralinguistic (51.5)"
+  ],
+  "weaknesses": [
+   "Thiếu chi tiết dữ liệu, mục tiêu huấn luyện và MOS",
+   "Gói phát hành mới đo mẫu 150 câu Big Bench Audio",
+   "Yêu cầu VRAM lớn (~77 GB) và CUDA 13.2 cố định",
+   "Có thể nói sớm khi câu hỏi dài hoặc chèn câu đệm"
+  ],
+  "context": "Phát hành mã nguồn mở (Apache-2.0) trên Hugging Face và ModelScope bởi `adventists-ai` (Jie Jin, Ziyin Ma, Min Yin, Jinyu Chen, Haigang Song, Zhaoyi Zhang, Shude Yang, Yu Yao), đi kèm báo cáo kỹ thuật arXiv:2612.12517 và arXiv:2612.14317."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

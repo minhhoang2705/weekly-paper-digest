@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="7277def8">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hiding Tool Latency in On-Device Cascaded Voice Agent through Speculative Execution · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c4454e51">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=795558d7" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W50</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · CRON 08:00</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">330</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">11</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W50</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">330</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">11</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W42.html">Issue 2026-W42</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-voice-agent" href="../feed.html?topic=Voice%20Agent">Voice Agent</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-voice-agent">Voice Agent</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span><span class="mono-tag">HF Daily Papers</span><span class="mono-tag">Papers with Code</span>  </div>
+
+  <h1 class="article-title">Hiding Tool Latency in On-Device Cascaded Voice Agent through Speculative Execution</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text" title="Listed by arXiv, HF Daily Papers, Papers with Code inside the crawl window">Found <time class="num">Oct 7, 2026</time></span>
+<span class="dot-sep" aria-hidden="true">·</span>
+<span class="meta-text" title="Original publication / creation date">Pub <time class="num">Oct 6, 2026</time></span>
+</div>
+        <div class="byline-authors">Kyudan Jung, Hyunsin Park, Yoonhyung Lee, Jinhwan Park, Jinhyeok Yang, KiHyun Nam, Jaegul Choo, Jinkyu Lee</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2610.07641" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2610.07641" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2610-07641-af9c1c">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Streaming">Streaming</a>
+        <a class="mini-tag" href="../feed.html?tag=On-Device%20/%20Edge">On-Device / Edge</a>
+        <span class="mono-tag num" title="Indexed by OpenAlex">20 refs · 1 citations</span>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2610-07641-af9c1c" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2610-07641-af9c1c" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2610-07641-af9c1c" data-compare-title="Hiding Tool Latency in On-Device Cascaded Voice Agent through Speculative Execution" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2610-07641-af9c1c">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{jung2026hiding,\n  title={{Hiding Tool Latency in On-Device Cascaded Voice Agent through Speculative Execution}},\n  author={Kyudan Jung and Hyunsin Park and Yoonhyung Lee and Jinhwan Park and Jinhyeok Yang and KiHyun Nam and Jaegul Choo and Jinkyu Lee},\n  year={2026},\n  eprint={2610.07641},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2610.07641}\n}", "brief": "**Hiding Tool Latency in On-Device Cascaded Voice Agent through Speculative Execution** (`Voice Agent`, 63.7/100, 2026-W42)\n\u003e Nghi\u00ean c\u1ee9u \u0111\u1ec1 xu\u1ea5t ph\u01b0\u01a1ng ph\u00e1p speculative tool execution cho c\u00e1c cascaded voice agents tr\u00ean thi\u1ebft b\u1ecb di \u0111\u1ed9ng (on-device) nh\u1eb1m \u1ea9n \u0111\u1ed9 tr\u1ec5 g\u1ecdi c\u00f4ng c\u1ee5 b\u00ean ngo\u00e0i b\u1eb1ng c\u00e1ch th\u1ef1c thi song song trong khi ng\u01b0\u1eddi d\u00f9ng v\u1eabn \u0111ang n\u00f3i. M\u1ed9t b\u1ed9 d\u1ef1 \u0111o\u00e1n d\u1ef1a tr\u00ean lu\u1eadt ph\u00e2n t\u00edch c\u00e1c gi\u1ea3 thuy\u1ebft ASR streaming b\u00e1n ph\u1ea7n \u0111\u1ec3 g\u1ecdi tr\u01b0\u1edbc API t\u00ecm ki\u1ebfm, l\u01b0u k\u1ebft qu\u1ea3 v\u00e0o cache v\u00e0 ti\u00eam tr\u1ef1c ti\u1ebfp v\u00e0o prompt c\u1ee7a on-device LLM, gi\u00fap gi\u1ea3m th\u1eddi gian ph\u1ea3n h\u1ed3i p50 t\u1eeb 5.79 s xu\u1ed1ng 4.60 s.\n- Th\u1ef1c thi tr\u1ef1c ti\u1ebfp tr\u00ean thi\u1ebft b\u1ecb di \u0111\u1ed9ng th\u1eadt\n- Gi\u1ea3m m\u1ea1nh \u0111\u1ed9 tr\u1ec5 ngo\u1ea1i lai p99\n- C\u1ea3i thi\u1ec7n F1 g\u1ecdi tool cho LLM nh\u1ecf\n[Source](https://arxiv.org/abs/2610.07641) \u00b7 [PDF](https://arxiv.org/pdf/2610.07641) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2610-07641-af9c1c.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 63.7 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">63.7</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>Nghiên cứu đề xuất phương pháp speculative tool execution cho các cascaded voice agents trên thiết bị di động (on-device) nhằm ẩn độ trễ gọi công cụ bên ngoài bằng cách thực thi song song trong khi người dùng vẫn đang nói. Một bộ dự đoán dựa trên luật phân tích các giả thuyết ASR streaming bán phần để gọi trước API tìm kiếm, lưu kết quả vào cache và tiêm trực tiếp vào prompt của on-device LLM, giúp giảm thời gian phản hồi p50 từ 5.79 s xuống 4.60 s.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Tool-augmented speech assistants typically serialize automatic speech recognition, large language model inference, and external tool execution. As a result, tool latency is incurred only after the user has finished speaking and the LLM has identified the required tool calls. We present speculative tool execution for on-device cascaded voice agents, which predicts tool requests from partial ASR hypotheses and initiates tool execution while speech is still being received, thereby reducing end-to-end response latency. Our approach introduces a Predictor module that anticipates tool calls during speech recognition, executes them speculatively, and caches the results. The cached outputs are then injected into the LLM prompt, enabling faster responses. Additionally, to mitigate errors caused by user self-corrections during speech, we employ a rule-based validation mechanism that selectively injects only valid cached results. As a final safeguard, the LLM retains the ability to issue tool calls directly, ensuring that the latency of our framework is upper-bounded by the baseline serial execution pipeline in the worst case. We evaluate our method using live measurements from a fully implemented Android voice assistant. Our approach reduces the median time-to-first-audio from 5.79,s to 4.60,s and decreases the standard deviation from 3.49,s to 2.81,s, resulting in more predictable response latency.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Oct 12, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Trong các hệ thống cascaded voice agent (ASR -&gt; LLM -&gt; TTS), quy trình gọi công cụ (tool calling) truyền thống được tuần tự hóa: hệ thống phải đợi người dùng dứt lời, ASR chốt bản gỡ băng, LLM suy luận ra yêu cầu gọi công cụ rồi mới kích hoạt công cụ (như web search qua mạng). Việc này tạo ra độ trễ đầu cuối (end-to-end latency) rất lớn, dễ nhận thấy bởi người dùng và phụ thuộc vào kết nối mạng không ổn định.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Hệ thống triển khai pipeline speculative execution gồm các thành phần chính:</p>
+<ul>
+<li><strong>Tool Call Predictor dựa trên luật</strong>: Giám sát dòng từ streaming ASR theo thời gian thực. Kích hoạt dự đoán sau khi quan sát tối thiểu <span class="math inline">N_{\min} = 6</span> từ, sau mỗi <span class="math inline">\Delta N = 5</span> từ bổ sung, hoặc khi phát hiện khoảng lặng <span class="math inline">\tau_{\text{pause}} = 300\text{ ms}</span>. Giả thuyết ASR được phân chia thành các mệnh đề không trùng lặp dựa vào dấu câu hoặc liên từ liên kết (<em>and, but, also, then, while</em>). Mỗi mệnh đề được gán độc lập vào một trong 12 danh mục tìm kiếm thông tin thô để tạo tuple dự đoán gọi công cụ (ví dụ: <code>searchWeb</code>).</li>
+<li><strong>Speculative Results Cache &amp; Direct Injection</strong>: Kết quả trả về từ công cụ (như EXA Search API) được lưu vào cache. Khi ASR hoàn tất (<span class="math inline">t_{\text{ASR}}</span>), các kết quả đã hoàn thành được tiêm thẳng vào prompt của LLM trước khi giải mã. Điều này cũng đóng vai trò như in-context learning giúp mô hình nhỏ sinh phản hồi chính xác hơn.</li>
+<li><strong>Verified Fallback &amp; Standard Fallback</strong>: Nếu LLM vẫn phát sinh tool call sau khi ASR chốt (xảy ra trong 13% trường hợp thử nghiệm), hệ thống kiểm tra cache tại thời điểm <span class="math inline">t_{\text{verify}}</span> để tái sử dụng ngay lập tức mà không gọi mạng lại. Nếu không có cache khớp, hệ thống gọi tool tuần tự như thông thường.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Đánh giá trực tiếp trên phần cứng thương mại Samsung Galaxy S26 Ultra (SM-S948N, Snapdragon Elite Gen 5):</p>
+<ul>
+<li><strong>ASR &amp; TTS</strong>: Mô hình streaming Conformer ASR và mô hình TTS chạy trên CPU.</li>
+<li><strong>LLM</strong>: Llama-3.2-3B Instruct (QAIRT bundle) lượng tử hóa W4A16 chạy trên NPU thông qua Qualcomm QNN stack.</li>
+<li><strong>Tools</strong>: CPU điều phối HTTP dispatch đến remote web-search API của EXA.</li>
+<li><strong>Tập dữ liệu đánh giá</strong>: Gồm 146 mẫu tiếng Anh (~1.5 giờ âm thanh, tổng thời gian chạy thử nghiệm ~3 giờ), trong đó có 100 câu đơn/đa tìm kiếm, lịch và báo thức; 22 mẫu <em>hard-negative</em> (chứa từ khóa tìm kiếm nhưng không cần tool); 24 mẫu <em>adversarial</em> (chứa sửa lời, rút lại ý, thay đổi chủ đề). Âm thanh được tổng hợp qua Gemini-2.5-Flash-Preview-TTS và stream vào thiết bị theo thời gian thực.</li>
+<li><strong>Chỉ số</strong>: Time-to-first-audio (TTFA, đo từ cuối giọng nói đến âm thanh TTS đầu tiên), F1 gọi tool, tỷ lệ Ready của cache, số cuộc gọi lãng phí (Wasted calls), False read.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li>Hệ số TTFA p50 giảm từ 5.79 s (cascaded baseline) xuống 4.60 s; TTFA p99 giảm từ 19.76 s xuống 15.10 s; TTFA Mean ± Std giảm từ 6.69 ± 3.49 s xuống 5.99 ± 2.81 s.</li>
+<li>Độ trễ từ khi hoàn thành ASR đến First Tool call (FT p99) giảm mạnh từ 22.44 s xuống 11.71 s.</li>
+<li>F1 score lựa chọn tool tổng thể tăng từ 44.8% lên 60.6% nhờ cơ chế direct cache injection cung cấp thêm ngữ cảnh cho LLM 3B.</li>
+<li>Trong thử nghiệm trường hợp truy vấn dài 15 giây cần 10 giây tìm kiếm, phương pháp giảm TTFA từ 17 giây xuống còn 8 giây.</li>
+<li>Ablation study (Bảng 2): Cấu hình Direct injection + verified fallback đạt p50 4.60 s, p95 11.39 s, Mean ± Std 5.99 ± 2.81 s, F1 60.6%, Ready 47.7% và chỉ có 5 wasted calls (so với speculative prefetch only bị 47 wasted calls và Ready 0.0%).</li>
+<li>Khả năng chống nhiễu (Bảng 3): Trên tập hard negatives (n=22), tỷ lệ False read là 9.1% và chỉ 2 cuộc gọi wasted. Trên tập adversarial (n=24), hệ thống giữ F1 90.2%, False read 12.3% với 21 wasted calls.</li>
+<li>So sánh router (Bảng 4): Rule full utterance đạt F1 39.4% (Exact count 50.0%), trong khi LLM full utterance đạt F1 59.9% (Exact count 83.0%) nhưng LLM router đòi hỏi chi phí suy luận lớn và cạnh tranh tài nguyên NPU.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Tập đánh giá tự tạo với quy mô còn nhỏ (146 câu) và giọng đọc tổng hợp bằng TTS thay vì giọng người thật tự nhiên. Cơ chế suy đoán hiện chỉ áp dụng an toàn cho các read-only tool (như tìm kiếm web), chưa thể áp dụng cho các write tool (như tạo lịch, đặt báo thức) để tránh tác dụng phụ không mong muốn. Trình dự đoán dựa trên luật có giới hạn ngữ cảnh (chỉ phân loại 12 category thô).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Khai thác thời gian đang nói trong streaming ASR để dự đoán và thực thi trước các tác vụ mạng/công cụ tốn thời gian là giải pháp thực tế giúp giấu độ trễ trên thiết bị biên. Việc tiêm thẳng kết quả vào prompt (direct injection) không chỉ tiết kiệm thời gian chờ phản hồi từ tool mà còn cải thiện độ chính xác tool calling của các mô hình LLM nhỏ gọn (3B) thông qua in-context learning.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2610-07641-af9c1c">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W42</span>
+<span class="rank-inline num">TOP =5</span><span class="topic-label topic-fg-voice-agent">Voice Agent</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-07727-395548.html">HiPLEX: Hierarchical Policy Factorization for Full Duplex Speech Language Models</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">2 shared refs</span>
+              <span class="reason-pill">Author: Kyudan Jung +7</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-07727-395548" data-compare-title="HiPLEX: Hierarchical Policy Factorization for Full Duplex Speech Language Models" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W44</span>
+<span class="rank-inline num">TOP =9</span><span class="topic-label topic-fg-voice-agent">Voice Agent</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-26233-467133.html">Heartbeat Thinking: Speculative Reasoning and Tool Execution While Listening in Realtime Voice Agents</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">3 shared refs</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-26233-467133" data-compare-title="Heartbeat Thinking: Speculative Reasoning and Tool Execution While Listening in Realtime Voice Agents" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W49</span>
+<span class="rank-inline num">TOP =5</span><span class="topic-label topic-fg-voice-agent">Voice Agent</span><span class="code-tag">CODE</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-25773-8c574d.html">Duopra: From Full-Duplex Conversation to Full-Duplex Agency</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">4 shared refs</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-25773-8c574d" data-compare-title="Duopra: From Full-Duplex Conversation to Full-Duplex Agency" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W40</span>
+<span class="rank-inline num">TOP 4</span><span class="topic-label topic-fg-voice-agent">Voice Agent</span>            <span class="related-score num">85.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2609-14005-b13af6.html">StepAudio 3 Realtime Technical Report</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">3 shared refs</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2609-14005-b13af6" data-compare-title="StepAudio 3 Realtime Technical Report" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W40</span>
+<span class="topic-label topic-fg-voice-agent">Voice Agent</span><span class="code-tag">CODE</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2609-13814-46297c.html">Realtime-Venus: A full-duplex interaction system with asynchronous delegation</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill is-ref">3 shared refs</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2609-13814-46297c" data-compare-title="Realtime-Venus: A full-duplex interaction system with asynchronous delegation" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W42">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/arxiv-2610-12214-d6c73d.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W42</span>
+            <span class="pager-title">DiffuPlex: Accelerating Full-Duplex Spoken Dialog Models via Rolling Masked Diffusion</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2610-08887-977612.html">
+            <span class="pager-dir">Next in 2026-W42<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">Steering Follows Geometry, Not Labels: Emotion Directions in a Full-Duplex Speech Model</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W42.html">Issue 2026-W42</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">63.7</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 203.26,197.54 127.55,182.66 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Ý tưởng tính toán đón đầu (anticipatory computation) trong lúc nhận dạng giọng nói không mới, nhưng việc kết hợp phân tách mệnh đề streaming ASR với bộ nhớ đệm suy đoán và direct injection cho LLM on-device được thiết kế rất chặt chẽ.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Kiến trúc hệ thống on-device chi tiết, tối ưu hóa phối hợp CPU-NPU rõ ràng và có cơ chế xử lý dự phòng (fallback/cache verification) logic.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Thực nghiệm đo đạc độ trễ trực tiếp trên phần cứng thật Samsung Galaxy S26 Ultra với đầy đủ ablation study và kiểm thử độ bền (adversarial/hard negatives).</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Cung cấp một mẫu thiết kế tham khảo thực tế cho các kỹ sư xây dựng trợ lý giọng nói on-device tích hợp function calling nhưng tín hiệu đón nhận cộng đồng hiện ở mức vừa phải (15 upvotes).</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Tác phẩm đến từ nhóm nghiên cứu Qualcomm AI Research và KAIST AI, công bố chi tiết về phần cứng và ngăn xếp phần mềm thương mại.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Ý tưởng tính toán đón đầu (anticipatory computation) trong lúc nhận dạng giọng nói không mới, nhưng việc kết hợp phân tách mệnh đề streaming ASR với bộ nhớ đệm suy đoán và direct injection cho LLM on-device được thiết kế rất chặt chẽ.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Tác phẩm đến từ nhóm nghiên cứu Qualcomm AI Research và KAIST AI, công bố chi tiết về phần cứng và ngăn xếp phần mềm thương mại.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Kiến trúc hệ thống on-device chi tiết, tối ưu hóa phối hợp CPU-NPU rõ ràng và có cơ chế xử lý dự phòng (fallback/cache verification) logic.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Cung cấp một mẫu thiết kế tham khảo thực tế cho các kỹ sư xây dựng trợ lý giọng nói on-device tích hợp function calling nhưng tín hiệu đón nhận cộng đồng hiện ở mức vừa phải (15 upvotes).</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thực nghiệm đo đạc độ trễ trực tiếp trên phần cứng thật Samsung Galaxy S26 Ultra với đầy đủ ablation study và kiểm thử độ bền (adversarial/hard negatives).</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Thực thi trực tiếp trên thiết bị di động thật</li><li>Giảm mạnh độ trễ ngoại lai p99</li><li>Cải thiện F1 gọi tool cho LLM nhỏ</li><li>Thiết kế fallback an toàn, không rủi ro ghi dữ liệu</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Chỉ hỗ trợ công cụ chỉ đọc (read-only)</li><li>Bộ dữ liệu thử nghiệm nhỏ, dùng audio tổng hợp</li><li>Phụ thuộc tập luật 12 phân loại cố định</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Nghiên cứu của nhóm tác giả từ Qualcomm AI Research và KAIST AI, được công bố dưới dạng preprint arXiv (tháng 10/2026).</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Speech Understanding, Voice Agent, Speech LLM</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

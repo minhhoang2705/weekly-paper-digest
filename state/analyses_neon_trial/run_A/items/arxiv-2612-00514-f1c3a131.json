@@ -1,0 +1,87 @@
+{
+  "run": "run_A",
+  "id": "arxiv:2612.00514",
+  "slug": "arxiv-2612-00514-f1c3a131",
+  "kind": "paper",
+  "topic": "Speech LLM",
+  "title": "LFM3 Technical Report",
+  "analyzed_week": "2026-W50",
+  "old_total": 85.0,
+  "old_rank": 4,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 79.42,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3589,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3589
+      }
+    ],
+    "prompt_token_count": 149510,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 103750
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 45760
+      }
+    ],
+    "thoughts_token_count": 5416,
+    "total_token_count": 158515
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "LFM3 là thế hệ thứ 3 của dòng Liquid Foundation Models do Liquid AI phát triển, gồm 6 mô hình đa phương thức cỡ 2B (text, vision, audio, omni-modal, và 2 decision models) dùng chung một backbone tri-hybrid 1.73B được thiết kế bằng hardware-in-the-loop search. Với causal audio encoder, speech codec LiquidCodec (87x real time trên 1 luồng CPU) và parallel depth decoder, LFM3 đạt chất lượng hàng đầu phân khúc 2B trên ASR đa ngôn ngữ, TTS, audio-visual và chạy mượt ngay trên điện thoại.",
+    "problem": "Các trợ lý đa phương thức và agentic chạy trên thiết bị biên (điện thoại, laptop, robot) đối mặt với nút thắt nghiêm trọng về bộ nhớ và độ trễ: vision encoder làm tăng trực tiếp time-to-first-token (TTFT), giọng nói streaming đòi hỏi mã hóa nhân quả với bộ nhớ cố định ngay khi người dùng đang nói, tổng hợp tiếng nói phải giải mã nhanh hơn thời gian thực trên cùng phần cứng, còn ngữ cảnh dài của agent làm phình to KV cache. Thế hệ LFM2 trước đó chỉ tối ưu phần cứng cho backbone ngôn ngữ và vẫn dùng encoder/codec có sẵn (SigLIP2, FastConformer, Mimi).",
+    "method": "LFM3 mở rộng **hardware-in-the-loop search** ra toàn bộ stack trên 14 cấu hình phần cứng/backend (từ Galaxy S26 Ultra, Raspberry Pi 5, Apple M4 Max đến GPU và Qualcomm Hexagon NPU). **Backbone tri-hybrid (`LFM3-1.7B-Base`, 24 lớp, $d_{\\text{model}}=2048$, vocab 128K, context 256K)** gồm 13 lớp gated short convolution ($k=7$), 5 lớp sliding-window GQA ($W=256$, full RoPE $b=10^4$) và 6 lớp global GQA (partial RoPE $\\rho=0.5, b=10^6$), dùng QK-Norm, sandwich RMSNorm và head-wise sigmoid output gate $\\gamma_t^{(h)}=\\sigma(\\mathbf{w}_h^\\top\\mathbf{x}_t)$. Khối conv tính $(\\mathbf{B},\\mathbf{C},\\tilde{\\mathbf{h}})=\\text{Linear}_{\\text{in}}(\\mathbf{h}), \\mathbf{z}=\\text{Conv}_k(\\mathbf{B}\\odot\\tilde{\\mathbf{h}}), \\mathbf{o}=\\text{Linear}_{\\text{out}}(\\mathbf{C}\\odot\\mathbf{z})$. Chỉ 6 lớp global làm tăng KV cache (12 KiB/token ở 16-bit, tức 1.6 GB tại 128K). **Khối âm thanh & đa phương thức:** (1) *Causal Audio Encoder* biến đổi audio 16 kHz thành 128-bin log-mel (không chuẩn hóa toàn tệp), qua 3 lớp conv stride-2 (12.5 Hz, 80 ms/token) và 17 lớp LFM (10 conv $k=3$, 7 causal attention cửa sổ 2.56 s), cho phép prefill trực tiếp khi người dùng đang nói (TTFT thấp tới 50 ms sau khi dứt lời). (2) *LiquidCodec* (74M tham số, 24 kHz) dùng encoder/decoder đối xứng 8 lớp LFM3 nhân quả trên phổ STFT/iSTFT 75 Hz và **grouped FSQ** (12 nhóm $\\times$ 4 chiều, mức $(8,7,6,6)$ cho 12 codebook $\\times$ 2,016 mã, bitrate $\\approx 1.65$ kbps). (3) *Parallel Depth Decoder* (3 lớp bidirectional) dự đoán 12 mã của mỗi frame trong 3 lượt song song kiểu MaskGIT (4 vị trí/lượt) thay vì 12 bước autoregressive. (4) *Liquid Vision Encoder* (164.2M + 25.2M projector) xen kẽ 8 lớp gated 2D conv ($3\\times3$) và 6 lớp bidirectional GQA (axial 2D RoPE), gộp từng cặp frame video. **Huấn luyện:** Backbone pre-train trên ~22T token (18T ở 4K + 3.5T mid-training mở rộng lên 256K). `LFM3-1.7B` qua SFT 2 pha + Antidoom (FTPO khử lặp), Mixed RL (GRPO, $s=1$, length bonus), MOPD từ 6 teacher chuyên biệt và Agentic RL. `LFM3-Audio-2B` huấn luyện 5 giai đoạn từ Base (adaptation, mid-training trên ~1.1M giờ audio + 20% text với loss $0.6\\mathcal{L}_{\\text{text}}+0.4\\mathcal{L}_{\\text{audio}}$ và QAT Q4_0, SFT, 2 nhánh song song Audio RL + Agentic RL và Text RL, rồi trộn task arithmetic $\\lambda_a=0.6, \\lambda_t=0.9$). `LFM3-Omni-2B` khởi tạo từ checkpoint Audio mid-training, xen kẽ token video-audio theo mốc thời gian, huấn luyện SFT (kèm 4-bit QAT) và trộn 3 nhánh RL ($\\lambda_a=0.75, \\lambda_t=\\lambda_v=0.25$).",
+    "setup": "**Dữ liệu & Ngôn ngữ:** Text hỗ trợ 16 ngôn ngữ; Audio hỗ trợ ASR/TTS/dịch 18 ngôn ngữ (19 locale) với 1,125,388 giờ audio trong mid-training/SFT; `LiquidCodec` pre-train trên 264,000 giờ (107 ngôn ngữ) và fine-tune trên 55,000 giờ ($≥24$ kHz); `LFM3-Omni-2B` bổ sung 9.3M hội thoại cross-modal. **Baselines:** Text (`LFM2.5-2.6B`, `MiniCPM5-2B`, `Gemma 4 E4B`, `Qwen3.5-4B/9B`); Vision (`Qwen3.5-2B/4B`, `Gemma 4 E2B/12B`, `GPT-5.6 Luna`, `Gemini 3.5 Flash Lite`); Audio/Omni (`LFM2.5-Audio-1.5B`, `Qwen2.5-Omni-3B/7B`, `Gemma 4 E2B/E4B`, `NVIDIA Audex 2B`, `Voxtral Mini 3B`, `MiMo-Audio-7B`, `Kimi-Audio-7B`, `Phi-4-multimodal`); Codec (`X-Codec 2`, `NanoCodec`, `Mimi`). **Đo lường & Triển khai:** Đánh giá trên Open ASR Leaderboard, FLEURS, Seed-TTS-eval (UTMOSv2, WER), VoiceBench, MMAR, MMAU-Pro, Daily-Omni, WorldSense, AV-SpeakerBench, 29 điểm text và 62 benchmark VL. Tốc độ biên đo bằng `llama.cpp` (Q4_0) trên Ryzen AI Max+ 395, Apple M5 Max, iPhone 17 Pro, Galaxy S26 Ultra; GPU serving đo trên NVIDIA B300 (SGLang) và B200 (RIPL vs vLLM). Mở trọng số (LFM Open License v1.0) ở định dạng BF16, FP8, NVFP4, GGUF, MLX, ONNX.",
+    "results": [
+      "**LiquidCodec & TTS ablation:** Encode đạt $361\\times$ real time (RTF $0.0028$) và decode $87\\times$ real time (RTF $0.0115$) trên 1 luồng CPU Apple M4 Max (nhanh hơn Mimi $13\\times$ encode và $2.9\\times$ decode); trong so sánh TTS có kiểm soát (cùng backbone `LFM3-1.7B`), LiquidCodec BF16 đạt UTMOSv2 cao nhất trên cả 8 tập test (Seed-TTS EN: WER 3.50% / UTMOSv2 3.39 so với Mimi 6.15% / 2.98 và NanoCodec 3.95% / 3.29).",
+      "**LFM3-Audio-2B (chất lượng):** Đạt tỷ lệ lỗi ASR đa ngôn ngữ thấp nhất trên FLEURS 9 ngôn ngữ (6.03% so với 6.43% của NVIDIA Audex 2B, 6.55% của Gemma 4 E4B, 7.57% của Qwen2.5-Omni-3B) và TTS tốt nhất (UTMOSv2 3.83, WER 1.41% so với Qwen2.5-Omni-3B: 3.42 / 3.19); VoiceBench đạt 73.13 (+18.0 điểm so với LFM2.5-Audio-1.5B) và English ASR (8 tập) đạt 6.23% WER.",
+      "**LFM3-Omni-2B (cross-modal):** Dẫn đầu 6/10 điểm cross-modal, đứng đầu cả 3 benchmark video+audio: Daily-Omni 70.09 (vượt Qwen2.5-Omni-7B 10.7B tham số tới 8.8 điểm, đạt 61.32), WorldSense 47.10 (vs 45.37), AV-SpeakerBench 46.79 (vs 43.24), và EmbSpatial 67.59 (+8.1 điểm so với Qwen2.5-Omni-7B).",
+      "**Hiệu năng biên (`llama.cpp` Q4_0):** `LFM3-Audio-2B` (29.9 s audio + 1,024 text token) nhanh nhất và tốn ít RAM nhất trên cả 3 thiết bị — trên Galaxy S26 Ultra đạt prefill 216 tokens/s ($3.79\\times$ baseline tốt nhất), decode 43.8 tokens/s ($2.22\\times$), bộ nhớ đỉnh 2.22 GB ($2.00\\times$ thấp hơn). `LFM3-1.7B` tại 128K context vẫn chạy ổn định trên iPhone 17 Pro (22.0 tokens/s, 3.33 GB) trong khi cả 4 baseline đều bị hệ điều hành kill (signal 9).",
+      "**Text, Vision & Decision:** `LFM3-1.7B` đạt trung bình 49.37 trên 29 điểm (vượt Qwen3.5-9B: 47.24); `LFM3-VL-2B` đạt 71.4 trên 62 benchmark (vượt Qwen3.5-2B: 64.0; vision encoder giảm $2.2\\times$ FLOPs ở cùng độ chính xác 55.9%); `d1-2B` đạt trung bình 70.2 (vượt d1-3B: 65.4) với độ trễ 3.8–5.7 ms cho 1 câu hỏi trên GPU."
+    ],
+    "limitations": "Ở quy mô 1.7B–2B, `LFM3-1.7B` thua các mô hình lớn về tri thức thuần túy (GPQA Diamond 63.37 vs 80.40 của Qwen3.5-9B), agentic coding và truy xuất ngữ cảnh dài (RULER 128K: 65.56 vs 87.11). Ở mảng giọng nói/omni, `LFM3-Audio-2B` chỉ hỗ trợ interleaved voice chat và live transcription bằng tiếng Anh, English WER (6.23%) hơi cao hơn bản tiền nhiệm LFM2.5-Audio-1.5B (6.13%), còn `LiquidCodec` kém `NanoCodec` về PESQ và CER khi tái tạo. `LFM3-Omni-2B` không hỗ trợ reasoning (no-think) và bị giới hạn context 32K (hạn chế độ dài video kèm âm thanh), trong khi `d1-Omni-2B` giảm mạnh độ chính xác với đoạn nói dài (mất 41.8 điểm trên Belebele).",
+    "takeaways": "LFM3 chứng minh rằng tối ưu đồng bộ phần cứng (hardware-in-the-loop) cho toàn bộ chuỗi đa phương thức giúp một mô hình 2B duy nhất thay thế được pipeline rời rạc (ASR + VLM + LLM + TTS) ngay trên điện thoại. Với kỹ sư Speech LLM, tổ hợp causal audio encoder + LiquidCodec (GFSQ 12.5 Hz) + parallel depth decoder 3 lượt là mẫu thiết kế rất đáng áp dụng để đạt độ trễ cực thấp và chất lượng TTS cao mà không cần 12 bước autoregressive mỗi frame. Việc phát hành open weights kèm GGUF/MLX/ONNX và LiquidCodec độc lập tạo điều kiện thuận lợi để triển khai và fine-tune trên 1 GPU.",
+    "strengths": [
+      "Thiết kế hardware-in-the-loop cho toàn bộ stack đa phương thức",
+      "LiquidCodec GFSQ 87x real time và parallel depth decoder",
+      "Causal audio encoder streaming với bộ nhớ cố định",
+      "Vượt trội tốc độ và bộ nhớ trên thiết bị biên",
+      "Phát hành open weights đầy đủ kèm GGUF, MLX, ONNX"
+    ],
+    "weaknesses": [
+      "Voice chat xen kẽ và live ASR chỉ hỗ trợ tiếng Anh",
+      "LFM3-Omni-2B thiếu chế độ reasoning và giới hạn 32K context",
+      "LiquidCodec thua NanoCodec về PESQ và CER tái tạo",
+      "Mô hình 1.7B còn yếu ở agentic coding và RULER 128K"
+    ],
+    "context": "Liquid AI Team (Mayank Agarwal, Ramin Hasani, Mathias Lechner và cộng sự) — Technical Report trên arXiv (30/11/2026), phát hành open weights trên Hugging Face."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 4,
+    "technical": 5,
+    "impact": 5,
+    "evidence": 5
+  },
+  "reasons": {
+    "novelty": "Mở rộng hardware-in-the-loop search đồng bộ cho cả backbone tri-hybrid, causal audio encoder, LiquidCodec GFSQ, parallel depth decoder và decision models ở quy mô 2B là đóng góp kiến trúc-hệ thống nổi bật, dù các thành phần riêng lẻ dựa trên SWA, GFSQ, MaskGIT và MOPD đã có trước đó.",
+    "credibility": "Báo cáo kỹ thuật quy mô lớn từ đội ngũ Liquid AI (có track record rõ ràng với LFM/LFM2) kèm trọng số công khai và phương pháp đánh giá minh bạch, tuy nhiên là preprint trên arXiv chưa qua bình duyệt hội nghị.",
+    "technical": "Độ sâu kỹ thuật và kỹ nghệ hệ thống rất cao, từ thiết kế kiến trúc tối ưu trên 14 nền tảng phần cứng, công thức sequence-level GRPO cho parallel depth decoder, MOPD, QAD/QAT đến hạ tầng RL phân tách dựa trên verl/SGLang.",
+    "impact": "Tác động thực tiễn rất lớn cho cộng đồng Speech/Omni LLM và edge AI nhờ khả năng chạy thời gian thực trên điện thoại, tích hợp sẵn llama.cpp/MLX/ONNX/vLLM/SGLang và phát hành open weights toàn bộ 6 mô hình cùng LiquidCodec.",
+    "evidence": "Thực nghiệm cực kỳ đầy đủ và nghiêm ngặt trên 29 benchmark text, 62 benchmark vision, bộ đánh giá toàn diện về ASR/TTS/codec/omni-modal, ablation từng giai đoạn huấn luyện, đo thực tế trên nhiều thiết bị biên và nêu rõ các giới hạn."
+  },
+  "total": 90.0
+}

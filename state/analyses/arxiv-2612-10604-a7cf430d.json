@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.10604",
+ "topic": "Speech LLM",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 2,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Ý tưởng hợp nhất Speech Chain vào một decoder-only LLM duy nhất kèm vòng lặp pseudo-labeling là sự kết hợp gọn gàng giữa VoxtLM và MSC, nhưng bản thân từng thành phần đều đã quen thuộc.",
+  "credibility": "Nhóm tác giả từ NAIST (có Sakriani Sakti, đồng tác giả công trình Machine Speech Chain gốc) và đăng tại hội nghị phản biện APSIPA ASC 2026, nhưng chưa công khai mã nguồn hay mẫu âm thanh để kiểm chứng.",
+  "technical": "Thiết kế chuỗi token, loss chung và quy trình MSCL 3 giai đoạn rõ ràng, dễ triển khai, song thiếu cơ chế lọc nhiễu pseudo-labels và chưa phân tích hội tụ qua nhiều vòng lặp.",
+  "impact": "Không có mã nguồn, trọng số, demo công khai hay tín hiệu ứng dụng thực tế, đồng thời mức cải thiện ở cấu hình đầy đủ (24L 100% LJSpeech) khá khiêm tốn (WER 10.27 xuống 10.06).",
+  "evidence": "Có thực nghiệm có hệ thống trên nhiều tỷ lệ dữ liệu, độ sâu mô hình, MSCL ablation và 7 ngôn ngữ, nhưng thiếu đánh giá con người (MOS), thiếu UTMOS ở phần lớn bảng và không đối chiếu với các LLM-TTS low-resource cạnh tranh."
+ },
+ "summary": {
+  "tldr": "Bài báo đề xuất **Unified Speech Chain (USC)**, một mô hình decoder-only LLM duy nhất huấn luyện đồng thời TTS (speaking) và ASR (listening) trên chuỗi discrete tokens, kết hợp quy trình tự cải thiện **Multi-Stage Chain Loop (MSCL)** để tận dụng dữ liệu text/speech chưa ghép cặp. Cách tiếp cận này giúp cải thiện rõ rệt độ rõ lời (WER/CER) của LLM-TTS trong điều kiện low-resource mà không cần kiến trúc đa mô hình phức tạp.",
+  "problem": "Các hệ thống LLM-TTS như CosyVoice2 hay Spark-TTS cần hơn 100.000 giờ dữ liệu speech–text có nhãn, gây khó khăn lớn cho ngôn ngữ low-resource. Các phương pháp như SPEAR-TTS hay Align2Speak chưa khai thác tốt dữ liệu không ghép cặp, còn Machine Speech Chain (MSC) phải duy trì hai mô hình tách biệt với kỹ thuật tối ưu phức tạp (như Gumbel-Softmax). Trong khi đó, mô hình đa tác vụ như VoxtLM không ghép nối ASR–TTS thành vòng lặp tự cải thiện cho low-resource TTS.",
+  "method": "**Unified Speech Chain (USC)** dùng một backbone decoder-only LLM duy nhất (`Qwen2.5-0.5B`) để mô hình hóa cả TTS và ASR như hai chiều của cùng một quá trình sinh chuỗi. Văn bản được tách thành chuỗi token $U_T$ bằng Byte Pair Encoding (BPE); tiếng nói được lượng tử hóa thành chuỗi semantic units $U_S$ bằng K-means (1.000 cụm) trên đặc trưng lớp thứ 11 của `mHuBERT`. Để tái tạo waveform từ chuỗi token đầu ra, hệ thống dùng acoustic model `Grad-TTS` (huấn luyện trên cùng tập dữ liệu) nối tiếp với vocoder `HiFi-GAN` pretrained. Dữ liệu đầu vào–đầu ra được định dạng thống nhất bằng các special tokens phân tách tác vụ (và phân tách ngôn ngữ trong thiết lập đa ngữ): với **TTS**, đầu vào là $U_T\\langle S_S\\rangle U_S\\langle E_S\\rangle$ và đích là $\\langle Ig\\rangle U_S\\langle E_S\\rangle$; với **ASR**, đầu vào là $U_S\\langle S_T\\rangle U_T\\langle E_T\\rangle$ và đích là $\\langle Ig\\rangle U_T\\langle E_T\\rangle$, trong đó $\\langle Ig\\rangle$ đánh dấu vị trí bỏ qua khi tính loss. Ở mỗi bước huấn luyện, mô hình lấy mẫu đồng thời batch $B_{tts}$ và $B_{asr}$, tối ưu tổng token-level cross-entropy loss chỉ tính trên phần đích: $$\\mathcal{L}_{total}=\\mathcal{L}_{tts}+\\mathcal{L}_{asr}$$ Để khai thác dữ liệu chưa gán nhãn, **Multi-Stage Chain Loop (MSCL)** mở rộng USC qua 3 giai đoạn: (1) huấn luyện có giám sát trên dữ liệu ghép cặp; (2) sinh pseudo-labels từ dữ liệu đơn phương thức—dùng chế độ TTS tạo pseudo speech tokens từ text-only và chế độ ASR tạo pseudo text tokens từ speech-only; (3) trộn các cặp pseudo-labeled với dữ liệu thật để tái huấn luyện bằng vòng lặp loss chung $\\mathcal{L}_{total}$. Khác với MSC dùng hai mô hình độc lập, USC+MSCL thống nhất kiến trúc và loại bỏ nhu cầu ước lượng gradient qua nút rời rạc.",
+  "setup": "**Dữ liệu**: Thiết lập đơn ngữ dùng LJSpeech (24 h tiếng Anh, chia 80/10/10), khảo sát ở các mức 50%, 75%, 100% dữ liệu và độ sâu 12L/24L. Thiết lập đa ngữ gồm 7 ngôn ngữ (mỗi ngôn ngữ chia 80/10/10): EN (LJSpeech, 24 h), ES (24 h), FR (19 h), ZH (6 h), JA (14 h) từ CSS10, VI (15 h) từ VIVOS, và ID (24 h subset) từ INDSpeech. **Baselines**: TTS-only LLM (cùng backbone, chỉ tối ưu TTS loss), VITS (100% LJSpeech), và Multi-model MSC (cho ASR CER). **Metrics**: Độ rõ lời qua WER/CER (phiên âm bằng Whisper-Large V2, tính bằng JiWER) và độ tự nhiên qua UTMOS. **Compute**: Backbone `Qwen2.5-0.5B`, tối ưu AdamW ($\\text{lr}=1\\times 10^{-4}$, $\\beta_1=0.9$, $\\beta_2=0.999$), batch size 8 trên 1 GPU NVIDIA A100. Mã nguồn và trọng số: Không được nêu trong tài liệu.",
+  "results": [
+   "**Đơn ngữ LJSpeech (Table I)**: Ở 100% dữ liệu, USC-LLM 12L giảm WER/CER từ 24.24/18.75 (TTS-only) xuống 20.51/15.98 (UTMOS đều 3.91); bản 24L đạt WER 10.06 / CER 6.56 / UTMOS 3.92 so với TTS-only (10.27/6.66/3.91) và vượt VITS về WER (10.06 vs 13.74) lẫn UTMOS (3.92 vs 3.87), dù VITS có CER thấp hơn (3.59).",
+   "**Ít dữ liệu hơn trên LJSpeech (Table I)**: Ở mức 50% dữ liệu (24L), USC-LLM giảm WER từ 26.35 xuống 20.94 và CER từ 18.67 xuống 14.96; ở mức 75% (12L), WER giảm từ 40.95 xuống 30.70 (CER 32.90 xuống 24.28). Riêng cấu hình 50% 12L, USC-LLM kém nhẹ (WER 71.05 vs 70.08).",
+   "**Tác động của MSCL lên TTS (Table II, 24L)**: Với 50% dữ liệu có nhãn (LB: WER 20.94 / CER 14.96), thêm 50% ASR pseudo-data giảm mạnh lỗi xuống 13.76/9.56, trong khi TTS pseudo-data ít cải thiện (20.68/15.27). Với 75% dữ liệu có nhãn (LB: 12.90/8.77), thêm 25% TTS pseudo-data đạt 10.04/6.64, ngang bằng cận trên 100% dữ liệu thật (10.06/6.56).",
+   "**Tác động của MSCL lên ASR (Table III)**: Với 50% dữ liệu có nhãn, thêm 50% ASR-TTS pseudo-data giảm WER/CER từ 13.78/7.86 xuống 13.16/7.21; với 75% + 25% pseudo-data giảm từ 10.39/5.22 xuống 9.34/4.41 (100% đạt 8.82/4.08). Tuy nhiên, CER vẫn cao hơn Multi-model MSC (3.5 ở 50%+50% và 3.1 ở 100%).",
+   "**Đa ngữ low-resource (Table IV)**: Huấn luyện chung ASR+TTS giúp giảm lỗi trên đa số ngôn ngữ (6/7 với 12L và 5/7 về WER với 24L); ví dụ 12L giảm CER tiếng Anh từ 9.08 xuống 6.70, tiếng Pháp từ 10.30 xuống 8.39, tiếng Indonesia từ 15.40 xuống 11.98, và 24L đạt WER/CER tiếng Tây Ban Nha 8.40/3.35 (so với 8.92/3.46)."
+  ],
+  "limitations": "Bài báo không có đánh giá chủ quan (MOS) và thiếu UTMOS ở các thí nghiệm MSCL, đa ngữ lẫn mức 50% dữ liệu. MSCL chưa có cơ chế lọc pseudo-labels, gây bất ổn khi dùng TTS pseudo-data ở mức 50% dữ liệu (kết hợp ASR+TTS đạt WER 20.36, kém xa dùng riêng ASR pseudo-data 13.76). Ngoài ra, MSCL chưa được đánh giá trên thiết lập đa ngữ hay qua nhiều vòng lặp, chưa đối chiếu với các LLM-TTS low-resource khác (SPEAR-TTS, Align2Speak, VoxtLM), và không công bố mã nguồn hay mẫu âm thanh.",
+  "takeaways": "Với các kỹ sư xây dựng SpeechLM trong miền ít dữ liệu, việc bổ sung tác vụ ASR song song với TTS trên cùng một decoder-only LLM là một mẹo regularization đơn giản, chi phí thấp nhưng mang lại lợi ích rõ rệt về độ rõ lời. Khi áp dụng tự huấn luyện (self-training) với dữ liệu chưa ghép cặp, nên ưu tiên pseudo-labels từ ASR ở giai đoạn dữ liệu có nhãn còn quá ít (vì ổn định hơn TTS pseudo-labels), và chỉ kết hợp sinh pseudo-speech khi mô hình nền đã đạt độ hội tụ đủ tốt.",
+  "strengths": [
+   "Kiến trúc decoder-only thống nhất ASR và TTS đơn giản",
+   "Tận dụng dữ liệu không ghép cặp qua MSCL",
+   "Cải thiện rõ WER/CER ở cấu hình low-resource",
+   "Đánh giá trên 7 ngôn ngữ đa dạng"
+  ],
+  "weaknesses": [
+   "Thiếu đánh giá chủ quan (MOS) và mẫu âm thanh",
+   "Chưa có cơ chế lọc nhiễu pseudo-labels",
+   "Không công bố mã nguồn và trọng số",
+   "Chưa so sánh với các LLM-TTS low-resource khác"
+  ],
+  "context": "Chung Tran, Bagus Tris Atmaja và Sakriani Sakti (Nara Institute of Science and Technology, Japan); công bố tại APSIPA ASC 2026 (arXiv:2612.10604v1)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

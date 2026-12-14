@@ -1,0 +1,87 @@
+{
+  "run": "run_A",
+  "id": "arxiv:2612.05410",
+  "slug": "arxiv-2612-05410-558cc8f5",
+  "kind": "paper",
+  "topic": "TTS",
+  "title": "Learning to Speak Before Learning to Read: Conversational Speech Pretraining for Text-to-Speech",
+  "analyzed_week": "2026-W50",
+  "old_total": 66.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 75.89,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2865,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2865
+      }
+    ],
+    "prompt_token_count": 29673,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 20313
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 9360
+      }
+    ],
+    "thoughts_token_count": 4785,
+    "total_token_count": 37323
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**Caesura** là mô hình English TTS hai giai đoạn (621 M tham số, Apache-2.0): pretrain trước một speech LM (515 M) không cần văn bản trên ~96 k giờ hội thoại (Mimi codec), sau đó fine-tune đọc văn bản dưới dạng prefix LM trên 7 053 giờ speech có transcript. Cách tiếp cận này giúp giọng đọc tự nhiên hơn (+0.9 UTMOS so với train từ đầu), tự chèn fillers và điều khiển được mức độ sôi nổi, nhưng vẫn còn hạn chế về tên hiếm, lặp vô hạn và chưa đánh giá bằng người nghe.",
+    "problem": "Hầu hết hệ thống TTS hiện nay học từ read speech nên giọng đọc quá đều, ngắt nghỉ máy móc theo dấu phẩy và thiếu các tín hiệu hội thoại tự nhiên như ngập ngừng, đổi tốc độ hay filler (\"um\"). Dữ liệu hội thoại tự nhiên (podcast, phỏng vấn) rất dồi dào nhưng hiếm có transcript; việc dùng ASR tự động lại làm mất chính các chi tiết quan trọng này (fillers, restarts, thời lượng ngắt nghỉ). Tác giả đặt mục tiêu học cách nói tự nhiên trực tiếp từ audio hội thoại trước khi dạy mô hình đọc.",
+    "method": "Caesura gồm hai giai đoạn trên biểu diễn **Mimi codec** (24 kHz, 12.5 frames/s, dùng 8/32 codebooks đầu, 2 048 codes + `GAP` + `BOS`; codebooks 1–7 bị trễ 1 frame so với codebook 0 như Moshi). **Giai đoạn 1 (Text-free pretraining, 515 M)**: *Looped temporal transformer* nhận tổng embedding 8 codebooks mỗi frame, gồm 2 prelude layers, core 4 layers lặp 4 lần (có adapter ghép state $h$ hiện tại với prelude output $e$ trước mỗi vòng) và 2 coda layers (8 lớp thực, 20 lần áp dụng; width 2 048, 16 heads, GQA 4 KV, SwiGLU 5 632, RoPE, RMSNorm, QK-norm) để dự đoán codebook 0. *Depth transformer* (6 layers, width 1 024, 16 heads) dự đoán tuần tự codebooks 1–7. Hàm mất mát là $\\text{CE}_0 + 0.15\\sum_{k=1}^{7}\\text{CE}_k + 10^{-4}\\text{ z-loss}$. **Giai đoạn 2 (Reading as prefix LM, 621 M)**: Ghép thành một chuỗi `[S_c] context turn [S_p] voice prompt [S_t] text [S_y] target speech [END]` (không cần word alignment), chỉ tính loss trên target speech (`END` là token `GAP`). Text dùng GPT-2 BPE (50 257 vocab) cộng vector phoneme theo từng từ (CMUdict + g2pE, tối đa 24 phonemes qua transformer 2 layers width 256). Mọi thành phần mới (piece-type, phoneme projection, manner-level vector) được **zero-initialised** và học với LR cao hơn (6× ở main run), không freeze backbone để step 0 giữ nguyên hành vi pretrained LM. **Manner level & Inference**: Gán nhãn 3 mức (0: calm, 1, 2: lively) theo mật độ fillers/repetitions (drop 20% khi train); khi suy luận áp dụng guidance kiểu CFG trên mọi codebook theo công thức $u + g(c - u)$ (mặc định level 1, $g=3$), sampling $T=0.8$, top-$k=250$, chặn pause quá 0.56 s bằng cách mask 91 silent codebook-0 codes, và nối tiếp audio theo từng đoạn $\\le 25$ từ.",
+    "setup": "**Dữ liệu**: Pretraining trên ~96 k giờ hội thoại tiếng Anh (chủ yếu podcast, băng thông hẹp: median 99% roll-off 5.2 kHz, 86% dưới 8 kHz; checkpoint 14 000 đã thấy 82 k giờ, 1 epoch). Reading stage dùng 7 053 giờ tiếng Anh (3.88 M clips 16 kHz resample lên 24 kHz; 555 k có context turn; 1.47 M lively subset; 287 k gán nhãn manner bằng Whisper large-v3-turbo verbatim; 75 k val clips). **Baselines & Eval**: So sánh với ElevenLabs `eleven_v4` (Commercial A), OpenAI `gpt-4o-mini-tts` (`onyx`, Commercial B) và mô hình train từ đầu (5 000 steps) trên Comparison set (30 texts), Names set (30 câu tên hiếm, đo hard recall) và Held-out set (40 clips). Đo tự động bằng WER (Whisper large-v3; best-of-5 chọn bằng large-v3-turbo), UTMOS, tempo (s/word, CV), F0 range (semitones) và mật độ fillers/pauses. **Compute & Speed**: Huấn luyện toàn bộ trên 1 GPU RTX PRO 6000 (96 GB; pretraining mất ~44 giờ). Suy luận mặc định đạt 102 ms median (125 ms p90) cho 240 ms audio đầu tiên, 28.2 ms/frame (80 ms), RTF 0.35 (1 take) và 0.49 (best-of-5).",
+    "results": [
+      "**Pretraining vs. from scratch (5 000 steps)**: Pretrained giảm val CE 0.19 nats ở codebook 0 (2.114 vs 2.303) và 0.86 nats ở codebooks 1–7 (3.80 vs 4.66), tăng UTMOS +0.9 trên comparison (3.76 vs 2.84) và +0.75 trên held-out (3.21 vs 2.46); best-of-5 held-out WER tốt hơn (0.083 vs 0.131), nhưng single-take comparison WER kém hơn (0.154 vs 0.084, 5/30 takes chạm frame limit).",
+      "**So với hệ thống thương mại (Comparison set, 30 texts)**: Caesura không manner level đạt WER 0.016 (best-of-5) và 0.025 (1 take) so với ElevenLabs (0.014, 1 take) và OpenAI (0.002, 1 take), cùng tốc độ đọc (0.40 vs 0.41 s/word), nhưng UTMOS thấp hơn (3.81 vs 4.16 và 4.46) và còn lỗi tên hiếm (Names WER 0.12–0.24 vs 0).",
+      "**Ablation reading stage**: Text normalisation cải thiện mạnh nhất hard recall trên Names set (từ 0.54–0.64 lên 0.81 với 1 take, 0.86 best-of-3); chỉ thêm phonemes không tăng recall (0.54), nhưng zero-out phonemes khi suy luận làm giảm từ 0.81 xuống 0.74; BPE masking không giúp ích.",
+      "**Điều khiển manner & pause**: Ở mặc định (house voice, level 1, $g=3$, pause limit 0.56 s), mô hình chèn 2.44 fillers/100 từ (level 0/1/2: 0.14 / 2.44 / 3.25) với WER 0.043 (1 take) và 0.018 (best-of-5); không level vẫn tự chèn 0.67 fillers (thương mại: 0). Pause limit 0.56 s giảm p90 pause từ 1.26 s xuống 0.62 s.",
+      "**Kết quả âm tính & pretraining**: Bỏ context turn chỉ tăng val CE 0.002 nats (so với 0.043 nats khi bỏ voice prompt), cho thấy lượt nói đối phương hầu như không được dùng. Pretraining chưa bão hòa sau 1 epoch (held-out CE giảm đơn điệu 3.569 xuống 2.976, memorisation gap -0.007)."
+    ],
+    "limitations": "Mọi kết quả đều là chỉ số tự động từ 1 training seed, chưa có listening test của con người; Comparison set nhỏ (30 texts) và so sánh best-of-5 với 1 take thương mại. Dữ liệu chủ yếu narrow-band (<8 kHz) nên thiếu tần số cao; chỉ hỗ trợ tiếng Anh, 1 người nói, chưa hỗ trợ voice cloning tốt (chỉ phát hành 1 house voice). Mô hình vẫn thỉnh thoảng lặp chạm frame limit (2/30 single takes ở mặc định), đọc sai tên hiếm, phải chặn pause dài bằng luật cứng, level guidance bị overshoot trên giọng held-out (tới 8.03 fillers/100 từ ở level 2), và context turn không có tác dụng.",
+    "takeaways": "Pretraining speech-only trên dữ liệu hội thoại không nhãn là hướng hiệu quả cao về chi phí (1 GPU, 44 giờ) để cải thiện độ tự nhiên và nhịp hội thoại cho codec TTS mà không cần text LLM backbone hay word-level alignment. Kỹ thuật zero-initialised additions giúp chuyển giao mượt sang reading stage. Tuy nhiên, kỹ sư cần ưu tiên text normalisation cho từ khó, tránh dùng best-of-$N$ theo ASR WER nếu muốn giữ fillers tự nhiên, và cần dữ liệu hội thoại hai chiều thực sự nếu muốn điều khiển sắc thái theo lượt nói trước.",
+    "strengths": [
+      "Công thức 2 giai đoạn đơn giản, không cần alignment",
+      "Mã nguồn và trọng số mở hoàn toàn (Apache-2.0)",
+      "Báo cáo trung thực các thử nghiệm thất bại và v0.1",
+      "Suy luận nhanh (RTF 0.35, TTFA 102 ms trên 1 GPU)",
+      "Ablation rõ ràng về pretraining, normalisation và guidance"
+    ],
+    "weaknesses": [
+      "Không có đánh giá nghe thử (human listening test)",
+      "Dữ liệu narrow-band (<8 kHz), chỉ tiếng Anh",
+      "Vẫn lỗi tên hiếm và lặp chạm frame limit",
+      "Context turn gần như vô tác dụng"
+    ],
+    "context": "Bagzhan Karl (Manifestro); arXiv preprint (tháng 12/2026), phát hành code (`caesura-tts`), pretrained 515 M và TTS 621 M dưới giấy phép Apache-2.0."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 3
+  },
+  "reasons": {
+    "novelty": "Kết hợp text-free conversational pretraining trên looped temporal transformer với zero-initialised prefix LM và CFG-style manner guidance là hướng tiếp cận khác biệt rõ rệt so với TTS khởi tạo từ text LLM hay train ghép text-audio từ đầu.",
+    "credibility": "Preprint của một tác giả độc lập từ tổ chức nhỏ (Manifestro) chưa qua phản biện, nhưng có tính minh bạch cao khi công bố đầy đủ mã nguồn, trọng số, demo và nhật ký các thử nghiệm thất bại.",
+    "technical": "Thiết kế kiến trúc và kỹ thuật chặt chẽ từ looped transformer, zero-init transfer, chặn pause theo silent codec codes đến tối ưu KV-cache đạt RTF 0.35 trên một GPU duy nhất.",
+    "impact": "Phát hành đầy đủ mã nguồn, gói PyPI, cả checkpoint pretrained 515 M lẫn TTS 621 M theo Apache-2.0 với tốc độ suy luận thời gian thực, dù tín hiệu cộng đồng ban đầu còn nhỏ và mới chỉ hỗ trợ tiếng Anh với một house voice.",
+    "evidence": "Có các ablation kiểm soát tốt (pretraining vs from scratch, reading stage, guidance) và nêu rõ giới hạn, nhưng thiếu hoàn toàn human evaluation, chỉ dùng 1 seed và tập so sánh thương mại chỉ gồm 30 câu."
+  },
+  "total": 66.2
+}

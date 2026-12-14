@@ -1,0 +1,151 @@
+---
+license: apache-2.0
+language:
+- en
+- es
+- pt
+- de
+- fr
+- zh
+- ja
+- ru
+- ko
+base_model: Qwen/Qwen3.5-122B-A10B
+base_model_relation: finetune
+pipeline_tag: audio-to-audio
+tags:
+- speech
+- full-duplex
+- speech-to-speech
+- haru
+- moe
+---
+
+# Haru-122B-A10B-Preview
+
+[Code](https://github.com/higurashi-ai/Haru) ·
+[Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) ·
+[NVFP4](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-NVFP4) ·
+[GGUF](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-GGUF)
+
+Haru-122B-A10B-Preview is a full-duplex spoken dialogue model: it listens and speaks at the
+same time, the way people do on a phone call. It is **continually pretrained from
+[Qwen/Qwen3.5-122B-A10B](https://huggingface.co/Qwen/Qwen3.5-122B-A10B)**, a mixture-of-experts
+language model with 122B parameters of which 10B are active per token, and works the same way
+as [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B): every 133 ms it takes one frame of
+the user's audio and produces one frame of its own audio and text.
+
+This is a **preview**, released for research. Weights are in bfloat16 (about 247 GB). For one
+Blackwell GPU (RTX PRO 6000, B200, B300, DGX Spark (GB10)), see the [NVFP4 version](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-NVFP4);
+for a GPU with less memory, the [GGUF](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-GGUF).
+
+<p align="center">
+  <img src="assets/architecture.svg" width="720" alt="Haru architecture: in every 133 ms frame, the user's speech latent, the model's previous text token and its previous speech latent are summed into one position of the language model, whose output predicts the next text token and the next speech latent.">
+</p>
+
+Every 133 ms the user's audio, the model's own audio and its text are summed into one position of
+the language model, which predicts the next text token and, through the MeanFlow head, the next
+audio latent. Haru-122B-A10B-Preview uses the same frame layout as Haru-4B; see the
+[Haru-4B blog post](https://blog.higurashi.ai/melte/haru4b/) for the details.
+
+## Model family
+
+| Model | What it is | Runs with |
+| --- | --- | --- |
+| [Haru-122B-A10B-Preview](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview) | Continually pretrained from Qwen3.5-122B-A10B, then fine-tuned; bfloat16 | `haru_vllm` on one or more GPUs (about 250 GB in total), `haru` |
+| [Haru-122B-A10B-Preview-NVFP4](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-NVFP4) | The same model after quantization-aware training, NVFP4 experts | `haru_vllm` on one Blackwell GPU (RTX PRO 6000, B200, B300, DGX Spark (GB10)) |
+| [Haru-122B-A10B-Preview-GGUF](https://huggingface.co/higurashi-ai/Haru-122B-A10B-Preview-GGUF) | The language model for llama.cpp: the NVFP4 version, and a smaller IQ2_S + IQ4_XS build | `haru_llama`: experts in host memory, the rest on one GPU |
+| [Haru-4B](https://huggingface.co/higurashi-ai/Haru-4B) | Dense 4B pretrained base model | `haru`, `haru_mlx`, `haru_vllm` |
+
+How the 122B weights were made:
+
+1. **Base:** [Qwen/Qwen3.5-122B-A10B](https://huggingface.co/Qwen/Qwen3.5-122B-A10B), a
+   mixture-of-experts language model (122B parameters, 10B active per token).
+2. **Continued pretraining:** the Haru audio parts (audio projections, MeanFlow head, audio
+   codec) are added and the model is further pretrained on spoken dialogue, with the same frame
+   layout and training as Haru-4B. See the [Haru-4B blog post](https://blog.higurashi.ai/melte/haru4b/) ([Japanese](https://blog.higurashi.ai/melte/haru4b-ja/)) for the architecture and the
+   training.
+3. **Supervised fine-tuning for stability:** a short fine-tuning that makes conversations more
+   stable, on 300 hours of synthetic full-duplex dialogue, together with real two-channel
+   conversation recordings. The synthetic dialogue comes from our in-house full-duplex LLM, which
+   writes the script, and our in-house full-duplex TTS model, which voices it. Details will be
+   published later.
+4. **Quantization:** quantization-aware training with the MoE experts in NVFP4 and, for the smaller
+   GGUF build, in IQ2_S + IQ4_XS.
+5. **GGUF:** the language model for llama.cpp, in both formats.
+
+## Usage
+
+The code is at <https://github.com/higurashi-ai/Haru> (version 0.2.0 or later).
+
+With [vLLM-Omni](https://github.com/vllm-project/vllm-omni) and the `haru_vllm` plugin, on GPUs
+that hold about 250 GB in total. The bundled configuration uses 4 GPUs of 80 GB or more (tensor
+parallelism); on one GPU that holds the model, such as a B300, copy it and set `devices: "0"`
+and `tensor_parallel_size: 1`.
+
+```bash
+git clone https://github.com/higurashi-ai/Haru && cd Haru
+pip install vllm==0.32.0 vllm-omni==0.32.0 && pip install -e ./haru -e ./haru_vllm
+vllm serve higurashi-ai/Haru-122B-A10B-Preview --omni --deploy-config "$(python -m haru_vllm.deploy haru_122b)"
+python -m haru.server --backend vllm --vllm-url http://localhost:8000    # web demo
+```
+
+The PyTorch package `haru` also loads it with `--device auto`, which spreads the layers over
+all visible GPUs; that fits the model but is not fast enough for real time.
+
+**Bring your own voice.** Haru ships without voice clips. Give the model a clip of the voice it
+should speak with: one speaker, 3 seconds to 3 minutes, clean speech. Only use voices you have
+the right to use.
+
+## Files
+
+| File | Contents |
+| --- | --- |
+| `model-*.safetensors`, `model.safetensors.index.json` | All weights (bfloat16), in shards |
+| `config.json` | Model configuration |
+| `tokenizer.json`, `tokenizer_config.json` | Text tokenizer |
+| `LICENSE` | Apache License 2.0 |
+| `LICENSE-MIT` | MIT License of the VibeVoice acoustic tokenizer, whose parameters the audio codec holds |
+
+| Tensors | Contents |
+| --- | --- |
+| `lm.*` | Language model (transformers names) |
+| `lm_head.weight` | Output layer (not tied to the embeddings) |
+| `lm.layers.N.mlp.expert_bias` | Router bias, float32 (see below) |
+| `model_audio_proj.*`, `user_audio_proj.*` | Audio input projections |
+| `head.*` | MeanFlow head |
+| `codec.*` | Audio codec |
+| `latent_scale`, `latent_bias` | Latent normalization |
+
+## Architecture
+
+| Part | Details |
+| --- | --- |
+| Language model | Qwen3.5-122B-A10B text backbone: 48 layers (linear attention, with full attention every 4th), hidden size 3072, 256 experts with 8 per token plus a shared expert |
+| Audio codec | VibeVoice acoustic tokenizer, causal, 24 kHz, 3200 samples per latent |
+| Audio head | 4-layer MLP, MeanFlow, 1 sampling step, guidance scale 1 to 2 (default 1.5) |
+| Frame rate | 7.5 Hz |
+
+See the [Haru-4B blog post](https://blog.higurashi.ai/melte/haru4b/) ([Japanese](https://blog.higurashi.ai/melte/haru4b-ja/)) for the architecture and the training.
+
+**Router bias.** Each MoE layer chooses its 8 experts by the router logits **plus a learned
+bias** (`expert_bias`); the mixture weights are the softmax of the **unbiased** logits of the
+chosen experts. The runtime must apply it: without it the model picks other experts than in
+training. The Haru code does.
+
+**Precision.** The PAD and EOP text logits decide when the model starts and stops speaking and
+were trained in float32; the Haru code computes them in float32.
+
+## Limitations
+
+This is a research preview. It holds a natural conversation in several languages, but it is
+not a reliable source of facts and does not follow instructions the way an assistant does. It
+can stop answering in some conversations and stay silent; how it behaves depends a lot on the
+character card and the voice reference, so try several. It can imitate the voice of a
+reference clip; only use voices you have the right to use.
+
+## License
+
+The weights are released under the Apache License 2.0. The audio codec (`codec.*`) holds the
+parameters of the [VibeVoice](https://github.com/microsoft/VibeVoice) acoustic tokenizer,
+Copyright (c) 2025 Microsoft, released under the MIT License (see `LICENSE-MIT`).

@@ -1,0 +1,87 @@
+{
+  "run": "run_A",
+  "id": "arxiv:2612.01740",
+  "slug": "arxiv-2612-01740-c8899504",
+  "kind": "paper",
+  "topic": "Speech Understanding",
+  "title": "Query-Oriented and Reasoning-Aware Perception for Versatile Speech Understanding",
+  "analyzed_week": "2026-W50",
+  "old_total": 75.0,
+  "old_rank": 10,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 65.07,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3222,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3222
+      }
+    ],
+    "prompt_token_count": 48370,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 32250
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 16120
+      }
+    ],
+    "thoughts_token_count": 3894,
+    "total_token_count": 55486
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Bài báo đề xuất **PERE**, một framework hiểu tiếng nói dạng mô-đun tách biệt **Perceiver** (huấn luyện được) và **Reasoner** (bất kỳ off-the-shelf LLM đóng băng nào), tối ưu bằng thuật toán RL **QRPO**. Perceiver học cách chọn khía cạnh âm thanh phù hợp truy vấn và sinh mô tả phục vụ suy luận, giúp PERE vượt trội các SLM trên MMAU, MMSU, MMAR, AIR-Bench và đạt SOTA ở thiết lập open-ended.",
+    "problem": "Các Speech Language Models (SLMs) hiện tại dựa vào *implicit perception* (trả lời trực tiếp, khó giải thích và làm suy giảm năng lực reasoning của LLM backbone do modality gap) hoặc *query-agnostic explicit perception* (sinh caption chung chung, dễ bỏ sót bằng chứng cần cho câu hỏi). Bên cạnh đó, các benchmark hiện hành chủ yếu dùng dạng multiple-choice (MCQ), nơi các lựa chọn sẵn có tạo ra semantic cues khiến mô hình dễ ăn gian bằng option matching thay vì thực sự hiểu tiếng nói, khác xa bối cảnh open-ended thực tế.",
+    "method": "**Kiến trúc PERE** gồm một **Perceiver** (khởi tạo từ SLM) và một **Reasoner** đóng băng (off-the-shelf LLM chỉ nhận text). Từ tín hiệu speech $a_i$, truy vấn $q_i$ (và tùy chọn $O_i$), Perceiver chọn tập tối thiểu các khía cạnh nhận thức $\\hat{\\mathcal{A}}_i$ từ taxonomy 6 chiều $\\mathcal{A}=\\{\\alpha^{\\text{lex}},\\alpha^{\\text{int}},\\alpha^{\\text{emo}},\\alpha^{\\text{pro}},\\alpha^{\\text{flu}},\\alpha^{\\text{spk}}\\}$ (Lexical & Semantic Content, Intent & Pragmatics, Emotion & Affect, Prosody & Delivery, Fluency & Articulation, Speaker Traits) rồi sinh mô tả $\\hat{d}_i$ theo cấu trúc `<aspects>...</aspects><description>...</description>`. Reasoner nhận $(q_i,O_i,\\hat{d}_i)$ để suy luận đáp án cuối cùng. **Tạo dữ liệu**: Từ SpeechCraft thuộc AudioMCQ, tác giả dùng Qwen3-30B-A3B-Instruct-2507 gán nhãn tập khía cạnh tối thiểu $\\mathcal{A}_i$ và viết lại CoT thành mô tả thuần tín hiệu speech $d_i$ (loại bỏ bước suy luận), sau đó lọc bằng reasoning-sufficiency filter $\\mathcal{M}_{\\text{filter}}$ (Qwen2-7B-Instruct) chỉ giữ mẫu suy ra đúng đáp án, rồi chia thành tập yếu $\\mathcal{D}_{\\text{PERE}}^{\\text{weak}}$ và mạnh $\\mathcal{D}_{\\text{PERE}}^{\\text{strong}}$. **Huấn luyện 2 giai đoạn**: (1) *Dual-objective SFT* trên $\\mathcal{D}_{\\text{PERE}}^{\\text{weak}}$ nhân đôi tối ưu $\\mathcal{L}_{\\text{SFT}}(\\theta)=\\mathcal{L}_{\\text{SFT}}^{\\text{perc}}(\\theta)+\\mathcal{L}_{\\text{SFT}}^{\\text{ans}}(\\theta)$, kết hợp sinh `<aspects>/<description>` và giữ khả năng sinh `<answer>` để tránh suy giảm năng lực nghe hiểu; (2) *QRPO* (phát triển từ GRPO) trên $\\mathcal{D}_{\\text{PERE}}^{\\text{strong}}$: lấy mẫu $G=8$ rollouts, chấm thưởng tổng hợp $r_i^g=\\lambda_{\\text{fmt}}R_{\\text{fmt},i}^g+\\lambda_{\\text{asp}}R_{\\text{asp},i}^g+\\lambda_{\\text{rsp}}R_{\\text{rsp},i}^g$ với format reward $R_{\\text{fmt},i}^g\\in\\{0,1\\}$, aspect F1 reward $R_{\\text{asp},i}^g=\\text{F1}(\\hat{\\mathcal{A}}_i^g,\\mathcal{A}_i)$, và response reward $R_{\\text{rsp},i}^g=\\mathbb{I}[\\hat{y}_i^g=y_i]$ từ Reasoner đóng băng, rồi tối ưu clipped surrogate với group-relative advantage $A_i^g=(r_i^g-\\mu_i)/(\\sigma_i+\\delta)$ và phạt KL $\\beta\\mathbb{D}_{\\text{KL}}[\\pi_\\theta\\|\\pi_{\\text{ref}}]$.",
+    "setup": "**Mô hình**: Perceiver mặc định là Qwen2.5-Omni-7B (có thử thêm Qwen2.5-Omni-3B, Qwen2-Audio-Instruct); Reasoner dùng Qwen2-7B-Instruct khi huấn luyện RL và đổi sang Qwen3-30B-A3B-Instruct-2507 khi đánh giá (có thử Gemma-4-26B-A4B-it, Llama-3.2-3B-Instruct). **Dữ liệu & Compute**: $\\mathcal{D}_{\\text{PERE}}^{\\text{weak}}$ gồm 74,475 mẫu (500 val; nhân đôi thành 147,950 train / 1,000 val cho SFT 5 epochs) và $\\mathcal{D}_{\\text{PERE}}^{\\text{strong}}$ gồm 124,051 mẫu (1,000 val cho RL 1 epoch); chạy bfloat16 với DeepSpeed ZeRO-2 trên 16 NVIDIA H100 GPUs, AdamW lr $1\\times10^{-6}$, $G=8$, $\\lambda_{\\text{fmt}}=0.1$, $\\lambda_{\\text{asp}}=0.2$, $\\lambda_{\\text{rsp}}=0.7$, $\\beta=0.05$. **Benchmarks & Baselines**: Đánh giá trên MMAU (speech), MMSU, MMAR (speech), AIR-Bench (speech QA), LongSpeechBench-20s (424 mẫu $\\ge20\\text{ s}$) dưới 3 thiết lập MCQ (Accuracy), Perceiver-blind (Accuracy), và Open-ended (LLM judge Qwen3-30B-A3B-Instruct-2507 thang 1–10) so với 13 SLMs và Qwen3-Captioner + Reasoner.",
+    "results": [
+      "**Conventional MCQ**: PERE đạt 74.47% (MMAU Test-mini), 69.73% (MMAU Test), 63.16% (MMSU Avg: Per. 48.01%, Rea. 80.36%), và 64.93% (MMAR), vượt Qwen2.5-Omni-7B (70.57% / 68.90% / 60.57% / 59.86%) và EvA (68.47% / – / 62.24% / 63.01%).",
+      "**Perceiver-blind setting**: Khi ẩn options khỏi Perceiver, PERE đạt 65.47% (MMAU Test-mini), 60.97% (MMAU Test), 64.14% (MMSU Avg), và 57.14% (MMAR), vượt xa Qwen2.5-Omni-7B (58.86% / 49.77% / 60.50% / 47.96%) và Audio-Reasoner (60.47% / 58.23% / 59.41% / 56.80%).",
+      "**Open-ended setting (thang 1–10)**: PERE đạt SOTA trên mọi bộ kiểm thử với 6.20 (MMAU Test-mini), 5.96 (MMSU Avg), 5.62 (MMAR), và 8.32 (AIR-Bench), vượt Qwen2.5-Omni-7B (5.68 / 5.57 / 5.09 / 7.79) và Audio-Reasoner (5.41 / 5.67 / 5.23 / 6.54).",
+      "**Ablations, Long Audio & Plug-and-play**: PERE vượt cả Fine-tuned Qwen2.5-Omni-7B (72.07% MMAU Test-mini, 59.86% MMAR) và Generic Captions + Reasoner (71.77% / 59.18%); đạt 60.14% trên LongSpeechBench-20s (so với 58.25% Audio-Reasoner); đổi Reasoner sang Gemma-4-26B-A4B-it nâng MMAU Test-mini MCQ lên 75.37% và MMSU perceiver-blind lên 67.61%.",
+      "**Faithfulness & Latency**: Độ trung thực mô tả (thang 1–5) của PERE vượt Qwen2.5-Omni-7B ở cả human eval (3.98 vs 3.26) lẫn model-based eval (4.05–4.54 vs 3.52–4.40). Trên 1 H100 (MMAU), PERE tốn 1.57 s/query (105.24 tokens), nhanh hơn hẳn Generic Captions + Reasoner (20.70 s, 515.79 tokens) nhưng chậm hơn Qwen2.5-Omni-7B end-to-end (0.17 s, 5.53 tokens)."
+    ],
+    "limitations": "PERE hiện chỉ thiết kế cho speech understanding nên khó áp dụng trực tiếp cho âm thanh môi trường hoặc âm nhạc nếu không định nghĩa lại taxonomy khía cạnh. Do suy luận tuần tự qua 2 mô hình, độ trễ (1.57 s vs 0.17 s) và bộ nhớ cao hơn SLM end-to-end. Dữ liệu huấn luyện chỉ đến từ một nguồn duy nhất (SpeechCraft/AudioMCQ), đánh giá con người về độ trung thực chỉ trên 10 đoạn audio, và lỗi nhận thức ở Perceiver sẽ lan truyền thẳng sang Reasoner mà không thể tự sửa. Code và weights chưa được công bố.",
+    "takeaways": "Kỹ sư speech có thể tách riêng bài toán nghe hiểu thành Perceiver chuyên biệt (nhỏ, tối ưu bằng RL dựa trên phản hồi từ LLM) kết hợp Reasoner LLM dạng plug-and-play để tận dụng ngay các LLM suy luận mới nhất mà không cần huấn luyện lại mô-đun âm thanh. Ngoài ra, việc giữ một nhánh answer-preserving SFT là mẹo thực tế quan trọng để tránh sụt giảm năng lực nhận thức khi chuyển SLM sang vai trò mô tả, còn giao thức perceiver-blind/open-ended giúp đánh giá hệ thống sát thực tế hơn MCQ.",
+    "strengths": [
+      "Tách biệt Perceiver-Reasoner, thay LLM plug-and-play không cần retrain",
+      "QRPO gắn chặt nhận thức truy vấn với kết quả suy luận",
+      "Đột phá rõ rệt trên thiết lập perceiver-blind và open-ended",
+      "Ablation toàn diện: paradigm, SFT/RL, reward, long audio, latency",
+      "Mô tả ngắn gọn, trung thực và dễ truy vết lỗi"
+    ],
+    "weaknesses": [
+      "Chưa công bố mã nguồn và trọng số mô hình",
+      "Độ trễ suy luận gấp ~9 lần SLM end-to-end",
+      "Chỉ giới hạn trong speech, chưa hỗ trợ general audio/music",
+      "Lỗi nhận thức của Perceiver lan truyền không thể tự sửa"
+    ],
+    "context": "Weidong Chen, Yayue Deng, Rongjie Huang, Jiankun Zhao, Yuanyuan Wang, Helen M. Meng, Xixin Wu (The Chinese University of Hong Kong) — arXiv preprint (arXiv:2612.01740v1, 1 Dec 2026)."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 4,
+    "technical": 4,
+    "impact": 3,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Dù hướng tách perception-reasoning theo truy vấn đã xuất hiện ở thị giác (như RAPID), đây là công trình đầu tiên đưa mô hình query-oriented và reasoning-aware perception cùng thuật toán RL QRPO (kết hợp aspect selection reward và Reasoner response reward) vào speech understanding.",
+    "credibility": "Nhóm tác giả đến từ phòng lab speech uy tín tại The Chinese University of Hong Kong (Helen M. Meng, Xixin Wu) với báo cáo kỹ thuật rõ ràng, minh bạch prompt và phụ lục, dù hiện mới là arXiv preprint chưa qua peer-review.",
+    "technical": "Phương pháp có thiết kế kỹ thuật chặt chẽ từ khâu lọc dữ liệu bằng reasoning-sufficiency filter, dual-objective SFT chống suy giảm nhận thức, đến tối ưu QRPO dựa trên GRPO kèm phân tích sâu về latency, faithfulness và khả năng tổng quát hóa đa backbone.",
+    "impact": "Kiến trúc plug-and-play Reasoner và giao thức đánh giá open-ended có tiềm năng ứng dụng cao cho hệ thống speech AI, nhưng bị giới hạn điểm tối đa ở 3 vì tài liệu chưa công bố mã nguồn, trọng số hay bằng chứng triển khai/đón nhận thực tế.",
+    "evidence": "Bằng chứng thực nghiệm mạnh trên 4 benchmark lớn và LongSpeechBench-20s dưới 3 thiết lập (MCQ, perceiver-blind, open-ended), có đối chiếu công bằng với shared Reasoner và nhiều ablations chi tiết, chỉ còn hạn chế nhỏ ở cỡ mẫu human evaluation (10 clips) và chưa có code tái lập."
+  },
+  "total": 70.0
+}

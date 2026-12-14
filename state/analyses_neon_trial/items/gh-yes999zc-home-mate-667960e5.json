@@ -1,0 +1,81 @@
+{
+  "id": "gh:yes999zc/home-mate",
+  "slug": "gh-yes999zc-home-mate-667960e5",
+  "kind": "repo",
+  "topic": "Voice Agent",
+  "title": "yes999zc/home-mate",
+  "analyzed_week": "2026-W49",
+  "old_total": 61.3,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 62.24,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3040,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3040
+      }
+    ],
+    "prompt_token_count": 12144,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 12144
+      }
+    ],
+    "thoughts_token_count": 3913,
+    "total_token_count": 19097
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**Home Mate (小瑞)** là hệ thống trợ lý giọng nói edge viết hoàn toàn bằng Pure Rust (`hm-core`) kế nhiệm dự án `rui`, kết hợp giao diện quản trị Vue 3 và kiến trúc đa thiết bị (multi-gateway) dành cho gia đình. Dự án nổi bật nhờ khả năng chạy trực tiếp trên các loa thông minh tài nguyên hạn chế (Xiaomi LX06, Echo Dot 2, Phicomm R1) hoặc chạy tập trung qua Docker NAS để điều phối đồng thời các đầu cuối Linux, ESP32-S3 và Android với cơ chế chuyển đổi linh hoạt giữa half-duplex và full-duplex S2S.",
+    "problem": "Các giải pháp voice assistant thương mại thường phụ thuộc chặt vào đám mây hãng, thiếu quyền tự chủ dữ liệu và khó tận dụng lại phần cứng loa thông minh cũ hoặc kết hợp nhiều loại thiết bị phần cứng khác nhau trong cùng một ngôi nhà. Ngược lại, khi triển khai cục bộ đa phòng, kỹ sư phải giải quyết bài toán xung đột đánh thức giữa nhiều loa, rò rỉ ngữ cảnh hội thoại giữa các phòng, giới hạn RAM nghiêm ngặt trên thiết bị nhúng (128 MB–512 MB) và việc các tác vụ agent dài hạn làm nghẽn tương tác giọng nói tức thời.",
+    "method": "Kiến trúc gồm 3 lớp chính: (1) **Sovereign Edge Brain (`hm-core`)** viết bằng Pure Rust (dùng Tokio, Axum, Rusqlite, RustCrypto, Symphonia, Silero VAD, `sherpa-onnx`, ONNX Runtime, SpeexDSP) kèm Web Console Vue 3 trên cổng `:8930`, có thể chạy độc lập 100% trên loa ARM64/Android hoặc làm hub Docker đa phòng (`linux/amd64`, `linux/arm64`). (2) **Multi-Gateway Isolation (`Northbound Protocol v2`)** chạy trên `8932/tcp` (kèm tự phát hiện LAN `8933/udp`), cho phép một `hm-core` quản lý đồng thời các gateway Linux, ESP32-S3 và Android với lịch sử hội thoại cô lập theo từng thiết bị (có lưu trữ khi kết thúc phiên `退下`), ngưỡng KWS tách biệt theo từng họ phần cứng, cắt lệnh oneshot theo `wake_dur_ms`, phân loại từ khóa (wake / shortcut / retreat) kèm cơ chế playback self-hear veto, media-only ducking, cân chỉnh EQ riêng từng thiết bị và phân xử đánh thức đa phòng (multi-room wake arbitration). (3) **Household Master Brain Delegation** giữ các lượt tương tác nhanh (hỏi đáp, nhạc, nhắc nhở, điều khiển Home Assistant vòng kín có đọc lại trạng thái sau thực thi) tại edge, đồng thời ủy thác bất đồng bộ (`brain.delegate / status / steer / cancel`) các tác vụ nghiên cứu sâu, tổng hợp bản tin và chẩn đoán hệ thống (`skills/home-mate-fleet`) cho một Master Agent bên ngoài (Hermes hoặc chuẩn OpenAI-compatible). Về chế độ hội thoại, mặc định dùng **half-duplex** (VAD/KWS → ASR → LLM → TTS) để tối ưu chi phí và tính ổn định, đồng thời hỗ trợ chuyển tức thời bằng giọng nói sang **full-duplex S2S** (Volcengine Doubao Realtime Voice 3.0 `1.2.6.1` hoặc chuẩn OpenAI-Realtime) nhờ khử vọng HW-ref AEC (7-mic trên Echo Dot 2, HW-ref trên ESP32-S3) và STFT-ERB echo suppression. Hệ thống tích hợp xác thực Household Bearer Token, khóa loopback mặc định trên node Android/R1 độc lập, A/B OTA ký số Ed25519 trên loa Linux và Web-OTA không cần ADB trên Phicomm R1.",
+    "setup": "**Triển khai và phần cứng hỗ trợ:** Yêu cầu chung gồm mạng Wi-Fi `2.4 GHz` cùng LAN và khóa API (đám mây hoặc local chuẩn OpenAI-compatible) cho ASR (`openai-asr` như `FunAudioLLM/SenseVoiceSmall`, `whisper-1`, `whisper-large-v3-turbo`), TTS (`volc` `seed-tts-2.0` hoặc `omni`/`openai_compat` như `tts-1`, `FunAudioLLM/CosyVoice2-0.5B`), LLM (DeepSeek, OpenAI, SiliconFlow, Ollama) và tùy chọn S2S. Các nền tảng hỗ trợ gồm: **Docker Hub** (`home-mate` `v0.7.0`, container non-root `UID 1000 / GID 1001`, cổng `8930/tcp`, `8932/tcp`, `8933/udp`); **Phicomm R1** (firmware gốc `3448` không root, `HomeMate-R1-Installer-v2.6.3.zip` cài APK Core `v0.7.0` + Gateway `v2.6.3` qua `1-sec ADB` đẩy `25 KB` `hm-dl.dex` rồi tải thuần HTTP); **Android 5–16** (`home-mate-gateway-android` `v2.6.3` với bản `full-arm64`, `universal`, `slim`, hỗ trợ chạy All-in-One không cần NAS cùng Companion Core `v0.7.0`, tích hợp KWS offline, Silero VAD và thú cưng pixel `48×48` Xiao Rui gồm `8` trạng thái); **ESP32-S3** (`home-mate-gateway-esp32` `v0.2.0`, `ESP-IDF 6.1`, tối thiểu `16 MB` QIO Flash + `8 MB` OPI PSRAM, 3 bo mạch CHD `3.5\"` / CubeBox `1.54\"` / Headless, nạp qua Chrome/Edge Web Flasher tại `harness.fan/en/flash/` hoặc `esptool`, dùng WakeNet9); **Xiaomi LX06** (`home-mate-gateway-linux` `v0.3.2`, cài theo Scheme A `/data/hm` không sửa SquashFS, bản `256 MB` với `MemTotal >= 180,000 kB` chạy độc lập `hm-core` + `hm-gateway` + `hm-kws`, bản `128 MB` chạy thử nghiệm `--thin` hoặc `--standalone-asr`); **Echo Dot 2 RS03QR** (`512 MB`, mở khóa Bootrom bằng `firebreak` + `emOS`, biên dịch chéo Rust/Zig + Node.js). **Ngôn ngữ:** Tài liệu hỗ trợ tiếng Anh và tiếng Trung; từ khóa đánh thức mặc định là `你好小瑞` trên R1/Android/Linux và `你好小智` trên ESP32-S3 (WakeNet9). **Dataset, baseline và compute huấn luyện:** Không được nêu trong tài liệu.",
+    "results": [
+      "Không có số liệu benchmark định lượng về chất lượng giọng nói (WER, MOS, độ trễ end-to-end, tỷ lệ FAR/FRR của KWS hay hiệu năng AEC): Không được nêu trong tài liệu.",
+      "Xiaomi LX06 phiên bản `128 MB` ở chế độ thử nghiệm `--standalone-asr` không cần NAS còn khoảng `~51 MiB` RAM trống (tài liệu ghi nhận tải cao, có độ trễ, chỉ phù hợp thử nghiệm).",
+      "Quy trình nạp không biên dịch cho Phicomm R1 đẩy tệp `hm-dl.dex` dung lượng `25 KB` và ngắt kết nối ADB trong `1-sec` để hoàn tất cài đặt APK thuần HTTP.",
+      "Tín hiệu cộng đồng và hệ sinh thái: `132` GitHub stars, `17` forks, trải rộng trên `4` repository chính thức hỗ trợ `6` nhóm thiết bị phần cứng (Docker Hub, Phicomm R1, Android, ESP32-S3, Xiaomi LX06, Echo Dot 2)."
+    ],
+    "limitations": "Tài liệu hoàn toàn thiếu các đánh giá thực nghiệm và số liệu đo đạc (độ trễ từng chặng, tỷ lệ đánh thức nhầm/bỏ sót, hiệu quả khử vọng STFT-ERB/AEC, hay so sánh với các hệ thống như Rhasspy/Wyoming hoặc Open-XiaoAI). Dù `hm-core` chạy cục bộ, các thành phần ASR, LLM, TTS và S2S vẫn phụ thuộc vào dịch vụ đám mây hoặc server local chuẩn OpenAI-compatible bên ngoài. Phiên bản LX06 `128 MB` chỉ ở mức thử nghiệm (bỏ qua `hm-kws` cục bộ, buộc phải cấu hình ASR mới nhận diện được từ khóa đánh thức, có độ trễ khi chạy `--standalone-asr`). Việc triển khai trên LX06 đòi hỏi tháo vỏ mở khóa Root SSH qua USB-TTL UART, còn Echo Dot 2 yêu cầu mở khóa Bootrom và tự biên dịch chéo. Ngoài ra, lõi dự án dùng giấy phép `AGPL-3.0-only` (chỉ phần đặc tả giao thức Northbound v2 có thêm `Apache-2.0`) và các loa thương mại bên thứ ba chỉ được hỗ trợ cho mục đích nghiên cứu, thử nghiệm cá nhân.",
+    "takeaways": "Home Mate là một bản tham chiếu kỹ thuật hệ thống (systems engineering) đáng giá cho kỹ sư xây dựng voice agent tại edge: thiết kế tách biệt giao thức Northbound v2 (Apache-2.0) khỏi lõi xử lý Pure Rust, phân tách rõ đường tương tác nhanh half-duplex với chế độ full-duplex S2S theo nhu cầu và ủy thác bất đồng bộ cho Master Agent là mẫu kiến trúc rất thực dụng. Các cơ chế xử lý âm học thực địa như cô lập ngưỡng KWS theo từng họ phần cứng, cắt lệnh oneshot bằng `wake_dur_ms`, self-hear veto và phân xử đa phòng có thể áp dụng trực tiếp khi thiết kế hệ thống smart speaker đa thiết bị. Tuy nhiên, trước khi đưa vào sản xuất hoặc đánh giá chất lượng âm học, kỹ sư cần tự thiết lập bộ benchmark đo độ trễ, tỷ lệ nhận diện từ khóa và hiệu năng AEC trên phần cứng mục tiêu.",
+    "strengths": [
+      "Kiến trúc Pure Rust chạy tốt trên phần cứng hạn chế",
+      "Hệ sinh thái đa gateway rất đa dạng và đồng bộ",
+      "Chuyển đổi linh hoạt half-duplex và full-duplex S2S",
+      "Cơ chế cô lập thiết bị và phân xử đa phòng rõ ràng",
+      "Quy trình cài đặt zero-compile thân thiện cho nhiều thiết bị"
+    ],
+    "weaknesses": [
+      "Không có số liệu benchmark độ trễ hay độ chính xác",
+      "Vẫn phụ thuộc API ngoài cho ASR, LLM và TTS",
+      "Bản LX06 128 MB còn hạn chế và dễ bị trễ",
+      "Giấy phép AGPL-3.0 hạn chế tích hợp thương mại đóng"
+    ],
+    "context": "Phát triển bởi tác giả độc lập `yes999zc` (website chính thức `harness.fan`), phát hành mã nguồn mở trên GitHub bản `v0.7.0` theo giấy phép `AGPL-3.0-only` (đặc tả Northbound v2 kèm `Apache-2.0`)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 3,
+    "evidence": 2
+  },
+  "reasons": {
+    "novelty": "Dự án kết hợp khéo léo lõi Rust edge, giao thức đa gateway Northbound v2, chuyển đổi half-duplex/full-duplex S2S và ủy thác bất đồng bộ cho Master Agent, nhưng vẫn phát triển trên nền tảng tư tưởng của Rhasspy/Wyoming và cộng đồng mod loa hiện có chứ không tạo ra mô hình nghiên cứu hoàn toàn mới.",
+    "credibility": "Tác giả độc lập duy trì hệ sinh thái đa repo có phiên bản rõ ràng (`v0.7.0`, `v2.6.3`, `v0.3.2`, `v0.2.0`), gói phát hành ký số kèm SHA256 và tuyên bố miễn trừ phần cứng minh bạch, dù không đến từ phòng lab lớn hay hội nghị bình duyệt.",
+    "technical": "Chiều sâu kỹ thuật hệ thống nổi bật với lõi Pure Rust tối ưu xuống mức 128–256 MB RAM, tích hợp Silero VAD/Sherpa-ONNX/HW-ref AEC/STFT-ERB, phân xử đa phòng, A/B OTA ký số Ed25519 và cơ chế nạp thuần HTTP 25 KB trên Phicomm R1.",
+    "impact": "Đạt mức độ quan tâm khá trong cộng đồng self-hosted (`132` GitHub stars, `17` forks) và mang lại giá trị thực tiễn cao cho việc tái sử dụng loa thông minh cũ và thiết bị ESP32-S3/Android, dù phạm vi ảnh hưởng còn tập trung ở nhóm người dùng DIY.",
+    "evidence": "Dù có mã nguồn, bản phát hành biên dịch sẵn và hướng dẫn triển khai chi tiết cho nhiều thiết bị, tài liệu không cung cấp bất kỳ benchmark định lượng nào về độ trễ, WER, tỷ lệ KWS hay so sánh với baseline."
+  },
+  "total": 50.0
+}

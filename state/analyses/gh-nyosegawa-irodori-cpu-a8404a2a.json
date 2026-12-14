@@ -1,0 +1,51 @@
+{
+ "id": "gh:nyosegawa/irodori-cpu",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Tối ưu hóa suy luận thuần CPU đa độ chính xác (AVX-512 `f32`/`bf16`/`int8`) cho mô hình Irodori-TTS sẵn có là cải tiến kỹ thuật thiết thực nhưng không phải mô hình hay phương pháp TTS mới.",
+  "credibility": "Dự án mã nguồn mở chính thức từ tác giả của `speech.cpp` với CI, bản phát hành ký số và mã nguồn công khai, nhưng là dự án cá nhân chưa qua bình duyệt và có lỗi ghi ngày đo (12/2026) trong README.",
+  "technical": "Thể hiện năng lực kỹ thuật hệ thống cao khi đạt 7.69 RTFx và 2.0 GiB RAM trên 4 vCPU cho pipeline DiT + codec bằng một binary C++17 độc lập, dù chi tiết kernel không nằm trong README.",
+  "impact": "Mã nguồn mở Apache-2.0 kèm binary sẵn dùng (151 stars, 14 forks) và đã vận hành thực tế trên Muse VM giúp phổ cập TTS tiếng Nhật chất lượng cao trên CPU không cần GPU.",
+  "evidence": "Cung cấp số liệu rõ ràng về RTFx, CER (`qwen3-asr-1.7b`), bộ nhớ đỉnh và so sánh với `speech.cpp` trên cấu hình phần cứng cụ thể, nhưng mới đo trên 20 câu và thiếu đánh giá nghe chủ quan (MOS) hay speaker similarity."
+ },
+ "summary": {
+  "tldr": "**irodori-cpu** là runtime suy luận thuần CPU viết bằng C++17 dành cho mô hình TTS tiếng Nhật **Irodori-TTS** (`v5-Small` và `v5-Small-MF`), đóng gói thành một file nhị phân duy nhất không cần Python hay CUDA. Dự án đạt tốc độ nhanh hơn khoảng 7 lần so với `speech.cpp` trên CPU (lên tới **7.69 RTFx** ở chế độ `int8` trên 4 vCPU AMD EPYC), cho phép triển khai TTS chất lượng cao trên máy chủ không GPU và môi trường agent như Muse.",
+  "problem": "Các mô hình TTS hiện đại dựa trên kiến trúc DiT như Irodori-TTS thường đòi hỏi GPU và môi trường Python/CUDA phức tạp để đạt tốc độ thực tế, trong khi chạy trên CPU qua các runtime tổng quát như `speech.cpp` vẫn quá chậm (chỉ đạt **0.374 RTFx** với `v5-Small-MF` và **0.094 RTFx** với `v5-Small` 40 bước trên 4 vCPU). Nhu cầu thực tế là một công cụ gọn nhẹ, cài đặt đơn giản và đủ nhanh để tổng hợp giọng nói tiếng Nhật trên CPU thường hoặc VM bị giới hạn tài nguyên.",
+  "method": "**irodori-cpu** là runtime suy luận chuyên biệt bằng C++17 cho hệ sinh thái **Irodori-TTS** (gồm mô hình DiT `Aratako/Irodori-TTS-v5-Small` hoặc `v5-Small-MF`, codec `Semantic-DACVAE-Japanese-32dim` và text encoder). Thay vì chạy qua Python, toàn bộ pipeline từ chuẩn hóa văn bản đến tổng hợp sóng âm được thực thi trong một binary duy nhất và đối chiếu đầu ra từng giai đoạn với bản cài đặt chính thức. Điểm cốt lõi về hiệu năng là cơ chế tùy chọn độ chính xác phép nhân ma trận (`--precision`) cho **DiT** và **codec** tận dụng tập lệnh x86-64 AVX-512: chế độ mặc định `f32` cho âm thanh gần bản gốc nhất; `bf16` yêu cầu `AVX512_BF16`; và `int8` yêu cầu `AVX512_VNNI` giúp tăng tốc mạnh và giảm bộ nhớ đỉnh (đổi lại ngữ điệu mang sắc thái như một lượt thu âm khác của cùng câu). Trọng số mô hình dùng định dạng đã chuyển đổi từ `speech.cpp` (mặc định lượng tử hóa `q8_0` khoảng 1.65–1.66 GB, hoặc `:f16` khoảng 2.73–2.75 GB) và dùng chung thư mục lưu trữ cũng như định dạng tệp giọng `.voice.gguf` với `speech.cpp`. Runtime cung cấp 5 lệnh CLI (`say`, `worker`, `voice`, `pull`, `update`), trong đó `worker` giao tiếp qua JSON Lines trên stdin/stdout tương thích trực tiếp với `speech worker`. Với `v5-Small-MF` (không hỗ trợ `voice caption`), người dùng có thể tạo mẫu giọng bằng `v5-Small` trước rồi trích xuất `.voice.gguf` để tái sử dụng. Các chi tiết nội bộ về kernel GEMM, kiến trúc đa luồng cụ thể và bố trí bộ nhớ không được nêu trong tài liệu (được tham chiếu sang `AGENTS.md`).",
+  "setup": "**Nền tảng & Yêu cầu:** Linux x86-64 (`glibc 2.34` trở lên), cài đặt qua script `install.sh` (tự tải model ở lần chạy đầu) hoặc biên dịch từ mã nguồn với CMake và trình biên dịch C++17; bản phát hành có chữ ký số xác thực qua `ssh-keygen` khi chạy `irodori-cpu update`. Hỗ trợ ngôn ngữ **tiếng Nhật** với 2 mô hình: `irodori-tts-v5-mf` (mặc định 4 bước, 1.65 GB `q8_0` / 2.73 GB `f16`) và `irodori-tts-v5` (mặc định 40 bước có guidance, hỗ trợ `voice caption`, 1.66 GB `q8_0` / 2.75 GB `f16`). **Thiết lập benchmark:** Đo trên GCP `c4d-highcpu-4` (AMD EPYC 9B45, 4 vCPU) và Muse VM (AMD EPYC 9D25, giới hạn ~1.5 vCPU) với tập 20 câu (~150 giây âm thanh); baseline là `speech.cpp` worker trên cùng CPU; chỉ số gồm tốc độ sinh âm thanh **RTFx**, tỷ lệ lỗi ký tự **CER** (đánh giá bằng `qwen3-asr-1.7b`) và bộ nhớ đỉnh (GiB).",
+  "results": [
+   "**v5-Small-MF (4 bước, 4 luồng, 4 vCPU EPYC 9B45):** đạt **2.69 RTFx** (`f32`), **4.79 RTFx** (`bf16`) và **7.69 RTFx** (`int8`), nhanh hơn khoảng **7 lần** (`f32`) đến **20.6 lần** (`int8`) so với `speech.cpp` worker (**0.374 RTFx**).",
+   "**v5-Small (40 bước, 4 luồng):** đạt **0.361 RTFx** (`f32`), **0.614 RTFx** (`bf16`) và **0.984 RTFx** (`int8`), vượt trội so với `speech.cpp` worker (**0.094 RTFx**); khi giảm còn **16 bước** đạt **0.800 / 1.369 / 2.205 RTFx** tương ứng `f32 / bf16 / int8`.",
+   "**Môi trường giới hạn CPU (1.5 core, 2 luồng, v5-Small-MF):** đạt **2.00 RTFx** (`f32`), **3.48 RTFx** (`bf16`) và **5.51 RTFx** (`int8`); trên thực tế Muse VM (EPYC 9D25, `int8`, 2 luồng) đạt khoảng **2.2–2.5 RTFx**.",
+   "**Độ chính xác CER (`qwen3-asr-1.7b`, MF / v5-Small):** `f32` đạt **1.74% / 1.00%**, `bf16` đạt **1.82% / 1.08%**, và `int8` đạt **1.24% / 0.91%**.",
+   "**Bộ nhớ đỉnh (v5-Small-MF):** **3.1 GiB** (`f32`), **3.0 GiB** (`bf16`) và giảm xuống còn **2.0 GiB** (`int8`)."
+  ],
+  "limitations": "Không hỗ trợ streaming và không hỗ trợ nói tiếp ngữ cảnh của đoạn âm thanh trước đó; mỗi yêu cầu bị giới hạn tối đa **60 giây** (văn bản dài cần tách từng câu bằng script ngoài `read-aloud.py`). Chỉ hỗ trợ Linux x86-64 (`glibc 2.34+`), hiệu năng phụ thuộc mạnh vào AVX-512 (máy không có AVX-512 chậm hơn vài lần; `bf16` cần `AVX512_BF16`, `int8` cần `AVX512_VNNI`). Bản `v5-Small-MF` không hỗ trợ mô tả giọng bằng văn bản (`voice caption`). Tài liệu chưa có đánh giá chủ quan của người nghe (MOS/CMOS), độ tương đồng người nói hay kiểm thử trên tập câu lớn hơn 20 câu.",
+  "takeaways": "Các kỹ sư triển khai TTS tiếng Nhật trên hạ tầng chi phí thấp có thể chạy mô hình DiT hiện đại hoàn toàn trên CPU với tốc độ vượt xa thời gian thực (tới **7.69 RTFx**, chỉ tốn **2.0 GiB** RAM ở `int8`) mà không cần quản lý stack Python/CUDA. Giao thức `worker` JSON Lines tương thích với `speech.cpp` giúp tích hợp nhanh vào dịch vụ backend hoặc AI agent, tuy nhiên cần chọn CPU hỗ trợ `AVX512_VNNI` và thiết lập `--threads` thấp hơn số vCPU khi chạy trong container có giới hạn quota.",
+  "strengths": [
+   "Tốc độ CPU vượt trội, nhanh gấp 7–20x speech.cpp",
+   "Binary C++17 độc lập, không cần Python hay CUDA",
+   "Tương thích giao thức worker và file giọng speech.cpp",
+   "Hỗ trợ đa độ chính xác f32, bf16, int8 linh hoạt",
+   "Phát hành có chữ ký số và tự động cập nhật an toàn"
+  ],
+  "weaknesses": [
+   "Không hỗ trợ streaming và giới hạn 60 giây/lượt",
+   "Phụ thuộc mạnh vào Linux x86-64 có AVX-512",
+   "Thiếu đánh giá MOS và độ tương đồng giọng nói",
+   "Tài liệu README chưa trình bày chi tiết kernel C++"
+  ],
+  "context": "Phát triển bởi tác giả độc lập **nyosegawa** (tác giả của `speech.cpp`), phát hành mã nguồn mở trên GitHub theo giấy phép Apache License 2.0 (151 stars, 14 forks)."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

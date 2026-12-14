@@ -1,0 +1,81 @@
+{
+  "run": "run_A",
+  "id": "gh:syydaniel/kaikou",
+  "slug": "gh-syydaniel-kaikou-13bb58d2",
+  "kind": "repo",
+  "topic": "TTS",
+  "title": "syydaniel/kaikou",
+  "analyzed_week": "2026-W48",
+  "old_total": 31.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 40.06,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 1755,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 1755
+      }
+    ],
+    "prompt_token_count": 2723,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2723
+      }
+    ],
+    "thoughts_token_count": 2021,
+    "total_token_count": 6499
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**Kaikou (开口)** là một agent skill mã nguồn mở (MIT) dành cho Claude Code và Codex, tự động hóa toàn bộ quy trình voice cloning nội bộ từ khâu thu âm mẫu đến hậu kỳ để loại bỏ cảm giác \"AI flavor\" (AI 味). Thay vì chỉ chỉnh sửa văn bản, công cụ điều phối 7 bước gồm kiểm tra tạp âm, chạy local 3 mô hình TTS mã nguồn mở qua `mlx-audio`, dùng AI nghe lại chọn câu, sửa kịch bản và xử lý âm thanh hậu kỳ.",
+    "problem": "Các mô hình voice cloning mã nguồn mở đã đủ mạnh, nhưng cùng một người nói và cùng một mô hình lại cho chất lượng đầu ra rất chênh lệch. Tài liệu chỉ ra rằng \"mùi AI\" không chỉ nằm ở câu chữ mà còn in hằn trong tín hiệu âm thanh: môi trường thu âm, cách đọc mẫu tham chiếu, cách chọn bản đọc (take), cấu trúc kịch bản và khâu hậu kỳ. Các công cụ khử mùi AI hiện có thường chỉ sửa văn bản, bỏ trống chuỗi xử lý âm thanh đầu-cuối.",
+    "method": "Kaikou đóng gói quy trình sản xuất lời bình thành 7 giai đoạn do AI assistant điều phối thông qua hướng dẫn trong `SKILL.md`, tài liệu quy tắc `docs/` và bộ script trong `tools/`: (1) **Thu âm & tiền xử lý**: thu 5 giây im lặng để đo mức nhiễu nền (noise floor), yêu cầu đổi môi trường nếu không đạt; làm sạch mẫu tham chiếu và khử vang (dereverberation) khi độ vọng lớn. (2) **Thu mẫu theo kịch bản**: ghi âm nhiều phong cách đọc riêng biệt theo mục đích sử dụng gồm giảng giải, trò chuyện, kể chuyện, pha trộn Trung-Anh (code-switching) và mở đầu giàu năng lượng. (3) **Voice cloning cục bộ**: chạy local 3 mô hình mã nguồn mở không có nút điều chỉnh cảm xúc và cho phép dùng thương mại gồm **Qwen3-TTS**, **VoxCPM1.5** và **LongCat-AudioDiT**; sinh âm thanh theo từng câu, mỗi câu tạo 4 phiên bản (takes). (4) **Chọn câu (Take selection)**: sử dụng một AI khác nghe lại và chấm điểm theo thứ tự ưu tiên: phát âm chính xác, độ giống giọng gốc, và sự tự nhiên/hài hòa với câu liền trước và liền sau. (5) **Chỉnh sửa văn bản**: nghe lại bản phối và viết lại các câu nghe rõ chất AI theo các quy tắc thực dụng cho tiếng Trung như viết câu trọn vẹn, ưu tiên từ song âm tiết (双字词), xen kẽ câu ngắn-dài, tiết chế từ cảm thán/cửa miệng và thành ngữ. (6) **Hậu kỳ âm thanh**: thay đổi tốc độ không đổi cao độ (time-stretching without pitch shift), sắp xếp lại khoảng nghỉ theo ngữ nghĩa, cân bằng âm lượng (loudness leveling) từng câu và xử lý nhẹ. (7) **Thiết kế hiệu ứng âm thanh (tùy chọn)**: cung cấp các preset như vang thung lũng, máy ghi âm cũ và nói dưới nước. Điểm mới so với các tool thông thường là đóng gói toàn bộ pipeline sản xuất audio thành agent skill khép kín và có thể nối tiếp với skill chị em **Kazi (卡字)** để căn chỉnh hoạt hình theo lời bình.",
+    "setup": "**Yêu cầu hệ thống**: Máy Mac dùng chip Apple Silicon (chạy 3 mô hình cục bộ qua `mlx-audio`; nền tảng khác xem phương án thay thế trong `tools/doctor.py`). Không cần gọi API trả phí hay kết nối mạng khi suy luận. **Dữ liệu đầu vào**: Khoảng 20 phút ghi âm giọng nói (chỉ cần ứng dụng ghi âm trên điện thoại). **Ngôn ngữ**: Tài liệu tập trung vào tiếng Trung và kịch bản pha trộn Trung-Anh (中英夹杂); danh sách ngôn ngữ hỗ trợ đầy đủ không được nêu trong tài liệu. **Cài đặt & vận hành**: Clone repo vào `~/.claude/skills/kaikou`, cài đặt phụ thuộc qua `pip install -r ~/.claude/skills/kaikou/tools/requirements.txt` và kiểm tra môi trường bằng `python ~/.claude/skills/kaikou/tools/doctor.py`. **Giấy phép**: Repo dùng giấy phép MIT; Qwen3-TTS và VoxCPM dùng Apache-2.0; LongCat-AudioDiT dùng MIT.",
+    "results": [
+      "Không được nêu trong tài liệu: repo không cung cấp bất kỳ chỉ số đánh giá định lượng nào (như WER, MOS, speaker similarity, độ trễ suy luận hay so sánh với baseline).",
+      "Các thông số vận hành cụ thể được nêu trong tài liệu: đo nhiễu nền bằng 5 giây thu im lặng, cần khoảng 20 phút thu âm mẫu, chạy 3 mô hình local với 4 bản sinh (takes) cho mỗi câu.",
+      "Tín hiệu đón nhận cộng đồng trên GitHub: 111 stars và 15 forks tại thời điểm ghi nhận."
+    ],
+    "limitations": "Tài liệu hoàn toàn thiếu đánh giá thực nghiệm, không có số liệu benchmark, bài kiểm tra nghe (human listening test) hay mẫu âm thanh minh họa. Các chi tiết kỹ thuật bên trong bộ công cụ (cách AI nghe lại chấm điểm, thuật toán DSP khử vang hay cân bằng âm lượng) không được mô tả trong README. Hệ thống tối ưu chủ yếu cho Apple Silicon qua `mlx-audio` và bộ quy tắc biên tập kịch bản gắn chặt với đặc thù tiếng Trung. Về đạo đức, tác giả lưu ý cần có sự đồng ý của chủ giọng nói trước khi clone.",
+    "takeaways": "Với các kỹ sư speech và người xây dựng ứng dụng nội dung, Kaikou minh họa một hướng tiếp cận thực tế đáng chú ý: chất lượng giọng clone trong sản phẩm thực không chỉ phụ thuộc vào checkpoint TTS mà chịu chi phối lớn bởi quy trình tiền xử lý, chọn lọc multi-take tự động và hậu kỳ ngữ điệu. Kiến trúc đóng gói pipeline âm thanh thành skill cho coding agent (Claude Code/Codex) là mẫu thiết kế gọn nhẹ để thử nghiệm nhanh quy trình audio production cục bộ không tốn phí API.",
+    "strengths": [
+      "Quy trình end-to-end từ thu âm đến hậu kỳ",
+      "Chạy hoàn toàn local qua mlx-audio, miễn phí API",
+      "Kết hợp 3 mô hình TTS thương mại mã nguồn mở",
+      "Có bước AI nghe lại chọn take tự động",
+      "Mã nguồn mở MIT, dễ tích hợp agent skill"
+    ],
+    "weaknesses": [
+      "Không có benchmark định lượng hay mẫu audio",
+      "Phụ thuộc chính vào phần cứng Apple Silicon",
+      "Thiếu mô tả chi tiết kỹ thuật trong README",
+      "Quy tắc tối ưu kịch bản thiên về tiếng Trung"
+    ],
+    "context": "Phát triển bởi tác giả cá nhân syydaniel trên GitHub (giấy phép MIT, chị em với repo Kazi, đạt 111 stars và 15 forks)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 2,
+    "technical": 2,
+    "impact": 3,
+    "evidence": 1
+  },
+  "reasons": {
+    "novelty": "Ý tưởng đóng gói trọn bộ quy trình sản xuất voice cloning 7 bước thành agent skill cho Claude Code/Codex khá thực dụng và mới mẻ về mặt điều phối, dù từng thành phần TTS và DSP đều dùng kỹ thuật sẵn có.",
+    "credibility": "Dự án đến từ một cá nhân trên GitHub (syydaniel) không có tổ chức nghiên cứu hay thẩm định khoa học, dù mã nguồn công khai rõ ràng và có dự án liên quan là Kazi.",
+    "technical": "Thể hiện tư duy kỹ thuật hệ thống tốt khi ghép 3 mô hình mlx-audio với các bước QC và hậu kỳ, nhưng README không trình bày kiến trúc mới, chi tiết thuật toán chấm điểm hay cấu hình DSP cụ thể.",
+    "impact": "Cung cấp mã nguồn mở MIT hữu ích cho người làm nội dung và người dùng Claude Code muốn tạo lời bình local, với mức đón nhận bước đầu ở mức 111 GitHub stars và 15 forks.",
+    "evidence": "Tài liệu không đưa ra bất kỳ số liệu định lượng, thử nghiệm so sánh baseline, đánh giá người nghe hay bản demo âm thanh nào để chứng minh hiệu quả khử mùi AI."
+  },
+  "total": 31.2
+}

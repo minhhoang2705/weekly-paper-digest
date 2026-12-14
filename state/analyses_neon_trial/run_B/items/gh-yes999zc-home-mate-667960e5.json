@@ -1,0 +1,87 @@
+{
+  "run": "run_B",
+  "id": "gh:yes999zc/home-mate",
+  "slug": "gh-yes999zc-home-mate-667960e5",
+  "kind": "repo",
+  "topic": "Voice Agent",
+  "title": "yes999zc/home-mate",
+  "analyzed_week": "2026-W49",
+  "old_total": 61.3,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 57.53,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "cache_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 10320
+      }
+    ],
+    "cached_content_token_count": 10320,
+    "candidates_token_count": 2488,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2488
+      }
+    ],
+    "prompt_token_count": 12377,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 12377
+      }
+    ],
+    "thoughts_token_count": 3794,
+    "total_token_count": 18659
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**Home Mate (小瑞)** (`yes999zc/home-mate`, v0.7.0) là hệ thống trợ lý giọng nói biên (edge voice brain) viết bằng **pure-Rust** kế nhiệm `rui`, cho phép triển khai hoàn toàn cục bộ trên loa thông minh ARM64 (Echo Dot 2, Xiaomi LX06 256 MB), Android/Phicomm R1 hoặc Docker hub. Dự án nổi bật với kiến trúc cô lập đa gateway (`Northbound Protocol v2`), chế độ mặc định bán song công kết hợp chuyển đổi tức thì sang **Full-Duplex S2S**, và cơ chế ủy thác tác vụ dài hạn sang Household Master Agent.",
+    "problem": "Các hệ thống trợ lý giọng nói gia đình tự vận hành (self-hosted) thường gặp khó khăn khi quản lý đồng thời nhiều thiết bị đầu cuối không đồng nhất (loa Linux tài nguyên hạn chế 128–512 MB RAM, vi điều khiển ESP32-S3, thiết bị Android) mà vẫn đảm bảo độ trễ thấp, trọng tài đánh thức đa phòng (multi-room wake arbitration), chống tự nghe lại khi đang phát (playback self-hear veto) và tách biệt lịch sử hội thoại. Đồng thời, hội thoại thời gian thực full-duplex tốn chi phí cao cho các lệnh thường ngày, trong khi tác vụ nghiên cứu phức tạp dễ gây nghẽn luồng thoại tại biên.",
+    "method": "Home Mate xây dựng kiến trúc ba tầng xoay quanh lõi **Sovereign Edge Brain (`hm-core`)** viết bằng pure-Rust (Tokio, Axum, Rusqlite, Symphonia, RustCrypto) kèm Web Console **Vue 3** (`:8930`): **(1) Edge Voice Pipeline**: Tích hợp xử lý âm thanh và nhận diện từ khóa cục bộ qua `sherpa-onnx`, Microsoft ONNX Runtime, `silero-vad` và `speexdsp`. Pipeline hỗ trợ phân loại từ khóa (wake / shortcut / retreat), cắt lệnh một lượt (`oneshot wake_dur_ms` command slicing), cơ chế từ chối tự nghe khi phát (`playback self-hear veto`), giảm âm lượng riêng cho media (`media-only ducking`), và cân bằng âm thanh (EQ) độc lập từng thiết bị có lưu lịch sử cấu hình. Mặc định hệ thống chạy **half-duplex** cho các lượt hỏi đáp nhanh và điều khiển Home Assistant khép kín (bắt buộc đọc lại trạng thái sau thực thi); khi cần, người dùng ra lệnh giọng nói (\"开启聊天模式\" / \"开启全双工\", thoát bằng \"退下吧\") để chuyển sang **Full-Duplex S2S** (Volcengine Doubao Realtime Voice 3.0 `1.2.6.1` hoặc máy chủ tương thích OpenAI-Realtime), kết hợp triệt vọng tham chiếu phần cứng (**HW-ref AEC**) và **STFT-ERB** trên phần cứng hỗ trợ (Echo Dot 2 7-mic, ESP32-S3). **(2) Multi-Gateway Isolation (`Northbound Protocol v2`)**: Đặc tả giao thức cấp phép Apache-2.0 (`frames.rs`, `negotiation.rs`, cổng TCP `:8932`, khám phá LAN UDP `:8933`) cho phép một `hm-core` quản lý đồng thời node Linux, ESP32-S3 và Android với phiên hội thoại tách biệt, ngưỡng nhạy KWS riêng theo từng dòng phần cứng và trọng tài đánh thức đa phòng. **(3) Household Master Brain**: Ủy thác bất đồng bộ tác vụ dài hạn (nghiên cứu, điểm tin, kiểm tra đội thiết bị `skills/home-mate-fleet`) sang Master Agent (Hermes hoặc OpenAI-compatible) qua `brain.delegate / status / steer / cancel` mà không chặn luồng thoại biên.",
+    "setup": "Hệ thống hỗ trợ triển khai zero-compile qua Docker (`ghcr.io/yes999zc/home-mate:latest`, đa kiến trúc `linux/amd64` + `linux/arm64`, chạy non-root UID 1000 / GID 1001, cổng `8930/tcp`, `8932/tcp`, `8933/udp`), APK ký sẵn cho Android 5–16 và Phicomm R1 (`HomeMate-R1-Installer-v2.6.3.zip` dùng ADB 1 giây đẩy `hm-dl.dex` 25 KB rồi cài qua HTTP thuần), Web Flasher (`harness.fan/en/flash/`) cho ESP32-S3 (yêu cầu tối thiểu **16 MB QIO Flash + 8 MB OPI PSRAM**, `ESP-IDF 6.1`), và script SSH cho Xiaomi LX06 hoặc build Rust/Zig + `emOS` + `firebreak` cho Echo Dot 2. Các dịch vụ thoại cấu hình qua Web Console hỗ trợ API chuẩn OpenAI-compatible hoặc cục bộ: **ASR** (`openai-asr`, ví dụ `FunAudioLLM/SenseVoiceSmall`, `whisper-1`), **TTS** (`volc` `seed-tts-2.0` hoặc `omni` như `tts-1`, `CosyVoice2-0.5B`), **LLM** (DeepSeek, OpenAI, Ollama) và **S2S** tùy chọn. Từ khóa mặc định là `你好小瑞` (R1/Android/Linux) và `你好小智` (ESP32-S3 WakeNet9). Bảo mật gồm Household Bearer Token, khóa loopback mặc định cho node độc lập, và A/B OTA ký Ed25519 trên Linux.",
+    "results": [
+      "Tài liệu là README hướng dẫn triển khai; **không công bố bất kỳ benchmark định lượng nào** về WER, MOS, độ trễ end-to-end, RTF, tỷ lệ báo động giả KWS (FAR/FRR) hay hiệu năng triệt vọng AEC (ERLE) so với các baseline.",
+      "**Ràng buộc tài nguyên phần cứng thực nghiệm**: `hm-core` chạy độc lập hoàn toàn trên loa **Echo Dot 2 (512 MB RAM)** và **Xiaomi LX06 bản 256 MB** (`MemTotal >= 180,000 kB`) với dual-wake; trên **LX06 bản 128 MB** (`< 180,000 kB`), chế độ thử nghiệm `--standalone-asr` chỉ còn **~51 MiB free RAM** (độ trễ cao, chỉ để thử nghiệm) và khuyến nghị chạy `--thin` nối về NAS Core.",
+      "**Hệ sinh thái đa nền tảng đã phát hành**: Gồm `home-mate` (`v0.7.0`), `home-mate-gateway-android` (`v2.6.3`, Android 5–16, kèm Xiao Rui 48×48 Pixel Desktop Pet), `home-mate-gateway-linux` (`v0.3.2`) và `home-mate-gateway-esp32` (`v0.2.0`, 3 bo mạch CHD 3.5\" / CubeBox 1.54\" / Headless).",
+      "**Tín hiệu cộng đồng trên GitHub**: Kho mã nguồn đạt **132 stars** và **17 forks**, có đóng góp xác thực phần cứng thực tế từ cộng đồng cho lô LX06 128 MB (`@jiantongzh`)."
+    ],
+    "limitations": "Tài liệu thiếu hoàn toàn đánh giá thực nghiệm định lượng (độ trễ từng chặng VAD/ASR/LLM/TTS, độ chính xác trọng tài đánh thức đa phòng, mức tiêu thụ CPU/RAM khi tải nhiều gateway). Việc tận dụng loa thương mại đòi hỏi thao tác phần cứng phức tạp (mở vỏ + cáp USB-TTL UART trên LX06; mở khóa Bootrom bằng `firebreak` trên Echo Dot 2) và chỉ hỗ trợ Wi-Fi 2.4 GHz. Bản LX06 128 MB phải bỏ `hm-kws` cục bộ và phụ thuộc hoàn toàn vào luồng VAD → ASR để kích hoạt, trong khi phần lớn mô hình ASR/LLM/TTS vẫn dựa vào API đám mây hoặc máy chủ ngoài.",
+    "takeaways": "Với kỹ sư hệ thống thoại nhúng, Home Mate là tham chiếu kiến trúc thực tiễn tốt về cách xây dựng lõi điều phối giọng nói gọn nhẹ bằng **pure-Rust** vận hành ổn định trong ngưỡng 256–512 MB RAM và chuẩn hóa giao tiếp đa thiết bị qua giao thức tách biệt (`Northbound Protocol v2`, Apache-2.0). Thiết kế lai **half-duplex mặc định + on-demand Full-Duplex S2S** kết hợp ủy thác tác vụ bất đồng bộ sang Master Agent là mẫu kiến trúc đáng tham khảo để cân bằng chi phí API, tính ổn định khi điều khiển nhà thông minh và trải nghiệm hội thoại tự nhiên.",
+    "strengths": [
+      "Lõi pure-Rust nhẹ chạy trên loa 256 MB",
+      "Kiến trúc đa gateway cô lập (Northbound v2)\"",
+      "Chuyển đổi linh hoạt Half-Duplex và S2S Full-Duplex",
+      "Triển khai zero-compile qua Docker, APK, Web Flasher"
+    ],
+    "weaknesses": [
+      "Không có số liệu benchmark độ trễ, WER, AEC",
+      "Phụ thuộc loa bên thứ ba cần mở khóa phức tạp",
+      "Giấy phép AGPL-3.0 hạn chế tích hợp đóng"
+    ],
+    "context": "Phát triển bởi tác giả độc lập yes999zc (website chính thức harness.fan); phát hành mã nguồn mở trên GitHub (v0.7.0, giấy phép AGPL-3.0 cho lõi và Apache-2.0 cho đặc tả Northbound Protocol v2)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 3,
+    "evidence": 2
+  },
+  "reasons": {
+    "novelty": "Dự án kết hợp tốt các thành phần đã biết (sherpa-onnx, Silero VAD, Home Assistant, S2S realtime) thành một kiến trúc pure-Rust đa gateway hoàn chỉnh kế thừa từ Rhasspy/Wyoming/rui, mang tính tích hợp hệ thống cao hơn là đột phá thuật toán mới.",
+    "credibility": "Tác giả độc lập yes999zc duy trì hệ sinh thái đa repo có cấu trúc rõ ràng, phát hành nhị phân ký sẵn, giấy phép minh bạch (AGPL-3.0 và Apache-2.0) cùng tuyên bố miễn trừ phần cứng rõ ràng, dù không thuộc phòng lab nghiên cứu hay hội nghị phản biện.",
+    "technical": "Chiều sâu kỹ thuật hệ thống nổi bật: lõi pure-Rust chạy độc lập trên loa 256–512 MB RAM, giao thức Northbound v2 với trọng tài đa phòng và ngưỡng KWS theo dòng thiết bị, triệt vọng HW-ref AEC/STFT-ERB, A/B OTA ký Ed25519 và cài đặt R1 qua ADB 1 giây + HTTP thuần.",
+    "impact": "Mã nguồn mở cùng các gói cài đặt zero-compile (Docker, APK, Web Flasher) giúp dễ tiếp cận cho cộng đồng self-hosted, nhưng mức độ phổ biến thực tế vẫn ở giai đoạn đầu (132 GitHub stars, 17 forks) và tập trung vào ngách phần cứng DIY.",
+    "evidence": "Tài liệu chỉ dừng ở hướng dẫn cài đặt và mô tả tính năng, không cung cấp bất kỳ bảng benchmark, số liệu độ trễ, WER, độ chính xác KWS/AEC hay đánh giá so sánh định lượng nào."
+  },
+  "total": 50.0
+}

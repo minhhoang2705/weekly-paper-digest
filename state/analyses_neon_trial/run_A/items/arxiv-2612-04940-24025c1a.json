@@ -1,0 +1,86 @@
+{
+  "run": "run_A",
+  "id": "arxiv:2612.04940",
+  "slug": "arxiv-2612-04940-24025c1a",
+  "kind": "paper",
+  "topic": "TTS",
+  "title": "2D Learned Speech Compression with Content-Adaptive Time-Frequency Modeling",
+  "analyzed_week": "2026-W50",
+  "old_total": 66.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 81.37,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3355,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3355
+      }
+    ],
+    "prompt_token_count": 33556,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 23676
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 9880
+      }
+    ],
+    "thoughts_token_count": 5162,
+    "total_token_count": 42073
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**CA2D** là một neural speech codec (69M tham số) mô hình hóa nén tiếng nói như bài toán **learned image compression (LIC) 2D** trực tiếp trên trường thời gian-tần số complex STFT. Cách tiếp cận này biến sampling rate thành thuộc tính độ phân giải trục tần số, giúp một mô hình duy nhất hoạt động tự nhiên ở 16, 24 và 48 kHz mà không cần nhánh riêng, đạt chất lượng ngang hoặc vượt các codec 1–6 kbps ngay ở mức ~800 bps.",
+    "problem": "Hầu hết neural audio codec (SoundStream, EnCodec, DAC, BigCodec) biểu diễn tiếng nói như chuỗi 1D theo thời gian, gộp tần số vào chiều kênh ẩn nên không bảo toàn cấu trúc thời gian-tần số và khó mở rộng đa sampling rate (buộc đổi frame rate, downsample hoặc huấn luyện lại). Ngay cả các codec miền tần số (MDCTCodec, FreqCodec, UniSRCodec) vẫn cố định trục tần số theo một sampling rate. Ngoài ra, ở bitrate siêu thấp (<1 kbps), thứ tự quét cố định trên miền 2D bất đối xứng kém hiệu quả, cơ chế entropy skipping dễ gây mất ổn định bitrate, và header đa luồng tạo overhead lớn.",
+    "method": "CA2D biểu diễn waveform $x$ ở tần số lấy mẫu $f_s$ bằng complex STFT (cửa sổ Hann) thành trường 2D 3 kênh $X \\in \\mathbb{R}^{3 \\times F \\times T}$ gồm log-magnitude, phần thực và phần ảo. Tham số (FFT, hop) được tỉ lệ theo $f_s$: (510, 160) ở 16 kHz, (766, 240) ở 24 kHz và (1534, 480) ở 48 kHz, giữ nguyên độ phân giải vật lý ~31.3 Hz/bin và 10 ms/frame ($F$ tăng tương ứng 256, 384, 768 còn $T$ chỉ phụ thuộc độ dài). Kiến trúc nén kế thừa **CMIC** gồm các lớp tích chập cục bộ và **Content-Adaptive Mamba**: trên latent $Y \\in \\mathbb{R}^{C \\times F \\times T}$, một codebook khả huấn gom cụm phần tử theo độ tương đồng để tạo hoán vị thích nghi nội dung $\\pi_k = \\mathcal{O}_k(Y_k)$, cho $Y'_k = \\text{Mamba}_k(\\pi_k(Y_k))$ rồi khôi phục không gian $Y_{k+1} = \\pi_k^{-1}(Y'_k)$, tránh thiên kiến raster scan cố định. Về **Reliable Entropy Skip**, hyperprior dự đoán $(\\mu_n, \\sigma_n)$ và bỏ qua residual $r_n = y_n - \\mu_n$ khi $s_n = \\mathbf{1}(\\sigma_n \\le \\tau_\\sigma) = 1$. Khác với ECC dùng masked-likelihood $R_{\\text{skip}}$ làm mất gradient giám sát $\\mu_n, \\sigma_n$ tại vị trí bỏ qua (gây lệch phân phối và vọt bitrate), CA2D dùng **full-likelihood training** $R_y = -\\sum_n \\log_2 p_{\\hat{y}_n}(\\hat{y}_n \\mid \\mu_n, \\sigma_n)$ kết hợp chiến lược **generalization-before-skip** (chỉ bật skip khi fine-tune sau hội tụ), đạt tỷ lệ skip ~98% ổn định. Cuối cùng, **Efficient Bitstream Merging** gộp 11 luồng arithmetic coding (mỗi luồng tốn header 32-bit, gây overhead ~138 bps = 13.8% ở 1 kbps cho đoạn 2.55 s) thành 1 luồng duy nhất với quy ước kết thúc 8-bit, giảm overhead xuống ~3.14 bps. Hàm mục tiêu là $\\mathcal{L} = R + \\lambda D + \\lambda_{\\text{ortho}} L_{\\text{ortho}}$ với $D = \\lambda_t \\mathcal{L}_t + \\lambda_f \\mathcal{L}_f + \\lambda_{\\text{adv}} \\mathcal{L}_{\\text{adv}} + \\lambda_{\\text{feat}} \\mathcal{L}_{\\text{feat}}$ ($\\lambda_t=1.0, \\lambda_f=1.0, \\lambda_{\\text{adv}}=1/9, \\lambda_{\\text{feat}}=100/9, \\lambda_{\\text{ortho}}=0.1, \\lambda \\in \\{0.08, 0.15, 0.2, 0.3\\}$) cùng multi-scale STFT discriminator. Huấn luyện gồm 3 pha: pretrain 16 kHz (400k iter), joint multi-rate 16/24/48 kHz (90k iter, batch lớn hơn ở rate thấp để tăng trọng số tần số thấp), và fine-tune bật skip (30k iter, Adam lr $3 \\times 10^{-4}$).",
+    "setup": "**Dữ liệu**: LibriTTS (16 và 24 kHz, official split) và VCTK (48 kHz, split `badayvedat/VCTK`). Tập test gồm: full 16 kHz (8,866 utterances LibriTTS cắt về $1.28n - 0.01$ s do downsampling thời gian $128\\times$); tập đa sampling rate (1,000 clip 2.55 s mỗi mức 16/24/48 kHz); tập đa độ dài (1,000 clip LibriTTS cắt từ 2.55 s đến 7.67 s). **Baselines**: DAC, BigCodec, MagiCodec, FocalCodec, WavTokenizer, EnCodec, MimiCodec, FlowDec, ECC và MDCTCodec. **Chỉ số**: LSD, LSD-HF, MCD, PESQ (16 kHz), ViSQOL-S (16 kHz), ViSQOL-A (24/48 kHz), F0 Corr., F0 RMSE, STOI, ESTOI, PEAQ-ODG, 2fmodel; đánh giá chủ quan **MUSHRA** (10 người nghe, 4 mẫu 2.55 s/rate). **Hiệu năng đo trên NVIDIA 4090**: 69M tham số cố định; MACs/s tăng theo độ phân giải (29G @ 16 kHz, 44G @ 24 kHz, 88G @ 48 kHz); bộ nhớ GPU lần lượt 418, 757 và 1229 MB. Bitrate của CA2D và ECC đo trực tiếp từ bitstream thực tế.",
+    "results": [
+      "**16 kHz (full LibriTTS, 8,866 mẫu)**: Ở 832 bps, CA2D đạt PESQ 2.537, ViSQOL-S 4.240, MCD 6.53, F0 Corr. 0.900, F0 RMSE 114.2—vượt BigCodec (1040 bps, 159M params: PESQ 2.521, ViSQOL-S 4.225, F0 RMSE 121.6) và MagiCodec (850 bps: PESQ 2.368, ViSQOL-S 4.134); ở 505 bps đạt PESQ 2.234, ViSQOL-S 3.991; ở 1000 bps đạt PESQ 2.640, ViSQOL-S 4.324. So với neo DAC, CA2D giảm 81.37% bitrate theo PESQ và 75.66% theo ViSQOL-S (ECC: 81.61% và 72.36%).",
+      "**24 kHz (1,000 clip 2.55 s)**: CA2D (494–1022 bps) vượt DAC, EnCodec và MimiCodec ở mọi mức dưới 1600 bps; tại 1022 bps đạt ViSQOL-A 4.217, STOI 0.934, 2fmodel 48.64 so với MimiCodec 1100 bps (3.761 / 0.903 / 31.75) và DAC 1500 bps (3.929 / 0.855 / 37.02).",
+      "**48 kHz (1,000 clip 2.55 s)**: CA2D tại 978 bps đạt LSD 8.10, LSD-HF 8.11, ViSQOL-A 4.154, 2fmodel 52.91, vượt toàn bộ dải 3–7.5 kbps của FlowDec (7500 bps: ViSQOL-A 3.758, 2fmodel 50.86) và tiệm cận MDCTCodec 6000 bps (4.279 / 56.96) với ~1/6 bitrate và 88G MACs/s (so với 4.5–5.4T MACs/s của FlowDec).",
+      "**Đánh giá chủ quan MUSHRA (10 người nghe)**: 16 kHz CA2D đạt 92.50 (837.6 bps), ngang hidden reference (92.42) và vượt ECC (92.00 @ 952.3 bps), BigCodec (89.67); 24 kHz đạt 91.92 (853.5 bps) vượt xa MimiCodec (75.22), WavTokenizer (67.50); 48 kHz đạt 93.39 (789 bps), sát MDCTCodec 6000 bps (94.53) và vượt FlowDec 6000 bps (90.25).",
+      "**Ablation & đa độ dài**: Bật entropy skip tăng tới +0.10 PESQ ở ~500 bps (2.234 vs 2.134) và +0.09 PESQ ở ~1 kbps (2.640 vs 2.550); trên ECC tái lập, sửa sang full-likelihood loại bỏ hoàn toàn lỗi vọt bitrate khi tắt skip lúc inference (từ 3033 -> 23225 bps xuống còn 3023 -> 3029 bps). Content-adaptive token organization ở 48 kHz (không skip) đạt ViSQOL-A 4.011, STOI 0.890 (852 bps) vượt quét cố định (3.967, 0.876 @ 819 bps). Chất lượng ổn định xuyên suốt độ dài 2.55–7.67 s."
+    ],
+    "limitations": "Mô hình mới chỉ huấn luyện và đánh giá trên tiếng nói sạch (LibriTTS, VCTK), chưa kiểm chứng trên âm thanh tổng quát/âm nhạc hay môi trường nhiễu. Kiến trúc hiện không hỗ trợ streaming/real-time (downsampling thời gian $128\\times$ yêu cầu đệm/cắt bội số 1.28 s và chưa báo cáo RTF/độ trễ). Mỗi điểm bitrate $\\lambda$ vẫn cần một mô hình riêng (chỉ thống nhất đa sampling rate ở một $\\lambda$ cố định), chi phí tính toán tăng theo sampling rate, bài test MUSHRA có quy mô nhỏ (10 người nghe, 4 mẫu/rate), và tài liệu chưa công bố mã nguồn, trọng số hay bản demo nghe thử.",
+    "takeaways": "Kỹ sư speech codec có thể khai thác trực tiếp kho công cụ learned image compression (hyperprior, CMIC, entropy coding) cho miền complex STFT để xây dựng codec đa sampling rate gọn nhẹ mà không phải thiết kế nhánh riêng. Phân tích về lỗi mất giám sát gradient trong masked-likelihood entropy skipping và kỹ thuật gộp bitstream 8-bit là hai bài học kỹ thuật thực tiễn có thể áp dụng ngay cho mọi neural codec dùng mô hình entropy xác suất ở dải siêu thấp (<1 kbps).",
+    "strengths": [
+      "Mô hình hóa 2D STFT thống nhất 16/24/48 kHz",
+      "Gọn nhẹ (69M params), chất lượng cao ở ~800 bps",
+      "Chẩn đoán và sửa triệt để lỗi entropy skipping",
+      "Gộp bitstream giảm overhead từ 138 xuống 3.14 bps"
+    ],
+    "weaknesses": [
+      "Chưa công bố mã nguồn, trọng số hoặc demo",
+      "Không hỗ trợ streaming, downsampling $128\\times$",
+      "Cần mô hình riêng cho từng mức bitrate $\\lambda$",
+      "Chỉ đánh giá tiếng nói sạch, MUSHRA quy mô nhỏ"
+    ],
+    "context": "Yuhan Liu, Jun Xu, Fengxi Zhang, Zhengxue Cheng, Li Song (Shanghai Jiao Tong University) — arXiv preprint (arXiv:2612.04940v1, 3 Dec 2026)."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 3,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Đề xuất hướng tiếp cận nén tiếng nói 2D trên complex STFT với trục tần số co giãn theo sampling rate kết hợp phân tích nguyên nhân toán học và khắc phục lỗi masked-likelihood trong entropy skipping, dù vẫn dựa trên nền tảng CMIC và hyperprior có sẵn.",
+    "credibility": "Tác giả thuộc nhóm nghiên cứu uy tín về nén tín hiệu tại Shanghai Jiao Tong University, nhưng bài báo mới ở dạng arXiv preprint chưa qua bình duyệt và không kèm mã nguồn hay trọng số để kiểm chứng độc lập.",
+    "technical": "Thiết kế kiến trúc, phân tích gradient cho full-likelihood entropy skip (kiểm chứng cả trên ECC) và tối ưu bitstream merging đều chặt chẽ, nhưng vẫn thiếu phân tích độ trễ/RTF thực tế và chưa hỗ trợ đa bitrate trong cùng một mô hình.",
+    "impact": "Hiệu quả nén siêu thấp đa sampling rate (~800 bps cho 48 kHz) rất hứa hẹn cho nghiên cứu codec, nhưng bị giới hạn tối đa 3 điểm do không có mã nguồn/trọng số mở, không có demo công khai và chưa hỗ trợ triển khai streaming/real-time.",
+    "evidence": "Thực nghiệm toàn diện trên 3 mức sampling rate với 10 baseline mạnh, kiểm tra đa độ dài, ablation đầy đủ và có đánh giá chủ quan MUSHRA; chưa đạt 5 điểm do MUSHRA chỉ có 10 người nghe/4 mẫu mỗi rate, thiếu benchmark âm thanh tổng quát/RTF và không có artifact công khai."
+  },
+  "total": 66.2
+}

@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.10891",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Cơ chế ASR 3 luồng so le kết hợp gộp LCS append-only ở nhịp 160ms cùng đầu dự đoán xác suất nói tiếp dạng hazard đa khung thời gian cho chính sách chờ thích ứng là cải tiến rõ nét so với các bộ dự đoán trạng thái plug-and-play trước đó.",
+  "credibility": "Nhóm tác giả từ Shanghai Jiao Tong University và Ant Group có uy tín trong lĩnh vực speech LLM, trình bày minh bạch hạn chế và vấn đề đạo đức, nhưng tài liệu hiện mới ở dạng arXiv preprint chưa qua phản biện.",
+  "technical": "Kiến trúc streaming chặt chẽ với căn chỉnh thời gian 160ms, pipeline gán nhãn và tổng hợp dữ liệu chú trọng tính nhân quả, state machine tách biệt rõ ràng và phân tích chi phí tính toán/song song hóa chi tiết.",
+  "impact": "Ý tưởng rất thiết thực cho voice agent full-duplex và đã chứng minh RTF 0.54 trên L20, nhưng bị giới hạn ở mức 3 điểm do chưa phát hành mã nguồn, trọng số, demo công khai hay dữ liệu chuẩn để cộng đồng tái sử dụng.",
+  "evidence": "Thực nghiệm phong phú trên 6 tập hội thoại liên tục và Full-Duplex-Bench-zh so với 5 baseline mạnh kèm ablation và phân tích độ nhạy, nhưng thiếu đánh giá vòng kín với người dùng và tập dữ liệu thật mang tính nội bộ."
+ },
+ "summary": {
+  "tldr": "RoCS-Turn là mô-đun dự đoán trạng thái tương tác dạng streaming (plug-and-play) cho hệ thống đối thoại full-duplex, kết hợp đặc trưng âm thanh cục bộ, ngữ cảnh văn bản ASR đa luồng so le và đầu dự đoán xác suất nói tiếp (resumption head). Mô hình hoạt động theo từng chunk 160ms, giải quyết lỗi cướp lời khi người dùng ngập ngừng và giảm mạnh báo động giả trên dữ liệu hội thoại thực tế so với các mô hình mã nguồn mở.",
+  "problem": "Các mô-đun dự đoán trạng thái turn-taking hiện tại phụ thuộc quá mức vào tín hiệu âm thanh và bỏ qua ngữ cảnh hội thoại, khiến hành vi giống VAD thông thường: dễ ngắt lời sớm khi người dùng tạm dừng giữa câu (within-turn pause) và quá nhạy với tiếng ồn nền. Đồng thời, việc huấn luyện và đánh giá dựa nhiều vào dữ liệu tổng hợp hoặc các mẫu sự kiện đơn lẻ tạo ra kết quả lạc quan giả tạo, suy giảm mạnh khi triển khai trong đối thoại tự phát đa lượt thực tế.",
+  "method": "RoCS-Turn chia luồng âm thanh đầu vào thành các chunk không chồng lấn $\\Delta=160\\text{ms}$ để dự đoán 5 trạng thái: `idle`, `nonidle`, `backchannel`, `complete`, `incomplete`. Hệ thống gồm 4 thành phần chính: (1) **Streaming Acoustic Encoding**: dùng `MOSS-Audio-Tokenizer` (đóng băng, có cache streaming $\\mathcal{C}_t^A$) trích xuất $a_t \\in \\mathbb{R}^{768}$ và chiếu qua MLP vào không gian LLM; (2) **Staggered Multi-Stream ASR**: chạy 3 luồng `Paraformer-zh-streaming` độc lập (chunk 480ms, look-ahead 180ms) lệch pha $o_k=k\\Delta$ ($k\\in\\{0,1,2\\}$) để cập nhật văn bản mỗi 160ms, gộp tăng dần bằng LCS dạng append-only: $\\delta T_t = \\text{NewSuffix}_{\\text{LCS}}(G_{t-1}, \\text{Norm}(C_t^{(k)}))$ và $G_t = G_{t-1} \\oplus \\delta T_t$; (3) **Contextual State Prediction**: dùng `Qwen3-1.7B` (đóng băng backbone, huấn luyện LoRA rank 16, $\\alpha=32$) với KV-cache, đầu vào $U_t = [\\text{Pro}(a_t); \\text{Emb}(\\delta T_t); \\text{Emb}(b_t)]$ ($b_t$ mã hóa độ dài khoảng lặng thành 5 bin), huấn luyện bằng loss có trọng số lớp (0.5, 1.0, 3.0, 3.0, 2.5) với dịch nhãn 1 chunk (look-ahead 160ms); (4) **Speech Resumption Modeling & Adaptive Waiting**: đầu MLP phụ trên $h_t \\in \\mathbb{R}^{2048}$ (đóng băng backbone) dự đoán conditional interval hazards $\\lambda_{t,j}=\\text{sigmoid}(v_{t,j})$ cho 3 mốc $(H_1,H_2,H_3)=(320,640,1280)\\text{ms}$ và xác suất tích lũy $q_{t,j}=1-\\prod_{i=1}^j(1-\\lambda_{t,i})$ qua masked BCE. Khi suy luận, non-speech gate xóa văn bản ASR nếu bước trước là `idle` và RMS 480ms dưới -40 dBFS; state machine mặc định chờ 8 chunk (1.28s) sau `incomplete`, nhưng sẽ gia hạn chờ nếu $q_{t,2}\\ge\\theta$ ($\\theta=0.7$, tối đa $C=16$ chunk = 2.56s). Dữ liệu được xây dựng qua pipeline gán nhãn tự động (VibeVoice, DeepSeek-V4-Flash/Pro, Kimi-K3-256K, Qwen3-0.6B-forced-aligner, MOSS-Transcribe-Diarize) kết hợp tổng hợp đối thoại (CosyVoice3, gpuRIR, nhiễu AISHELL-1/2, RealMAN, DNS).",
+  "setup": "Tập huấn luyện tiếng Quan Thoại gồm 6,090.55 giờ (259,270 mẫu) từ tập công khai (`SmoothConv`, `DuplexConv`), tổng hợp (`Dialogue_syn`, `Dialogue_noise` với SIR 3–5 dB, SNR 5–12.5 dB) và ghi âm thực tế nội bộ (`Medical`, `Voice_Assistant`); 3 trạng thái hiếm chiếm 3.77%. Đánh giá trên 6 tập đối thoại liên tục (trung bình 21.63–86.09 sự kiện/mẫu) và `Full-Duplex-Bench-zh`. So sánh với 5 baseline: `Easy-Turn`, `smart-turn-v3.2`, `SoulX-Duplug`, `X2-Turn`, `Lychee-FD` (thêm `Freeze-Omni` trên Full-Duplex-Bench-zh). Chỉ số gồm F1 mức chunk ($\\pm 1$ chunk cho `complete`/`incomplete`) và mức sự kiện (IR, TR, Latency, FC, FI) trên 6 loại sự kiện. Huấn luyện 15 epoch (~68.5 giờ) trên 8 GPU NVIDIA A100 (bf16, batch hiệu dụng 192, lr $10^{-4}$). Chi phí suy luận tuần tự đạt 136.1ms/chunk (RTF 0.851) trên 1 GPU H20 và tối ưu còn 87ms/chunk (RTF 0.54) trên GPU L20.",
+  "results": [
+   "**F1 mức chunk (trung bình 6 tập, Bảng 1)**: RoCS-Turn dẫn đầu cả 5 lớp — `idle` 0.968, `nonidle` 0.887, `backchannel` 0.375 (so với `Easy-Turn` 0.126), `complete` 0.729 (so với 0.633) và `incomplete` 0.569 (so với 0.391).",
+   "**Độ ổn định trạng thái kéo dài (Bảng 2)**: Tỷ lệ ngắt giả `Consist Idle` IR giảm còn 47.0/h (giảm 49.2% so với baseline tốt nhất `SoulX-Duplug` 92.6/h); `Consist Speak` TR giảm còn 14.33/h (14.25/h với resumption head), thấp hơn một nửa so với `Lychee-FD` (28.92/h).",
+   "**Turn Taking & Pause Handling (Bảng 2)**: RoCS-Turn đạt Turn Taking TR cao nhất 97.5% (latency 493ms, gần bằng `X2-Turn` 97.4%/486ms). Thêm Resumption Head giảm lỗi Pause Handling TR từ 23.3% xuống 17.1% (giảm 26.6% tương đối; từ 34.0% xuống 17.0% trên tập `Medical`) trong khi Turn Taking TR chỉ giảm 0.4% (97.1%, 494ms), dù vẫn kém nhẹ `Easy-Turn` (15.3%) và `smart-turn-v3.2` (15.1%).",
+   "**Backchannel & User Interruption (Bảng 2)**: Ngắt nhầm Backchannel chỉ 9.4% (so với `Easy-Turn` 37.7%; `X2-Turn` đạt 6.0% nhưng chỉ phát hiện 50.4% User Interruption). RoCS-Turn giữ User Interruption IR 92.2% (latency 330ms) và giảm False Interruption (FI) xuống 18.3/h, còn 13.9/h với Resumption Head (so với baseline tốt nhất `smart-turn-v3.2` 92.6/h).",
+   "**Full-Duplex-Bench-zh & môi trường nhiễu (Bảng 7, 11)**: Đạt Overall ACC 0.990 (so với `Easy-Turn` 0.974, `smart-turn-v3.2` 0.950) với proxy decision latency 0.154s. Trên `Dialogue_noise`, `Consist Idle` IR đạt 181.7/h (baselines 288.1–763.9/h) và FI đạt 15.7/h (baselines $\\ge 121.8$/h)."
+  ],
+  "limitations": "Nghiên cứu chỉ giới hạn ở tiếng Quan Thoại và hai miền thực tế (y tế, trợ lý giọng nói), chưa kiểm chứng khả năng tổng quát đa ngôn ngữ. Các tập ghi âm thực tế không thể công bố vì quyền riêng tư, gây khó khăn cho tái lập độc lập. Mô hình phụ thuộc vào ASR streaming ngoài (cơ chế gộp append-only không sửa được lỗi nhận dạng đã nạp trước đó) và việc duy trì 3 luồng ASR tăng chi phí tính toán. Ngoài ra, đánh giá mức sự kiện mới dừng ở xử lý causal ngoại tuyến trên audio ghi sẵn, chưa đo tương tác vòng kín với người dùng thật.",
+  "takeaways": "Với kỹ sư xây dựng voice agent full-duplex, thiết kế tách rời state predictor dùng LLM nhỏ + ASR đa luồng so le là hướng đi thực tiễn để vượt qua giới hạn của VAD mà vẫn giữ nguyên trí tuệ backbone. Đặc biệt, kỹ thuật mô hình hóa xác suất nói tiếp bằng hazard đa khung thời gian và chỉ can thiệp vào nhánh chờ của state machine giúp giảm mạnh lỗi cướp lời khi người dùng ngập ngừng mà không cần huấn luyện lại backbone hay làm tăng đáng kể độ trễ phản hồi.",
+  "strengths": [
+   "Kết hợp hiệu quả âm thanh và ngữ cảnh ASR",
+   "ASR 3 luồng so le đạt chu kỳ 160ms",
+   "Resumption head giảm mạnh lỗi xử lý pause",
+   "Đánh giá toàn diện trên hội thoại dài thực tế",
+   "Phân tích kỹ độ trễ, ablation và ngưỡng chính sách"
+  ],
+  "weaknesses": [
+   "Không công bố mã nguồn, trọng số và dữ liệu thật",
+   "Chỉ đánh giá tiếng Quan Thoại, chưa thử đa ngôn ngữ",
+   "Chưa có đánh giá tương tác vòng kín với người dùng",
+   "Phụ thuộc ASR ngoài và tăng chi phí chạy 3 luồng"
+  ],
+  "context": "Heyang Liu, Maomin Zhou, Ziyang Cheng, Yu Wang, Yanfeng Wang và cộng sự (Shanghai Jiao Tong University & Ant Group); bản preprint arXiv:2612.10891v1 (tháng 12/2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

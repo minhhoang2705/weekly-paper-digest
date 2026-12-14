@@ -1,0 +1,51 @@
+{
+ "id": "hf-model:higurashi-ai/Haru-122B-A10B-Preview-GGUF",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Khả năng kết hợp QAT xuống NVFP4/IQ2_S với MoE CPU offloading cho mô hình hội thoại full-duplex 122B là hướng tiếp cận rất mới mẻ về mặt triển khai, nhưng kiến trúc khung 133 ms và MeanFlow head kế thừa từ Haru-4B còn bản thân repo này là bản chuyển đổi GGUF.",
+  "credibility": "Là bản phát hành chính thức từ `higurashi-ai` kèm trọng số Apache 2.0, mã nguồn `haru_llama` và giải thích kỹ thuật minh bạch về các khác biệt với bản gốc, nhưng chưa có bài báo bình duyệt hay báo cáo kỹ thuật đầy đủ.",
+  "technical": "Kỹ thuật hệ thống và lượng tử hóa sâu sắc: QAT trực tiếp sang NVFP4 (E2M1/E4M3) và IQ2_S+IQ4_XS, tự viết patch `llamacpp_router_bias.patch` khắc phục sai lệch định tuyến MoE trên `llama.cpp`, và hỗ trợ phân bổ linh hoạt số lớp expert giữa GPU và RAM.",
+  "impact": "Mở khóa khả năng chạy một voice agent full-duplex 122B đa ngôn ngữ mã nguồn mở trên một GPU tiêu dùng RTX 4090, đi kèm mã nguồn/trọng số công khai và tín hiệu đón nhận thực tế tốt (34,747 lượt tải, trending #20 trên Hugging Face).",
+  "evidence": "Tài liệu chỉ xác nhận dung lượng bộ nhớ và khả năng chạy trên RTX 4090 + 64 GB RAM, hoàn toàn thiếu số liệu định lượng về chất lượng hội thoại, độ trễ suy luận, giá trị held-out loss hay so sánh với baseline."
+ },
+ "summary": {
+  "tldr": "**Haru-122B-A10B-Preview-GGUF** là bản lượng tử hóa GGUF (chạy trên `llama.cpp`) của mô hình hội thoại giọng nói full-duplex 122B tham số (10B active) từ `higurashi-ai`, phát hành dưới giấy phép Apache 2.0. Nhờ quantization-aware training (QAT) xuống NVFP4 hoặc IQ2_S+IQ4_XS và cơ chế offload các MoE experts lên host RAM, mô hình có thể chạy cục bộ trên một GPU phổ thông như RTX 4090 (24 GB VRAM) kèm 64 GB RAM.",
+  "problem": "Các mô hình hội thoại spoken dialogue full-duplex quy mô lớn như Haru-122B-A10B-Preview bản `bfloat16` yêu cầu khoảng 250 GB VRAM trên nhiều GPU, còn bản NVFP4 thuần GPU (`haru_vllm`) đòi hỏi GPU Blackwell có bộ nhớ lớn (như RTX PRO 6000, B200, B300, DGX Spark GB10) hoặc tối thiểu không thể vừa trên các GPU dưới 80 GB. Tài liệu giải quyết bài toán triển khai mô hình MoE 122B full-duplex đa ngôn ngữ trên phần cứng máy trạm đơn lẻ mà vẫn giữ sát chất lượng mô hình gốc.",
+  "method": "**Kiến trúc & cơ chế full-duplex:** Xây dựng trên backbone `qwen35moe` (48 layers, hidden size 3072, 256 experts, kích hoạt 8 experts/token + 1 shared expert), tiếp tục pretrain từ `Qwen/Qwen3.5-122B-A10B` cùng các thành phần âm thanh của Haru (tương tự Haru-4B). Tại mỗi khung 133 ms, speech latent của người dùng, text token trước đó của mô hình và speech latent trước đó của mô hình được cộng gộp vào một vị trí đầu vào của LM; đầu ra dự đoán text token kế tiếp và qua **MeanFlow head** để sinh audio latent kế tiếp, giải mã bằng audio codec dựa trên **VibeVoice acoustic tokenizer** (`codec.safetensors`, 1.4 GB) kèm lớp chuẩn hóa latent. **Quy trình huấn luyện & QAT:** (1) Continued pretraining trên dữ liệu hội thoại nói; (2) SFT ngắn để ổn định hội thoại trên 300 giờ dữ liệu full-duplex tổng hợp (tạo bởi in-house full-duplex LLM và TTS) kết hợp ghi âm hội thoại 2 kênh thực tế; (3) QAT trực tiếp các MoE experts sang **NVFP4** (4.5 bits/weight, giữ nguyên giá trị E2M1 và E4M3 block scales) hoặc **IQ2_S + IQ4_XS** (gate/up projections dùng IQ2_S 2.56 bits/weight; down và attention/GDN projections dùng IQ4_XS; phần còn lại ở bfloat16, Q8_0, float32). **Bản vá router bias cho llama.cpp:** Vì `llama.cpp` mặc định không áp dụng learned router bias (`blk.N.exp_probs_b.bias`) cho `qwen35moe`, dự án cung cấp `llamacpp_router_bias.patch` (commit `66a3b01`) thực thi công thức $\\text{selected}=\\text{top8}(\\text{logits}+\\text{bias})$ và $\\text{weights}=\\text{softmax}(\\text{logits}[\\text{selected}])$ nhằm đảm bảo chọn đúng experts như lúc huấn luyện.",
+  "setup": "**Triển khai & công cụ:** Sử dụng gói `haru_llama` (từ repo `higurashi-ai/Haru` phiên bản >= 0.2.0) để biên dịch `llama.cpp` có CUDA kèm patch router bias và khởi chạy web demo tại `http://localhost:8998` bằng lệnh `haru-llama-server` (chọn bản build qua `--quant`). Toàn bộ phần cứng kiểm thử là **RTX 4090 (24 GB VRAM) + 64 GB RAM**. **Cấu hình bộ nhớ & giọng nói:** Mặc định 3 lớp expert đầu chạy trên GPU, 45 lớp còn lại memory-mapped trên host RAM và chạy trên CPU (điều chỉnh linh hoạt qua `--gpu-expert-layers`). Mô hình hỗ trợ 9 ngôn ngữ (`en`, `es`, `pt`, `de`, `fr`, `zh`, `ja`, `ru`, `ko`), không kèm sẵn giọng mẫu (cần cung cấp clip sạch 1 người nói dài từ 3 giây đến 3 phút). Các tập benchmark định lượng, baselines và chi phí tính toán huấn luyện: Không được nêu trong tài liệu.",
+  "results": [
+   "**Bản NVFP4 (khuyến nghị):** Dung lượng tệp GGUF **72.3 GiB** (144 expert tensors NVFP4, 4.5 bits/weight); cấu hình mặc định (3 lớp GPU / 45 lớp RAM ở mức 1.3 GiB/lớp) tiêu thụ khoảng **20 GiB GPU VRAM + 57 GiB host RAM** (tổng **~77 GiB**), chạy thành công trên RTX 4090 (24 GB) + 64 GB RAM; tài liệu cho biết held-out loss sau QAT gần với bản `bfloat16` (không nêu con số cụ thể).",
+   "**Bản IQ2_S + IQ4_XS:** Dung lượng tệp GGUF **48.5 GiB** (expert gate/up ở mức 2.56 bits/weight); cấu hình mặc định tiêu thụ khoảng **14 GiB GPU VRAM + 40 GiB host RAM** (0.9 GiB/lớp, tổng **~54 GiB**), chạy thành công trên RTX 4090 (24 GB) + 64 GB RAM nhưng có sai số lượng tử hóa lớn hơn NVFP4.",
+   "**Thành phần âm thanh đi kèm:** Mỗi bản build đi kèm file `*-audio.safetensors` (MeanFlow head và audio projections) nặng **1.1 GB** và `codec.safetensors` dùng chung nặng **1.4 GB**.",
+   "**Mức độ đón nhận cộng đồng:** Đạt **34,747 lượt tải** (`hf_downloads`), **21 likes** và xếp hạng **trending #20** trên Hugging Face Models.",
+   "**Đánh giá định lượng chất lượng & tốc độ:** Không được nêu trong tài liệu (chưa công bố WER, MOS, độ trễ end-to-end, RTF, chỉ số turn-taking hay bảng so sánh định lượng với bản `bfloat16` / `haru_vllm`)."
+  ],
+  "limitations": "Đây mới là bản research preview: dù giao tiếp tự nhiên đa ngôn ngữ, mô hình không đáng tin cậy về kiến thức thực tế (factuality) và không tuân thủ chỉ dẫn như một trợ lý chuẩn. Mô hình có thể dừng trả lời và im lặng trong một số cuộc hội thoại; hành vi phụ thuộc rất mạnh vào character card và audio giọng mẫu. Về mặt suy luận, `llama.cpp` tự lượng tử hóa đầu vào experts xuống 8-bit trên CPU (khác với calibrated scale khi huấn luyện) và giữ attention cache ở `bfloat16` thay vì NVFP4. Tài liệu chưa có bất kỳ đánh giá định lượng nào về chất lượng âm thanh hay độ trễ thời gian thực.",
+  "takeaways": "Bản phát hành chứng minh kiến trúc MoE kích thước lớn (122B) kết hợp QAT-NVFP4/IQ2_S và hybrid GPU-CPU expert offloading là hướng đi thực tiễn để đưa voice agent full-duplex xuống phần cứng đơn GPU 24 GB. Các kỹ sư triển khai speech LLM trên `llama.cpp` cần đặc biệt chú ý đồng bộ chi tiết định tuyến MoE (như `llamacpp_router_bias.patch`) để tránh sai lệch phân phối expert giữa huấn luyện và suy luận.",
+  "strengths": [
+   "Chạy mô hình full-duplex 122B trên RTX 4090",
+   "Áp dụng QAT trực tiếp cho NVFP4 và IQ2_S",
+   "Có bản vá router bias chuẩn xác cho llama.cpp",
+   "Mã nguồn và trọng số mở giấy phép Apache 2.0",
+   "Hỗ trợ 9 ngôn ngữ và zero-shot voice cloning"
+  ],
+  "weaknesses": [
+   "Hoàn toàn thiếu số liệu benchmark và độ trễ",
+   "Chưa công bố chi tiết kỹ thuật huấn luyện SFT",
+   "Dễ im lặng giữa chừng, kém tuân thủ chỉ dẫn",
+   "Yêu cầu RAM hệ thống cao (tối thiểu ~54-77 GiB)"
+  ],
+  "context": "Phát triển bởi `higurashi-ai`, phát hành dưới dạng mô hình mã nguồn mở (Apache 2.0, codec MIT từ Microsoft VibeVoice) trên Hugging Face Models và GitHub (`higurashi-ai/Haru`)."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

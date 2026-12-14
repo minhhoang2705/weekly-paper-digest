@@ -1,0 +1,48 @@
+{
+ "id": "hf-model:google/magenta-realtime-3",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 5,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Là một trong những mô hình mở đầu tiên hỗ trợ đệm nhạc live audio-to-audio theo thời gian thực với kiến trúc streaming encoder-decoder 2.3B và cơ chế điều khiển rời rạc theo role, style và input-audio guidance.",
+  "credibility": "Phát hành chính thức từ Google DeepMind với mã nguồn Apache 2.0 và trọng số CC-BY-4.0 công khai trên HuggingFace/GitHub, kế thừa công trình tiền nhiệm tại NeurIPS Creative AI 2025.",
+  "technical": "Kiến trúc streaming được mô tả cụ thể và hợp lý (encoder/temporal decoder 10 layers 3072 dims, depth decoder 6 layers 1024 dims, cửa sổ 50 frames, RVQ 25 Hz stereo 48 kHz), nhưng thiếu chi tiết hàm mất mát và tối ưu độ trễ.",
+  "impact": "Phát hành trọng số mở với giấy phép thoáng cùng tín hiệu tiếp nhận sớm mạnh mẽ trên HuggingFace (450 likes, 14,969 downloads, trending 268) mở ra nhiều ứng dụng tương tác âm nhạc thời gian thực.",
+  "evidence": "Tài liệu hoàn toàn chưa có số liệu đánh giá định lượng, so sánh baseline, ablation hay đo độ trễ thực tế (đều hẹn sang technical report sắp tới), dù đã mở trọng số để cộng đồng tự kiểm chứng."
+ },
+ "summary": {
+  "tldr": "Magenta RealTime 3 là mô hình tạo nhạc mã nguồn mở (2.3B tham số) của Google DeepMind, được thiết kế để đệm nhạc (accompaniment) đồng bộ theo thời gian thực và chạy on-device dựa trên luồng âm thanh đầu vào trực tiếp. Mô hình dùng kiến trúc streaming encoder-decoder kết hợp SpectroStream (stereo 48 kHz) và MusicCoCa, cho phép điều khiển linh hoạt phong cách, vai trò nhạc cụ và mức bám sát live audio.",
+  "problem": "Các mô hình tiền nhiệm như Magenta RealTime 1 và 2 tập trung sinh luồng nhạc liên tục theo thời gian thực nhưng chưa chuyên biệt cho bài toán đệm nhạc tương tác đồng bộ theo người chơi trực tiếp. Magenta RealTime 3 giải quyết nhu cầu tạo phần đệm phản hồi tức thời, độ trễ thấp, có thể điều hướng đồng thời bằng live audio input, phong cách (text hoặc audio mẫu) và vai trò nhạc cụ cụ thể.",
+  "method": "Hệ thống gồm 3 thành phần kế thừa khung của Magenta RealTime 1–2 nhưng thay LLM bằng một streaming encoder-decoder Transformer 2.3B tham số: (1) **SpectroStream** mã hóa track đầu vào thành discrete tokens và giải mã token đầu ra về âm thanh stereo 48 kHz; (2) **MusicCoCa** nhúng style prompt dạng văn bản (vd. \"flute\") hoặc âm thanh mẫu vào không gian embedding chung; (3) **Encoder-Decoder Transformer (2.3B)** gồm **Encoder** (10 layers, 3072 dims) đọc luồng điều kiện, **Temporal decoder** (10 layers, 3072 dims) thực hiện self-attention lên quá khứ đầu ra và cross-attention sang encoder, cùng **Depth decoder** (6 layers, 1024 dims) sinh 12 RVQ tokens cho mỗi frame. Các lớp self- và cross-attention ở encoder và temporal decoder nhìn lại 50 frames (2 s), tạo receptive field tối đa 40 s cho quá khứ đầu vào và 20 s cho quá khứ đầu ra. Tại mỗi timestep (25 Hz, tương ứng 40 ms/frame), đầu vào gồm: 8 mức RVQ tokens của âm thanh đầu vào, 12 MusicCoCa style tokens, token vai trò (`bass`, `drums`, `other`, các tổ hợp của chúng hoặc masked) và 3 loại guidance tokens rời rạc hóa (style guidance trong $[-1, 4]$ bước 0.2; input-audio guidance trong $[0, 2]$ bước 0.1; role guidance trong $[-1, 4]$ bước 0.2). Đầu ra mỗi bước là 1 frame gồm 12 RVQ SpectroStream tokens. Điểm mới so với v1/v2 là cơ chế conditioning theo luồng audio-to-audio thời gian thực kết hợp token hóa role và guidance. Hàm mục tiêu huấn luyện chi tiết không được nêu trong tài liệu.",
+  "setup": "**Dữ liệu huấn luyện**: ~71k giờ nhạc stock từ nhiều nguồn, chủ yếu là nhạc không lời (instrumental), giống Magenta RealTime 2. **Hạ tầng & phần mềm**: huấn luyện trên Google TPU với JAX và thư viện Sequence Layers. **Cấu hình suy luận khuyến nghị**: temperature 1.0, top-k 30, style guidance 1.4, input-audio guidance 0.6, role guidance 3.6. **Giấy phép & triển khai**: mã nguồn Apache 2.0 (repo `magenta/magenta-realtime`), trọng số CC-BY-4.0 trên HuggingFace (`google/magenta-realtime-3`), hướng tới suy luận on-device real-time audio-to-audio. **Ngôn ngữ & đánh giá**: không hướng tới ngôn ngữ nói; các bộ benchmark, baseline, metrics định lượng và yêu cầu phần cứng suy luận không được nêu trong tài liệu.",
+  "results": [
+   "Đánh giá định lượng (metrics, baselines, ablations): Không được nêu trong tài liệu; nhóm tác giả thông báo sẽ công bố trong technical report sắp tới.",
+   "Thông số streaming: tốc độ khung hình 25 Hz (40 ms/frame), nhận 8 mức RVQ đầu vào và sinh 12 mức RVQ đầu ra giải mã thành stereo 48 kHz; độ trễ thực tế (ms/RTF) chưa được báo cáo.",
+   "Quy mô và ngữ cảnh: mô hình 2.3B tham số, cửa sổ attention 50 frames (2 s), receptive field tối đa 40 s cho đầu vào quá khứ và 20 s cho đầu ra quá khứ, huấn luyện trên ~71k giờ nhạc.",
+   "Tín hiệu tiếp nhận trên HuggingFace: 450 likes, 14,969 downloads và trending score 268."
+  ],
+  "limitations": "Tài liệu không cung cấp bất kỳ kết quả đánh giá chất lượng âm nhạc, độ đồng bộ nhịp điệu, độ trễ suy luận thực tế hay yêu cầu phần cứng cho chạy on-device. Do dữ liệu huấn luyện chủ yếu là nhạc không lời (~71k giờ), mô hình bị hạn chế về độ phủ thể loại (tương tự Magenta RealTime v1) và khi được prompt tạo giọng hát thường chỉ sinh ra âm thanh thanh nhạc phi từ vựng (non-lexical vocalizations). Ngoài ra, người dùng phải tự chịu trách nhiệm pháp lý về bản quyền đối với đầu ra.",
+  "takeaways": "Với kỹ sư xây dựng hệ thống audio thời gian thực và full-duplex voice/music agents, kiến trúc streaming encoder-decoder 2.3B của Magenta RealTime 3 là tham chiếu hữu ích về cách kết hợp codec RVQ bất đối xứng (8-in/12-out ở 25 Hz), sliding-window attention (50 frames) và tokenized guidance (style, input-audio, role). Tuy nhiên, cần tự đo đạc độ trễ, mức tiêu thụ tài nguyên on-device và độ ổn định đồng bộ trước khi tích hợp thực tế vì chưa có benchmark công khai.",
+  "strengths": [
+   "Mở trọng số CC-BY-4.0 và mã Apache 2.0",
+   "Kiến trúc streaming 2.3B điều khiển đa chiều",
+   "Đệm nhạc live đầu ra stereo 48 kHz",
+   "Kiểm soát trực tiếp bằng role và guidance tokens"
+  ],
+  "weaknesses": [
+   "Chưa có số liệu benchmark và độ trễ thực tế",
+   "Chưa công bố technical report và hàm loss",
+   "Hạn chế về giọng hát có lời và độ phủ thể loại"
+  ],
+  "context": "Google DeepMind phát hành mở trên HuggingFace (CC-BY-4.0) và GitHub (Apache 2.0), Copyright 2026 Google LLC; bài báo kỹ thuật cho v2 và v3 sắp công bố."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

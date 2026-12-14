@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.01443",
+ "topic": "Speech LLM",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Khái niệm căn chỉnh quỹ đạo hidden states theo chiều sâu trên riêng target tokens để giải quyết lệch độ dài giữa speech và text là gọn gàng, nhưng bản chất vẫn thuộc nhánh feature/layer-wise distillation từ text LLM sang SLM nên mang tính cải tiến hơn là đột phá mới.",
+  "credibility": "Đến từ nhóm nghiên cứu uy tín về speech tại CUHK (Helen Meng, Xixin Wu), tuy nhiên tài liệu hiện là preprint chưa qua bình duyệt công khai, chưa có code và còn bỏ sót vài chi tiết kỹ thuật quan trọng.",
+  "technical": "Công thức bài toán và thiết kế thí nghiệm trên 3 backbone thuộc 2 họ mô hình (Llama-3.2, Qwen2.5) khá chặt chẽ, nhưng bị trừ điểm do không nêu rõ hàm khoảng cách $Dist_j^i$, kiến trúc speech adapter và chi phí tính toán bổ sung của nhánh teacher.",
+  "impact": "Phương pháp dễ tích hợp vào quy trình LoRA fine-tuning cho SLM và giải quyết bài toán thực tế về text degradation, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn, trọng số hay bằng chứng triển khai thực tế.",
+  "evidence": "Kết quả nhất quán trên 5 benchmark và 3 backbone kèm ablation V1–V4 rõ ràng, nhưng thiếu so sánh với các baseline căn chỉnh khác (như KL logit distillation), thiếu benchmark ASR nhiễu (`test-other`) và thiếu kiểm tra text retention tổng quát."
+ },
+ "summary": {
+  "tldr": "Bài báo đề xuất **Depth-Wise Reasoning Trajectory Alignment**, một phương pháp căn chỉnh quá trình suy luận nội bộ theo chiều sâu giữa LLM gốc đóng băng và Speech Language Model (SLM) đang huấn luyện. Bằng cách đồng bộ hidden representations của các target tokens qua toàn bộ các lớp Transformer thông qua loss $L_{TA}$, SLM vừa cải thiện độ chính xác trên 5 benchmark hiểu tiếng nói vừa giảm mạnh hiện tượng quên kiến thức văn bản.",
+  "problem": "Cách tiếp cận phổ biến để xây dựng SLM là fine-tune một LLM backbone trên dữ liệu tiếng nói bằng cross-entropy loss ($L_{CE}$) ở đầu ra. Tuy nhiên, giám sát chỉ ở mức output không tác động trực tiếp vào quá trình suy luận nội bộ của LLM, khiến SLM dễ học lối tắt (shortcuts), không khai thác hết năng lực hiểu ngôn ngữ của LLM gốc và bị suy giảm nghiêm trọng năng lực xử lý văn bản (catastrophic forgetting). Trong khi đó, dữ liệu chuỗi suy luận theo thời gian (temporal CoT traces) lại không có sẵn trong quy trình huấn luyện SLM tiêu chuẩn.",
+  "method": "Tác giả định nghĩa **depth-wise reasoning trajectory** là chuỗi tiến hóa hidden representations theo từng lớp Transformer ứng với các target tokens $y$. Hệ thống gồm hai nhánh song song: **LLM gốc đóng băng** $f_{\\theta_{llm}}$ (đóng vai trò teacher) và **SLM khả huấn** $f_{\\theta_{slm}}$ khởi tạo từ $\\theta_{llm}$ (fine-tune bằng LoRA, feature extractor $F$ đóng băng). Với mỗi mẫu tiếng nói $x$ và nhãn đích $y$, nhóm nghiên cứu tạo một prompt tác vụ $P$ và một mô tả văn bản tương đương $D(x)$ sao cho LLM có thể suy ra đúng $y$: với SER/ASR, $D(x)$ chèn trực tiếp nhãn/transcript $y$ (ví dụ *\"The spoken content of this audio is {y}.\"*); với SQA và SQQA, $D(x)$ là transcript của đoạn nói hoặc câu hỏi nói. Ở lớp thứ $i \\in [1, N]$, LLM tính $h_P^i \\oplus h_{D(x)}^i \\oplus h_y^i = f_{\\theta_{llm}}^i(E(P) \\oplus E(D(x)) \\oplus E(y))$ để trích xuất quỹ đạo điều kiện văn bản $\\Gamma_{llm}^{x \\rightarrow y} = [h_y^1, h_y^2, \\cdots, h_y^N]$. Tương tự, SLM nhận continuous speech representations $F(x)$ từ Whisper-large-v3 để tính $\\hat{h}_P^i \\oplus \\hat{h}_{F(x)}^i \\oplus \\hat{h}_y^i = f_{\\theta_{slm}}^i(E(P) \\oplus F(x) \\oplus E(y))$ và thu quỹ đạo điều kiện tiếng nói $\\Gamma_{slm}^{x \\rightarrow y} = [\\hat{h}_y^1, \\hat{h}_y^2, \\cdots, \\hat{h}_y^N]$. Điểm mấu chốt là dù độ dài $F(x)$ và $D(x)$ khác nhau, $\\hat{h}_y^i$ và $h_y^i$ luôn có cùng độ dài $m$ (số token của $y$), cho phép căn chỉnh chi tiết từng token qua **Trajectory Alignment Loss**: $$L_{TA} = \\frac{1}{N}\\sum_{i=1}^N \\left(\\frac{1}{m}\\sum_{j=1}^m Dist_j^i\\right)$$ trong đó $Dist_j^i$ là khoảng cách giữa token thứ $j$ của $\\hat{h}_y^i$ và $h_y^i$. SLM được tối ưu đồng thời bằng $L_{CE} + L_{TA}$.",
+  "setup": "**Mô hình**: 3 LLM backbones (Llama-3.2-1B-Instruct, Llama-3.2-3B-Instruct, Qwen2.5-3B-Instruct) kết hợp feature extractor Whisper-large-v3 đóng băng. **Huấn luyện**: LoRA ($r=8$, $\\alpha=32$, dropout $0.1$), chỉ cập nhật tham số LoRA; context tối đa 512 tokens; batch size 8 (3B) và 12 (1B); tối đa 100k iterations (1k warm-up), AdamW, lr $2 \\times 10^{-4}$, weight decay 0.01, cosine annealing, bfloat16 trên 4 GPU NVIDIA H100 NVL 94G. **Dữ liệu huấn luyện** (~2.8k giờ, 16k Hz, lọc mẫu >20s): ASR (~1.8k giờ Emilia tiếng Anh), SER (IEMOCAP Sessions 1–4, 5 lớp cảm xúc), SQA (tập SALMONN từ LibriSpeech + ChatGPT), SQQA (Web Questions tổng hợp TTS). **Đánh giá zero-shot**: LibriSpeech `test-clean` (WER), IEMOCAP Session 5 (ACC), 400 cặp held-out SALMONN SQA (ACC), Web Questions (WQ) và LLaMA-Questions (LQ) (ACC). **Baseline**: SLM cùng cấu hình chỉ huấn luyện với $L_{CE}$ và LLM gốc đóng băng ($\\varnothing$) trên đầu vào text.",
+  "results": [
+   "**ASR (LibriSpeech test-clean, WER ↓)**: $L_{CE} + L_{TA}$ vượt $L_{CE}$ trên cả 3 backbone, giảm WER tuyệt đối 0.36%~0.60%: Llama-1B (3.85 → **3.30**), Llama-3B (3.78 → **3.18**), Qwen-3B (3.86 → **3.50**).",
+   "**SER (IEMOCAP Session 5, ACC ↑)**: Tăng tuyệt đối 1.3%~9.5% trên đầu vào tiếng nói: Llama-1B (67.1 → **70.3**), Llama-3B (63.8 → **65.1**), Qwen-3B (52.0 → **61.5**).",
+   "**SQA & SQQA (đầu vào tiếng nói, ACC ↑)**: SQA tăng tuyệt đối 2.5%~2.7% (Llama-1B 30.5 → **33.0**, Llama-3B 29.8 → **32.5**, Qwen-3B 30.3 → **33.0**); SQQA (LQ) tăng 1.5%~6.4% (Llama-3B 28.0 → **34.1**, Qwen-3B 39.7 → **41.2**); SQQA (WQ) tăng 1.7%~9.2% (Llama-3B 18.8 → **28.0**).",
+   "**Bảo toàn năng lực văn bản ($\\Delta T$ so với LLM gốc $\\varnothing$)**: Trên SER (text), $L_{CE}$ giảm 0.5%~7.0% trong khi $L_{CE}+L_{TA}$ tăng +0.9%~+8.2% (Llama-1B: 37.4 → **45.6**). Trên SQA (text), Llama-3B đạt **27.5** (+2.0% so với $\\varnothing$, trong khi $L_{CE}$ là -8.0%). Trên SQQA LQ (text), mức sụt giảm nặng nhất ở Llama-1B giảm từ -31.7% xuống **-17.0%**.",
+   "**Ablation (Llama-1B, Table 3)**: Căn chỉnh token-wise trên toàn bộ các lớp (V4: ASR **3.30**, SER **70.3**, SQA **33.0**, LQ **20.7**, WQ **26.0**) vượt trội hơn gộp 1 token/lớp (V1: 3.40 / 68.1 / 32.3 / 19.7 / 22.0), chỉ căn chỉnh nửa lớp đầu (V2: 3.44 / 65.1 / 30.5 / 18.3 / 22.9) và nửa lớp sau (V3: 3.42 / 66.3 / 31.3 / 18.3 / 23.2)."
+  ],
+  "limitations": "Bài báo thiếu nhiều chi tiết triển khai quan trọng: không nêu rõ hàm khoảng cách cụ thể $Dist_j^i$ (MSE, L1 hay cosine), không nêu trọng số cân bằng giữa $L_{CE}$ và $L_{TA}$, và không mô tả kiến trúc adapter ánh xạ từ Whisper-large-v3 vào không gian LLM. Về thực nghiệm, tác giả không so sánh với các phương pháp distillation/alignment khác (như logit KL distillation) hay các SLM SOTA bên ngoài, không đo chi phí VRAM/tốc độ huấn luyện khi phải chạy thêm forward pass của LLM đóng băng, chỉ đánh giá ASR trên `test-clean`, và chưa kiểm tra khả năng quên văn bản trên benchmark tổng quát (như MMLU). Mã nguồn chưa được công bố.",
+  "takeaways": "Ý tưởng căn chỉnh hidden states trên riêng phân đoạn target tokens $y$ là một mẹo kỹ thuật gọn và thực dụng để vượt qua bất đồng độ dài giữa chuỗi đặc trưng tiếng nói và văn bản mà không cần cơ chế căn chỉnh mềm hay DTW. Các kỹ sư xây dựng SLM có thể dễ dàng tích hợp loss $L_{TA}$ vào pipeline LoRA hiện có khi dữ liệu huấn luyện có transcript/nhãn đầy đủ, đặc biệt hữu ích khi mục tiêu là giữ nguyên năng lực text của backbone LLM song song với việc mở rộng sang audio.",
+  "strengths": [
+   "Căn chỉnh trên target tokens giải quyết lệch độ dài",
+   "Cải thiện đồng nhất trên 3 LLM backbones",
+   "Giảm rõ rệt catastrophic forgetting năng lực văn bản",
+   "Ablation rõ ràng về độ mịn và vị trí lớp"
+  ],
+  "weaknesses": [
+   "Không nêu hàm khoảng cách $Dist_j^i$ và adapter",
+   "Thiếu baseline logit distillation và SLM SOTA",
+   "Tăng chi phí bộ nhớ khi chạy thêm LLM teacher",
+   "Chưa công bố mã nguồn và trọng số mô hình"
+  ],
+  "context": "Weidong Chen, Jiankun Zhao, Yuanyuan Wang, Dongrui Han, Rongjie Huang, Helen Meng, Xixin Wu (The Chinese University of Hong Kong); arXiv preprint (arXiv:2612.01443, đang trong quá trình anonymous review, chưa công bố code)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

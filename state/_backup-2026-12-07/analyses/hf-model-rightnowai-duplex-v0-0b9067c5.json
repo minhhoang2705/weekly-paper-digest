@@ -1,0 +1,53 @@
+{
+ "id": "hf-model:RightNowAI/duplex-v0",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Tích hợp khéo léo các kỹ thuật đã có (speculative execution, filler audio, prompt endpointing, backchannel controller) trên nền Step-Audio R1.1 thay vì đưa ra kiến trúc nền tảng hoàn toàn mới.",
+  "credibility": "Mã nguồn và checkpoints safetensors được công khai đầy đủ theo giấy phép Apache-2.0 bởi RightNow AI (YC-backed), nhưng chưa qua bình duyệt học thuật.",
+  "technical": "Xây dựng hệ thống phục vụ WebSocket hoàn chỉnh hỗ trợ streaming và huấn luyện thêm 2 mô hình encoder/controller nhỏ, dù phần lõi reasoning phụ thuộc hoàn toàn vào StepFun vLLM.",
+  "impact": "Thu hút sự quan tâm tốt từ cộng đồng (421 likes, 1,250 downloads) cho mô hình voice agent reasoning, nhưng khả năng scale production còn hạn chế do tiêu tốn 1 GPU/caller.",
+  "evidence": "Đưa ra số liệu định lượng chi tiết về latency, độ chính xác, WER và hiệu quả controller trên 100 mẫu Big Bench Audio, dù sử dụng bộ parser tự tạo và quy mô test còn nhỏ."
+ },
+ "summary": {
+  "tldr": "RightNow Duplex v0 là hệ sinh thái voice agent full-duplex mã nguồn mở cho phép tương tác trực tiếp với mô hình speech reasoning (Step-Audio R1.1) mà không cần push-to-talk. Hệ thống giải quyết bài toán turn-taking và khoảng trễ tư duy bằng cơ chế endpointing qua chính mô hình, phát câu dẫn nhập (lead-in) lấp khoảng lặng và hỗ trợ ngắt lời (interruption) có phân biệt backchannel.",
+  "problem": "Các mô hình speech reasoning hiện nay thường chỉ xử lý từng file ghi âm hoàn chỉnh đơn lẻ theo lượt. Trong hội thoại thời gian thực, hệ thống thiếu khả năng nhận biết thời điểm người nói kết thúc, không cho phép người dùng ngắt lời, và để lại khoảng lặng chết kéo dài gây khó chịu trong quá trình mô hình thực hiện reasoning.",
+  "method": "Hệ thống xây dựng trên mô hình mã nguồn mở Step-Audio R1.1 (chạy qua vLLM) kết hợp bộ giải mã âm thanh Step-Audio 2. Quy trình full-duplex gồm các thành phần chính: (1) **Endpointing**: Sau 240 ms yên lặng, chính speech model được prompt để trả lời 1 token (yes/no) xác định người dùng đã nói xong chưa mà không cần train mô hình riêng. (2) **Speculative Reply**: Câu trả lời bắt đầu được sinh ngầm ngay lập tức; nếu người dùng tiếp tục nói, câu trả lời bị hủy trước khi phát ra. (3) **Lead-in Fills**: Sau khoảng 1.2 s im lặng kể từ âm thanh cuối, hệ thống phát một câu thoại ngắn dẫn nhập (ví dụ: \"Let me check if the argument is valid.\") để lấp khoảng lặng trong khi mô hình thực hiện text reasoning. (4) **Interruption & Backchannel**: Nhận diện 240 ms tiếng nói từ người dùng sẽ lập tức dừng phát âm thanh phản hồi; tùy chọn tích hợp hai mô hình nhỏ do tác giả huấn luyện gồm streaming audio encoder (38.7M parameters) và turn controller (89.0M parameters) để phân biệt tiếng đệm (\"mm-hm\") với ngắt lời thật.",
+  "setup": "Đo lường vào ngày 2026-11-30 trên 100 câu hỏi từ Big Bench Audio, chạy 4 caller đồng thời trên mỗi bản sao mô hình, cấu hình 1 GPU cho mỗi bản sao. Audio gửi vào dạng streaming thời gian thực qua WebSocket (frame 80 ms, 16 kHz 16-bit mono) và nhận về audio 24 kHz. Việc chấm điểm văn bản dựa trên parser tự xây dựng của tác giả thay vì leaderboard judge. Đánh giá controller trên tập hội thoại tổng hợp (synthetic dialogues) held-out với giọng và kịch bản chưa từng thấy lúc train. Ngôn ngữ hiện chỉ hỗ trợ tiếng Anh với caller là giọng tổng hợp.",
+  "results": [
+   "Độ chính xác câu trả lời đọc từ text: 96/100 (so với 65/100 khi tắt cơ chế reasoning trước khi nói)",
+   "Độ chính xác câu trả lời nghe qua transcription của Whisper large-v3: 86/100",
+   "Độ trễ phát âm thanh đầu tiên (lead-in) sau khi caller dừng: median 1.0 s, phân vị thứ 90 là 1.3 s",
+   "Độ trễ nhận được câu trả lời chính thức sau khi caller dừng: median 9.2 s",
+   "Tỷ lệ câu hỏi bị lỗi nói chèn/bắt đầu sai (false start): 2/100",
+   "Tỷ lệ lỗi từ (WER) trong phản hồi giọng nói theo Whisper: 1.4% trên tổng số 1,396 từ",
+   "Bộ controller: Phân loại đúng tiếng đệm 'mm-hm' không phải ngắt lời đạt 871/989; bắt đúng ngắt lời đạt 507/566",
+   "Khoảng lặng thực tế bị thiếu giữa lead-in và answer trên 4 mẫu test: từ 0.2 s đến 4.6 s"
+  ],
+  "limitations": "Câu trả lời chính mất trung bình tới 9.2 s để bắt đầu nói; các câu trả lời ngắn 1 từ có âm lượng rất mỏng khiến ASR nhận diện sai (kéo độ chính xác từ 96% text xuống 86% audio); tải GPU rất nặng khi chỉ duy trì được 1 caller/GPU ở mức latency trên (2 caller xuất hiện khoảng ngắt nghe thấy được, 4 caller bị giật); controller không thể tự quyết định thời điểm bắt đầu nói do kích hoạt nhầm ở 258/580 khoảng dừng giữa câu; thử nghiệm chỉ giới hạn trên tiếng Anh và caller tổng hợp.",
+  "takeaways": "Cung cấp một giải pháp kiến trúc hệ thống mẫu hữu ích (lead-in generation, speculative execution, yes/no prompt endpointing) để biến các mô hình speech reasoning nặng nề thành voice agent full-duplex, dù chi phí tính toán trên GPU và độ trễ sinh câu trả lời chính vẫn còn là nút thắt lớn cho môi trường production.",
+  "strengths": [
+   "Hệ thống speech reasoning full-duplex mã nguồn mở",
+   "Endpointing bằng prompt speech model, không cần train",
+   "Lead-in giúp giảm độ trễ phản hồi ban đầu xuống 1.0 s",
+   "Có controller nhỏ lọc backchannel tránh ngắt nhầm"
+  ],
+  "weaknesses": [
+   "Thời gian chờ câu trả lời chính khá lâu (~9.2 s)",
+   "Tốn compute lớn, chỉ ổn định ở mức 1 stream/GPU",
+   "Phát âm từ đơn quá ngắn gây tụt độ chính xác nghe",
+   "Controller chưa tự quyết định được điểm bắt đầu nói"
+  ],
+  "context": "Dự án preview release mã nguồn mở (Apache-2.0) từ RightNow AI, một GPU research lab được hậu thuẫn bởi Y Combinator."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

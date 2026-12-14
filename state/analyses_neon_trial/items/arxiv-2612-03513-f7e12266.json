@@ -1,0 +1,87 @@
+{
+  "id": "arxiv:2612.03513",
+  "slug": "arxiv-2612-03513-f7e12266",
+  "kind": "paper",
+  "topic": "Voice Agent",
+  "title": "Guided Speaker Embedding Based Multiparty VAP",
+  "analyzed_week": "2026-W50",
+  "old_total": 60.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 60.96,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3450,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3450
+      }
+    ],
+    "prompt_token_count": 13135,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 10535
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 2600
+      }
+    ],
+    "thoughts_token_count": 3371,
+    "total_token_count": 19956
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Bài báo đề xuất **gMuVAP** (Guided Speaker Embedding-based MuVAP), một mô hình dự đoán turn-taking đa người nói (multi-party) sử dụng âm thanh hỗn hợp đơn kênh (single-channel mixture) kết hợp cả face embeddings và speaker profiles trích xuất từ giọng nói. Bằng cơ chế tự cập nhật speaker profile theo thời gian thực thông qua một VAD head tích hợp và kỹ thuật identifier dropout, gMuVAP duy trì độ chính xác tương đương MuVAP khi thấy rõ khuôn mặt nhưng bền vững hơn đáng kể khi mất thông tin thị giác do che khuất hoặc ra khỏi khung hình.",
+    "problem": "Các mô hình turn-taking đa người nói trước đây như Triadic VAP yêu cầu âm thanh đa kênh (mỗi người một kênh) và số lớp đầu ra tăng theo tổ hợp số người nói. **MuVAP** giải quyết được bài toán âm thanh đơn kênh với số người nói bất kỳ bằng cách dùng face embeddings từ Active Speaker Detection (ASD) để định danh từng người. Tuy nhiên, vì MuVAP phụ thuộc hoàn toàn vào face embeddings, hiệu năng dự đoán sụp đổ khi người tham gia bị che khuất, quay đầu, ra khỏi khung hình camera hoặc lỗi phát hiện khuôn mặt.",
+    "method": "Kế thừa khung Role-Relative Projection của MuVAP — gồm speech encoder nhân quả **Mimi** trích xuất đặc trưng hỗn hợp $X \\in \\mathbb{R}^{T \\times D}$, mô hình ASD dựa trên TalkNet tạo $z_{\\text{face},t}^{(n)} = g_{\\text{asd}}(X_{1:t}, F_{1:t}^{(n)})$, mô hình VAP tạo $z_{\\text{vap},t} = g_{\\text{vap}}(X_{1:t})$, cùng hai nhánh Speaker VAP (**SVAP**, phân loại nhị phân $K=4$ bin trong 2 giây tới với loss $\\mathcal{L}_{\\text{svap}}$ để tìm current/next holder) và Global VAP (**GVAP**, phân loại $C$ trạng thái chung trong cửa sổ 2 giây quá khứ–tương lai với loss $\\mathcal{L}_{\\text{gvap}}$) — **gMuVAP** bổ sung bốn điểm mới cốt lõi: (1) **Guided Speaker Embedding dạng streaming**: sử dụng voice activity của người nói mục tiêu $\\ell_{\\text{tar}} \\in \\{0, 1\\}^T$ và người không phải mục tiêu $\\ell_{\\text{n-tar}} \\in \\{0, 1\\}^T$ để trích xuất đặc trưng chống nhiễu khi nói chồng chéo theo công thức $v = f(X, \\ell_{\\text{tar}}, \\ell_{\\text{n-tar}}) \\in \\mathbb{R}^{T \\times D}$ và $z_{\\text{spk}} = p(v, \\ell_{\\text{tar}}) \\in \\mathbb{R}^D$; để chạy streaming, hàm pooling $p$ được thay bằng trung bình tích lũy (cumulative average) trên các đoạn hoạt động của người nói $n$ đến bước thời gian $t$ tạo speaker profile $z_{\\text{spk},t}^{(n)}$ (được coi là đầu vào không hợp lệ cho đến khi người đó nói ít nhất một lần; dùng teacher forcing khi huấn luyện). Bộ mã hóa $f$ là kiến trúc **ReDimNet2** nhân quả không có temporal downsampling strides, huấn luyện bằng AAM-softmax trên VoxCeleb1&2. (2) **Hợp nhất đa phương thức**: nối (concatenate) $z_{\\text{face},t}^{(n)}$ và $z_{\\text{spk},t}^{(n)}$ làm đầu vào định danh cho từng người nói, giúp hai phương thức bổ trợ nhau (khuôn mặt định danh trước khi nói, giọng nói định danh sau khi nói dù mất khuôn mặt). (3) **Self-guided profile update**: thêm một **VAD head** ($g_{\\text{activity}}$) huấn luyện bằng binary cross-entropy loss $\\mathcal{L}_{\\text{vad}}$ (tổng loss $\\mathcal{L} = \\mathcal{L}_{\\text{gvap}} + \\mathcal{L}_{\\text{svap}} + \\mathcal{L}_{\\text{vad}}$); khi suy luận (chế độ `loop`), mô hình tự dự đoán voice activity tại bước $t$ dựa trên profile đến bước $t-1$ rồi dùng chính dự đoán đó cập nhật profile, loại bỏ sự phụ thuộc vào mô hình online diarization bên ngoài. (4) **Identifier dropout**: ngẫu nhiên loại bỏ từng loại định danh khi huấn luyện gồm *face dropout* (xóa ngắt quãng 10 đoạn 0.2–1.0 giây với xác suất 0.4, và xóa toàn bộ cửa sổ của người nói ngẫu nhiên với xác suất 0.6) và *speaker profile dropout* (vô hiệu hóa profile từ đầu cửa sổ đến bước thời gian ngẫu nhiên với xác suất 0.3).",
+    "setup": "- **Dữ liệu**: Tập dev của **VoxCeleb1&2** để huấn luyện guided speaker embedding; **AMI Corpus** để huấn luyện và đánh giá mô hình turn-taking (đánh giá trên 15 cuộc họp thuộc AMI eval set). - **Mô hình nền tảng (đóng băng khi huấn luyện turn-taking)**: Mimi (`kyutai/mimi`), VAP (`vap-role-mimi-12hz`) và ASD (`asd-mimi`) từ MuVAP chính thức, cùng ReDimNet2 nhân quả. - **Baselines & Chế độ đánh giá**: So sánh **MuVAP** (cũng được áp dụng face dropout vì kết quả sơ bộ tốt hơn) với **gMuVAP (loop)** (tự cập nhật profile bằng VAD dự đoán) và **gMuVAP (oracle)** (dùng ground-truth voice activity làm ngưỡng trên). Giả định mọi khuôn mặt hiển thị đến thời điểm $T_0$ (khi mỗi người đã nói tích lũy đủ 1 giây); sau $T_0$, xóa khuôn mặt theo đoạn liên tục ngẫu nhiên với tỷ lệ drop từ 0.0 đến 1.0 (bước 0.1; trung bình 5 random seeds cho 0.1–0.9, 1 lần chạy cho 0.0 và 1.0). - **Độ đo & Kiểm định**: Macro **F1** (trạng thái hold/shift từ GVAP, không xét danh tính), **Cur.** (độ chính xác nhận diện người đang nói ngay trước điểm quyết định), **S/H** (độ chính xác nhận diện người nói tiếp theo trung bình trên Shift và Hold khi biết nhãn hold/shift), và **VAD F1** (ở mức khung hình sau $T_0$). Kiểm định ý nghĩa thống kê bằng permutation test ở cấp độ cuộc họp ($p < 0.05$). - **Tài nguyên tính toán (compute)**: Không được nêu trong tài liệu. - **Mã nguồn**: Công bố tại `https://github.com/OU-sigma-dis/gmuvap`.",
+    "results": [
+      "**Drop 0.0 (đầy đủ khuôn mặt)**: gMuVAP (loop) đạt F1 73.7%, Cur. 91.5%, S/H 76.6% (Shift 62.6% / Hold 90.6%), tương đương và nhỉnh nhẹ so với MuVAP (F1 72.1%, Cur. 90.4%, S/H 75.8% [62.3%/89.3%]); gMuVAP (oracle) đạt F1 73.3%, Cur. 95.3%* và S/H 80.9%* (65.7%/96.1%*) vượt trội có ý nghĩa thống kê ($p < 0.05$).",
+      "**Drop 0.5**: gMuVAP (loop) đạt F1 73.4%, Cur. 77.6%, S/H 63.0% (49.0%/76.9%) so với MuVAP (F1 71.7%, Cur. 72.6%, S/H 64.0% [53.1%/74.9%]); gMuVAP (oracle) đạt Cur. 87.2%* và Hold 87.9%*.",
+      "**Drop 1.0 (mất hoàn toàn khuôn mặt sau $T_0$)**: gMuVAP (loop) cải thiện vượt trội có ý nghĩa thống kê so với MuVAP trên Cur. (**52.0%*** vs 26.3%), S/H (**46.6%*** vs 31.3%) và Hold (**51.9%*** vs 26.1%), với F1 73.0% vs 71.7% và Shift 41.3% vs 36.6%. gMuVAP (oracle) đạt Cur. 78.9%*, S/H 60.9%* (Shift 41.1% / Hold 80.7%*).",
+      "**Mất khuôn mặt tự nhiên — Seen (76 sự kiện, đã từng thấy mặt trước đó)**: gMuVAP (loop) vượt MuVAP trên mọi chỉ số với F1 70.0% vs 66.4%, Cur. **85.5%** vs 75.0%, S/H **83.5%** (80.0%/87.0%) vs 76.4% (76.7%/76.1%); oracle đạt Cur. 89.5%, S/H 87.3%.",
+      "**Mất khuôn mặt tự nhiên — Unseen (37 sự kiện, chưa từng thấy mặt)**: gMuVAP (loop) giảm hiệu năng so với MuVAP ở Cur. (48.6% vs 55.4%) và S/H (37.4% [35.7%/39.1%] vs 43.9% [35.7%/52.2%]), dù F1 đạt 82.2% vs 74.5%; trong khi oracle đạt Cur. 89.2%, S/H 77.8%.",
+      "**Ablation Identifier Dropout (gộp mọi tỷ lệ drop, chế độ loop)**: Dùng cả hai dropout đạt Cur. **74.7%**, Hold **75.1%**, VAD F1 **74.1%**; bỏ profile dropout làm giảm đáng kể Cur. (68.4%*), Hold (66.0%*) và VAD F1 (68.9%*) nhưng lại tăng Shift đáng kể (55.5%* vs 51.3%). Ở chế độ oracle, bỏ face dropout làm giảm mạnh Cur. (77.0%* vs 87.5%), S/H (65.8%* vs 71.0%) và Hold (78.2%* vs 88.8%)."
+    ],
+    "limitations": "Mô hình về mặt nguyên lý không xử lý được người nói **Unseen** (chưa bao giờ xuất hiện trước camera) trong chế độ `loop` vì không có tín hiệu ban đầu để ước lượng VAD và khởi tạo speaker profile (dẫn đến kém hơn MuVAP). Thiết kế dựa trên giả định mỗi người nói với khuôn mặt hiển thị ít nhất ~1 giây ($T_0$). Lợi ích chủ yếu nằm ở nhận diện người đang nói (**Cur.** và **Hold**), không mang lại cải thiện rõ rệt cho dự đoán **Shift** hay **GVAP F1**. Vẫn tồn tại khoảng cách lớn giữa chế độ tự cập nhật `loop` (Drop 1.0 Cur. 52.0%) và `oracle` (78.9%) do sai số của VAD nội bộ (VAD F1 = 74.1%), đồng thời speaker profile dropout có thể làm Shift nhạy cảm hơn với lỗi VAD. Ngoài ra, nghiên cứu chỉ đánh giá trên 15 cuộc họp AMI Corpus, tập trước $T_0$ chỉ có 16 sự kiện Shift, và chưa đánh giá độ trễ hay vận hành thực tế trên hệ thống hội thoại.",
+    "takeaways": "Các kỹ sư xây dựng voice agent hoặc robot giao tiếp đa người nói có thể bổ sung guided speaker embedding dạng streaming cùng VAD head tích hợp vào pipeline audio-visual để duy trì theo dõi lượt nói khi người dùng quay đi hoặc ra khỏi camera mà không cần chạy thêm hệ thống online diarization rời. Khi triển khai, cần kết hợp đồng thời cả face dropout và speaker profile dropout trong huấn luyện, và ưu tiên cải thiện chất lượng ước lượng VAD hoặc cơ chế đăng ký giọng nói (enrollment) ban đầu để thu hẹp khoảng cách tới mức oracle cũng như xử lý người nói ngoài khung hình.",
+    "strengths": [
+      "Tự cập nhật speaker profile không cần diarization ngoài",
+      "Bền vững mạnh khi mất khuôn mặt (Drop 1.0, Seen)",
+      "Hai cơ chế identifier dropout bổ trợ rõ rệt",
+      "Thử nghiệm chặt chẽ với permutation test và oracle topline",
+      "Công bố mã nguồn mở đầy đủ trên GitHub"
+    ],
+    "weaknesses": [
+      "Thất bại với người nói Unseen chưa từng thấy mặt",
+      "Khoảng cách lớn giữa loop và oracle do lỗi VAD",
+      "Không cải thiện dự đoán Shift và GVAP F1",
+      "Chỉ đánh giá trên AMI, thiếu đo đạc độ trễ"
+    ],
+    "context": "Hien Ohnaka và Koichiro Yoshino (The University of Osaka & AIST, dự án quốc gia FRONTia của METI/NEDO, Nhật Bản); bản preprint arXiv:2612.03513v1 (2/12/2026) kèm mã nguồn trên GitHub."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 3,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Ý tưởng tích hợp guided speaker embedding dạng streaming, self-guided VAD update và identifier dropout vào MuVAP giải quyết tốt bài toán thực tế nhưng mang tính mở rộng gia tăng trên kiến trúc và kỹ thuật đã có.",
+    "credibility": "Nghiên cứu đến từ nhóm uy tín trong lĩnh vực spoken dialogue systems (The University of Osaka/AIST) và công khai mã nguồn, nhưng hiện mới là bản preprint arXiv chưa qua bình duyệt.",
+    "technical": "Kiến trúc streaming tự chủ được thiết kế chặt chẽ với cumulative average cho ReDimNet2 nhân quả, hàm mất mát đa nhiệm hợp lý và chiến lược dropout có chủ đích cho từng phương thức.",
+    "impact": "Khắc phục điểm yếu lớn về che khuất khuôn mặt cho turn-taking đa người nói trong robot và voice agent, song tác động thực tế còn bị giới hạn bởi lỗi VAD ở chế độ loop và bài toán người nói Unseen.",
+    "evidence": "Đánh giá định lượng bài bản trên AMI Corpus qua nhiều tỷ lệ mất khuôn mặt, cả điều kiện tự nhiên Seen/Unseen, kiểm định thống kê và ablation đầy đủ, nhưng chỉ thử trên một bộ dữ liệu và thiếu số liệu độ trễ."
+  },
+  "total": 60.0
+}

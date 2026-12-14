@@ -1,0 +1,85 @@
+{
+  "run": "run_A",
+  "id": "arxiv:2612.01296",
+  "slug": "arxiv-2612-01296-a47e7e6b",
+  "kind": "paper",
+  "topic": "Speech LLM",
+  "title": "What Words Cannot Carry: Paralinguistic Listening Notes for On-Policy Speech Language Model Distillation",
+  "analyzed_week": "2026-W50",
+  "old_total": 80.0,
+  "old_rank": 6,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 72.47,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3344,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3344
+      }
+    ],
+    "prompt_token_count": 40051,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 28879
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 11172
+      }
+    ],
+    "thoughts_token_count": 3344,
+    "total_token_count": 46739
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Bài báo chỉ ra rằng trong on-policy distillation từ text teacher sang Speech Language Model (SLM), hàm loss reverse KL chỉ dùng transcript sẽ trực tiếp phạt thông tin âm học ngoài văn bản (cue wash-out). Tác giả đề xuất Shared-Note On-Policy Distillation (SN-OPD): SLM tự viết paralinguistic listening note (Stage A), sau đó cả student và text teacher cùng đọc note này khi chưng cất câu trả lời (Stage B), giúp bảo toàn và cải thiện suy luận ngữ điệu vượt trội trên cả mô hình 7B và 30B-A3B.",
+    "problem": "Các SLM thường suy luận văn bản kém hơn khi nhận đầu vào âm thanh trực tiếp, thúc đẩy cross-modal on-policy distillation từ text LM. Tuy nhiên, khi cùng một câu nói nhưng khác ngữ điệu (ngập ngừng, thở dài, nức nở) đòi hỏi câu trả lời khác nhau, một transcript-only teacher sẽ gán cùng một phân phối mục tiêu cho mọi bản ghi. Tác giả chứng minh mục tiêu reverse KL lúc này phạt conditional mutual information $I_S(Y;A|T)$, làm xói mòn khả năng sử dụng tín hiệu thanh điệu ngay cả khi SLM đã nhận diện được tín hiệu đó.",
+    "method": "**Phân rã lý thuyết:** Với bản ghi $A$, transcript $T$, câu trả lời $Y$, phân phối student $p_{A,T}$ và teacher $q_T$, hàm loss reverse KL kỳ vọng phân rã thành $\\mathcal{L}_{\\text{blind}}=\\mathbb{E}_{A,T}[D_{\\text{KL}}(p_{A,T}\\|q_T)]=\\mathbb{E}_T[D_{\\text{KL}}(\\bar{p}_T\\|q_T)]+I_S(Y;A|T)$, với $\\bar{p}_t(y)=\\mathbb{E}_{A|T=t}[p_{A,t}(y)]$. Khi cả hai mô hình cùng điều kiện hóa trên listening note $V$ do student tạo ra, thành phần phạt giảm xuống còn $I_S(Y;A|T,V)$, cho phép teacher đưa ra phân phối phản hồi khác biệt theo ngữ điệu. **SN-OPD gồm 2 giai đoạn:** (1) **Stage A (Supervised Listening-Note Learning):** Huấn luyện SLM tạo note ngắn gọn trong thẻ `<note>...</note>` (1 vocal cue cho Level-2/MMSU; emotion + cue cho dialogue) bằng negative log-likelihood $\\mathcal{L}_{\\text{note}}=-\\sum_{j=1}^m\\log p_S(v_j^\\star|a,u,v_{<j}^\\star)$. Với Qwen2.5-Omni-7B, cập nhật acoustic projector và Q/K/V/O của 8 lớp decoder cuối (20–27); với Qwen3-Omni-30B-A3B, cập nhật acoustic projector, LayerNorm cuối của audio encoder và Q/V/O của lớp 44–47 (75,568,896 tham số). (2) **Stage B (Shared-Note OPD):** Student giải mã note rời rạc $\\hat{v}$ (coi là stop-gradient context). Cả student $p_S(Y|a,t,\\hat{v})$ và frozen text teacher Qwen2.5-14B-Instruct $q_T(Y|t,\\hat{v})$ cùng đọc $\\hat{v}$ và transcript. **Đóng băng acoustic projector** để bảo toàn ánh xạ âm học từ Stage A, chỉ cập nhật các projection decoder đã chọn bằng pure reverse KL (không dùng CE): với trắc nghiệm là $\\mathcal{L}_{\\text{choice}}=\\sum_{c\\in\\mathcal{C}}p(c)\\log\\frac{p(c)}{q(c)}$; với hội thoại mở là $\\mathcal{L}_{\\text{dialogue}}=\\frac{1}{L}\\sum_{j=1}^LD_{\\text{KL}}(p_j\\|q_j)$, trộn 50% student rollout (nhiệt độ 0.7) và 50% prefix từ teacher (có kiểm chứng thêm biến thể strictly on-policy không dùng gold fallback). Khi suy luận, chỉ dùng student tự viết note rồi trả lời.",
+    "setup": "**Mô hình:** Hai speech student gồm Qwen2.5-Omni-7B (dense) và Qwen3-Omni-30B-A3B-Instruct (MoE, ~3B active params), khởi tạo từ checkpoint X-OPD; frozen text teacher là Qwen2.5-14B-Instruct. **Dữ liệu & Ngân sách:** 2,585 mẫu EchoMind-Synthesis cho Level-2 (5 seeds; Stage A: 220 updates/1,320 presentations, Stage B: 120 updates/240 presentations); 320 mẫu hội thoại EchoMind-Synthesis cho 7B (3 seeds; Stage A: 160 updates, Stage B: 60 updates). **Đánh giá:** EchoMind-Human Level-2 (600 câu MCQ, kiểm soát bằng fixed Stage A/gold/shuffled/neutral note), zero-shot MMSU (588 câu, 6 tác vụ prosody/speaker traits, chọn trong 21 cue theo first-token score), EchoMind-Human dialogue (300 mẫu, thang 1–5 bởi Gemini-3.1-Pro, Qwen3-30B-A3B-Instruct-2507 và kiểm tra mù 2 người nghe trên 50 mẫu), ESD (đa dạng câu trả lời trên 200 mẫu, chọn 5 phương án trên 640 mẫu, CCPR Neutral-40), Big Bench Audio (1,000 câu). **Baselines:** X-OPD, CORD, ParaBridge, $\\text{X}^3$-OPD (privileged caption), Note-only (Stage A), emotion2vec+large cascade (7B/14B). **Phần cứng/Compute:** Không được nêu trong tài liệu.",
+    "results": [
+      "**Cô lập khả năng dùng cue (EchoMind-Human Level-2, gold note, 5 seeds):** Trên 7B, độ chính xác sau Stage A là 75.30%; sau 120 updates chưng cất, transcript-only teacher làm giảm xuống 67.77%, neutral-note xuống 64.80%, shuffled-note xuống 69.07%, trong khi SN-OPD tăng lên **78.10%** (+10.33 điểm so với blind teacher, 95% CI [7.73, 13.00]). Trên 30B, Stage A đạt 81.43%, SN-OPD 81.37%, blind 80.53%, neutral 80.17%.",
+      "**Hiệu năng end-to-end EchoMind-Human Level-2 (self-generated note, 5 seeds):** 7B tăng từ 65.87% (Stage A) lên **69.70%** (SN-OPD), vượt $\\text{X}^3$-OPD 460-iter (67.13%, +2.57 điểm, $p=0.0014$) và $\\text{X}^3$-OPD đồng lượng dữ liệu (67.30%). 30B đạt 73.87% (Stage A) và **74.13%** (SN-OPD), vượt $\\text{X}^3$-OPD (71.93%, +2.20 điểm, $p=0.0015$).",
+      "**Chuyển giao zero-shot trên MMSU (588 câu, 5 seeds):** 7B đạt **62.45%** ở cả Stage A và SN-OPD, vượt X-OPD (59.35%), $\\text{X}^3$-OPD (59.46%) và ParaBridge (60.10%). 30B đạt 69.25% (Stage A) và **69.42%** (SN-OPD) so với 67.62% của $\\text{X}^3$-OPD (+1.80 điểm). Mức tăng chủ yếu đến từ Stage A (ví dụ emotional context trên 7B tăng từ 29.1% lên 49.3% rồi 51.5%).",
+      "**Hội thoại đồng cảm mở (300 mẫu EchoMind-Human, 7B, 3 seeds):** SN-OPD đạt 2.968 (Gemini) và 3.685 (Qwen), vượt X-OPD (2.890 / 3.554), ParaBridge (2.886 / 3.541) và 7B emotion cascade (2.957 / 3.533), tương đương $\\text{X}^3$-OPD (2.946 / 3.708). Hai text judge bất đồng về Stage B so với Stage A (2.977 / 3.599), nhưng đánh giá mù trên 50 mẫu âm thanh ưu tiên SN-OPD 21 vs 4 (25 hòa, $p=0.0009$). Cascade 14B cao nhất về dialogue (3.173 / 3.848) nhưng chỉ đạt 65.33% ở Level-2.",
+      "**Phân tích ESD & Suy luận tổng quát (Big Bench Audio):** Trên ESD Dev-200, tỷ lệ câu trả lời phân biệt tăng từ 66.2% (blind OPD) và 71.5% ($\\text{X}^3$-OPD) lên 82.8% (Stage A) và **83.3%** (SN-OPD). Trên CCPR Neutral-40, thêm timing vào note tăng độ chính xác 7B từ 30.0% lên **50.0%**. Biến thể 1 giai đoạn trên 30B nâng ESD 640 5-way selection từ 34.7% lên **48.0 ± 1.3%**. Big Bench Audio được bảo toàn (7B: 613 → 614/1,000; 30B: 567 → 573/1,000)."
+    ],
+    "limitations": "Text teacher chỉ tiếp cận ngữ điệu qua discrete note nên tạo nút thắt cổ chai khi hai cách nói khác nhau sinh cùng một note (rõ nhất trên MMSU với tập cố định 21 cue). Lợi ích rõ rệt của Stage B so với Stage A chỉ xuất hiện ở 7B trên EchoMind-Human Level-2, còn 30B Level-2 và MMSU chủ yếu đến từ Stage A; các text judge cũng không đồng thuận về Stage B trong hội thoại. Đánh giá hội thoại chỉ giới hạn ở single-turn trên 7B, kiểm tra nghe mù có quy mô nhỏ (50 mẫu, 2 người nghe gồm 1 tác giả). Không công bố mã nguồn, trọng số hay chi phí độ trễ khi sinh note.",
+    "takeaways": "Khi chưng cất kiến thức từ text LLM sang SLM, tuyệt đối tránh blind transcript-only OPD trên các tác vụ nhạy ngữ điệu vì nó chủ động xóa bỏ khả năng tận dụng tín hiệu âm học sẵn có. Kỹ thuật tách 2 giai đoạn—dạy SLM tự ghi chú ngữ điệu (listening note) rồi đóng băng acoustic projector khi chưng cất reverse KL dùng chung note—là thiết kế gọn, không cần nhãn cue lúc suy luận hay ở Stage B, đặc biệt hiệu quả cho các SLM cỡ nhỏ (7B) và giúp chuyển giao nhận thức ngữ điệu zero-shot sang tác vụ mới.",
+    "strengths": [
+      "Chứng minh toán học rõ ràng hiện tượng cue wash-out",
+      "Thiết kế 2 giai đoạn gọn, không cần privileged caption ở Stage B",
+      "Kiểm soát thực nghiệm chặt chẽ (gold/shuffled/neutral note, 5 seeds)",
+      "Báo cáo trung thực giới hạn của Stage B trên 30B và MMSU"
+    ],
+    "weaknesses": [
+      "Lợi ích Stage B trên 30B và MMSU khá nhỏ",
+      "Chưa công bố mã nguồn, trọng số và độ trễ suy luận",
+      "Đánh giá hội thoại chỉ single-turn trên 7B, human eval nhỏ"
+    ],
+    "context": "Qiyang Sun, Hao Yang, Jiabin Xue, Yupei Li, Xiaoliang Wu, Xiaoyang Luo, Berrak Sisman, Björn W. Schuller (Imperial College London, Monash University, University of Southampton, BLCU, Johns Hopkins University, Technical University of Munich); arXiv preprint (tháng 12/2026), chưa công bố code."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 4,
+    "technical": 4,
+    "impact": 3,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Bài báo lần đầu liên kết trực tiếp mục tiêu reverse KL của transcript-only OPD với thành phần phạt conditional mutual information và đề xuất cơ chế shared student-generated listening note thay cho privileged caption.",
+    "credibility": "Thực hiện bởi nhóm tác giả uy tín trong lĩnh vực affective speech (Imperial College, JHU, TUM) với báo cáo thống kê rất minh bạch (nêu rõ cả trường hợp Stage B không cải thiện đáng kể), dù mới là bản arXiv preprint.",
+    "technical": "Phân tích toán học chặt chẽ (phân rã reverse KL, điều kiện marginal recalibration), thiết kế đóng băng acoustic projector và các phép thử kiểm soát (fixed/gold/shuffled note, zero-gold strictly on-policy audit) rất bài bản, chỉ thiếu thông tin compute và độ trễ.",
+    "impact": "Ý tưởng có giá trị thực tiễn rõ ràng cho huấn luyện SLM đồng cảm, nhưng bị giới hạn ở mức 3 điểm do chưa phát hành mã nguồn, trọng số, demo công khai hay bằng chứng triển khai thực tế.",
+    "evidence": "Thực nghiệm dày dặn trên hai kiến trúc (7B dense và 30B-A3B MoE), 5 seeds, có bootstrap CI, so sánh nhiều baseline mạnh (X3-OPD, CORD, ParaBridge), đánh giá zero-shot MMSU và kiểm tra nghe mù, dù human eval hội thoại còn nhỏ và hai LLM judge bất đồng về Stage B."
+  },
+  "total": 70.0
+}

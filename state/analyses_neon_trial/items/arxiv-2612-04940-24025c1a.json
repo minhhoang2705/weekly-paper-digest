@@ -1,0 +1,88 @@
+{
+  "id": "arxiv:2612.04940",
+  "slug": "arxiv-2612-04940-24025c1a",
+  "kind": "paper",
+  "topic": "TTS",
+  "title": "2D Learned Speech Compression with Content-Adaptive Time-Frequency Modeling",
+  "analyzed_week": "2026-W50",
+  "old_total": 66.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 77.36,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 4131,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 4131
+      }
+    ],
+    "prompt_token_count": 33323,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 23443
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 9880
+      }
+    ],
+    "thoughts_token_count": 4963,
+    "total_token_count": 42417
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "CA2D tái định nghĩa bài toán nén tiếng nói (neural audio codec) thành nén ảnh học được 2D (learned image compression) trên phổ complex STFT, giữ thời gian và tần số làm hai trục không gian tường minh. Nhờ đó, một mô hình thống nhất chỉ 69M tham số có thể hoạt động nguyên bản ở 16, 24 và 48 kHz mà không cần nhánh riêng cho từng sampling rate, đồng thời đạt chất lượng ngang hoặc vượt các codec lớn hơn ở bitrate siêu thấp (~500–1000 bps).",
+    "problem": "Các neural audio codec truyền thống (SoundStream, EnCodec, DAC, BigCodec) biểu diễn tiếng nói dạng chuỗi latent 1D theo thời gian, gộp tần số thành chiều phụ thuộc biểu diễn nên khó thích nghi khi đổi sampling rate (ép chạy cross-rate gây méo tần số và lệch formant). Các codec miền tần số hiện có (MDCTCodec, FreqCodec, UniSRCodec) vẫn cố định trục tần số theo một sampling rate duy nhất. Khi chuyển sang nén 2D thời gian-tần số, bài báo giải quyết ba nút thắt: (1) hai trục thời gian-tần số bất đối xứng và chiều dài trục tần số thay đổi theo sampling rate khiến quét raster cố định kém hiệu quả; (2) huấn luyện entropy skipping kiểu masked-likelihood (như ECC) làm mất giám sát xác suất và gây tăng vọt bitrate bất thường; (3) overhead của mã hóa số học đa luồng trong CompressAI quá lớn đối với các đoạn tiếng nói ngắn ở bitrate siêu thấp.",
+    "method": "**1. Biểu diễn 2D Time-Frequency:** Từ waveform $x$ ở tần số lấy mẫu $f_s$, tính complex STFT (cửa sổ Hann) thành trường 2D 3 kênh $X \\in \\mathbb{R}^{3 \\times F \\times T}$ gồm `log-magnitude`, phần thực (`Re`) và phần ảo (`Im`). Bộ tham số `(n_fft, hop_length)` được co giãn theo $f_s$ là `(510, 160)` cho 16 kHz, `(766, 240)` cho 24 kHz và `(1534, 480)` cho 48 kHz, giữ nguyên độ phân giải vật lý $\\approx 31.3\\text{ Hz}$ và bước khung $10\\text{ ms}$. Nhờ vậy, $f_s$ chỉ làm thay đổi độ dài trục tần số $F$ (256, 384, 768) mà không thay đổi kiến trúc hay trọng số của analysis transform $g_a$, entropy model và synthesis transform $g_s$. **2. Content-Adaptive Mamba:** Kế thừa kiến trúc CMIC cho $g_a, g_s$ gồm các lớp convolution cục bộ và khối Content-Adaptive Mamba. Để tuần tự hóa latent 2D $Y \\in \\mathbb{R}^{C \\times F \\times T}$ mà không bị thiên lệch bởi thứ tự quét cố định, một codebook huấn luyện được gom cụm các token theo độ tương đồng để sinh hoán vị $\\pi_k = \\mathcal{O}_k(Y_k)$, xử lý $Y'_k = \\text{Mamba}_k(\\pi_k(Y_k))$, rồi khôi phục không gian $Y_{k+1} = \\pi_k^{-1}(Y'_k)$. **3. Reliable Entropy Skip:** Hyperprior $(h_a, h_s)$ dự đoán tham số Gaussian $(\\mu_n, \\sigma_n)$ cho từng phần tử latent $y_n$; vị trí có $\\sigma_n \\le \\tau_\\sigma$ ($s_n = 1$) được bỏ qua residual $r_n = y_n - \\mu_n$ và giải mã bằng $\\mu_n$ mà không cần truyền mask. Bài báo chứng minh masked-likelihood của ECC ($R_{\\text{skip}} = -\\sum_n (1-s_n)\\log_2 p_{\\hat{y}_n}(\\hat{y}_n \\mid \\mu_n, \\sigma_n)$) làm triệt tiêu gradient cho $\\mu_n, \\sigma_n$ ở các vị trí bị skip, gây lệch phân phối $y$ và $\\mu$. CA2D khắc phục bằng **full-likelihood training** ($R_y = -\\sum_n \\log_2 p_{\\hat{y}_n}(\\hat{y}_n \\mid \\mu_n, \\sigma_n)$ cho mọi vị trí, chỉ áp dụng skip khi ghi bitstream) kết hợp chiến lược **generalization-before-skip** (chỉ bật skip khi fine-tune sau khi mô hình đã hội tụ, bỏ qua ~98% phần tử). **4. Efficient Bitstream Merging:** Gộp 11 luồng arithmetic coding độc lập của CompressAI (mỗi luồng header 32-bit, tốn ~138 bps trên clip 2.55 s) thành 1 bitstream duy nhất viết trực tiếp từng bit, khởi tạo decoder từ chính các bit mã hóa hợp lệ và chỉ dùng tối đa 8 bit kết thúc, giảm overhead xuống ~3.14 bps. **5. Mục tiêu & Huấn luyện:** Tối ưu $\\mathcal{L} = R + \\lambda D + \\lambda_{\\text{ortho}} L_{\\text{ortho}}$ ($\\lambda_{\\text{ortho}} = 0.1$, $\\lambda \\in \\{0.08, 0.15, 0.2, 0.3\\}$ tạo 4 mức bitrate), với $D = \\lambda_t \\mathcal{L}_t + \\lambda_f \\mathcal{L}_f + \\lambda_{\\text{adv}} \\mathcal{L}_{\\text{adv}} + \\lambda_{\\text{feat}} \\mathcal{L}_{\\text{feat}}$ theo FreqCodec ($\\lambda_t=1.0, \\lambda_f=1.0, \\lambda_{\\text{adv}}=1/9, \\lambda_{\\text{feat}}=100/9$) cùng multi-scale STFT discriminator. Huấn luyện Adam ($\\text{lr}=3\\times 10^{-4}$, $\\beta=(0.5, 0.9)$): pretrain 16 kHz (400k iter), huấn luyện chung 16/24/48 kHz (90k iter, batch size lớn hơn ở rate thấp do giới hạn GPU nên ngầm ưu tiên tần số thấp), sau đó fine-tune 30k iter bật entropy skipping.",
+    "setup": "**Dữ liệu huấn luyện:** LibriTTS (split chính thức) cho 16 và 24 kHz; VCTK (split `badayvedat/VCTK`) cho 48 kHz. **Tập đánh giá:** (1) Full 16 kHz gồm 8,866 câu LibriTTS `test-clean`/`test-other` cắt về $1.28n - 0.01\\text{ s}$ ($128n$ khung do downsampling thời gian $128\\times$); (2) Multi-sampling-rate gồm 1,000 clip 2.55 s cho mỗi mức 16, 24 kHz (LibriTTS) và 48 kHz (VCTK); (3) Input-duration gồm 1,000 clip LibriTTS 16 kHz cắt cùng nguồn thành 5 độ dài 2.55, 3.83, 5.11, 6.39 và 7.67 s. **Baselines:** 16 kHz (FocalCodec, DAC, ECC, MagiCodec, BigCodec); 24 kHz (DAC 24 kHz, EnCodec, WavTokenizer, MimiCodec); 48 kHz (FlowDec, MDCTCodec); BigCodec/MagiCodec còn được ép mã hóa cross-rate làm stress-test. Bitrate của CA2D và ECC đo trực tiếp từ bitstream thực tế. **Metrics:** LSD, MCD, PESQ (wideband), ViSQOL-S, F0 Corr., F0 RMSE (PyWORLD DIO trên khung jointly voiced), STOI, ESTOI ở 16 kHz; bổ sung LSD-HF, ViSQOL-A, PEAQ-ODG, 2fmodel ở 24/48 kHz; đánh giá chủ quan MUSHRA (10 người nghe, 4 mẫu 2.55 s/rate, có hidden reference và anchor). **Phần cứng:** Đo complexity trên NVIDIA 4090; phần cứng huấn luyện không được nêu trong tài liệu.",
+    "results": [
+      "16 kHz (8,866 câu LibriTTS): CA2D ở 832 bps đạt PESQ 2.537, ViSQOL-S 4.240, MCD 6.53, F0 Corr. 0.900, F0 RMSE 114.2, STOI 0.928, ESTOI 0.849 — vượt BigCodec (1040 bps, 159M params: PESQ 2.521, ViSQOL-S 4.225, MCD 6.61, F0 Corr. 0.885, F0 RMSE 121.6) với bitrate thấp hơn ~20% và vượt MagiCodec (850 bps: PESQ 2.368, ViSQOL-S 4.134); ở 1000 bps đạt PESQ 2.640, ViSQOL-S 4.324, F0 Corr. 0.910.",
+      "16 kHz (so với mốc DAC): CA2D giảm 81.37% bitrate theo PESQ và 75.66% theo ViSQOL-S, tương đương/nhỉnh hơn ECC (giảm 81.61% theo PESQ và 72.36% theo ViSQOL-S).",
+      "24 kHz (1,000 clip 2.55 s): CA2D (494–1022 bps; tại 1022 bps đạt ViSQOL-A 4.217, STOI 0.934, 2fmodel 48.64, MCD 5.73) vượt DAC (750–1500 bps), EnCodec (1500 bps) và MimiCodec (1100 bps: ViSQOL-A 3.761, STOI 0.903, 2fmodel 31.75) ở mọi điểm dưới 1600 bps.",
+      "48 kHz (1,000 clip 2.55 s): CA2D ở 978 bps đạt LSD 8.10, LSD-HF 8.11, ViSQOL-A 4.154, 2fmodel 52.91 — vượt mọi mức của FlowDec (3000–7500 bps, tối đa ViSQOL-A 3.758 và 2fmodel 50.86 ở 7500 bps) và tiệm cận MDCTCodec 6000 bps (ViSQOL-A 4.279, 2fmodel 56.96) với ~1/6 bitrate.",
+      "MUSHRA (10 người nghe): CA2D đạt 92.50 ở 16 kHz (837.6 bps, ngang hidden reference 92.42 và ECC 92.00 ở 952.3 bps, vượt BigCodec 89.67); đạt 91.92 ở 24 kHz (853.5 bps, vượt MimiCodec 75.22, WavTokenizer 67.50); đạt 93.39 ở 48 kHz (789 bps, vượt FlowDec 6000 bps 90.25 và tiệm cận MDCTCodec 6000 bps 94.53).",
+      "Độ phức tạp (NVIDIA 4090): CA2D giữ nguyên 69M tham số trên cả 3 mức; chi phí đạt 29 G MACs/s và 418 MB VRAM (16 kHz), 44 G MACs/s và 757 MB (24 kHz), 88 G MACs/s và 1229 MB (48 kHz) — thấp hơn rất nhiều so với FlowDec 48 kHz (4485–5378 G MACs/s, 4846–5860 MB).",
+      "Ablations: Bật entropy skipping tăng PESQ tới +0.10 ở ~500 bps (2.234 vs 2.134) và +0.09 ở 1 kbps (2.640 vs 2.550); áp dụng full-likelihood lên bản tái dựng ECC loại bỏ hoàn toàn lỗi vọt bitrate khi tắt skip lúc inference (từ 3033 -> 23225 bps với masked-likelihood xuống 3023 -> 3029 bps). Content-adaptive token organization (48 kHz, không skip) đạt 4.011 ViSQOL-A và 0.890 STOI ở 852 bps, vượt fixed-order traversal (3.967 và 0.876 ở 819 bps)."
+    ],
+    "limitations": "Mô hình chỉ huấn luyện và đánh giá trên tiếng nói sạch (LibriTTS, VCTK), chưa kiểm chứng trên âm thanh tổng quát (nhạc, môi trường nhiễu). Kiến trúc không hỗ trợ streaming thời gian thực (non-causal, hoán vị token toàn cục và downsampling thời gian $128\\times$ yêu cầu độ dài bội số 128 khung / ~1.28 s). Tính thống nhất chỉ áp dụng cho đa sampling rate tại cùng một mức $\\lambda$, mỗi mức bitrate vẫn cần một checkpoint riêng. Chi phí MACs/s và VRAM tăng theo độ phân giải tần số (lên 88 G MACs/s ở 48 kHz, nặng hơn MDCTCodec 7 G MACs/s). Thử nghiệm MUSHRA có quy mô nhỏ (10 người nghe, 4 clip/rate), chưa đánh giá khả năng làm tokenizer cho TTS/Speech LLM và chưa công bố mã nguồn hay trọng số.",
+    "takeaways": "Coi phổ STFT như một trường không gian 2D với độ phân giải vật lý cố định giúp tận dụng trực tiếp kho công cụ learned image compression (CMIC, hyperprior, entropy skipping) để giải quyết gọn bài toán nén đa tần số lấy mẫu chỉ với một bộ trọng số. Đối với kỹ sư xây dựng codec dựa trên mô hình entropy, hai bài học thực tiễn có thể áp dụng ngay là: (1) luôn dùng full-likelihood khi huấn luyện entropy skipping để tránh lệch phân phối latent–mean, và (2) gộp các luồng arithmetic coding kèm tối ưu header có thể tiết kiệm >130 bps overhead ở phân khúc bitrate dưới 1 kbps.",
+    "strengths": [
+      "Mô hình 69M thống nhất chạy 16/24/48 kHz",
+      "Chất lượng rất cao ở bitrate ~500–1000 bps",
+      "Phân tích toán học rõ lỗi masked-likelihood",
+      "Giảm overhead bitstream từ 138 xuống 3.14 bps",
+      "Thực nghiệm và ablation đầy đủ đa tần số"
+    ],
+    "weaknesses": [
+      "Chưa hỗ trợ streaming thời gian thực",
+      "Cần checkpoint riêng cho từng mức bitrate",
+      "Chỉ đánh giá tiếng nói sạch, thiếu general audio",
+      "MUSHRA quy mô nhỏ, chưa mở mã nguồn"
+    ],
+    "context": "Yuhan Liu, Jun Xu, Fengxi Zhang, Zhengxue Cheng và Li Song (School of Information Science and Electronic Engineering, Shanghai Jiao Tong University); bản thảo arXiv:2612.04940v1."
+  },
+  "scores": {
+    "novelty": 4,
+    "credibility": 4,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Định nghĩa lại nén tiếng nói thành nén ảnh 2D với trục tần số biến thiên nguyên bản, kết hợp content-adaptive Mamba và phát hiện/khắc phục lỗi giám sát của masked-likelihood trong entropy skipping là hướng tiếp cận mới mẻ, dù kế thừa kiến trúc từ CMIC và ECC.",
+    "credibility": "Tác giả thuộc nhóm nghiên cứu có uy tín về nén học được tại Shanghai Jiao Tong University, trình bày minh bạch cấu hình metric và tuyên bố sử dụng AI, nhưng tài liệu hiện là preprint trên arXiv chưa qua phản biện hội nghị/tạp chí.",
+    "technical": "Thiết kế kỹ thuật chặt chẽ từ căn chỉnh khoảng cách vật lý STFT, chứng minh gradient của lỗi entropy skip đến tối ưu đóng gói bitstream 8-bit, dù còn hạn chế ở tính non-causal và việc phải huấn luyện riêng cho từng mức bitrate.",
+    "impact": "Mở ra cầu nối thực tiễn giữa learned image compression và neural audio coding với hiệu năng ấn tượng ở ~800 bps đa tần số lấy mẫu bằng mô hình gọn 69M tham số, dù thiếu khả năng streaming và chưa phát hành mã nguồn/trọng số.",
+    "evidence": "Đánh giá định lượng toàn diện trên 16/24/48 kHz và 5 độ dài so với nhiều baseline mạnh (BigCodec, ECC, FlowDec, MDCTCodec, MimiCodec), kèm MUSHRA, đo MACs/VRAM và ablation sắc nét trên cả ECC, chỉ hơi hạn chế ở cỡ mẫu MUSHRA nhỏ (10 người nghe) và chưa có code."
+  },
+  "total": 75.0
+}

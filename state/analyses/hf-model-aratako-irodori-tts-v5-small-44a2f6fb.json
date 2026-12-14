@@ -1,0 +1,51 @@
+{
+ "id": "hf-model:Aratako/Irodori-TTS-v5-Small",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Là bản nâng cấp lớn kết hợp tốt các thành phần đã có (Echo-TTS RF-DiT, DACVAE, ModernBERT, tag kiểu drama-3, tách Voice/Style caption và prefix continuation) hơn là tạo ra một mô thức hoàn toàn mới.",
+  "credibility": "Phát hành bởi tác giả độc lập uy tín trong cộng đồng mở (Aratako) với giấy phép MIT, model card minh bạch về hạn chế và kết quả 5-seed, nhưng chưa qua bình duyệt khoa học hay tổ chức nghiên cứu lớn.",
+  "technical": "Thiết kế kiến trúc 1.19B RF-DiT chặt chẽ với 2 backbone ModernBERT riêng, 5 điều kiện độc lập, Duration Predictor nhận biết tag, pipeline gán nhãn MLLM/LLM nhiều bước và các biến thể MeanFlow/quantized.",
+  "impact": "Có trọng số và mã nguồn MIT, HF Demo Space, bản tối ưu tốc độ/bộ nhớ cùng tín hiệu cộng đồng mạnh (282 HF likes, trending 120), đáp ứng trực tiếp nhu cầu TTS tiếng Nhật biểu cảm 48kHz.",
+  "evidence": "Có benchmark 5-seed bài bản trên Joyo Kanji Yomi, JSUT và JVS kèm guardrail Whisper CER, nhưng chỉ so với các bản v4 nội bộ, thiếu đánh giá con người (MOS) và chưa đo định lượng các tính năng điều khiển mới."
+ },
+ "summary": {
+  "tldr": "**Irodori-TTS-v5-Small** là mô hình TTS tiếng Nhật ~1.19B tham số dựa trên Rectified Flow Diffusion Transformer (RF-DiT) trên latent liên tục của DACVAE 48kHz. Mô hình hợp nhất 5 điều kiện đầu vào (văn bản kèm tag, reference speech, Voice caption, Style caption, preceding audio) để hỗ trợ voice cloning, voice design, điều khiển phong cách 3 cấp độ và continuation dài tới 60 giây, phát hành mã nguồn mở MIT kèm demo và biến thể MeanFlow/quantized.",
+  "problem": "Các phiên bản TTS tiếng Nhật trước (như Irodori-TTS v4) gộp chung đặc trưng giọng nói và phong cách vào một caption duy nhất, dùng emoji làm token điều khiển thô, giới hạn độ dài sinh và thiếu khả năng nối tiếp (continuation) bản ghi sẵn có. Phiên bản v5 giải quyết nhu cầu kiểm soát tách bạch giữa danh tính người nói, sắc thái toàn câu và biểu cảm cục bộ, đồng thời cải thiện độ chính xác đọc kanji và độ tương đồng giọng khi clone.",
+  "method": "Mô hình (~1.19B tham số, tham khảo thiết kế Echo-TTS) dùng flow matching trên chuỗi latent liên tục 32-dim, 25 fps của **Aratako/Semantic-DACVAE-Japanese-32dim** (tái tạo 48kHz), tích hợp watermark ẩn **SilentCipher**. Kiến trúc gồm 6 thành phần: (1) **Text Encoder**: ModernBERT tiếng Nhật (`sbintuitions/modernbert-ja-310m`) fine-tuned + projector, bổ sung scoped tag (`<whisper>...</whisper>`, `<emphasis>...</emphasis>`) vào từ điển làm control token; (2) **Caption Encoder**: backbone ModernBERT thứ hai có trọng số riêng, mã hóa độc lập **Voice caption** (ai nói) và **Style caption** (nói thế nào) qua 2 projector riêng để drop/CFG độc lập; (3) **Speaker Reference Encoder**: mã hóa patched reference latents tới 120s (huấn luyện bằng cách ghép ngẫu nhiên nhiều câu ngắn cùng người nói); (4) **Prefix Encoder**: mã hóa latent của preceding audio trên cùng trục thời gian với audio sinh ra cho continuation; (5) **Diffusion Transformer**: các khối joint-attention DiT chú ý tới target frames và cả 5 điều kiện, dùng Low-Rank AdaLN, half-RoPE và SwiGLU MLPs; (6) **Duration Predictor**: cộng duration từng token từ text, speaker, Voice và Style (free-form tag `[...]` tính là 1 sự kiện, scoped tag đổi tốc độ đoạn bao quanh). Điểm mới so với v4 là thay emoji bằng hệ thống tag kiểu `fishaudio/drama-3` có CFG scale riêng, tách Voice/Style caption, thêm continuation và nâng độ dài lên 60s. Dữ liệu tiếng Nhật lớn và sạch hơn được gắn tag/caption bằng `Qwen/Qwen3-Omni-30B-A3B-Instruct` fine-tuned, rồi tinh chỉnh qua `Qwen/Qwen3.6-35B-A3B` và `google/gemma-4-26B-A4B-it`.",
+  "setup": "Đánh giá chạy trên 5 seed liên tiếp (0–4), báo cáo trung bình ± độ lệch chuẩn quần thể; inference dùng FP32, 40 RF steps, text CFG 3.0 (thêm speaker CFG 5.0 cho voice cloning), không dùng caption hay tag. Tập kiểm thử (đều nằm ngoài tập huấn luyện): **Joyo Kanji Yomi Benchmark: Parakeet Edition** (13,536 câu, 4,512 cặp kanji-cách đọc), **JSUT BASIC5000** và **JVS** (100 người nói, 5 câu đích, 4 mức tham chiếu: 1 clip, ~30s, ~60s, 120s ghép từ nhiều câu ngắn; đo cosine similarity và top-1 accuracy bằng **CAM++** và **ERes2Net** so với centroid 10 câu tự nhiên held-out, kèm **Whisper CER** kiểm soát nội dung). Baseline: `Irodori-TTS-v4-Small`, `v4.1-Small`, `v4-Large`. Hỗ trợ chính tiếng Nhật (caption Nhật/Anh, free-form tag tiếng Anh); có GitHub code, Gradio UI, checkpoint MeanFlow (`v5-Small-MF`) và quantized (`torchao`). Tài nguyên tính toán huấn luyện và tổng số giờ dữ liệu: Không được nêu trong tài liệu.",
+  "results": [
+   "**Joyo Kanji Yomi (Parakeet Edition)**: Reading accuracy **95.09 ± 0.09%** (v4.1-Small: 93.42 ± 0.04%, v4-Large: 92.80 ± 0.08%); Target Kana-CER **4.49 ± 0.08%** (vs 6.88 ± 0.08% và 7.96 ± 0.36%); Sentence Kana-CER **0.75 ± 0.01%**; Text CER **3.96 ± 0.01%**.",
+   "**JSUT BASIC5000**: Sentence Kana-CER **3.18 ± 0.02%** (v4.1-Small: 3.43 ± 0.01%, v4-Large: 3.67 ± 0.03%) và Standard CER **6.82 ± 0.04%** (vs 7.22 ± 0.12% và 7.30 ± 0.01%).",
+   "**JVS Voice Cloning (1 clip)**: CAM++ cosine **0.6942 ± 0.0011** / top-1 **93.96 ± 0.93%** (v4-Small: 0.6610 / 84.60%, v4-Large: 0.6711 / 87.00%); ERes2Net cosine **0.6861 ± 0.0012** / top-1 **90.60 ± 0.36%** (v4-Small: 0.6551 / 79.52%, v4-Large: 0.6676 / 79.80%).",
+   "**JVS Voice Cloning (~30s và ~60s)**: Ở ~30s đạt CAM++ top-1 **99.60 ± 0.13%** (cosine **0.7709 ± 0.0008**) và ERes2Net top-1 **98.48 ± 0.41%**, thu được phần lớn mức cải thiện; ở ~60s đạt CAM++ top-1 **99.84 ± 0.23%** và ERes2Net top-1 **99.16 ± 0.34%**.",
+   "**JVS Voice Cloning (120s) & Guardrail**: Đạt đỉnh với CAM++ cosine **0.7869 ± 0.0006** / top-1 **99.92 ± 0.10%** và ERes2Net cosine **0.7741 ± 0.0006** / top-1 **99.56 ± 0.23%**; **Whisper CER** giữ ổn định trong khoảng **2.73%–2.92%** trên cả 4 độ dài tham chiếu."
+  ],
+  "limitations": "Mô hình tối ưu cho tiếng Nhật (tiếng Anh chưa được đánh giá và dự kiến kém hơn). Voice cloning với 1 clip ngắn kém hơn rõ rệt so với >=30s; chưa đánh giá đầu vào là 1 bản ghi dài liên tục thay vì ghép nhiều câu ngắn, và reference kéo theo cả điều kiện thu âm gốc. Xung đột giữa reference, caption và tag có thể gây lỗi âm thanh; văn bản thiếu tag dễ bị đọc đều, còn tag hiếm kém ổn định. Kanji hiếm/tên riêng vẫn có thể đọc sai. Voice design, style caption, tag control và continuation chưa có benchmark tự động, và chưa có đánh giá con người (MOS).",
+  "takeaways": "Với kỹ sư TTS tiếng Nhật, **Irodori-TTS-v5-Small** là nền tảng mã nguồn mở (MIT) thực dụng nhờ hệ sinh thái hoàn chỉnh (DACVAE 48kHz, SilentCipher watermark, bản MeanFlow ít bước và quantized `torchao`). Cách tách bạch Voice/Style caption với CFG độc lập, kết hợp tag kiểu `drama-3` và pipeline tự động gán nhãn bằng MLLM/LLM (`Qwen3-Omni`, `Qwen3.6`, `Gemma-4`) rất đáng tham khảo khi xây dựng TTS biểu cảm; triển khai thực tế nên dùng >=30s reference ghép từ nhiều câu sạch và luôn gắn ít nhất 1 tag mở đầu.",
+  "strengths": [
+   "Điều khiển 3 cấp độ tách bạch với CFG riêng",
+   "Hỗ trợ sinh 60 giây và audio continuation",
+   "Cải thiện rõ rệt đọc kanji và voice cloning",
+   "Mã nguồn mở MIT, có demo, MeanFlow và quantized",
+   "Tích hợp sẵn watermark ẩn SilentCipher 48kHz"
+  ],
+  "weaknesses": [
+   "Chỉ so sánh với v4, thiếu baseline ngoài",
+   "Chưa có đánh giá con người (MOS/ABX)",
+   "Chưa benchmark voice design, tag và continuation",
+   "Không công bố quy mô dữ liệu và compute"
+  ],
+  "context": "Phát triển bởi Aratako (Chihiro Arata), phát hành mã nguồn mở (MIT) trên Hugging Face và GitHub kèm HF Demo Space (2026)."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

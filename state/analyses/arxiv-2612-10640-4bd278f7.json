@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.10640",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kết hợp khéo léo các thành phần đã biết (RoPE/ALiBi Transformer, hợp nhất log-odds, lọc IIR nhân quả và luật gán nhãn/giải mã thích nghi từ Kuroko và p99lab) hơn là tạo ra một mô thức mới hoàn toàn.",
+  "credibility": "Là preprint arXiv đơn tác giả từ Pikaia AI chưa qua bình duyệt, nhưng kết quả được neo trên bảng xếp hạng TurnBench v1 Test ẩn nhãn chính thức và tác giả minh bạch hiếm có về rò rỉ dữ liệu cũng như giới hạn hệ thống.",
+  "technical": "Thiết kế hệ thống nhân quả đầu-cuối chặt chẽ từ IIR 48 kHz đến ánh xạ nhịp 32 ms/40 ms, ensemble xuyên kiến trúc 93.88M tham số có mục tiêu bổ trợ và quy trình kiểm toán tiền tố 12 điểm cắt đạt 0 sai lệch.",
+  "impact": "Đạt thứ hạng dẫn đầu TurnBench v1 và cung cấp khung chẩn đoán đáng tham khảo, nhưng bị giới hạn tối đa mức 3 do không phát hành mã nguồn, trọng số hay benchmark triển khai streaming thời gian thực.",
+  "evidence": "Bằng chứng thực nghiệm mạnh trên tập Test ẩn nhãn (30–31 hệ thống), kèm đầy đủ ablation nhánh giải mã, ensemble, 500 lần chia đôi Dev, oracle AUROC và kiểm toán nhân quả, chỉ thiếu đo đạc serving trực tuyến và tái lập độc lập."
+ },
+ "summary": {
+  "tldr": "**Pikaia Chord** là hệ thống phát hiện chuyển lượt (turn-taking) song công toàn phần chỉ dùng âm thanh 48 kHz, nhân quả tuyệt đối (0 ms lookahead), kết hợp ensemble 3 Transformer stereo xuyên kiến trúc (93.88M tham số) với bộ giải mã 32 ms dùng Silero VAD 6.3. Trên bảng xếp hạng TurnBench v1 Test ẩn nhãn, mô hình đạt **#1/31** ở Interruption (`0.991` recall @ `0.073` FPR) và **#2/30** ở End-of-Turn (`0.981` recall @ `0.066` FPR), kèm kiểm toán nhân quả và phân tích đa kích hoạt minh bạch.",
+  "problem": "Trong hội thoại tự nhiên, bộ định thời im lặng cố định và VAD bán song công thường cắt lời người nói ở các khoảng nghỉ giữa lượt (mid-turn pause) và nhầm phản hồi ngắn (backchannel như \"yeah\", \"mhm\") thành ngắt lời (barge-in). Các hệ thống nối tầng ASR-text lại chịu độ trễ giải mã và mất tín hiệu ngữ điệu cũng như chồng lấp liên kênh. TurnBench v1 chuẩn hóa bài toán phát hiện End-of-Turn (EOT) và Interruption (INT) trên âm thanh stereo 48 kHz tách kênh với yêu cầu nhân quả tuyệt đối và giới hạn FPR $\\le 15\\%$.",
+  "method": "Pipeline nhân quả tuyệt đối (FP32, `allow_tf32=False`) gồm 4 trụ cột: **(1) Front-end âm thanh 48 kHz $\\to$ 16 kHz nhân quả:** Thay `resample_poly` đối xứng bằng bộ lọc IIR Butterworth thông thấp bậc 8 một chiều (cutoff 7,400 Hz, tính ở float64 rồi ép FP32) kèm decimation `[:: 3]`, cấp chung cho Silero VAD 6.3 và `CausalMelFeatureExtractor` (86 chiều/kênh ở 50 Hz: 80-bin causal Log-Mel với $n_{\\text{fft}}=512$, cửa sổ 400 mẫu, đệm trái 80 mẫu + 6 đặc trưng năng lượng/liên kênh $E, E-M_{150}, H-L, \\Delta E, E_s-E_o, H-E$). **(2) Ensemble Transformer stereo 25 Hz xuyên kiến trúc (93.88M tham số):** Xuất đối xứng 14 xác suất/người nói (`voice`, `claim`, `bc`, `hold`, 4 `fvad_self`, 4 `fvad_other`, `eot_event`, `int_event`) gồm 1 checkpoint `PikaiaStereoRoPE` Stage 5b (27.32M; 10 lớp Pre-LN RoPE, $W=1000$ [40s], fusion $[h_{\\text{own}}, h_{\\text{other}}, h_{\\text{own}}-h_{\\text{other}}]$, huấn luyện onset-weighted BCE $5\\times$ trong $[0, 1.2\\text{s}]$) và 2 checkpoint `PikaiaStereoTB` Stage 4b/3b (33.28M mỗi mô hình; 10 lớp RMSNorm ALiBi SwiGLU, $W=500$, fusion 4 chiều $[h_s, h_o, h_s\\odot h_o, h_s-h_o]$ + tích chập giãn nở nhân quả $d=1,3,9,21$ phủ 6.72s, huấn luyện mục tiêu mức span như BC-Span-Max, Pause-Span-Min và Mel bleed aug). **(3) Hợp nhất log-odds có trọng số:** $p_{\\text{ens}}=\\sigma(0.45\\operatorname{logit}(\\tilde{p}_{\\text{RoPE-S5b}})+0.30\\operatorname{logit}(\\tilde{p}_{\\text{ALiBi-S4b}})+0.25\\operatorname{logit}(\\tilde{p}_{\\text{ALiBi-S3b}}))$ với $\\tilde{p}_m=\\operatorname{clip}(p_m, 10^{-5}, 1-10^{-5})$ để khắc phục lệch thang xác suất. **(4) Gán nhãn lại hindsight hai phía (v3) và bộ giải mã commit 32 ms:** Điều chỉnh luật hậu nghiệm từ Kuroko trên OpenYap-1K (cô lập hai phía $\\ge 1.00\\text{s}$ dưới lượt đối tác) để tách backchannel; đồng bộ từng nhịp VAD 32 ms $k$ với khung neural 40 ms hoàn tất gần nhất $j(k)=\\lfloor 4(k+1)/5\\rfloor-1$ (0 ms lookahead), dùng bộ giải mã EOT đa ứng viên (tối đa 12 ứng viên, commit chính $\\ge 21$ ticks [672 ms], nhánh sớm `armed_neural`, xác nhận ở 90 ticks [2.880s], đóng EOF không backfill tại đúng $t=\\text{duration\\_s}$) và bộ giải mã INT 3 nhánh (`claim_sc`, `sustained`, `claim_rise`, khoảng cách tối thiểu 640 ms).",
+  "setup": "**Dữ liệu huấn luyện:** Hai bộ hội thoại tiếng Anh stereo có kiểm soát truy cập là `OpenYap-1K` (1,465 hội thoại, 906.4 giờ) và tập con `otoSpeech Turn 104h` (206 hội thoại train = 51.5 giờ + 26 val, nhãn 1 người gán `annotation_a`, tách người nói với Dev/Test). TurnBench Dev (38 hội thoại, 438.45 phút; 1,904 EOT pos/1,063 neg; 347 INT pos/3,733 neg) và Test (116 hội thoại, 1,371.93 phút, nhãn ẩn) bị loại khỏi gradient và chuẩn hóa đặc trưng, nhưng Dev được dùng lặp để chọn kiến trúc/ensemble/decoder. **Baselines & đánh giá:** So sánh trên bảng xếp hạng TurnBench v1 Test (ngày 2/12/2026) với Kuroko, OpenYap Turn, p99lab turn-1-mini, Flam flux-duplex, Pikaia-Duplex Pro v6 (C2), VAP, Smart Turn v3.1, Gemini 3.1 Live theo Recall @ FPR $\\le 15\\%$ và độ trễ p10/p50/p90. **Hạ tầng:** Python 3.11.13, PyTorch 2.7.1+cu128, SciPy 1.17.1, Silero VAD 6.3; phần cứng GPU cụ thể không được nêu trong tài liệu; batch RTF $\\approx 0.025$ (Dev) và $\\approx 0.0245$ (Test).",
+  "results": [
+   "**TurnBench v1 Test INT (#1/31):** Đạt `0.991` recall @ `0.073` FPR (p10/p50/p90 = `318/568/1,333 ms`), vượt Kuroko (#2, `0.989` @ `0.074`, p50 `557 ms`) ở cả recall lẫn FPR (+11 ms p50) và tăng `+2.6 pp` recall so với C2 (`0.965` @ `0.051`, p50 `380 ms`).",
+   "**TurnBench v1 Test EOT (#2/30):** Đạt `0.981` recall @ `0.066` FPR (p10/p50/p90 = `207/634/1,011 ms`), bám sát Kuroko (#1, `0.983` @ `0.065`, p50 `619 ms`) với p10 thấp hơn `-35 ms` và p90 thấp hơn `-141 ms`; vượt C2 (`0.927` @ `0.090`) `+5.4 pp` recall và `-2.4 pp` FPR (+249 ms p50).",
+   "**Ablation bộ giải mã trên Dev (EOT):** Tắt xác nhận (`confirm=0`) hạ EOT từ `98.58%` @ `7.53%` xuống `96.22%` @ `6.96%` (giảm từ `12,198` xuống `7,450` sự kiện, nhưng `553/1,832` cửa sổ dương vẫn bắn $\\ge 2$ lần); bỏ exact-EOF giảm còn `97.53%` @ `7.53%` (`-20` TP); bỏ `armed_neural` giữ nguyên TP/FP nhưng tăng p10 `+89.6 ms` và p50 `+17.0 ms`.",
+   "**So sánh ensemble & Oracle ROC trên Dev:** Log-odds blend (`ens_logit_543`) đạt 5F-OOF p50 thấp nhất ở cả 3 mức FPR (`655.0 ms` / `636.0 ms` / `635.0 ms`), cải thiện so với `stage5b_solo` và linear averaging; tín hiệu thô 25 Hz đạt gold-window AUROC `0.9866` ($1-p_{\\text{hold}}$, EOT) và `0.9908` ($p_{\\text{claim}}$, INT).",
+   "**Kiểm toán nhân quả & độ ổn định:** Audit tiền tố 12 điểm cắt trên âm thanh 48 kHz thô khớp `1,307/1,307` sự kiện (`0` mismatches, sai khác VAD `0.0`, lệch FP32 $\\le 7.16\\times 10^{-7}$); trên 500 phép chia đôi Dev, `0/500` vượt trần 15% FPR (EOT p95 FPR `11.43%`, INT p95 FPR `10.71%`)."
+  ],
+  "limitations": "Cơ chế TurnBench v1 cho phép bắn nhiều sự kiện trong một cửa sổ dương (nhánh `confirm` chiếm 4,813/12,198 sự kiện EOT trên Dev; ngay cả khi `confirm=0`, 553/1,832 cửa sổ dương vẫn đa kích hoạt), và chưa đánh giá chuẩn TurnBench v2 không ngưỡng. Hệ thống 93.88M tham số mới đo batch RTF ($\\approx 0.0245$), chưa benchmark độ trễ p95/bộ nhớ online streaming 32 ms với KV-cache. Phạm vi chỉ giới hạn hội thoại tiếng Anh 2 kênh tách biệt 48 kHz, dữ liệu OpenYap-1K chia bằng salted hash (nguy cơ trùng nhẹ giữa S3–S4), và toàn bộ mã nguồn, trọng số cùng dự đoán thô hiện không công khai.",
+  "takeaways": "Kỹ sư hệ thống thoại song công có thể áp dụng trực tiếp 3 bài học thực tiễn: (1) dùng bộ lọc IIR Butterworth một chiều và công thức ánh xạ nhịp $j(k)=\\lfloor 4(k+1)/5\\rfloor-1$ để loại bỏ hoàn toàn lookahead ẩn từ polyphase resampling, đồng thời kiểm chứng bằng prefix truncation audit; (2) hợp nhất log-odds tỏ ra hiệu quả hơn trung bình xác suất khi kết hợp các mô hình có hàm mất mát và thang xác suất khác nhau; (3) cần báo cáo tách bạch đa kích hoạt (`confirm=0`, first-match) thay vì chỉ nhìn recall tổng của TurnBench v1 khi thiết kế hành động agent thực tế.",
+  "strengths": [
+   "Top 1 INT và Top 2 EOT trên TurnBench Test",
+   "Pipeline 48 kHz nhân quả kiểm toán 0 sai lệch",
+   "Minh bạch cao về đa kích hoạt và rò rỉ dữ liệu",
+   "Hợp nhất log-odds xuyên kiến trúc có ablation kỹ"
+  ],
+  "weaknesses": [
+   "Mã nguồn, trọng số và dự đoán đều đóng",
+   "Chưa đo độ trễ p95 online streaming 32 ms",
+   "Phụ thuộc cơ chế đa kích hoạt của TurnBench v1",
+   "Chỉ giới hạn tiếng Anh stereo 48 kHz tách kênh"
+  ],
+  "context": "Xuanxuan Lin (Pikaia AI), báo cáo kỹ thuật phi thương mại trên arXiv:2612.10640v1 (tháng 12/2026), chưa công bố mã nguồn hay trọng số."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

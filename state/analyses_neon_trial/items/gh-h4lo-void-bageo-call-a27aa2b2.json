@@ -1,0 +1,83 @@
+{
+  "id": "gh:h4lo-void/bageo-call",
+  "slug": "gh-h4lo-void-bageo-call-a27aa2b2",
+  "kind": "repo",
+  "topic": "Voice Agent",
+  "title": "h4lo-void/bageo-call",
+  "analyzed_week": "2026-W49",
+  "old_total": 61.3,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "README",
+  "fulltext": true,
+  "latency_s": 46.29,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2340,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2340
+      }
+    ],
+    "prompt_token_count": 7955,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 7955
+      }
+    ],
+    "thoughts_token_count": 2661,
+    "total_token_count": 12956
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "**bageo-call** (`v2.5.2`) là dự án mã nguồn mở self-hosted biến một điện thoại Android đã root (gắn SIM thật) thành trợ lý thoại AI sử dụng **Gemini Live** để nghe máy, gọi đi làm việc vặt và câu giờ cuộc gọi lừa đảo. Dự án hỗ trợ cả chế độ chạy qua máy tính lẫn phiên bản độc lập chạy hoàn toàn trên điện thoại (`Bageo AI Call Agent`), giúp người dùng giữ nguyên số điện thoại thật, không tốn phí nền tảng và lưu toàn bộ dữ liệu cục bộ.",
+    "problem": "Các dịch vụ voice agent thương mại hiện nay thường yêu cầu dùng số ảo hoặc SIP trunk (phải đổi số hoặc chuyển tiếp cuộc gọi), thu phí thuê bao/theo phút và lưu trữ dữ liệu cuộc gọi trên máy chủ bên thứ ba. Bageo giải quyết bài toán này bằng cách khai thác trực tiếp SIM thật trên phần cứng cá nhân, loại bỏ phí trung gian và giữ toàn bộ file ghi âm, transcript trên thiết bị của người dùng.",
+    "method": "Hệ thống hoạt động theo hai kiến trúc triển khai (chỉ cài một trong hai module trên Magisk/KernelSU; cài cái này sẽ tự gỡ cái kia khi khởi động lại): (1) **Chế độ máy tính + điện thoại**: module `bageo-phone-module-<version>.zip` (`pixelcallai_uplink`) biến điện thoại Android đã root thành cầu nối chỉ đảm nhiệm cuộc gọi mạng di động, truyền audio cuộc gọi qua USB hoặc Wi-Fi tới ứng dụng Bageo trên máy tính (Windows/macOS/Linux/Docker), nơi giao tiếp với **Gemini Live**. (2) **Phiên bản chỉ dùng điện thoại (`Bageo AI Call Agent`)**: module `bageo-phone-standalone-<version>.zip` (`bageo_ai_call_agent`) chạy toàn bộ Bageo trực tiếp trên điện thoại đã root mà không cần máy tính. Lý do bắt buộc root là Android chỉ cho phép ứng dụng hệ thống đặc quyền ghi âm và phát âm thanh ngược vào đường thoại. Để giảm độ trễ, AI kết nối trước tới Gemini Live ngay khi điện thoại đang đổ chuông và bắt máy sau một hồi chuông. Hệ thống gồm các thành phần chức năng: **Stall Mode** (mặc định bật) phân biệt cuộc gọi hợp lệ với sales/scam rồi đóng vai khách hàng chậm chạp để câu giờ tối đa 6 giờ (mặc định 30 phút) mà không tiết lộ thông tin thật; **AI Errands** thực hiện cuộc gọi đi từ một dòng hướng dẫn và hỏi ý kiến người dùng trên màn hình nếu phát sinh tình huống ngoài chỉ thị; **đa ngôn ngữ & bản địa hóa** hỗ trợ chuyển ngôn ngữ giữa cuộc gọi theo Gemini, hỗ trợ dual-SIM với ngôn ngữ chào riêng từng SIM, dịch transcript từng dòng, phong cách nói của 74 khu vực và 12 loại âm thanh nền tùy chọn; cập nhật prompt qua data pack đọc bằng dự án `cretula`. Chi tiết sâu hơn về pipeline xử lý audio nội bộ (HAL, VAD, echo cancellation) không được nêu trong tài liệu này.",
+    "setup": "**Phần cứng yêu cầu**: Điện thoại Android dự phòng chạy Android 10 trở lên, đã root bằng Magisk hoặc KernelSU và gắn SIM; đã kiểm thử trên Google Pixel (7, 7a, 8, 9) và Redmi K60 Ultra (MediaTek). Các máy khác cần tự kiểm thử bằng cuộc gọi mẫu khoảng 20 giây để Bageo tự tinh chỉnh audio; máy Samsung dùng chip Exynos hầu hết không hoạt động do thiếu đường dẫn hệ thống đưa âm thanh vào cuộc gọi. **Máy chủ (nếu không dùng bản phone-only)**: Windows 10/11 (`x64`), macOS (`arm64`/`x64`), Linux (`x64`) hoặc Docker (`bageo/bageo-call`, `ghcr.io/h4lo-void/bageo-call`), kết nối USB hoặc Wi-Fi. **API & Chi phí**: Cần Gemini API key từ Google AI Studio (miễn phí trong hạn mức free quota), phần tóm tắt dùng model text giá thấp nhất của Gemini hoặc chạy cục bộ qua **Ollama**. **Ngôn ngữ & Tích hợp**: Ứng dụng điện thoại tích hợp 72 ngôn ngữ; web console (`http://localhost:8787/` hoặc `http://bageo.local/`) tích hợp 9 ngôn ngữ (Anh, Trung phồn/giản thể, Nhật, Hàn, Tây Ban Nha, Pháp, Đức, Bồ Đào Nha) và tải thêm 63 ngôn ngữ (6 ngôn ngữ viết từ phải sang trái); hỗ trợ 32 kênh thông báo (Telegram, Discord, Slack, LINE...), nhập danh bạ từ vCard/Excel/PDF/ảnh danh thiếp. Thời gian cài đặt khoảng 3 phút nếu máy đã root. Giấy phép kép: `AGPL-3.0-only` (kèm điều khoản Section 7) và Commercial License.",
+    "results": [
+      "Độ trễ từ lúc nhấc máy đến từ đầu tiên của AI: 0.43 s (measured median), đạt được nhờ kết nối Gemini Live ngay khi điện thoại đang đổ chuông.",
+      "Kiểm thử tự động: hơn 1,400 automated tests trong CI.",
+      "Kiểm thử mô phỏng: 234 cuộc gọi mô phỏng trên 28 ngôn ngữ (không nêu chỉ số độ chính xác hay tỷ lệ thành công cụ thể trong tài liệu).",
+      "Kiểm thử thực tế: thực hiện cuộc gọi thật trên Google Pixel 7, 7a, 9 (và Pixel 8 được liệt kê trong danh sách máy đã thử) cùng Redmi K60 Ultra.",
+      "Chi phí vận hành: hạn mức miễn phí của Google AI Studio đáp ứng 10 cuộc gọi trở lên mỗi ngày trong thử nghiệm của tác giả.",
+      "Thời lượng câu giờ (Stall Mode): tối đa 6 giờ (mặc định 30 phút)."
+    ],
+    "limitations": "Bắt buộc sử dụng điện thoại Android đã root (làm mất bảo hành, không hỗ trợ iOS hay Android chưa root) và không tương thích với đa số máy Samsung Exynos. Hệ thống phụ thuộc hoàn toàn vào kết nối internet và API Gemini Live (chưa có voice stack chạy hoàn toàn offline, chỉ phần tóm tắt hỗ trợ Ollama). Tài liệu không công bố số liệu định lượng về độ chính xác phân loại spam/scam, tỷ lệ hoàn thành tác vụ (errand success rate), chất lượng âm thanh hay phân phối độ trễ (p95/p99); các đoạn hội thoại minh họa chỉ là kịch bản mẫu chứ không phải bản ghi thực tế. Ngoài ra có rủi ro pháp lý liên quan đến ghi âm cuộc gọi và chế độ không công bố danh tính AI (*As me*, *You in person*), cùng việc báo cáo đánh giá bảo mật (`AUDIT_REPORT.md`) chỉ là kiểm tra nội bộ có AI hỗ trợ (`gemini-4-carbon`), không phải audit độc lập từ bên thứ ba.",
+    "takeaways": "Kỹ thuật pre-connect vào speech-to-speech API ngay trong giai đoạn đổ chuông là một mẹo thực tế hiệu quả giúp kéo độ trễ câu chào xuống 0.43 s median. Với các kỹ sư voice agent muốn triển khai trên mạng di động truyền thống (PSTN/cellular) mà không qua SIP trunk hay VoIP provider, mô hình dùng module KernelSU/Magisk làm audio bridge cho Android là một hướng tiếp cận đáng tham khảo cho các ứng dụng cá nhân hoặc thử nghiệm, dù rào cản root thiết bị và phân mảnh phần cứng Android (như Samsung Exynos) khiến mô hình này khó nhân rộng ở quy mô đại trà.",
+    "strengths": [
+      "Dùng trực tiếp số SIM thật, không cần SIP",
+      "Có bản phone-only không cần máy tính",
+      "Độ trễ câu chào thấp (0.43 s median)",
+      "Hỗ trợ đa ngôn ngữ, 32 kênh thông báo",
+      "Lưu trữ dữ liệu cục bộ, mã nguồn mở"
+    ],
+    "weaknesses": [
+      "Bắt buộc root Android, không hỗ trợ iOS",
+      "Phụ thuộc hoàn toàn vào API Gemini Live",
+      "Thiếu benchmark định lượng chất lượng cuộc gọi",
+      "Chưa có kiểm định bảo mật bên thứ ba"
+    ],
+    "context": "Phát triển bởi tác giả độc lập h4lo-void, phát hành mã nguồn mở trên GitHub (bản v2.5.2, giấy phép kép AGPL-3.0-only và Commercial License)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 3,
+    "impact": 3,
+    "evidence": 2
+  },
+  "reasons": {
+    "novelty": "Ý tưởng kết hợp module root Android (Magisk/KernelSU) với Gemini Live để nghe gọi trên SIM thật và câu giờ lừa đảo (kèm bản chạy độc lập trên điện thoại) là một tích hợp hệ thống sáng tạo, dù lõi AI vẫn dựa hoàn toàn vào API có sẵn.",
+    "credibility": "Dự án cá nhân (h4lo-void) đã đạt phiên bản v2.5.2 với hơn 1,400 bài test CI và minh bạch về pháp lý/giới hạn phần cứng, nhưng không đến từ phòng lab uy tín và chỉ có báo cáo rà soát bảo mật nội bộ bằng AI.",
+    "technical": "Thể hiện kỹ thuật hệ thống khá chỉn chu (pre-connect khi đổ chuông, dual module standalone/uplink, tự cân chỉnh audio 20 giây, hỗ trợ dual-SIM và Ollama), song tài liệu không trình bày chi tiết kiến trúc nội bộ về audio injection hay xử lý tín hiệu thoại.",
+    "impact": "Giải quyết nhu cầu thực tế về chống spam và trợ lý thoại tự lưu trữ (85 GitHub stars, 4 forks), nhưng yêu cầu điện thoại Android đã root và ràng buộc pháp lý ghi âm làm hạn chế khả năng phổ cập rộng rãi.",
+    "evidence": "Chỉ cung cấp một số liệu hiệu năng cốt lõi (0.43 s median) cùng số lượng test (hơn 1,400 CI tests, 234 cuộc gọi mô phỏng) mà thiếu hoàn toàn các chỉ số đánh giá độ chính xác, chất lượng thoại hay so sánh với baseline."
+  },
+  "total": 45.0
+}

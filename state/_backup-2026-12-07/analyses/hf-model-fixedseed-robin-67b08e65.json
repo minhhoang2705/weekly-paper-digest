@@ -1,0 +1,48 @@
+{
+ "id": "hf-model:FixedSeed/Robin",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 1
+ },
+ "reasons": {
+  "novelty": "Mô hình kết hợp mô hình planner 2.17B với flow-matching decoder 1.41B ở 48 kHz và cung cấp pipeline LoRA trọn gói trong ComfyUI, nhưng các nguyên lý kỹ thuật này đã quen thuộc trong TTS hiện đại.",
+  "credibility": "Phát hành bởi Fixed Seed Research Laboratory kèm repo mã nguồn và trọng số mở, nhưng không có bài báo khoa học hay báo cáo kỹ thuật bình duyệt đi kèm.",
+  "technical": "Thiết kế hệ thống tốt, tối ưu bộ nhớ VRAM xuất sắc (<10 GB cho cả training và inference) và tích hợp CosyVoice 3 tokenizer, nhưng tài liệu thiếu thông tin chi tiết về pre-training và loss formulation.",
+  "impact": "Tín hiệu đón nhận ban đầu ở mức vừa phải (28 likes, 395 downloads), nhưng có khả năng tác động tốt tới cộng đồng ComfyUI và sản xuất video nhờ hỗ trợ 48 kHz và LoRA workflow.",
+  "evidence": "Tài liệu không đưa ra bất kỳ kết quả thực nghiệm, điểm MOS, WER hay so sánh định lượng nào với các baseline TTS khác ngoài các mốc peak VRAM."
+ },
+ "summary": {
+  "tldr": "FixedSeed/Robin là hệ thống Text-to-Speech (TTS) mã nguồn mở quy mô 3.58B tham số, xuất âm thanh chuẩn studio 48 kHz hỗ trợ tiếng Anh và tiếng Nhật. Mô hình kết hợp 2.17B planner cùng 1.41B flow-matching decoder, hỗ trợ tạo giọng từ mô tả, voice conversion và tích hợp sẵn pipeline huấn luyện voice adapter chuyên dụng qua LoRA trên GPU dưới 10 GB VRAM.",
+  "problem": "Kỹ thuật zero-shot voice cloning hiện nay chưa đạt độ chính xác và chất lượng đủ tốt cho các sản phẩm tiêu chuẩn phòng thu (phim ảnh, video). Dự án hướng tới giải quyết bài toán tạo giọng chất lượng cao 48 kHz, cho phép người dùng tùy biến và kiểm soát giọng nói tuyệt đối qua LoRA fine-tuning thay vì phụ thuộc vào zero-shot.",
+  "method": "Robin sử dụng kiến trúc hai giai đoạn tổng cộng 3.58B tham số:\n- **Planner (2.17B params):** Dự đoán và sinh speech tokens từ chuỗi văn bản đầu vào.\n- **Flow-Matching Decoder (1.41B params):** Chuyển đổi speech tokens thành âm thanh 48 kHz, kết hợp cùng `robin_vae.safetensors`.\n- **Speech Tokenizer:** Tích hợp tokenizer từ CosyVoice 3 (`speech_tokenizer_v3_25hz.onnx`) nhằm phục vụ xử lý văn bản dài, voice changing và trích xuất đặc trưng cho huấn luyện.\n- **Voice LoRA Training:** Huấn luyện LoRA trên tập dữ liệu người dùng (tối thiểu 15 phút, khuyến nghị 20 phút / 200 clips từ 3–15 giây ở 44.1 hoặc 48 kHz). Checkpoint được lưu mỗi 200 bước kèm audio sample tạo tự động.\n- **Điều khiển biểu cảm & Voice Changing:** Hỗ trợ inline tags như `[laughs]`, `[sigh]`, `[crying]`, `[shouting]`; tính năng `--convert` cho phép re-voice đoạn thu âm dài tới 45 giây mà vẫn giữ nguyên timing và delivery.\n- **Hệ sinh thái:** Đóng gói CLI, web app giao diện trình duyệt và bộ node chuyên dụng cho ComfyUI.",
+  "setup": "Mô hình hỗ trợ tiếng Anh (`--lang en`), tiếng Nhật (`--lang ja`) hoặc trộn cả hai (`--lang mix`). Yêu cầu phần cứng (Peak GPU memory ở định dạng bf16): 8.2 GB cho inference (speak), 9.1 GB cho voice conversion và 9.9 GB cho huấn luyện LoRA. Không có thông tin về tập dữ liệu pre-training, compute huấn luyện ban đầu hoặc baseline so sánh.",
+  "results": [
+   "Không có kết quả định lượng về chất lượng âm thanh (như MOS, WER, speaker similarity) được cung cấp trong tài liệu.",
+   "Peak GPU VRAM (bf16) cho chế độ speak: 8.2 GB.",
+   "Peak GPU VRAM (bf16) cho chế độ voice changing: 9.1 GB.",
+   "Peak GPU VRAM (bf16) cho chế độ huấn luyện voice LoRA: 9.9 GB."
+  ],
+  "limitations": "Tài liệu hoàn toàn không công bố các số liệu benchmark định lượng (WER, MOS), chi tiết kiến trúc sâu hơn, hàm mất mát hay dữ liệu pre-training. Tính năng voice conversion bị giới hạn ở 45 giây và yêu cầu transcript phải khớp chính xác với âm thanh. Mô hình phát hành dưới giấy phép riêng `fixed-seed-open-license` thay vì các chuẩn OSI phổ biến.",
+  "takeaways": "Robin là giải pháp TTS 48 kHz giàu tiềm năng cho các nhà sáng tạo nội dung và kỹ sư speech muốn fine-tune giọng nói chuẩn studio thông qua LoRA trực tiếp trên GPU thương mại phổ thông (<10 GB VRAM), đặc biệt nhờ sự hỗ trợ toàn diện trong ComfyUI.",
+  "strengths": [
+   "Âm thanh đầu ra 48 kHz",
+   "Tiết kiệm VRAM dưới 10 GB bf16",
+   "Hỗ trợ ComfyUI và LoRA hoàn chỉnh",
+   "Hỗ trợ inline paralinguistic tags"
+  ],
+  "weaknesses": [
+   "Thiếu benchmark định lượng (MOS, WER)",
+   "Không nêu dữ liệu tiền huấn luyện",
+   "Giấy phép độc quyền chưa rõ ràng"
+  ],
+  "context": "Mô hình được phát triển bởi Fixed Seed Research Laboratory, phát hành trọng số mở trên Hugging Face kèm source code và ComfyUI nodes trên GitHub."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

@@ -1,0 +1,85 @@
+{
+  "id": "arxiv:2612.03229",
+  "slug": "arxiv-2612-03229-cebbb943",
+  "kind": "paper",
+  "topic": "Speech LLM",
+  "title": "SHEMA: Learning to Listen with Temporal-Depth Prefixes for Frozen SpeechLLMs",
+  "analyzed_week": "2026-W50",
+  "old_total": 66.2,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 72.73,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 3568,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3568
+      }
+    ],
+    "prompt_token_count": 24413,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 17497
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 6916
+      }
+    ],
+    "thoughts_token_count": 4277,
+    "total_token_count": 32258
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Bài báo đề xuất **SHEMA**, một khung thích ứng tập trung vào quá trình nghe (listening-centric) cho các streaming SpeechLLM đóng băng (frozen) thông qua việc chèn các prefix phụ thuộc vào vị trí thời gian và độ sâu tầng encoder (temporal-depth-conditioned prefixes). Thay vì tinh chỉnh trọng số LLM để cải thiện suy luận, SHEMA chỉ huấn luyện một bộ sinh prefix nhẹ (~1.57M–2.43M tham số) bằng giám sát đầu ra câu trả lời (response supervision), giúp vượt trội hơn encoder LoRA có cùng ngân sách tham số trên cả 6 thiết lập thử nghiệm và mở ra góc nhìn mới về điều hướng biểu diễn giọng nói theo thời gian.",
+    "problem": "Các phương pháp thích ứng SpeechLLM hiện nay chủ yếu tinh chỉnh phía mô hình ngôn ngữ (LLM) để nâng cao năng lực suy luận, bỏ qua vai trò của cách biểu diễn giọng nói đầu vào trong quá trình streaming. Trong khi đó, các kỹ thuật thích ứng speech encoder hiện có như LoRA hoặc prompt tuning (ví dụ Deep Prompt Tuning) lại áp dụng tham số cố định trên mọi vị trí thời gian, không thay đổi theo diễn biến câu nói như cách nghe tự nhiên của con người, hoặc chỉ tập trung vào tác vụ nhận dạng tiếng nói (ASR) và chèn prompt tại đầu vào LLM.",
+    "method": "SHEMA giữ nguyên toàn bộ tham số backbone $\\theta = \\{\\theta_E, \\theta_P, \\theta_D\\}$ (gồm audio encoder $E$, modality projector $P$, và LLM decoder $D$) ở trạng thái đóng băng và chỉ tối ưu bộ sinh prefix $G_\\phi$: **1. Gom nhóm cửa sổ thời gian (Window Grouping):** Với chuỗi cửa sổ âm thanh gốc $x = \\{x_1, \\dots, x_T\\}$, gom $g$ cửa sổ liên tiếp thành một chỉ số thời gian chung $t(i) = \\lfloor i/g \\rfloor$. **2. Sinh prefix theo thời gian và độ sâu:** Gán một temporal embedding học được $e_t^{\\text{time}}$ và layer embedding học được $e_l^{\\text{layer}}$ (chiều $d_e = 64$), cộng lại thành $e_{t,l} = e_t^{\\text{time}} + e_l^{\\text{layer}}$. Một mạng MLP 2 tầng dùng chung với hàm kích hoạt GELU ($\\text{Linear} \\rightarrow \\text{GELU} \\rightarrow \\text{Linear}$, chiều ẩn $d_h = 467$ cho Qwen2.5-Omni và $d_h = 376$ cho Freeze-Omni) ánh xạ $e_{t,l}$ thành $K = 4$ vector prefix: $P_{t,l} = G_\\phi(e_{t,l}) \\in \\mathbb{R}^{K \\times d_a}$. Bộ sinh này không nhận nội dung âm thanh hay trạng thái ẩn trung gian làm đầu vào. **3. Can thiệp cục bộ theo tầng (Prepend-and-Strip):** Tại mọi tầng encoder $l$ và nhóm thời gian $t$, prefix được ghép vào trước chuỗi speech tokens $H_{t,l} \\in \\mathbb{R}^{N_t \\times d_a}$ để cùng tham gia self-attention trong tầng đó, sau đó lập tức bị cắt bỏ trước khi chuyển sang tầng tiếp theo: $\\widetilde{H}_{t,l} = [P_{t,l}; H_{t,l}]$, $\\widetilde{H}_{t,l+1} = E_l(\\widetilde{H}_{t,l})$, và $H_{t,l+1} = \\widetilde{H}_{t,l+1}[K:]$. Cơ chế này giữ nguyên độ dài chuỗi token và tránh phình to chuỗi qua nhiều tầng. **4. Mục tiêu huấn luyện:** Tối ưu $\\phi$ duy nhất bằng autoregressive cross-entropy loss trên câu trả lời mục tiêu: $\\mathcal{L}_{\\text{resp}} = -\\sum_{i=1}^{M}\\log p_{\\theta,\\phi}(y_i|y_{<i},x)$. Điểm mới so với công trình trước là điều hướng biểu diễn đồng thời theo cả trục thời gian streaming và chiều sâu tầng encoder chỉ bằng một mạng sinh dùng chung gọn nhẹ.",
+    "setup": "**Backbones:** Hai streaming SpeechLLM khác biệt về độ phân giải thời gian là Qwen2.5-Omni (mã hóa theo khối 2 giây) và Freeze-Omni (streaming encoder có trạng thái với chunk 160 ms nối với frozen LLM qua adapter). **Tập dữ liệu:** 3 tác vụ suy luận và hỏi đáp giọng nói gồm HITOM (tạo 9,000 truyện từ rule-based generator, chuyển thành giọng nói bằng Kokoro TTS), SocialMaze (lấy mẫu cấu hình easy, chuyển bằng Kokoro TTS), và SLUE-SQA5 (giọng nói thật từ Spoken Wikipedia); tất cả chuẩn hóa về đúng 2,000/100/200 mẫu train/dev/test, đưa vào dưới dạng một chuỗi âm thanh liên tục. **Baselines & Tham số:** So sánh với backbone gốc (Raw/Frozen), Encoder LoRA $r = 8, \\alpha = 16$ (2,621,440 params trên Qwen2.5-Omni; 1,572,864 params trên Freeze-Omni — tương đương SHEMA với 2,429,843 và 1,571,960 params), Encoder LoRA $r = 16$ (5,242,880 và 3,145,728 params), LLM LoRA ($r = 8$ với 2,523,136 params trên Qwen; $r = 5$ với 1,576,960 params trên Freeze), cùng các biến thể ablation (chỉ thời gian, chỉ tầng / DPT, và content-aware). **Huấn luyện & Đánh giá:** AdamW, learning rate $1 \\times 10^{-4}$, weight decay 0.01, gradient clipping 1.0, gradient accumulation 8 mẫu, 2 epochs, chọn checkpoint theo dev F1, trung bình trên 3 random seeds (0, 1, 2). Quét kích thước nhóm $g \\in \\{1, 2, 3, 4\\}$ (2s–8s) trên Qwen2.5-Omni và $g \\in \\{4, 8, 12, 16\\}$ (4x–16x) trên Freeze-Omni. Thước đo chính là SQuAD-style token-level F1 và Exact Match (EM); thước đo phân tích gồm effective rank $r_{\\text{eff}}(\\Delta H) = (\\sum_i \\sigma_i)^2 / \\sum_i \\sigma_i^2$ và relative norm growth $R_{\\text{norm}}(k) = \\|\\Delta H_k\\|_F / \\|\\Delta H_0\\|_F$. **Tài nguyên tính toán (compute):** Không được nêu trong tài liệu.",
+    "results": [
+      "Trên Qwen2.5-Omni (F1/EM, trung bình 3 seeds): SHEMA vượt Encoder LoRA ($r=8$) và LoRA ($r=16$) trên cả 3 tác vụ — SocialMaze đạt .937/.873 (4s) so với LoRA $r=8$ (.910/.820), LoRA $r=16$ (.931/.850), Raw (.723/.445) và LLM LoRA $r=8$ (.965/.930); HITOM đạt .927/.908 (6s) so với LoRA $r=8$ (.889/.830), LoRA $r=16$ (.862/.817), Raw (.662/.560) và LLM LoRA (.940/.920); SLUE-SQA5 đạt .631/.537 (8s) so với LoRA $r=8$ (.607/.510), LoRA $r=16$ (.626/.530), Raw (.537/.415) và LLM LoRA (.648/.550).",
+      "Trên Freeze-Omni (F1/EM, trung bình 3 seeds): SHEMA vượt Encoder LoRA ($r=8$) trên cả 3 tác vụ và vượt LoRA ($r=16$) trên 2/3 tác vụ — SocialMaze đạt .925/.850 (8x) so với LoRA $r=8$ (.907/.813), LoRA $r=16$ (.930/.870), Frozen (.001/.000) và LLM LoRA $r=5$ (.950/.900); HITOM đạt .786/.710 (12x) so với LoRA $r=8$ (.718/.608), LoRA $r=16$ (.760/.677), Frozen (.105/.080) và LLM LoRA (.892/.875); SLUE-SQA5 đạt .509/.418 (8x) so với LoRA $r=8$ (.477/.390), LoRA $r=16$ (.503/.410), Frozen (.076/.010) và LLM LoRA (.622/.535).",
+      "Ablation chiến lược điều kiện hóa (F1): SHEMA vượt trội hơn cả Time-only, Layer-only (DPT) và Content-aware trên 6/6 thiết lập; ví dụ trên Qwen/HITOM đạt .927 so với .860 / .899 / .882, và trên Freeze/HITOM đạt .786 so với .687 / .704 / .708.",
+      "Can thiệp lúc suy luận (Table 3, giảm F1 tính theo điểm phần trăm): Xáo trộn tầng (Layer-shuffled) gây suy giảm mạnh nhất (-8.33 đến -33.09 pp, nặng nhất trên Freeze/SLUE -33.09 pp từ 53.18%); đảo ngược thứ tự thời gian (Time-reversed) giảm -2.00 đến -16.35 pp, nhìn chung nặng hơn xáo trộn thời gian ngẫu nhiên (-1.04 đến -9.75 pp).",
+      "Phân tích hình học biểu diễn (Tables 4, 5, 8, 9): SHEMA đạt median effective rank cao nhất tại đầu ra encoder ($H_E$) ở 6/6 thiết lập (ví dụ Qwen/HITOM 143.03 so với LoRA $r=8$ 91.66; Freeze/SLUE 195.28 so với 103.22), tại đầu ra projector ($H_P$) ở 5/6 thiết lập, và duy trì mean effective rank cao hơn tại đầu ra frozen LLM decoder ($r_L$) ở 6/6 thiết lập (ví dụ Qwen/HITOM 507.3 so với 461.2) dù có độ khuếch đại norm $R_{\\text{norm}}$ thấp hơn (6.75 so với 10.23). Phương sai biến thiên theo thời gian của DPT và LoRA chỉ bằng 0.15–0.42x và 0.00–0.02x so với SHEMA. Khi cắt cụt nhiễu loạn $\\Delta H_P$ về hạng $r=1$, SHEMA giảm F1 mạnh hơn LoRA $r=8$ ở 5/6 thiết lập (ví dụ Qwen/SocialMaze giảm -0.340 so với -0.070)."
+    ],
+    "limitations": "Đánh giá mới chỉ giới hạn trên 2 backbone và 3 tác vụ, trong đó 2 tác vụ (HITOM, SocialMaze) sử dụng giọng nói tổng hợp TTS (Kokoro TTS), làm hạn chế khả năng tổng quát hóa sang điều kiện âm học thực tế; quy mô dữ liệu rất nhỏ (chỉ 2,000 mẫu train và 200 mẫu test mỗi tác vụ, SocialMaze chỉ dùng cấu hình easy). Về mặt phương pháp, prefix chỉ phụ thuộc vào chỉ số thời gian và tầng mà không phụ thuộc vào nội dung âm thanh nên chưa đạt được khả năng nghe thích ứng ngữ cảnh thực thụ; kích thước nhóm $g$ tối ưu thay đổi tùy mô hình và tác vụ. Ngoài ra, SHEMA chỉ tối ưu cho native streaming encoder (áp dụng cho non-streaming encoder cần phân đoạn thủ công, giảm hiệu quả), vẫn kém hơn LLM-side LoRA trên cả 6 thiết lập, và không báo cáo độ trễ suy luận, chi phí tính toán hay công bố mã nguồn.",
+    "takeaways": "Kỹ sư xây dựng hệ thống streaming SpeechLLM có thể cải thiện đáng kể chất lượng trả lời mà không cần chạm vào trọng số LLM (tránh rủi ro quên kiến thức ngôn ngữ) chỉ bằng cách thêm một bộ sinh prefix nhẹ (~1.6M–2.4M tham số) điều hướng self-attention theo thời gian và độ sâu trong speech encoder. Cơ chế prepend-and-strip là một mẫu thiết kế thực dụng giúp can thiệp sâu nhiều tầng mà không làm tăng số lượng audio token đưa vào LLM. Tuy nhiên, nếu mục tiêu tối thượng là độ chính xác tác vụ và có thể tinh chỉnh LLM, LLM-side LoRA vẫn cho hiệu năng cao hơn; cần cân nhắc tinh chỉnh kích thước nhóm thời gian $g$ phù hợp với từng tốc độ streaming và tác vụ.",
+    "strengths": [
+      "Điều hướng encoder theo cả thời gian và độ sâu",
+      "Cơ chế prepend-and-strip giữ nguyên độ dài chuỗi",
+      "Vượt encoder LoRA cùng ngân sách trên 6/6 thiết lập",
+      "Phân tích cơ chế biểu diễn và can thiệp sâu sắc"
+    ],
+    "weaknesses": [
+      "2/3 tập dữ liệu dùng giọng TTS tổng hợp",
+      "Quy mô dữ liệu thử nghiệm nhỏ (200 mẫu test/tác vụ",
+      "Hiệu năng vẫn thấp hơn LLM LoRA ở mọi thiết lập",
+      "Chưa có mã nguồn và thiếu đo lường độ trễ"
+    ],
+    "context": "Yunsu Kim và Eunil Park (Sungkyunkwan University); preprint arXiv:2612.03229v1 [cs.CL] (tháng 12/2026), chưa có thông tin peer-review hay mã nguồn."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 4,
+    "impact": 3,
+    "evidence": 3
+  },
+  "reasons": {
+    "novelty": "Ý tưởng điều hướng biểu diễn trong frozen streaming speech encoder theo cả vị trí thời gian và độ sâu tầng bằng bộ sinh prefix dùng chung là một góc nhìn mới mẻ so với prompt tuning tĩnh, nhưng vẫn là bước mở rộng của prefix/deep prompt tuning và chưa thích ứng theo nội dung giọng nói.",
+    "credibility": "Tác giả đến từ Sungkyunkwan University với trình bày khoa học chặt chẽ, nhưng bài báo mới là bản preprint trên arXiv (chưa qua peer-review) và không công bố mã nguồn hay trọng số để tái lập.",
+    "technical": "Thiết kế prepend-and-strip gọn nhẹ, khớp ngân sách tham số chặt chẽ và đi kèm hệ thống phân tích hình học biểu diễn (effective rank, rank truncation, temporal variance, causal interventions) xuyên suốt từ encoder đến đầu ra frozen decoder.",
+    "impact": "Mở ra hướng thích ứng listening-centric hữu ích khi cần giữ nguyên hoàn toàn trọng số LLM, nhưng hiệu năng vẫn thua LLM LoRA trên cả 6 thiết lập và chưa kiểm chứng ở quy mô lớn hay điều kiện âm học thực tế đa dạng.",
+    "evidence": "Thử nghiệm có kiểm soát tốt với 3 random seeds, so sánh LoRA r=8/16, LLM LoRA và nhiều ablations, nhưng tập dữ liệu rất nhỏ (2,000 train / 200 test), 2/3 tác vụ dùng giọng TTS tổng hợp và thiếu số liệu về độ trễ hay tài nguyên tính toán."
+  },
+  "total": 55.0
+}

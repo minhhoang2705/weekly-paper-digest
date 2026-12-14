@@ -1,0 +1,50 @@
+{
+ "id": "gh:voxrt/linnettts",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Kết hợp autoregressive flow LM (1 NFE) với Vocos-style continuous-latent decoder trên runtime Rust on-device; ý tưởng hệ thống tốt nhưng kiến trúc tổng thể dựa trên các kỹ thuật quen thuộc.",
+  "credibility": "Phát hành từ VoxRT dưới dạng kho mã nguồn thực tế kèm golden vector tests và trọng số công khai, dù chưa công bố bài báo khoa học bình duyệt.",
+  "technical": "Kỹ thuật tối ưu runtime Rust, bộ kernel `linnet-ops`, cơ chế cache prepared voice và hỗ trợ binding toàn diện cho Android, iOS, C, Python đạt độ hoàn thiện kỹ thuật cao.",
+  "impact": "Dự án mới với số lượng tương tác vừa phải (56 stars, 4 forks) và việc khoá encoder tạo giọng tùy chỉnh cùng license trọng số giới hạn phần nào mức độ lan tỏa trong cộng đồng open-source.",
+  "evidence": "Số liệu đo đạc RTF, độ trễ và peak RSS rất chi tiết trên nhiều phần cứng thực tế và so sánh cụ thể với baselines, nhưng hoàn toàn thiếu đánh giá chất lượng giọng nói (MOS, WER)."
+ },
+ "summary": {
+  "tldr": "LinnetTTS là hệ thống text-to-speech (TTS) streaming on-device siêu nhẹ (~41M tham số, file trọng số fp16 chỉ 83 MB) hỗ trợ voice cloning từ VoxRT. Mô hình chạy thời gian thực trên một lõi CPU di động với độ trễ mỗi bước 80 ms, đi kèm runtime thuần Rust và bộ bindings đa nền tảng (Android, iOS, Linux, Python).",
+  "problem": "Triển khai TTS chất lượng cao có hỗ trợ voice cloning trực tiếp trên thiết bị di động (on-device CPU) thường gặp rào cản lớn về dung lượng bộ nhớ (peak RSS), độ trễ chunk đầu tiên (time to first audio) và tốc độ tính toán (RTF) bị nghẽn trên phần cứng hạn chế như chip ARM Cortex.",
+  "method": "LinnetTTS (model `linnet-en-35m`) bao gồm tổng cộng 41.4M tham số (31.5M flow LM bao gồm bảng embedding text 6001×512 kích thước 3.1M; 9.9M Vocos-style decoder; tổng 38.4M tham số ngoài bảng text):\n- **Kiến trúc:** Autoregressive flow LM (chạy 1 NFE mỗi frame) trên neural codec continuous-latent ở tần số 25 Hz kết hợp Vocos-style decoder xuất audio ở 24 kHz.\n- **Voice conditioning & Streaming:** Nhận voice prompt dạng latent float32 $[T, 48]$ (`.npy`). Runtime hỗ trợ tính năng chuẩn bị trước giọng (`load_voice` / `prepare`), giúp lượt prime pass chỉ cần xử lý các token văn bản thay vì duyệt lại toàn bộ tiền tố voice.\n- **Đơn vị xử lý:** Mỗi bước streaming sinh 80 ms âm thanh (1 bước LM + 2 frame decoder = 1920 mẫu audio ở 24 kHz).\n- **Hệ thống runtime:** Được viết bằng Rust (`linnet-ops` tối ưu riêng các kernel cần thiết và `linnet-tts`), cung cấp C API và wrapper cho Swift (iOS), Kotlin/AAR (Android), Python C-extension (maturin), kiểm tra độ đồng nhất bằng golden vectors đối chiếu với reference PyTorch.",
+  "setup": "Đánh giá tốc độ và độ trễ trên nhiều nền tảng phần cứng: Apple M5 (macOS), iPhone 13 Pro Max (A15), iPhone 11 (A13), desktop x86-64 Intel Core i9-13900K (AVX2), Snapdragon 662 (Redmi 9T, Cortex-A73) và Raspberry Pi Zero 2 W (Cortex-A53 1 GHz).\n- **Ngôn ngữ hỗ trợ:** Chỉ tiếng Anh (English only).\n- **Baselines so sánh (trên Core i9-13900K):** pocket-tts 4.0.1 (PyTorch), Kokoro-82M (ONNX fp32), Piper `en_US-ljspeech-medium` và `en_US-ljspeech-high` (ONNX).\n- **Metrics:** RTF (Real-Time Factor = thời gian xử lý / thời lượng audio), thời gian mỗi bước (per step), thời gian âm thanh đầu tiên (first audio chunk), peak RSS (bộ nhớ RAM đỉnh).",
+  "results": [
+   "RTF trên 1 luồng CPU: Apple M5 đạt RTF 4% (3.3 ms/bước); iPhone 13 Pro Max đạt 7% (5.5 ms/bước); iPhone 11 đạt 8–9% (6.7–7.1 ms/bước); Core i9-13900K đạt 9% (7.0–7.4 ms/bước, 4 luồng đạt 3% / 2.5 ms); Snapdragon 662 đạt 53% (42.4 ms/bước, 4 luồng đạt 18% / 14.3 ms); Raspberry Pi Zero 2 W 1 luồng đạt 198% (158 ms/bước) nhưng 4 luồng đạt 75% (59–60 ms/bước, chạy kịp real-time).",
+   "Độ trễ chunk đầu tiên (v0.2 với prepared voice): Trên Core i9-13900K giảm từ 75 ms xuống 22 ms (prime 14 ms); Apple M5 ~10 ms (prime 7 ms); iPhone 13 Pro Max giảm từ 85 ms xuống 38 ms (prime 29 ms); iPhone 11 đạt 38–45 ms; Snapdragon 662 (4 luồng) đạt 89–92 ms warm.",
+   "So sánh baseline CPU TTS trên i9-13900K (1 luồng / 4 luồng): Linnet (41M, 83 MB fp16) đạt RTF 10.6% / 3.4% so với pocket-tts (100M, 236 MB) đạt 23.8% (2 cores) / 24.1%, Kokoro-82M (81M, 354 MB) đạt 51.7% / 17.2%, Piper medium (16M, 64 MB) đạt 5.8% / 2.1%, Piper high (28M, 114 MB) đạt 42.5% / 12.4%.",
+   "Bộ nhớ RAM đỉnh (Peak RSS): Linnet tiêu thụ 187 MB (khoảng 160 MB trên Linux), thấp hơn đáng kể so với pocket-tts (968 MB), Kokoro-82M (1246 MB), Piper medium (503 MB) và Piper high (639 MB).",
+   "Độ trễ first audio trên văn bản ngắn/dài (Core i9): Linnet (v0.1.1) đạt 87 / 133 ms, so với Kokoro-82M (1.5 / 9.6 s) và Piper high (1.4 / 2.1 s)."
+  ],
+  "limitations": "Chỉ hỗ trợ tiếng Anh. Không có bộ chuẩn hóa văn bản (text normalisation) tích hợp, dễ đọc sai hoặc ngắt quãng các định dạng tiền tệ, ngày tháng, phần trăm, số điện thoại. Voice encoder tạo voice prompt từ file ghi âm không được công bố mã nguồn mở (phải tạo qua dịch vụ web VoxRT Studio trả phí hoặc cấp phép riêng). Giấy phép trọng số không phải open-source (Linnet Weights License hạn chế quyền tự fine-tune, huấn luyện lại hoặc cung cấp API/SDK TTS đa năng). Tài liệu không báo cáo chỉ số chất lượng âm thanh định lượng (như MOS hoặc WER).",
+  "takeaways": "LinnetTTS là lựa chọn tham khảo xuất sắc cho kỹ sư cần tích hợp TTS streaming chạy CPU cục bộ trên iOS/Android/nhúng với footprint RAM cực nhỏ (<200 MB) và first-chunk latency dưới 100 ms. Cần xử lý chuẩn hóa văn bản (text normalisation) ở tầng ứng dụng trước khi đưa vào mô hình và lưu ý ràng buộc pháp lý của license nếu muốn can thiệp sâu vào trọng số.",
+  "strengths": [
+   "Footprint cực nhẹ: 41M params, file 83 MB",
+   "Độ trễ streaming 80 ms, first-chunk rất nhanh",
+   "Runtime thuần Rust tối ưu cho đa nền tảng",
+   "Tiêu thụ RAM đỉnh rất thấp (~160–187 MB)"
+  ],
+  "weaknesses": [
+   "Voice encoder đóng mã nguồn (proprietary)",
+   "Chỉ hỗ trợ tiếng Anh, thiếu text normalisation",
+   "Giấy phép weights hạn chế tự do thương mại/chỉnh sửa",
+   "Thiếu đánh giá định lượng MOS/WER"
+  ],
+  "context": "VoxRT phát hành mã nguồn mở (Apache-2.0 cho code, Linnet Weights License cho weights) kèm bản pre-built binaries và demo trên Hugging Face / Web."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W49"
+}

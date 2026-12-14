@@ -1,0 +1,84 @@
+{
+  "id": "hf-model:RightNowAI/duplex-v0",
+  "slug": "hf-model-rightnowai-duplex-v0-0b9067c5",
+  "kind": "model",
+  "topic": "Voice Agent",
+  "title": "RightNowAI/duplex-v0",
+  "analyzed_week": "2026-W50",
+  "old_total": 50.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "model card",
+  "fulltext": true,
+  "latency_s": 45.45,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2558,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2558
+      }
+    ],
+    "prompt_token_count": 4236,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 4236
+      }
+    ],
+    "thoughts_token_count": 2434,
+    "total_token_count": 9228
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "RightNow Duplex v0 là một hệ thống mã nguồn mở (Apache-2.0) biến mô hình speech reasoning dạng lượt-kế-tiếp `Step-Audio R1.1` thành một voice agent full-duplex có thể nghe liên tục, tự nhận biết kết thúc lượt nói, cho phép ngắt lời và phản hồi lời mở đầu (lead-in) sau trung vị 1.0 s. Tài liệu đáng chú ý vì cung cấp một bản triển khai thực tế kèm bộ controller nhẹ (38.7M + 89.0M tham số) để phân biệt backchannel với ngắt lời, cùng các phép đo độ trễ và độ chính xác minh bạch trên Big Bench Audio.",
+    "problem": "Các mô hình speech reasoning hiện nay có thể suy luận trực tiếp trên âm thanh mà không cần bản ghi (transcript) trung gian, nhưng mô hình mở `Step-Audio R1.1` chỉ xử lý từng đoạn ghi âm đã hoàn chỉnh. Để dùng trong hội thoại thực tế trên GPU nội bộ, hệ thống cần giao tiếp full-duplex: biết khi nào người dùng nói xong mà không cần push-to-talk, cho phép ngắt lời (barge-in) và không để người dùng chờ trong im lặng khi mô hình đang suy luận.",
+    "method": "Hệ thống là một lớp serving WebSocket (`serving/`) bọc quanh mô hình `stepfun-ai/Step-Audio-R1.1` (giữ nguyên trọng số, chạy qua vLLM image của StepFun) và bộ giải mã âm thanh `Step-Audio 2` (`token2wav`). Kiến trúc vận hành theo cơ chế: (1) **End-of-turn detection không cần huấn luyện thêm**: sau 240 ms im lặng, chính `Step-Audio-R1.1` được hỏi qua `--judge-prompt v1` và trả lời bằng 1 token (`yes` hoặc `no`); (2) **Speculative silent start**: câu trả lời bắt đầu tạo ngầm ngay lập tức, nếu người dùng tiếp tục nói thì câu trả lời bị hủy trước khi phát ra; (3) **Think-first & Lead-in**: với cờ `--think-first` và `--reply-prefix '<tts_start>'`, mô hình suy luận bằng văn bản trước rồi mới nói, đồng thời sau 1.2 s im lặng (`--lead-in-after-ms 1200`, `--lead-in-max-tokens 300`) sẽ phát một câu dẫn ngắn (như 'Let me check if the argument is valid.') để lấp khoảng trống; (4) **Xử lý ngắt lời và backchannel**: 240 ms tiếng nói của người dùng sẽ dừng phản hồi, kèm tùy chọn hai mô hình nhỏ do RightNow AI huấn luyện trên dữ liệu hội thoại tổng hợp gồm streaming audio encoder (38.7M tham số) và turn controller (89.0M tham số) để phân biệt tiếng hưởng ứng ('mm-hm') với ngắt lời thực sự. Chi tiết kiến trúc bên trong và hàm mất mát huấn luyện của hai mô hình nhỏ này không được nêu trong tài liệu. Các phương pháp gốc được ghi nhận từ StepFun, speculative end-of-turn detection, SHANKS và Chronological Thinking; điểm đóng góp của repo là bản cài đặt mở hoàn chỉnh kết hợp các kỹ thuật này và bộ controller backchannel.",
+    "setup": "Đo đạc ngày 2026-11-30 trên 100 câu hỏi thuộc Big Bench Audio với 4 caller đồng thời trên mỗi bản sao mô hình (1 GPU mỗi bản sao; loại GPU cụ thể không được nêu trong tài liệu). Caller gửi âm thanh thời gian thực (khung 80 ms, 16 kHz, 16-bit mono) qua WebSocket `ws://127.0.0.1:8765/ws` và nhận âm thanh 24 kHz kèm sự kiện transcript. Điểm độ chính xác chấm bằng parser tự viết (không dùng judge chính thức của leaderboard) và kiểm tra lại âm thanh đầu ra bằng `Whisper large-v3`. Bộ controller tùy chọn được đánh giá trên tập hội thoại tổng hợp held-out với giọng và kịch bản chưa thấy khi huấn luyện. Yêu cầu triển khai: `stepfun-ai/Step-Audio-R1.1`, vLLM image của StepFun, `stepfun-ai/Step-Audio2`, `stepfun-ai/Step-Audio-2-mini` (`token2wav`) và file giọng mẫu (có sẵn 2 giọng tổng hợp trong `assets/`). Hỗ trợ tiếng Anh (`en`), giấy phép Apache-2.0.",
+    "results": [
+      "Độ chính xác đọc từ văn bản phản hồi (Big Bench Audio, 100 câu, parser tự viết): **96 of 100**, so với **65 of 100** khi tắt suy luận trước khi nói (baseline không có reasoning).",
+      "Độ chính xác nghe từ âm thanh phản hồi (chuyển văn bản bằng `Whisper large-v3`): **86 of 100**.",
+      "Độ trễ đến âm thanh đầu tiên (lead-in) sau khi người gọi dừng nói: trung vị **1.0 s**, phân vị thứ 90 (90th percentile) **1.3 s** (tính từ cuối file ghi âm câu hỏi vốn có đuôi im lặng ngắn; lead-in chờ 1.2 s từ âm thanh cuối).",
+      "Độ trễ đến câu trả lời thực sự sau khi người gọi dừng nói: trung vị **9.2 s** (khoảng im lặng bị cắt khỏi 4 mẫu demo dao động từ 0.2 s đến 4.6 s).",
+      "Tỷ lệ câu hỏi người gọi nghe thấy khởi động sai (false start): **2 of 100**.",
+      "Tỷ lệ lỗi từ (word errors) trong âm thanh phản hồi đo bằng Whisper: **1.4% of 1,396 words**.",
+      "Controller tùy chọn trên hội thoại tổng hợp held-out: không coi 'mm-hm' là ngắt lời đạt **871 of 989**; bắt được ngắt lời thực sự đạt **507 of 566**; nhưng thất bại khi dùng để quyết định bắt đầu lượt nói vì kích hoạt nhầm trong **258 of 580** khoảng nghỉ giữa câu."
+    ],
+    "limitations": "Đây là bản preview với nhiều giới hạn rõ rệt: (1) Câu trả lời thực sự vẫn mất trung vị **9.2 s**, tạo khoảng lặng dài sau câu lead-in; (2) Các câu trả lời chỉ gồm một từ (như 'ten') bị phát âm quá mỏng/nhỏ, gây tụt độ chính xác từ 96/100 (text) xuống 86/100 (Whisper); (3) Khả năng chịu tải thấp: chỉ đạt độ trễ công bố với **1 caller/GPU** (2 luồng có 1 khoảng hụt âm thanh nghe thấy được, 4 luồng bị giật); (4) Chỉ thử nghiệm trên tiếng Anh, giọng gọi tổng hợp, 100 câu hỏi, dùng parser riêng và mới chỉ có 1 người nghe kiểm tra một phần mẫu; (5) Ngưỡng chờ 1.2 s (`--lead-in-after-ms`) được chọn khớp theo khoảng nghỉ của chính bộ test; (6) Controller không dùng được cho endpointing (sai 258/580 khoảng nghỉ giữa câu); (7) Tính năng giữ lịch sử câu bị ngắt (`--keep-interrupted`) chưa được đo đạc, và suy luận trong khi người dùng đang nói bị tắt vì làm giảm độ chính xác khi không huấn luyện lại.",
+    "takeaways": "Các kỹ sư xây dựng voice agent có thể tái sử dụng ngay mẫu thiết kế thực dụng này để bọc các mô hình audio LLM thành hệ thống full-duplex mà không cần huấn luyện lại mô hình lõi: dùng chính speech LLM làm bộ phân loại end-of-turn 1-token sau 240 ms, chạy speculative silent generation để tránh nói đè, và phát câu lead-in để che độ trễ suy luận. Tuy nhiên, nếu đưa vào sản xuất thực tế, cần giải quyết nút thắt thông lượng (tối ưu kernel/batching cho trên 1 caller/GPU), xử lý lỗi tổng hợp câu trả lời đơn từ, và hiệu chỉnh lại ngưỡng im lặng trên giọng người thật đa ngôn ngữ.",
+    "strengths": [
+      "Mã nguồn mở Apache-2.0, dễ chạy on-premise",
+      "Tận dụng chính speech LLM làm end-of-turn judge",
+      "Báo cáo minh bạch cả lỗi và hạn chế",
+      "Kèm controller nhẹ phân biệt backchannel và barge-in",
+      "Chứng minh rõ lợi ích suy luận (96 vs 65)"
+    ],
+    "weaknesses": [
+      "Độ trễ câu trả lời thực vẫn tới 9.2 s",
+      "Chỉ chịu tải 1 caller/GPU không bị giật",
+      "Đánh giá hẹp: 100 câu, giọng tổng hợp, parser riêng",
+      "Thiếu chi tiết kiến trúc và cấu hình GPU"
+    ],
+    "context": "Bản preview release mã nguồn mở (Apache-2.0) trên Hugging Face bởi RightNow AI (phòng lab nghiên cứu tối ưu hóa GPU kernel thuộc YC), xây dựng trên `Step-Audio R1.1` của StepFun."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 3,
+    "technical": 3,
+    "impact": 4,
+    "evidence": 3
+  },
+  "reasons": {
+    "novelty": "Không đề xuất mô hình hay thuật toán hoàn toàn mới mà kết hợp các ý tưởng đã công bố (StepFun, speculative end-of-turn, SHANKS), nhưng là bản triển khai mở hoàn chỉnh đáng chú ý cho full-duplex speech reasoning kèm bộ controller backchannel tự huấn luyện.",
+    "credibility": "Phát hành bởi RightNow AI với mã nguồn, weights controller và các hạn chế được trình bày thẳng thắn dưới giấy phép Apache-2.0, nhưng chỉ là bản preview không qua phản biện khoa học và thiếu chi tiết phần cứng đo đạc.",
+    "technical": "Kiến trúc serving full-duplex (WebSocket, 1-token judge sau 240 ms, speculative silent reply, lead-in, encoder 38.7M + controller 89.0M) thực dụng và mạch lạc, song thiếu mô tả chi tiết về thiết kế/huấn luyện controller và thông lượng mới dừng ở 1 caller/GPU.",
+    "impact": "Đáp ứng trực tiếp nhu cầu chuyển đổi mô hình speech reasoning mở sang voice agent full-duplex tự vận hành trên GPU riêng, nhận được phản hồi cộng đồng mạnh (421 likes, 1,250 downloads, trending 60 trên HF).",
+    "evidence": "Cung cấp bộ số liệu định lượng rõ ràng (text vs. Whisper, độ trễ median/p90, false starts, ablation bỏ reasoning và đánh giá controller), nhưng mẫu nhỏ (100 câu Big Bench Audio, giọng tổng hợp), dùng parser tự viết và không so sánh với baseline full-duplex khác."
+  },
+  "total": 55.0
+}

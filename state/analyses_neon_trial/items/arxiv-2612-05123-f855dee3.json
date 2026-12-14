@@ -1,0 +1,88 @@
+{
+  "id": "arxiv:2612.05123",
+  "slug": "arxiv-2612-05123-f855dee3",
+  "kind": "paper",
+  "topic": "TTS",
+  "title": "EduCS: A Mandarin-English Code-Switched Educational Corpus with IPA Annotations for Speech Generation",
+  "analyzed_week": "2026-W50",
+  "old_total": 70.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "PDF",
+  "fulltext": true,
+  "latency_s": 64.41,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "candidates_token_count": 2999,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2999
+      }
+    ],
+    "prompt_token_count": 12216,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 9616
+      },
+      {
+        "modality": "IMAGE",
+        "token_count": 2600
+      }
+    ],
+    "thoughts_token_count": 3807,
+    "total_token_count": 19022
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "Bài báo giới thiệu **EduCS**, bộ dữ liệu giọng nói giáo dục song ngữ Trung–Anh (Mandarin-English code-switched) dài 1,456.65 giờ dành cho speech generation, có chú thích dấu câu phong phú, dạng đọc thực tế (actual spoken forms) và ký hiệu phiên âm **IPA** cho các đoạn minh họa phát âm. Nhóm tác giả xây dựng pipeline tự động **EduCS-Pipe** dùng multimodal LLM theo ngữ cảnh kết hợp lọc bằng ASR, cùng hai bộ đánh giá **EduCS-eval** và **EduCS-eval-IPA**. Fine-tune **CosyVoice3** và **dots.tts-soar** trên EduCS giúp giảm WER code-switching, tăng độ tự nhiên vượt trội so với TALCS và nâng độ chính xác phát âm IPA từ 13%–25% lên 87%–93%.",
+    "problem": "Dữ liệu huấn luyện TTS song ngữ Trung–Anh (CS) chất lượng cao còn rất khan hiếm; việc ghép từ từ dữ liệu đơn ngữ (như CS-LLM) không giữ được hiện tượng coarticulation và sự liền mạch ngữ điệu (prosodic continuity) khi chuyển ngôn ngữ tự nhiên. Trong giảng dạy song ngữ, một câu thường xen kẽ giải thích tiếng Trung, từ tiếng Anh, đánh vần từng chữ cái và minh họa âm vị rời rạc hoặc lặp lại (như `/s/`). Các mô hình TTS mã nguồn mở hỗ trợ phoneme đầu vào (CosyVoice3, OmniVoice) chỉ ánh xạ phoneme với toàn bộ từ nên phát âm kém các đoạn minh họa IPA rời rạc. Trong khi đó, các bộ dữ liệu CS hiện có như TALCS được thiết kế cho ASR nên rất thiếu dấu câu và không có chú thích IPA, còn các pipeline kiểu Emilia-Pipe xử lý từng đoạn độc lập nên thiếu ngữ cảnh trước đó để phân biệt từ tiếng Anh, đánh vần và minh họa âm vị.",
+    "method": "Nhóm tác giả đề xuất **EduCS-Pipe** gồm 3 giai đoạn để xử lý video giảng dạy dài từ 21 người nói song ngữ phát âm chuẩn: (1) **Audio preprocessing**: chuyển về mono WAV 24 kHz, tách giọng nói bằng **Mel-Band RoFormer** (`mel_band_roformer_vocals_becruily`), phân tách người nói bằng **MOSS-Transcribe-Diarize**, chọn người nói chiếm tổng thời lượng dài nhất và ghép các đoạn theo thứ tự thời gian với khoảng lặng tối đa 1 s thành utterance dài mục tiêu 4–30 s. (2) **Context-aware annotation**: xử lý tuần tự các utterance trong cùng bản ghi bằng **Gemini 3.7 Flash**, đưa vào audio hiện tại kèm toàn bộ transcript các utterance trước đó (`{{PREVIOUS_TRANSCRIPTS}}`) làm ngữ cảnh; prompt yêu cầu giữ dạng đọc thực tế của số/biểu thức, phân biệt đánh vần từng chữ cái với từ thường, đặt các đoạn minh họa âm vị vào `/ /` theo chuẩn IPA (không gán IPA cho từ thông thường) và giữ dấu câu giàu ngữ điệu. (3) **ASR-based transcript filtering**: dùng **FireRedASR2-AED** chuyển văn bản độc lập để lọc hallucination; sau khi bỏ IPA, dấu câu, khoảng trắng và chuẩn hóa chữ hoa/thường trên hai chuỗi $u$ và $v$, tính điểm khớp qua `SequenceMatcher.ratio()`: $r(u,v)=\\frac{2M}{|u|+|v|}$ (với $M$ là tổng số ký tự khớp theo khối), loại bỏ mẫu có $r<0.7$ và giữ nguyên bản ghi gốc của Gemini (kèm dấu câu và IPA) cho các mẫu đạt chuẩn. Điểm mới so với công trình trước là chèn ngữ cảnh lịch sử dài hạn vào MLLM để chú thích chính xác IPA rời rạc và dấu câu giàu ngữ điệu cho bài toán TTS giáo dục.",
+    "setup": "**Dữ liệu**: EduCS gồm 306,055 utterance, 21 người nói, 1,456.65 giờ (trung bình 17.13 s, trung vị 17.11 s, tối đa 37.47 s; DNSMOS P.808 đạt $3.701\\pm0.256$; tỷ lệ CS 83.55% tương đương 1,267.59 giờ; 9.48% có IPA với 119,510 đoạn IPA trong 29,029 utterance, tổng 148.31 giờ). So sánh với tập train của **TALCS** (350,000 utterance, 265 người nói, 555.93 giờ, trung bình 5.72 s, DNSMOS P.808 $3.238\\pm0.344$, CS 44.00%, IPA 0.00%, dấu phẩy 0%). Tập con **EduCS-sub** (555 giờ) được dùng để so sánh ngang bằng ngân sách huấn luyện với TALCS. **Bộ đánh giá**: `EduCS-eval` (1,439 câu CS), `EduCS-eval-IPA` (697 câu, 1,252 đoạn IPA; đánh giá trên tập con 100 câu gồm 179 đoạn IPA), cùng `SeedTTS-zh` và `SeedTTS-en`; audio tham chiếu lấy ngẫu nhiên từ tập tiếng Trung của Seed-TTS-Eval. **Mô hình & Huấn luyện**: Fine-tune toàn bộ tham số của **CosyVoice3** (discrete FSQ speech tokens) và **dots.tts-soar** (continuous VAE representations) trong 1 epoch, learning rate $1\\times10^{-5}$, batch size 0.5 giờ audio/batch (phần cứng compute: Không được nêu trong tài liệu). **Chỉ số**: WER (%, dùng ký tự tiếng Trung và từ tiếng Anh, ASR bằng FireRedASR2-AED trên EduCS-eval), SIM (cosine similarity của WavLM speaker embedding), độ chính xác câu IPA (nghe kiểm tra, đúng khi mọi đoạn IPA trong câu đúng; so với CosyVoice3 gốc, OmniVoice dùng CMU phoneme và MOSS-TTS-Local-Transformer-v1.5), và đánh giá tự nhiên AB/no-preference trên 50 câu với 15 người nghe (750 phán đoán mỗi cặp).",
+    "results": [
+      "Trên `EduCS-eval`, **CosyVoice3** giảm WER từ 3.632% (Official) xuống 3.333% (+ TALCS), 2.604% (+ EduCS-sub) và **2.461%** (+ EduCS).",
+      "Trên `EduCS-eval`, **dots.tts-soar** có WER 2.579% (Official), tăng lên 2.842% (+ TALCS), giảm xuống **2.431%** (+ EduCS-sub) và 2.442% (+ EduCS).",
+      "Trên `EduCS-eval-IPA` (100 câu, 179 đoạn IPA), độ chính xác câu IPA đạt **87%** với CosyVoice3 + EduCS (+74 điểm phần trăm so với 13% của CosyVoice3 gốc) và **93%** với dots.tts-soar + EduCS, vượt xa OmniVoice (21%) và MOSS-TTS-Local-Transformer-v1.5 (25%).",
+      "Đánh giá chủ quan về độ tự nhiên trên `EduCS-eval` (ngang thời lượng huấn luyện): `EduCS-sub` được ưa thích hơn `TALCS` với tỷ lệ **59.07% vs. 17.20%** (23.73% không ưu tiên) cho CosyVoice3 và **55.73% vs. 16.67%** (27.60% không ưu tiên) cho dots.tts-soar.",
+      "`EduCS-sub` được ưa thích hơn `Official` (CosyVoice3: 50.53% vs. 18.13%; dots.tts-soar: 41.07% vs. 24.93%), và `EduCS` đầy đủ được ưa thích hơn `EduCS-sub` (CosyVoice3: 41.60% vs. 23.07%; dots.tts-soar: 39.07% vs. 24.27%).",
+      "Trên dữ liệu đơn ngữ `SeedTTS-en`, WER tăng ở mọi mô hình fine-tune (CosyVoice3: từ 2.385% lên 2.754% với EduCS-sub và 2.877% với EduCS; dots.tts-soar: từ 1.850% lên 2.257% và 2.407%), nhưng vẫn thấp hơn rõ rệt so với fine-tune trên TALCS (3.715% và 4.313%).",
+      "Độ tương đồng giọng nói **SIM** giảm trên cả 3 tập sau fine-tune: CosyVoice3 Official (0.779 / 0.696 / 0.788 trên SeedTTS-zh / SeedTTS-en / EduCS-eval) giảm còn 0.771 / 0.621 / 0.776 (+ EduCS); dots.tts-soar Official (0.810 / 0.765 / 0.821) giảm còn 0.784 / 0.676 / 0.780 (+ EduCS)."
+    ],
+    "limitations": "Số lượng người nói rất hạn chế (chỉ 21 người nói trên 1,456.65 giờ so với 265 người của TALCS), dẫn đến suy giảm speaker similarity (SIM) và WER tiếng Anh đơn ngữ (`SeedTTS-en`) khi fine-tune toàn bộ tham số. Bài báo không đánh giá thủ công độ chính xác nhãn IPA/dấu câu của Gemini 3.7 Flash, không có ablation cho ngữ cảnh tiền đề hay ngưỡng lọc $r=0.7$, và không nêu tỷ lệ dữ liệu bị loại. Việc dùng cùng `FireRedASR2-AED` cho cả khâu lọc dữ liệu và đo WER trên `EduCS-eval` có thể gây thiên lệch đánh giá. Thử nghiệm IPA chỉ thực hiện trên 100/697 câu, bỏ qua độ tự nhiên của từ xung quanh và không báo cáo số người nghe hay độ đồng thuận. Thông tin bản quyền video nguồn và chi phí tính toán không được nêu trong tài liệu.",
+    "takeaways": "Sử dụng multimodal LLM kèm ngữ cảnh transcript trước đó và bước hậu kiểm bằng ASR là một hướng thiết kế pipeline dữ liệu rất thực tiễn cho các miền TTS chuyên biệt đòi hỏi chú thích tinh vi (IPA rời rạc, đánh vần, dấu câu giàu ngữ điệu). Tuy nhiên, khi tích hợp EduCS vào sản phẩm TTS zero-shot đa dụng, kỹ sư nên trộn cùng dữ liệu đa người nói hoặc dùng kỹ thuật chống quên (như LoRA/replay) để tránh tụt speaker similarity và chất lượng tiếng Anh đơn ngữ do tập dữ liệu chỉ có 21 giọng đọc.",
+    "strengths": [
+      "Pipeline MLLM theo ngữ cảnh giàu dấu câu, IPA",
+      "Cải thiện mạnh độ chính xác phát âm IPA",
+      "Kiểm chứng trên cả TTS discrete và continuous",
+      "So sánh công bằng ngang thời lượng với TALCS",
+      "Công khai corpus, tập đánh giá và mô hình"
+    ],
+    "weaknesses": [
+      "Độ đa dạng người nói thấp (21 người nói)",
+      "Suy giảm SIM và WER tiếng Anh đơn ngữ",
+      "Thiếu ablation pipeline và kiểm định nhãn IPA",
+      "Dùng chung FireRedASR2-AED cho lọc và đánh giá"
+    ],
+    "context": "Chang Liu, Yuan-Jie Dong, Rui Song, Ya-Jun Hu, Lei Sun, Jian-Qing Gao (iFLYTEK Research, Hefei, China); arXiv preprint (arXiv:2612.05123v1, tháng 12/2026)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 4,
+    "technical": 3,
+    "impact": 4,
+    "evidence": 4
+  },
+  "reasons": {
+    "novelty": "Đề xuất bài toán và quy trình chú thích ngữ cảnh bằng MLLM kết hợp lọc ASR để gán IPA rời rạc cho TTS giáo dục song ngữ khá thiết thực, nhưng các thành phần cốt lõi đều là mô hình có sẵn chứ không phải kiến trúc mới.",
+    "credibility": "Nhóm tác giả đến từ iFLYTEK Research có uy tín trong lĩnh vực tiếng nói và công bố đầy đủ đường dẫn dữ liệu, demo, mô hình, dù hiện mới là bản arXiv preprint chưa qua bình duyệt và chưa nêu rõ bản quyền video nguồn.",
+    "technical": "Thiết kế pipeline xử lý âm thanh, ngữ cảnh và lọc hallucination rõ ràng cùng thực nghiệm trên 2 kiến trúc TTS khác nhau, nhưng thiếu các nghiên cứu ablation cho pipeline và chưa xử lý vấn đề suy giảm SIM/đơn ngữ khi fine-tune.",
+    "impact": "Giải quyết trực tiếp khoảng trống lớn của TTS giáo dục song ngữ (code-switching tự nhiên và phát âm IPA đơn lẻ) với bộ dữ liệu 1,456 giờ và hai benchmark công khai, dù số lượng 21 người nói hạn chế khả năng dùng độc lập cho zero-shot TTS.",
+    "evidence": "Bằng chứng thực nghiệm mạnh với cả đánh giá khách quan lẫn chủ quan trên 2 dòng mô hình và so sánh ngang ngân sách với TALCS, nhưng bị trừ điểm do thiếu kiểm định thủ công chất lượng nhãn corpus, thiếu ablation và dùng chung ASR cho khâu lọc lẫn đánh giá."
+  },
+  "total": 63.7
+}

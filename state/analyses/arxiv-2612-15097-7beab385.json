@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.15097",
+ "topic": "Speech Understanding",
+ "promise": 3,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 5,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kết hợp hiệu quả nhiều năng lực mới vào một bi-encoder omnimodal thống nhất (chèn `<embedding>` đa vector, closed-set decision, pipeline khai thác sound event và video-music matching), dù nền tảng vẫn kế thừa từ WeMM-Embedding/WeMM-Video và các kỹ thuật MRL/InfoNCE/KD đã biết.",
+  "credibility": "Thực hiện bởi nhóm WeChat Vision (Tencent Inc.) có chuỗi công trình liên quan rõ ràng (WeMM-Video, WeMM-Embedding, WeChat-YATT) kèm mã nguồn và trọng số công khai, nhưng mới ở dạng preprint arXiv chưa qua bình duyệt.",
+  "technical": "Kiến trúc xen kẽ audio-visual theo cửa sổ thời gian và quy trình huấn luyện 3 giai đoạn kèm multi-teacher relational distillation được thiết kế chặt chẽ, nhưng tài liệu thiếu các phân tích ablation và chi tiết công thức/siêu tham số huấn luyện.",
+  "impact": "Đạt SOTA vượt trội trên diện rộng (đặc biệt mảng audio/video-audio và bản 0.9B gọn nhẹ), phát hành mở đầy đủ 5 kích thước với độ đón nhận cộng đồng cao (1.954 GitHub stars, 60 HF upvotes, 22 HF artifacts) và đã kiểm chứng trên 115 tác vụ thực tế của WeChat.",
+  "evidence": "Bằng chứng thực nghiệm rất rộng trên 6 benchmark công khai (MMEB-v3, MAEB, MVEB, MTEB, MIEB-lite, Decision Index), đối chứng V vs VA và 115 tác vụ nội bộ trước nhiều baseline mạnh, nhưng thiếu ablation, đánh giá cắt chiều MRL và số liệu tốc độ suy luận."
+ },
+ "summary": {
+  "tldr": "**WeMM-Embedding-Omni** là dòng mô hình universal omnimodal embedding của WeChat Vision (Tencent), hỗ trợ văn bản, ảnh, tài liệu trực quan, âm thanh độc lập và video có âm thanh gốc ở 5 kích thước từ 0.9B đến 35B-A3B (MoE). Dòng mô hình thiết lập biên Pareto mới trên MMEB-v3 (tới 65.4), vượt gần 10 điểm trên MAEB và MVEB, đồng thời tích hợp multi-vector matching và closed-set decision vào cùng một bi-encoder mở trọng số.",
+  "problem": "Các mô hình omnimodal embedding hiện nay thường gặp khó khăn khi căn chỉnh đồng thời ngôn ngữ, thị giác và âm thanh trong một không gian biểu diễn chung: chúng hay tụt hậu so với các mô hình vision-language hàng đầu ở tác vụ văn bản/ảnh, đồng thời còn yếu ở hiểu âm thanh và audio-visual video. Ngoài ra, việc phục vụ nhiều kịch bản (tìm kiếm văn bản dài, so khớp đa phương thức, ra quyết định tập đóng) thường đòi hỏi các mô hình tách biệt thay vì một checkpoint thống nhất.",
+  "method": "Mô hình xây dựng trên backbone mở **WeMM-Video** (0.9B, 3B, 5B, 9B và 35B-A3B kích hoạt 3B tham số/token). Âm thanh được lấy mẫu lại ở 16 kHz, chuyển thành log-Mel spectrogram theo đoạn 30 giây qua **Whisper Encoder**, chia cửa sổ không chồng lấp độ dài $\\Delta_a$ ($0.2\\text{ s}$ cho 0.9B/3B tương ứng 5 token/s; $0.1\\text{ s}$ cho 5B/9B/35B-A3B tương ứng 10 token/s), nén thành 1 token/cửa sổ bằng **window-level Q-Former** và chiếu tuyến tính vào không gian LLM. Với video có âm thanh, chuỗi đầu vào xen kẽ theo trục thời gian $\\mathbf{S}_{\\text{av}}=[\\mathbf{z}_{\\text{inst}},\\mathbf{z}_1^{\\text{t}},\\mathbf{z}_1^{\\text{v}},\\mathbf{z}_1^{\\text{a}},\\dots,\\mathbf{z}_K^{\\text{t}},\\mathbf{z}_K^{\\text{v}},\\mathbf{z}_K^{\\text{a}},\\mathbf{z}_{\\text{emb}}]$, giữ âm thanh liên tục ngay cả khi lấy mẫu khung hình thưa. Trạng thái lớp cuối $\\mathbf{h}_{\\text{emb}}\\in\\mathbb{R}^D$ tại token `<embedding>` cuối chuỗi được hỗ trợ **MRL** qua cắt tiền tố và chuẩn hóa L2: $\\mathbf{e}_{\\mathcal{D}}^{(d)}=\\frac{\\mathbf{h}_{\\text{emb},1:d}}{\\|\\mathbf{h}_{\\text{emb},1:d}\\|_2}$. Nhờ causal attention, cùng bi-encoder hỗ trợ hai chế độ mở rộng: (1) chèn `<embedding>` trung gian để trích xuất đa vector $\\{\\mathbf{e}_{c,j}\\}_{j=1}^{m_c}$ chấm điểm $s_{\\text{MV}}(q,c)=\\max_{1\\le j\\le m_c}\\mathbf{e}_q^\\top\\mathbf{e}_{c,j}$; (2) truy vấn điều kiện hóa ứng viên $\\tilde{q}=\\langle I_{\\text{inst}},x,c_1,\\dots,c_M\\rangle$ để chọn $\\arg\\max_{m}\\mathbf{e}_{\\tilde{q}}^\\top\\mathbf{e}_{c_m}$ cho tác vụ quyết định tập đóng. Dữ liệu âm thanh (hàng chục triệu cặp) gồm nguồn công khai, kho WeMM-Video và TTS tổng hợp, kèm pipeline **Video-Music Matching** và **Sound Event Mining** dùng WeMM-Video gán nhãn/kiểm chứng. Huấn luyện 3 giai đoạn bằng **WeChat-YATT** với MRL: **Stage 1** căn chỉnh quy mô lớn bằng InfoNCE (có duplicate-aware masking) và CoSENT; **Stage 2** tinh chỉnh trên tập chất lượng cao với multi-teacher relational distillation tối ưu KL hai chiều $\\mathcal{L}_{\\text{KD}}$ trên phân phối tương đồng chia nhiệt độ $p_T(c|q_i),p_S(c|q_i)$; **Stage 3** huấn luyện tiếp nhẹ kết hợp general replay, closed-set decision (trộn thứ tự lựa chọn) và multi-vector batches.",
+  "setup": "Đánh giá toàn diện trên 6 bộ benchmark công khai và 1 bộ nội bộ WeChat (mặc định dùng full-dimension single-vector): **MMEB-v3** (190 tác vụ: 37 Image, 18 Video, 24 VisDoc, 11 Audio, 53 Text, 47 Agent; đo NDCG@5 cho VisDoc/Text và Hit@1 cho nhóm khác), **MAEB** (30 tác vụ âm thanh, >100 ngôn ngữ, 7 loại), **MVEB** (23 tác vụ video, 18 có âm thanh) và **MVEB-TV** (19 tác vụ chỉ thị giác), so sánh đối chứng V vs VA (12 tác vụ MVEB, 5 tác vụ MMEB-v3 giàu âm thanh), **MTEB Multilingual v2** (131 tác vụ), **MIEB-lite** (51 tác vụ), **Decision Index** (37 text, 11 vision; chance-corrected skill 0–100) và 115 tác vụ nội bộ WeChat (87 VL, 28 Audio). So sánh với Ovis-Omni-Embedding, E5-Omni, LCO-Embedding-Omni, Qwen3-VL-Embedding, EmbeddingGemma 2, Gemini Embedding 2, Qwen3-Embedding và MetaEncoder. Chi tiết chi phí compute, siêu tham số và tổng dung lượng dữ liệu chính xác: Không được nêu trong tài liệu.",
+  "results": [
+   "**MMEB-v3 (190 tác vụ):** bản 35B-A3B đạt **65.4** và 9B đạt **64.7**, vượt WeMM-Embedding-9B (59.3), Ovis-Omni-Embedding-3B (58.5) và Qwen3-VL-Embedding-8B (53.5); bản **0.9B** đạt **58.1**, vượt EmbeddingGemma 2-0.7B (43.1) 15.0 điểm. Multi-vector (chèn `<embedding>` mỗi 128 token) trên 0.9B nâng LongEmbed từ 60.8 lên **64.3** và video retrieval từ 55.5 lên **56.4**.",
+   "**MAEB (30 tác vụ âm thanh):** bản 9B đạt **67.0** Task Avg. (**69.9** Type Avg.), vượt Ovis-Omni-Embedding-3B (57.3) 9.7 điểm, Conan-Embedding-v3-8.8B (55.6) 11.4 điểm và Gemini Embedding 2 (51.9) 15.1 điểm; ngay cả bản 0.9B đạt **59.7**, dẫn trước mọi baseline.",
+   "**MVEB (23 tác vụ) & MVEB-TV (19 tác vụ):** bản 35B-A3B đạt **71.3** (MVEB) và **68.1** (MVEB-TV), vượt Ovis-Omni-Embedding-3B (61.8) 9.5 điểm trên MVEB và Qwen3-VL-Embedding-8B (60.9) 7.2 điểm trên MVEB-TV; bản 0.9B đạt **63.2** / **62.1**, vượt Gemini Embedding 2 (50.0 / 50.4).",
+   "**Joint Audio-Visual (VA) vs Visual-only (V):** mã hóa đồng thời VA vượt V trên cả 5 kích thước, tăng +3.3 đến +5.4 điểm ở 12 tác vụ MVEB (35B-A3B: 61.3 lên **65.7**) và +3.0 đến +4.5 điểm ở 5 tác vụ MMEB-v3 (35B-A3B: 70.4 lên **74.9**; riêng YouCook2/MSR-VTT tăng 58.6 lên **67.3**).",
+   "**MTEB Multilingual v2 & MIEB-lite:** trên MTEB (131 tác vụ), 35B-A3B đạt Type Avg. **59.8** (cao nhất nhóm đa phương thức mở), còn bản 9B đạt **75.8** ở multilingual retrieval (vượt Gemini Embedding 2: 70.0 và Qwen3-Embedding-8B: 70.9); trên MIEB-lite (51 tác vụ), 35B-A3B đạt **73.9** Type Avg. / **68.9** Task Avg. (vượt LCO-Embedding-Omni-7B: 68.8 / 62.9).",
+   "**Decision Index & In-House WeChat:** trên Decision Index, bản 9B đạt **54.1** (Public Text) và **71.4** (Public Vision), vượt MetaEncoder v1-30B (47.6 / 61.4) nhưng kém các mô hình single-tower chuyên dụng (vLLM-SR d3-ultra-27B: 71.6 / 75.5). Trên 115 tác vụ nội bộ, bản 9B đạt **73.6** ở track VL (WeMM-Embedding-9B: 71.7) và **64.4** ở track Audio (E5-Omni-7B: 40.0; Ovis-Omni-Embedding-3B: 33.9)."
+  ],
+  "limitations": "Báo cáo hoàn toàn thiếu nghiên cứu ablation để định lượng đóng góp riêng của từng giai đoạn huấn luyện, multi-teacher distillation, CoSENT hay các pipeline khai thác dữ liệu âm thanh; cũng không công bố kết quả cắt chiều MRL, độ trễ suy luận (latency) hay chi phí compute. Trên MTEB thuần văn bản, điểm tổng thể vẫn kém các mô hình text chuyên dụng ở tác vụ classification/STS, còn trên Decision Index bi-encoder vẫn thua mô hình single-tower ở suy luận phức tạp. Ngoài ra, bản 35B-A3B kém bản 9B trên MAEB (64.6 vs 67.0) và Decision Index (50.8 vs 54.1) nhưng chưa được phân tích nguyên nhân.",
+  "takeaways": "Kỹ sư speech/multimodal có thể triển khai ngay một checkpoint mở duy nhất từ 0.9B (thiết bị biên) đến 35B-A3B (online serving) cho tìm kiếm âm thanh, video có tiếng, ảnh và văn bản mà không phải hy sinh chất lượng giữa các modality. Cách tách biệt nội dung lời nói, danh tính người nói và đặc trưng âm học bằng task instruction, cùng cơ chế xen kẽ audio theo cửa sổ $\\Delta_a$ và chèn `<embedding>` đa vector là mẫu thiết kế rất thực dụng cho hệ thống retrieval và agentic RAG đa phương thức.",
+  "strengths": [
+   "Vượt trội ~10 điểm trên benchmark audio và video-audio",
+   "Phủ rộng 5 kích thước (0.9B–35B-A3B) kèm MRL",
+   "Tích hợp multi-vector và closed-set decision trong một checkpoint",
+   "Công khai đầy đủ mã nguồn và trọng số mở",
+   "Kiểm chứng mạnh trên 6 benchmark công khai và 115 tác vụ thực tế"
+  ],
+  "weaknesses": [
+   "Thiếu hoàn toàn bảng ablation và đánh giá cắt chiều MRL",
+   "Không công bố chi phí compute, siêu tham số và latency",
+   "Bản 35B-A3B kém 9B ở tác vụ thuần audio chưa rõ lý do"
+  ],
+  "context": "Junjie Zhou, Ke Mei, Lei Li, Tianyi Wang và cộng sự (WeChat Vision, Tencent Inc.); báo cáo kỹ thuật arXiv:2612.15097 (12/2026), phát hành mở mã nguồn trên GitHub và trọng số trên Hugging Face."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.05689",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 5,
+  "credibility": 4,
+  "technical": 5,
+  "impact": 4,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Bài báo là công trình đầu tiên kết hợp Diffusion Forcing ba tầng và Flow-Matching vào bài toán sinh đồng thời văn bản ra giọng nói và cử chỉ 3D dạng dài (long-form TTSG) với khả năng bắt chước voice/gesture-style không cần fine-tune.",
+  "credibility": "Nghiên cứu đến từ nhóm tác giả giàu kinh nghiệm về tổng hợp tiếng nói và cử chỉ tại KTH Royal Institute of Technology, tuân thủ chặt chẽ benchmark cộng đồng GENEA.",
+  "technical": "Thiết kế hệ thống rất chặt chẽ: tích hợp temporal RoPE, built-in CFG qua self-distillation (1 pass), duration self-consistency training và xử lý frame junction thông minh.",
+  "impact": "Mở ra hướng đi chuẩn mực cho việc tạo hình nhân vật ảo và trợ lý hội thoại đa phương thức tương tác dài hạn, giải quyết triệt để sự rời rạc của các pipeline ghép nối TTS và SDG.",
+  "evidence": "Thực nghiệm vô cùng chi tiết trên 2 tập dữ liệu lớn (>2.000 giờ), so sánh khách quan và chủ quan với 11 baseline, có đầy đủ ablation study, phân tích per-segment và kiểm định thống kê tin cậy."
+ },
+ "summary": {
+  "tldr": "Mahjong là framework flow-matching hợp nhất đầu tiên giải quyết bài toán sinh đồng thời giọng nói (speech audio) và chuyển động cử chỉ 3D (gesture motion) dạng dài (long-form) trực tiếp từ văn bản. Hệ thống kết hợp cơ chế lập lịch nhiễu ba tầng (three-tier noise schedule) lấy cảm hứng từ Diffusion Forcing cùng biểu diễn thời gian dùng RoPE để tạo chuỗi đa phương thức ổn định theo từng đoạn (chunk-wise autoregressive) mà không bị suy giảm chất lượng hay trôi danh tính người nói.",
+  "problem": "Nghiên cứu tạo cử chỉ đồng lời nói truyền thống chủ yếu theo dạng speech-driven (SDG), trong đó giọng nói (từ người thật hoặc TTS) được cấp trước, dẫn đến hiện tượng domain mismatch và thiếu sự đồng bộ/lập kế hoạch chung từ ý định giao tiếp. Ngược lại, các hệ thống sinh đồng thời speech và cử chỉ từ văn bản (TTSG) trước đây chỉ dừng lại ở các câu đơn lẻ, khó duy trì tính nhất quán của giọng nói, phong cách chuyển động và sự căn chỉnh đa phương thức khi kéo dài thời lượng, dễ gặp lỗi suy giảm chất lượng và tích tụ sai số ngữ cảnh.",
+  "method": "Mahjong bao gồm hai mô hình Diffusion Transformer (DiT) huấn luyện phối hợp: **Ph-DiT** (3,15 triệu tham số, 2 blocks) dự đoán thời lượng âm vị biến đổi qua hàm Box-Cox ($y = \\frac{d^\\lambda - 1}{\\lambda}$, $\\lambda = -0.09$) bằng flow matching; và **MM-DiT** (303,39 triệu tham số, 12 dual-stream blocks) đồng thời sinh biểu diễn âm thanh Mimi latents (512 chiều, 12.5 Hz) và chuyển động SMPL-H 6D (319 chiều, 12.5 Hz). Điểm cốt lõi bao gồm:\n- **Temporal RoPE Alignment**: Sử dụng RoPE mã hóa vị trí thời gian tính bằng giây, gắn kết âm vị, frame giọng nói và frame cử chỉ trên cùng một trục thời gian dùng chung.\n- **Three-tier Diffusion Forcing**: Trong quá trình sinh chunk-wise, mô hình phân biệt 3 vùng: đoạn tham chiếu sạch cố định (clean reference, 63 frame ~ 5.04s, trục RoPE cục bộ), ngữ cảnh lịch sử được thêm nhiễu nhẹ ($t_H = 0.15$ khi suy luận), và frame mục tiêu cần sinh (noisy target với thời gian dòng chảy $t$).\n- **Built-in CFG (Classifier-Free Guidance)**: Huấn luyện MM-DiT trực tiếp dự đoán vector vận tốc đã được định hướng theo cơ chế tự chưng cất (Improved MeanFlow) với trọng số định hướng độc lập cho speech ($\\omega_{sp}=6$) và gesture ($\\omega_g=2$), chỉ tốn 1 lượt forward pass mỗi bước lấy mẫu (32 bước Euler cho MM-DiT, 16 bước cho Ph-DiT).\n- **Junction Frames**: Chèn 6 frame không có văn bản (0.48s) tại ranh giới phân đoạn thông thường để mô hình tự học khoảng nghỉ âm thanh tự nhiên (tiếng thở, ngắt âm) và làm mượt chuyển tiếp chuyển động mà không cần làm mịn hậu kỳ.\n- **Duration Self-Consistency Training**: Thay thế onset âm vị gán nhãn bằng onset do Ph-DiT dự đoán với xác suất 50% (khi tỉ lệ thời lượng nằm trong khoảng $[2/3, 3/2]$) để giảm mismatch giữa huấn luyện và suy luận.",
+  "setup": "Huấn luyện trên tập Seamless Interaction (khoảng 2.187,8 giờ dữ liệu sau lọc chất lượng) và fine-tune phối hợp trên BEAT2 English (1.093 train, 106 val, 265 test recordings). Audio được resample về 24 kHz (dùng Mimi codec 12.5 Hz) và ReDimNet-M (192-dim speaker embedding). So sánh với 9 mô hình SDG (AMUSE, ConvoFusion, DiffuseStyleGesture, HoloGest, RAG-Gesture, Seamless, SemanticGesticulator, PASPA, DynaConTalk) và 2 mô hình TTSG (Gelina, DualTrack). Đánh giá speech bằng WER, UTMOS, NISQA, SpkSim (WavLM-large + ECAPA-TDNN); cử chỉ bằng FGD, static/kinetic FD, FIDg, Velocity Ratio (VR), Peak Jerk (PJ) và Style Feature Distance (SFD); đánh giá chủ quan theo chuẩn GENEA benchmark (Elo realism và SGA WPR).",
+  "results": [
+   "Trên tập BEAT2 (whole-recording), Mahjong (conti.) đạt FGD 0.138 và FIDg 0.239 (thấp nhất trong các hệ thống so sánh), SRGR 0.579 (cao nhất), BA 0.646 gần tương đương Motion Capture (0.645); vượt trội hoàn toàn so với mô hình TTSG Gelina (FGD 2.833, FIDg 4.595).",
+   "Về chất lượng giọng nói trên BEAT2, Mahjong (conti.) đạt WER 3.35%, UTMOS 3.148, NISQA 4.632, SpkSim 0.695 (so với Ground Truth: WER 2.45%, UTMOS 3.051, NISQA 4.411, SpkSim 0.720).",
+   "Đánh giá chủ quan GENEA trên BEAT2: Điểm Elo độ chân thực cử chỉ đạt 1075 (95% CI: [1032, 1120]), nằm trong khoảng tin cậy của Seamless (1096); Speech-Gesture Alignment (SGA) đạt WPR 0.610 (95% CI: [0.564, 0.655]), vượt mốc ngẫu nhiên 0.5.",
+   "Về độ mượt ranh giới phân đoạn trên BEAT2, việc chèn 6 frame junction giúp giảm Peak Jerk (PJ 43 khớp) từ 0.5070 xuống 0.1260 (conti.), tiệm cận mức trong phân đoạn (0.0565).",
+   "Về bắt chước phong cách cử chỉ không cần fine-tune: Đạt WPR chủ quan 0.728 overall (0.714 trên BEAT2 và 0.745 trên Seamless Interaction với người nói chưa từng thấy lúc train); khoảng cách đặc trưng phong cách (SFD) trên Seamless kết hợp đạt 3.727 (thấp hơn nhiều so với 4.614 khi không dùng gesture reference và 5.114 khi swap reference người khác)."
+  ],
+  "limitations": "Mô hình thời lượng âm vị có xu hướng đánh giá thấp tổng thời lượng đoạn (tỉ lệ dự đoán/forced-alignment trung vị là 0.942, thiếu hụt nhiều ở âm vị cuối từ và bị giới hạn trần thời lượng ở 1.526s); dữ liệu Seamless Interaction bị nhiễu và hạn chế góc nhìn ở thân dưới nên phải cố định thân dưới và chỉ đánh giá 43 khớp thân trên; chưa mô hình hóa biểu cảm khuôn mặt hay hướng nhìn (gaze); chỉ mới thực nghiệm trên tiếng Anh và chưa tích hợp ngữ cảnh hội thoại hay ý định giao tiếp cấp cao.",
+  "takeaways": "Cơ chế ba tầng của Diffusion Forcing kết hợp RoPE trên trục thời gian dùng chung chứng minh tính hiệu quả vượt trội trong việc loại bỏ hiện tượng trôi danh tính người nói và suy giảm chất lượng cử chỉ khi sinh chuỗi dài. Việc tích hợp built-in CFG và các frame chuyển tiếp junction không có văn bản là giải pháp kỹ thuật thực tế đáng tham khảo cho các kỹ sư xây dựng hệ thống avatar trò chuyện hoặc virtual humans thời gian thực.",
+  "strengths": [
+   "Framework TTSG đầu tiên xử lý long-form ổn định",
+   "Ba tầng Diffusion Forcing chống trôi ngữ cảnh",
+   "Built-in CFG suy luận 1 pass tốc độ cao",
+   "Junction frames tự sinh chuyển tiếp âm-cử chỉ mượt mà",
+   "FGD và độ chân thực cử chỉ vượt trội"
+  ],
+  "weaknesses": [
+   "Đánh giá thấp thời lượng âm vị khoảng 5.8%",
+   "Chưa sinh chuyển động mặt và ánh mắt",
+   "Chỉ giới hạn thực nghiệm trên tiếng Anh"
+  ],
+  "context": "Sen Yan, Éva Székely, Jonas Beskow, Gustav Eje Henter (Khoa Speech, Music, and Hearing, Viện Công nghệ Hoàng gia KTH, Thụy Điển); công bố trên arXiv (tháng 12/2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

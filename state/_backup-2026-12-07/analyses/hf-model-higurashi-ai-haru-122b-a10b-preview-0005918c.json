@@ -1,0 +1,49 @@
+{
+ "id": "hf-model:higurashi-ai/Haru-122B-A10B-Preview",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 1
+ },
+ "reasons": {
+  "novelty": "Mô hình tiên phong đưa kiến trúc full-duplex speech-to-speech streaming (frame 133 ms gộp text và audio latent) lên mô hình ngôn ngữ MoE quy mô 122B tham số.",
+  "credibility": "Tài liệu đến từ tổ chức higurashi-ai trên Hugging Face có phát hành kèm repo mã nguồn và checkpoint công khai, nhưng chưa qua bình duyệt học thuật chính thức.",
+  "technical": "Tài liệu mô tả chi tiết giải pháp kỹ thuật tích hợp codec VibeVoice, đầu sinh MeanFlow 1-step, xử lý router bias riêng của MoE và quy trình nén QAT NVFP4/GGUF.",
+  "impact": "Nhận được sự quan tâm đáng kể (179 likes, trending rank 56) và mở ra hướng đi cho voice agent MoE lớn, nhưng rào cản phần cứng 250 GB VRAM hạn chế mức độ ứng dụng rộng rãi.",
+  "evidence": "Tài liệu hoàn toàn không cung cấp bất kỳ kết quả thực nghiệm, số liệu benchmark khách quan (WER, MOS, RTF) hay so sánh định lượng nào với các baseline."
+ },
+ "summary": {
+  "tldr": "Haru-122B-A10B-Preview là mô hình đối thoại giọng nói full-duplex mã nguồn mở, có khả năng vừa nghe vừa nói đồng thời tương tự cuộc gọi điện thoại thực tế. Mô hình được continual pretraining từ Qwen3.5-122B-A10B (MoE 122B tham số, 10B active) kết hợp kiến trúc frame 133 ms và đầu sinh audio MeanFlow.",
+  "problem": "Các hệ thống voice agent truyền thống thường hoạt động theo cơ chế half-duplex (nghe xong mới nói) với độ trễ cao và trải nghiệm không tự nhiên, thiếu khả năng tương tác hai chiều đồng thời (vừa nghe vừa nói, chen ngang) như đàm thoại giữa người với người.",
+  "method": "Mô hình xử lý theo từng frame 133 ms (tần số 7.5 Hz). Ở mỗi frame, model cộng gộp (summed) speech latent của người dùng, text token trước đó và speech latent trước đó của chính nó vào một vị trí biểu diễn trong LLM backbone. LLM dự đoán text token kế tiếp và audio latent kế tiếp thông qua audio head MeanFlow (MLP 4 lớp, 1 sampling step, guidance scale 1.0 - 2.0). Backbone là Qwen3.5-122B-A10B gồm 48 layers (linear attention, full attention mỗi 4 layer), hidden size 3072, 256 experts (8 active + 1 shared expert) có router bias học được (`expert_bias`). Bộ codec âm thanh sử dụng VibeVoice acoustic tokenizer (causal, 24 kHz, 3200 samples/latent). Huấn luyện gồm continual pretraining trên hội thoại nói, sau đó SFT ổn định trên 300 giờ synthetic full-duplex dialogue cùng các bản ghi đàm thoại 2 kênh thực tế.",
+  "setup": "Yêu cầu mã nguồn higurashi-ai/Haru (>=0.2.0), thư viện `vllm==0.32.0`, `vllm-omni==0.32.0`, và plugin `haru_vllm`. Trọng số bfloat16 nặng khoảng 247 GB, cần hệ thống 4 GPU 80 GB (tensor parallelism) hoặc GPU đơn Blackwell (B300, RTX PRO 6000, B200) với phiên bản NVFP4, hoặc GGUF (IQ2_S + IQ4_XS) qua `haru_llama`. Hỗ trợ các ngôn ngữ: en, es, pt, de, fr, zh, ja, ru, ko. Hệ thống yêu cầu 'Bring your own voice' bằng một đoạn audio tham chiếu 3 giây đến 3 phút.",
+  "results": [
+   "Không có kết quả định lượng cụ thể (WER, MOS, latency ms đo lường thực tế, v.v.) được báo cáo trong tài liệu.",
+   "Thông số hoạt động thiết kế: chu kỳ frame 133 ms (7.5 Hz), audio codec causal 24 kHz với 3200 samples trên mỗi latent, MeanFlow head sampling 1 bước với guidance scale mặc định 1.5.",
+   "Dung lượng huấn luyện SFT: 300 giờ synthetic full-duplex dialogue kết hợp dữ liệu hội thoại 2 kênh thực tế."
+  ],
+  "limitations": "Bản phát hành là research preview; mô hình không phải là nguồn sự thật đáng tin cậy và không tuân thủ chỉ dẫn tốt như trợ lý ảo thông thường; có hiện tượng ngừng trả lời hoặc im lặng trong một số cuộc hội thoại; hành vi phụ thuộc nhiều vào character card và giọng tham chiếu; chế độ `--device auto` của PyTorch không đủ nhanh để chạy real-time.",
+  "takeaways": "Cung cấp một kiến trúc streaming full-duplex quy mô lớn (122B MoE) khả thi cho speech-to-speech độ trễ thấp thông qua cơ chế gộp biểu diễn audio-text theo frame 133 ms, tuy nhiên đòi hỏi hạ tầng phần cứng rất lớn (~250 GB VRAM) và cần tinh chỉnh kỹ thuật để suy luận thời gian thực.",
+  "strengths": [
+   "Kiến trúc full-duplex đồng thời nghe và nói",
+   "Khai thác backbone MoE 122B mạnh mẽ",
+   "Xử lý frame-level streaming ở chu kỳ 133 ms",
+   "Hỗ trợ zero-shot voice cloning linh hoạt",
+   "Cung cấp các bản tối ưu hóa NVFP4 và GGUF"
+  ],
+  "weaknesses": [
+   "Thiếu hoàn toàn benchmark định lượng (WER, MOS, latency)",
+   "Yêu cầu phần cứng cực lớn (~250 GB GPU)",
+   "Mô hình dễ im lặng hoặc phản hồi thiếu ổn định",
+   "Không tuân thủ chỉ dẫn như trợ lý tiêu chuẩn"
+  ],
+  "context": "Mô hình được phát hành bởi higurashi-ai dưới dạng research preview trên Hugging Face kèm mã nguồn mở trên GitHub theo giấy phép Apache-2.0."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W50"
+}

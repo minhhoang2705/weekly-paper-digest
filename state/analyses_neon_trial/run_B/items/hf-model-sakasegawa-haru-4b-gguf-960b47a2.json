@@ -1,0 +1,90 @@
+{
+  "run": "run_B",
+  "id": "hf-model:sakasegawa/Haru-4B-GGUF",
+  "slug": "hf-model-sakasegawa-haru-4b-gguf-960b47a2",
+  "kind": "model",
+  "topic": "Voice Agent",
+  "title": "sakasegawa/Haru-4B-GGUF",
+  "analyzed_week": "2026-W48",
+  "old_total": 60.0,
+  "old_rank": null,
+  "model": "gemini-4-neon",
+  "thinking_level": "medium",
+  "fulltext_source": "model card",
+  "fulltext": true,
+  "latency_s": 79.08,
+  "model_version": "gemini-4-neon",
+  "finish_reason": "FinishReason.STOP",
+  "usage_metadata": {
+    "cache_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 3225
+      }
+    ],
+    "cached_content_token_count": 3225,
+    "candidates_token_count": 2818,
+    "candidates_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 2818
+      }
+    ],
+    "prompt_token_count": 5282,
+    "prompt_tokens_details": [
+      {
+        "modality": "TEXT",
+        "token_count": 5282
+      }
+    ],
+    "thoughts_token_count": 6681,
+    "total_token_count": 14781
+  },
+  "status": "ok",
+  "error": null,
+  "parse_error": null,
+  "summary": {
+    "tldr": "`sakasegawa/Haru-4B-GGUF` là bộ trọng số lượng tử hóa định dạng GGUF đơn tệp của mô hình hội thoại full-duplex **Haru-4B** (`higurashi-ai/Haru-4B`), đóng gói riêng cho runtime `speech.cpp` (>= 0.11.0). Mỗi tệp gom cả LLM `Qwen3.5`, `MeanFlow` head, `VibeVoice` codec và character card 9 ngôn ngữ, cho phép chạy hội thoại thời gian thực (bước 133 ms) cục bộ trên Apple Silicon (Metal/CPU) và GPU Vulkan với độ chính xác sát bản MLX chính thức.",
+    "problem": "Các mô hình hội thoại audio-to-audio full-duplex như `Haru-4B` kết hợp nhiều thành phần lai (LLM, audio head, neural codec) và thường phụ thuộc vào stack MLX/Python, gây khó khăn khi triển khai cục bộ đa nền tảng (C/C++, CPU, GPU Vulkan). Bản phát hành này giải quyết bài toán đóng gói hợp nhất và lượng tử hóa hỗn hợp (mixed-precision) để giảm dung lượng từ 10.56 GB xuống mức 4.52–6.62 GB mà vẫn đảm bảo độ trễ dưới ngưỡng thời gian thực 133 ms/frame.",
+    "method": "Mỗi tệp GGUF đóng gói toàn bộ `higurashi-ai/Haru-4B` (revision `8d6e83bcd3701a76fc27a764965665da1df7da78`) và cấu hình phiên từ mã nguồn chính thức `higurashi-ai/Haru` (commit `7fe6b76`) theo bố cục riêng của `speech.cpp`: **(1) LLM `Qwen3.5`** (chứa các lớp `Gated DeltaNet`), **(2) `MeanFlow` head**, **(3) `VibeVoice` acoustic codec** (từ Microsoft VibeVoice tokenizer), và **(4) wording của character card bằng 9 ngôn ngữ** (`de`, `en`, `es`, `fr`, `ja`, `ko`, `pt`, `ru`, `zh`). Mô hình vận hành full-duplex nghe và nói đồng thời: mỗi 133 ms nhận một frame audio đầu vào và xuất ra một frame audio kèm văn bản bắt đầu nói. Quy trình chuyển đổi đi qua `reference/haru/convert.py` từ `model.safetensors` (10,540,113,510 bytes) sang F32, sau đó lượng tử hóa bằng `speech quantize` thành 5 biến thể: `F16` (10.56 GB), `Q8_0` (6.62 GB), `Q6_K` (5.61 GB), `Q5_K` (5.05 GB) và `Q4_K` (4.52 GB). Điểm kỹ thuật cốt lõi là chiến lược **giữ độ chính xác chọn lọc**: chỉ LLM và embedding được nén xuống `Q8_0`–`Q4_K`; trong mọi tệp, `MeanFlow` head, các audio projection và `VibeVoice` codec giữ ở **F16** (tương tự bản 8-bit chính thức không lượng tử hóa chúng), còn các lớp norm, bias, scale và depthwise kernel của codec, hai hàng silent token, cùng convolution và projection decay/write strength của `Gated DeltaNet` được giữ nguyên ở **F32**. Mô hình hỗ trợ tùy biến character card (`name`, `persona`, `gender`, `backchannel`, `other_name`, `relationship`, `situation`) và voice cloning từ bản ghi một người nói tối thiểu 3 giây (giữ tối đa 3 phút cuối), có thể tạo tệp `.voice.gguf` dùng chung cho mọi mức lượng tử hóa.",
+    "setup": "**Yêu cầu & sử dụng**: Chỉ chạy trên `speech.cpp` 0.11.0 trở lên (không tương thích `llama.cpp`, Ollama, LM Studio); hỗ trợ CLI (`speech talk`, `speech serve` kèm WebSocket `/v1/dialogue`) và C API (`speech_dialogue_start()`). Hỗ trợ 9 ngôn ngữ (`de`, `en`, `es`, `fr`, `ja`, `ko`, `pt`, `ru`, `zh`), phân phối theo giấy phép Apache-2.0 (Haru-4B) và MIT (VibeVoice). **Đánh giá độ chính xác**: Kiểm tra độ sai lệch (dB) theo từng tầng và tại frame đầu (hidden state, logit quyết định nói/im lặng, audio latent) so với mã float32 chính thức (commit `7fe6b76`) trên 2 hội thoại; đối chiếu trực tiếp với bản MLX chính thức (`float32`, `bfloat16`, `8-bit`). **Đánh giá tốc độ & bộ nhớ**: Dùng `measure/haru-timing` với câu hỏi 19.1 s, giọng mẫu 16 s, KV cache 60 phút (trừ RTX 2080 `Q8_0` dùng 600 s), lấy trung vị 3 lần chạy trên Apple M5 (Metal/CPU) và NVIDIA GeForce RTX 2080 (Vulkan).",
+    "results": [
+      "**Độ chính xác số học (frame đầu, Apple M5 Metal vs float32 chính thức)**: `F16` đạt 66.5 dB (hidden state), 74.8 dB (speak-or-not), 57.4 dB (latent), tương đương MLX float32 (65.9 / 77.7 / 54.8 dB); `Q8_0` đạt 40.1 / 40.7 / 28.0 dB, nằm giữa MLX 8-bit (33.2 / 22.5 / 23.2 dB) và MLX bfloat16 (41.4 / 53.4 / 29.9 dB).",
+      "**Suy giảm ở mức nén sâu**: `Q6_K` tụt xuống 26.7 / 17.3 / 17.7 dB (thấp hơn MLX 8-bit); `Q5_K` còn 9.0 / -4.0 / 9.0 dB và `Q4_K` còn 7.4 / -3.6 / 2.7 dB, trong đó văn bản của `Q4_K` bị vỡ thành chuỗi dấu câu và ký tự lạ.",
+      "**Khớp hội thoại & sai lệch tầng**: Replay toàn bộ hội thoại cho ra đúng văn bản chính thức trên mọi frame; sai lệch từng tầng LLM đạt 109.6 dB (M5 CPU) và 63.5 dB (M5 Metal và RTX 2080 Vulkan), codec đạt 90.9–136.5 dB (CPU) và 47.6–90.8 dB (Metal).",
+      "**Tốc độ trên Apple M5 (ngưỡng thời gian thực < 133 ms/step, khóa màn hình)**: Metal đạt p50/p99 `F16` 89/92 ms (RTFx 1.50), `Q8_0` 60/64 ms (2.20), `Q6_K` 54/57 ms (2.49), `Q5_K` 49/51 ms (2.71), `Q4_K` 46/47 ms (2.91), sát với MLX chính thức (bfloat16 86 ms, 8-bit 56 ms trên 428 bước); trên M5 CPU thuần, `Q8_0` đạt 118/122 ms (RTFx 1.12).",
+      "**Tốc độ Vulkan & bộ nhớ đỉnh**: Trên RTX 2080 Vulkan, `Q8_0` (KV 600 s) đạt 34/35 ms (RTFx 3.94) và `Q4_K` đạt 26/28 ms (RTFx 5.07). Bộ nhớ đỉnh `speech talk` trên M5 (KV 60 phút) là 10.84 GB (`F16`), 6.90 GB (`Q8_0`), 5.89 GB (`Q6_K`), 5.33 GB (`Q5_K`) và 4.80 GB (`Q4_K`)."
+    ],
+    "limitations": "Bố cục GGUF độc quyền chỉ chạy trên `speech.cpp` (>= 0.11.0), không tương thích `llama.cpp`, Ollama hay LM Studio. Bản thân `Haru-4B` là pretrained base model nghiên cứu: không đáng tin cậy về dữ kiện, không tuân theo chỉ dẫn như trợ lý và dễ vỡ mạch. Các mức nén `Q6_K` trở xuống kém hơn bản 8-bit chính thức (`Q4_K` hỏng text). Trên ARM CPU không dùng được `F16` do quá chậm và tràn số half-precision. Tài liệu chưa đánh giá chất lượng âm thanh/hội thoại đầu cuối (MOS, WER, turn-taking).",
+    "takeaways": "Với kỹ sư triển khai voice agent full-duplex cục bộ, **`Q8_0` là điểm cân bằng tối ưu** (6.62 GB tệp / 6.90 GB RAM đỉnh, 60 ms trên M5 Metal, 118 ms trên M5 CPU, 34 ms trên RTX 2080 Vulkan) vì vừa đạt độ chính xác số học cao hơn MLX 8-bit vừa đảm bảo tốc độ thời gian thực (< 133 ms). Cần tránh `Q5_K`/`Q4_K` do logit quyết định nói/im lặng sụt xuống âm dB. Chiến lược giữ F32 cho `Gated DeltaNet` và F16 cho `MeanFlow`/codec là công thức tham chiếu hữu ích cho các hệ thống speech GGUF khác.",
+    "strengths": [
+      "Đóng gói đơn tệp GGUF gọn cho full-duplex",
+      "Lượng tử hóa hỗn hợp F32/F16 giữ độ chuẩn cao",
+      "Chạy thời gian thực trên Metal, CPU và Vulkan",
+      "Minh bạch SHA-256, mã nguồn và giấy phép mở",
+      "Benchmark đối chiếu chi tiết với bản MLX chính thức"
+    ],
+    "weaknesses": [
+      "Không tương thích llama.cpp, Ollama, LM Studio",
+      "Q5_K và Q4_K suy giảm nặng, hỏng text",
+      "Thiếu đánh giá MOS, WER và chất lượng hội thoại",
+      "Base model nghiên cứu, chưa tuân thủ chỉ dẫn"
+    ],
+    "context": "Phát hành bởi sakasegawa (hệ sinh thái speech.cpp) trên Hugging Face Models; chuyển đổi và lượng tử hóa từ higurashi-ai/Haru-4B (Apache-2.0) kèm VibeVoice tokenizer của Microsoft (MIT)."
+  },
+  "scores": {
+    "novelty": 3,
+    "credibility": 4,
+    "technical": 4,
+    "impact": 4,
+    "evidence": 3
+  },
+  "reasons": {
+    "novelty": "Là bản chuyển đổi và lượng tử hóa của mô hình có sẵn (Haru-4B), nhưng cách đóng gói đơn tệp GGUF tích hợp LLM Gated DeltaNet + MeanFlow + VibeVoice codec cho runtime C/C++ là đóng góp kỹ thuật đáng chú ý.",
+    "credibility": "Phát hành chính thức trong hệ sinh thái speech.cpp với truy xuất nguồn gốc rõ ràng (commit 7fe6b76, revision HF, SHA-256 đầy đủ), giấy phép mở rõ ràng và thừa nhận thẳng thắn các lỗi ở Q4_K cũng như giới hạn của base model.",
+    "technical": "Thiết kế mixed-precision chặt chẽ (giữ F32 cho Gated DeltaNet/norms/scales và F16 cho MeanFlow/codec), hỗ trợ đa backend (Metal, ARM CPU, Vulkan) và kiểm định số học theo từng tầng so với bản float32.",
+    "impact": "Trọng số mở kèm mức độ đón nhận cao (77,480 lượt tải, 130 likes, trending #10 trên HF) và chứng minh chạy full-duplex thời gian thực trên phần cứng phổ thông, dù bị giới hạn bởi bố cục độc quyền của speech.cpp và bản chất base model.",
+    "evidence": "Cung cấp đầy đủ số liệu độ lệch số học (dB), độ trễ p50/p99, RTFx và bộ nhớ đỉnh so với MLX chính thức trên 3 backend, nhưng chỉ kiểm tra trên 2 hội thoại và thiếu đánh giá chất lượng âm thanh/hội thoại (MOS, WER, human eval)."
+  },
+  "total": 63.7
+}

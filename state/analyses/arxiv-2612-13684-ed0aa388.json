@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.13684",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Công bố bộ dữ liệu full-duplex delegation đa ngôn ngữ xen kẽ văn bản công khai đầu tiên (EmiliaDuplex), kết hợp kiến trúc yield head $h_{\\text{null}}$ và in-session coding-agent harness dựa trên nền tảng Interaction Model và FlexiSLM.",
+  "credibility": "Nhóm tác giả uy tín trong lĩnh vực speech (Zhizheng Wu, CUHK-Shenzhen/Amphion) với quy trình đánh giá live minh bạch, nêu rõ hạn chế và phát hành công khai toàn bộ hiện vật, dù hiện mới là bản arXiv chưa qua bình duyệt.",
+  "technical": "Thiết kế kỹ thuật chặt chẽ và thực dụng từ state-aware input fusion, yield head dùng audio trực tiếp với hidden-state dropout, quy trình LoRA 3 giai đoạn trên 1 node 8xA100 đến pipeline tổng hợp dữ liệu có kiểm chứng và multi-host harness.",
+  "impact": "Phát hành mở trọn gói từ dữ liệu 55.8k giờ, mô hình 1.7B–9B, live demo đến plugin cho Claude Code/Codex CLI/Pi/DSH với tín hiệu quan tâm sớm tốt (274 sao GitHub, 21 lượt bình chọn HF), dù còn cần cải thiện lọc tạp âm nền và tool-use độc lập để đạt mức ảnh hưởng đại trà.",
+  "evidence": "Chứng minh thuyết phục qua 6 bộ benchmark live end-to-end đối chiếu cả hệ thống mở lẫn API đóng kèm ablation rõ ràng (LoRA vs. full FT, yield head, delay targets), tuy vẫn có điểm trừ nhỏ như chạy 1 trial ở $\\tau$-Voice 2.0, đánh giá delegation chưa mù và chưa đo live đủ 10 ngôn ngữ."
+ },
+ "summary": {
+  "tldr": "AmphionLive là hệ sinh thái full-duplex voice interaction agent mã nguồn mở hoàn chỉnh, công bố đồng thời bộ dữ liệu EmiliaDuplex (55.8k giờ, 10 ngôn ngữ), chuỗi mô hình AmphionLive-1.0 (1.7B/4B/9B) và agent harness tích hợp trực tiếp vào Pi, DeepSeek Harness, Claude Code và Codex CLI. Hệ thống ghép một spoken frontend 80 ms phản hồi nhanh với backend LLM bất đồng bộ, xử lý xen kẽ giọng nói và văn bản dán/gõ, dẫn đầu các mô hình full-duplex mở về tool calling và cân bằng độ trễ–ngắt lời.",
+  "problem": "Các tác vụ phức tạp như lập trình hay suy luận đa bước mất hàng giây đến hàng phút, khiến trợ lý thoại đơn mô hình bị đơ trong lúc xử lý. Các hệ thống full-duplex mã nguồn mở hiện tại thường giải quyết rời rạc bốn bài toán: đạt độ trễ thấp mà không cướp lời sớm hay gãy khi có backchannel; hỗ trợ xen kẽ giọng nói với văn bản gõ/dán (mã nguồn, định danh chính xác, sửa lỗi ASR); bảo toàn trí tuệ và năng lực gọi công cụ của LLM gốc; và cung cấp đầy đủ trọng số, dữ liệu delegation lẫn runtime harness thực tế.",
+  "method": "AmphionLive gồm ba trụ cột chính: (1) **Kiến trúc AmphionLive-1.0 (1.7B, 4B, 9B và bản 0.6B)** vận hành trên nhịp song song 80 ms (12.5 Hz), thích nghi trực tiếp text LLM công khai (`MiMo-V2.6-Distill-Qwen-9B` cho 9B; `Qwen3-1.7B/4B/0.6B`) bằng LoRA rank-64 mà không cần pretraining âm thanh quy mô lớn. Luồng vào dùng streaming FastConformer đóng băng (`Nemotron 3.5 ASR streaming`, 0.6B tham số, right context `[56, 1]` tối đa 80 ms) qua MLP projector 2 lớp; luồng ra tách rời dùng streaming TTS talker `Dots TTS` (2.2B tham số, 160 ms/patch, fine-tune riêng và đóng băng) chỉ nhận text stream từ Thinker. Hệ thống điều phối ba trạng thái Listening, Writing, Speaking qua hai cơ chế: **Input fusion** tạo vector $x_t\\in\\mathbb{R}^H$ theo công thức $x_t=c_t+\\alpha_u m_t u_t+\\alpha_r W_{\\text{up}}\\text{LN}(w_t)$ (với $c_t$ là âm thanh $u_t$ sau `PAD`, token văn bản trước đó khi Writing, hoặc yield embedding; $m_t=1$ khi Writing; $w_t$ tóm tắt 2.96 s hai kênh qua causal transformer 2 lớp; $\\alpha_u,\\alpha_r$ khởi tạo bằng 0) và **Yield decision head** (causal transformer 4 lớp, 57.8M tham số trên 37 khung audio + hidden state $h_t$, ngưỡng sigmoid 0.005). Để tránh việc sinh văn bản tự hồi quy át tín hiệu barge-in sớm, đầu yield được huấn luyện với hidden-state dropout thay $h_t$ bằng $h_{\\text{null}}$ ($p=0.3$/khung, $p=0.5$/đoạn Writing) và dùng $h_{\\text{null}}$ khi Writing, $h_t$ khi Speaking lúc suy luận. (2) **Huấn luyện 3 giai đoạn trên 1 node 8xA100-80GB**: căn chỉnh projector (3,000 bước), ASR LoRA (EN/ZH), và Duplex LoRA (16k bước, batch 64 phiên, LR $2\\times 10^{-5}$, loss text CE với trọng số `PAD` 0.05 + BCE yield). (3) **Dữ liệu EmiliaDuplex & Harness**: 55.8k giờ hội thoại 2 kênh tổng hợp (46.5k giờ sau lọc, $\\le 180$ s; 1.44M phiên delegation/tool-use với 50% xen kẽ speech+text do DeepSeek V4.1 Flash viết kịch bản hết ~1k USD API, tổng hợp bởi CosyVoice 3 và Qwen3-TTS, cộng 981k phiên QA đa lượt và augmentation nhiễu/phòng/đa người nói on-the-fly $p=0.5$); đi kèm **AmphionLive Harness** gồm orchestrator dùng chung và plugin mỏng gắn vào phiên coding agent sẵn có.",
+  "setup": "Đánh giá end-to-end theo thời gian thực (trừ RTT mạng cho API đóng, ngưỡng yield 0.005) trên 6 nhóm benchmark: Full-Duplex-Bench v1.0 (119 ca turn-taking, 216 CANDOR & 137 synthetic pauses), FDB v1.5 (200 ngắt lời, 98 backchannels, 100 hội thoại bên lề, 100 giọng nền), FDB v3 (100 yêu cầu gọi công cụ có ngập ngừng, chấm GPT-4o), $\\tau$-Voice standalone (278 tác vụ EN, Kokoro-82M + DeepSeek V4.1 Flash), $\\tau$-Voice 2.0 (99 tác vụ khớp với backend DeepSeek V4.1 Flash chung, GPT-4o caller), VoiceBench & OpenAudioBench (9 tập, standalone và delegated), FLEURS ASR và nghiên cứu 100 cuộc gọi delegation trực tiếp. So sánh với 9 hệ thống mở (Moshi, PersonaPlex-7B, Freeze-Omni, MiniCPM-o 4.5, Fun-Audio-Chat-8B, Gander, Realtime-Venus-Audio, VoiceChat-11B, FlexiSLM-7B) và các API đóng (GPT-Live-1, Qwen-Audio-3.1-RT Plus, StepAudio 3 Realtime, SeedDuplex 3.0, Grok Voice 3.0). Triển khai thực tế 1 cuộc gọi/A100 (hỗ trợ cả SGLang và macOS).",
+  "results": [
+   "**Turn-taking & độ trễ (FDB v1.0)**: AmphionLive-1.0-9B đạt độ trễ trung bình **1.00 s** (0.67 s reply-start + 0.11 s model clock + 0.22 s playback), **97.5%** timely take và **4.2%** early cut-in—nhanh hơn GPT-Live-1 (1.20 s), Qwen-Audio-3.1-RT Plus (1.24 s), StepAudio 3 Realtime (1.57 s) và SeedDuplex 3.0 (1.60 s), đồng thời tránh tỷ lệ cướp lời cao của Moshi (0.44 s, 84.9%) hay VoiceChat-11B (0.85 s, 17.6%).",
+   "**Xử lý chồng lấn & backchannel (FDB v1.5)**: Bản 9B phản hồi **88.0%** ca ngắt lời (0.99 s stop latency, 1.22 s next-reply gap) và tiếp tục nói qua **92.9%** backchannel với **0.0%** phản hồi sai, vượt xa Qwen-Audio-3.1-RT Plus (32.7%) và Fun-Audio-Chat-8B (25.5%).",
+   "**Kiến thức & ủy quyền backend (VoiceBench / OpenAudioBench)**: Bản 9B độc lập dẫn đầu/hòa cả 7 baseline full-duplex mở ở 8/9 tập (AlpacaEval **72** vs. 63 của MiniCPM-o 4.5, 62 của Gander); bật delegation kéo điểm TriviaQA từ **53 lên 76**, SD-QA **57 lên 67**, LlamaQuestions **77 lên 84** và WebQuestions **57 lên 67**.",
+   "**Tool calling (FDB v3, $\\tau$-Voice, $\\tau$-Voice 2.0)**: Dẫn đầu nhóm full-duplex mở trên FDB v3 với **52%** strict Pass@1 (vượt Realtime-Venus-Audio 42%, VoiceChat-11B 35%, Gander 21%, Qwen-Audio-3.1-RT Plus 49%) và $\\tau$-Voice độc lập **23.4%** (vs. Fun-Audio-Chat-8B 19.1%, nhưng kém API đóng Qwen-Audio-3.1-RT Plus 70.0% trên tập con 100 tác vụ). Trên $\\tau$-Voice 2.0 có delegation, 9B đạt **51.6%** pass@1 (vs. VoiceChat-11B 15.8%, GPT-Live-1 67.8%).",
+   "**Ablation & bảo toàn năng lực gốc**: LoRA rank-64 đạt turn-taking ngang full fine-tuning trên CANDOR (108/119) nhưng giữ IFEval tốt hơn (44.05 vs. 40.27) và bảo toàn kiến thức văn bản của backbone 9B (OpenBookQA 86.59→88.35, FDB v3 dạng gõ 51%→60%). Yield head dùng audio trực tiếp + $h_{\\text{null}}$ nâng phát hiện barge-in trên khung TEXT từ 0/32 (chỉ $h_t$) và 6/32 ($h_t$ thật) lên **25/32** (0/32 báo giả), giữ nguyên 28/32 trên khung PAD."
+  ],
+  "limitations": "Khoảng cách dữ liệu tổng hợp–thực tế còn rõ: tỷ lệ cướp lời khi người dùng ngập ngừng trên CANDOR là 39.8% (so với 13.1% trên dữ liệu tổng hợp) và mô hình vẫn phản hồi 88.0% hội thoại bên lề cùng 80.0% giọng nền ở FDB v1.5; độ trễ dừng 0.99 s chậm hơn một số đối thủ. Tool calling đa bước độc lập còn kém xa API đóng và thỉnh thoảng tự gọi `delegate` khi công cụ này bị ẩn (4/100 ca FDB v3). Việc nghe nhầm thuật ngữ (nhất là tiếng Trung do Nemotron mạnh hơn ở tiếng Anh) làm sai lệch yêu cầu chuyển tiếp, chất lượng báo cáo nói cuối chỉ đạt 52.4% (33/63) trong thử nghiệm 100 cuộc gọi, và chưa có đánh giá live end-to-end cho đủ 10 ngôn ngữ.",
+  "takeaways": "Kỹ sư giọng nói có thể tái lập một full-duplex interaction model mạnh ngay từ text LLM công khai chỉ với 1 node 8xA100 bằng công thức LoRA 3 giai đoạn, talker tách rời và yield head có $h_{\\text{null}}$ mà không làm suy giảm trí tuệ nền. Cách thiết kế chuyển tiếp nguyên văn (verbatim handoff), hỗ trợ xen kẽ giọng nói–văn bản dán và gắn plugin trực tiếp vào phiên coding agent sẵn có là bản thiết kế thực dụng, dễ mở rộng cho các thế hệ LLM mới.",
+  "strengths": [
+   "Mở hoàn toàn dữ liệu, trọng số và harness",
+   "Công thức LoRA 80 ms nhẹ, giữ trí tuệ LLM",
+   "Xử lý tốt xen kẽ giọng nói và văn bản",
+   "Yield head giải quyết triệt để barge-in khi Writing",
+   "Thực nghiệm live end-to-end toàn diện, minh bạch"
+  ],
+  "weaknesses": [
+   "Loại bỏ giọng nền và side-talk còn yếu",
+   "Khoảng cách synthetic–real cao ở human pause",
+   "Tool calling độc lập còn kém API đóng",
+   "Chưa đánh giá end-to-end đủ 10 ngôn ngữ"
+  ],
+  "context": "Nghiên cứu bởi Jiaqi Li, Zhizheng Wu và cộng sự (Amphion Technology Co., Ltd. & CUHK-Shenzhen), công bố bản tiền ấn phẩm arXiv (8/12/2026) cùng kho mã nguồn, bộ dữ liệu Apache 2.0 và live demo."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.12517",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 5,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Ý tưởng phân tách thinker–talker và pacing đã có tiền lệ, nhưng việc hợp nhất 3 vai trò vào một bộ trọng số full-duplex cùng commitment policy đo trên âm thanh thực, clause-level rollout và cơ chế pacing tính văn bản chờ phát mang lại đóng góp thiết kế mới mẻ và sắc nét.",
+  "credibility": "Báo cáo từ Adventists AI cùng các đại học uy tín, trình bày minh bạch cả điểm tự đo, các hạn chế (IFEval, SD-QA) lẫn các hướng thử nghiệm thất bại, kèm mã nguồn và trọng số mở Apache-2.0, dù hiện là preprint arXiv chưa qua bình duyệt.",
+  "technical": "Độ sâu kỹ thuật và hệ thống xuất sắc: thiết kế trọn vẹn từ mô hình 29B một GPU, huấn luyện clause-level rollout và group-relative brevity cho EP, đến phân tích định lượng lỗi đói văn bản của streaming TTS, cửa sổ xác nhận turn-taking và chống quên hợp tác khi fine-tune LoRA.",
+  "impact": "Tác động thực tiễn lớn cho voice agent thời gian thực với trọng số 29B/4-bit, mã serving và bộ đánh giá mở hoàn toàn theo Apache-2.0, đạt hiệu năng vượt mọi mô hình realtime của OpenAI trên Big Bench Audio cùng tín hiệu cộng đồng tốt (822 GitHub stars, 48 HF upvotes).",
+  "evidence": "Thực nghiệm đối chứng cùng trọng số trên 1,000 câu Big Bench Audio kèm khoảng tin cậy bootstrap và kiểm định McNemar, cùng kết quả trên VoiceBench và Full-Duplex-Bench rất thuyết phục, nhưng còn thiếu listening study của người dùng và ablation pacing mới chỉ chạy trên 200 câu."
+ },
+ "summary": {
+  "tldr": "Báo cáo giới thiệu **Sophon-Realtime v2**, mô hình thoại full-duplex 29B mã nguồn mở (Apache-2.0) chạy trên một GPU 80 GB, sử dụng kiến trúc **Anchor–Producer (Anchor–EP)** để vừa nói sớm vừa suy luận ngầm. Nhờ **commitment policy** ngăn nói ra kết luận trước khi suy luận xong và cơ chế **pacing** theo tốc độ giọng nói, hệ thống nâng độ chính xác nói trên Big Bench Audio từ 52.7% lên 97.6% (bản phát hành đạt 97.1%) trong khi âm thanh đầu tiên phát sớm hơn 4.4 s so với nghĩ trước nói sau.",
+  "problem": "Trợ lý thoại full-duplex đối mặt mâu thuẫn căn bản: người dùng kỳ vọng phản hồi trong khoảng 1 s để tránh khoảng lặng chết, nhưng câu hỏi suy luận cần nhiều giây để tính toán. Trả lời trực tiếp cho độ chính xác gần mức đoán ngẫu nhiên (52.7% trên Big Bench Audio), còn suy nghĩ xong mới nói gây độ trễ 5.58 s. Ngay cả khi vừa nghĩ vừa nói đồng thời (TWS), lời đã nói không thể xóa ngầm nên cam kết đáp án quá sớm buộc phải đính chính (11.6% retraction) và làm giảm độ chính xác âm thanh xuống 83.1%.",
+  "method": "**Kiến trúc một trọng số, ba vai trò**: **DuplexJev-27B** (nền Qwen3.8-27B có native reasoning, gắn frozen speech encoder + MLP connector, nhận thẳng audio không qua ASR) chạy chung một GPU 80 GB với model TTS 2B (**Sophon-TTS-Flash**). Cùng một bộ trọng số đảm nhiệm ba vai trò đồng thời qua các prompt khác nhau: (1) **Turn judge** phân loại 4 trạng thái (`finished`, `still talking`, `back-channel`, `hesitating`) tại các mốc năng lượng thấp 0.2–2.0 s (ngưỡng $P(\\text{finished})$ giảm từ 0.7 xuống 0.15, tự động lấy lượt sau 2 s); (2) **Executive Producer (EP)** khởi chạy phỏng đoán sau 0.2 s im lặng (0.05 s với lượt dưới 6 s), suy luận ngầm tối đa 1,600 token và bị hủy nếu người dùng nói tiếp; (3) **Anchor** bắt đầu nói ngay khi nhận lượt, sinh từng mệnh đề (clause) dựa trên phần suy luận đã có và stream theo ký tự tới TTS (~0.1 s ra tiếng đầu tiên). **Hai cơ chế cốt lõi**: (a) **Commitment policy** chặn mọi mệnh đề mở đầu bằng phán quyết trần (`yes`, `no`, `valid`...), chứa phán quyết tính hợp lệ hoặc con số khi EP chưa xong; anchor sinh cụm câu giờ tối đa 2 lần, chờ tối đa 3 s rồi viết lại, và không được kết thúc câu trả lời trước EP (chờ tối đa 8 s). (b) **Pacing** chỉ gọi mệnh đề kế tiếp khi phần âm thanh còn lại dưới 1.2 s, phải tính cả văn bản đã viết nhưng chưa kịp tổng hợp tiếng và đóng phiên TTS khi chờ để tránh mô hình TTS bị đói chữ và cắt mất câu chốt; đồng thời giải phóng batch GPU cho EP (xong ở 6.03 s thay vì 6.78 s). **Huấn luyện hợp tác**: sau bước alignment và listening/dialogue LoRA, anchor học từ *clause-level teacher rollouts* (phát dòng suy luận 35–51 token/s theo đồng hồ giả lập, tính loss chỉ trên mệnh đề kế tiếp, loại bỏ mẫu đoán sớm/sai); EP học suy luận ngắn gọn qua 2 vòng group-relative step (lấy mẫu 8 chuỗi/câu, thưởng chuỗi đúng trong 400 token và ngắn hơn, giảm trung vị từ 313 xuống 214 token), kết hợp replay quỹ đạo từng mệnh đề để tránh xung đột giữa các vai trò.",
+  "setup": "**Benchmarks**: Big Bench Audio (1,000 câu suy luận nói, 4 nhóm $\\times$ 250), Full-Duplex-Bench v1.0 (727 mẫu), VoiceBench (BBH 1,000; MMSU 3,074; OpenBookQA 455; SD-QA 11 giọng vùng miền; AlpacaEval/CommonEval/WildVoice; IFEval 345; AdvBench 520). **Giao thức đánh giá**: phát audio thời gian thực; ghi lại âm thanh phản hồi, nhận dạng bằng `whisper-large-v3-turbo` và chấm nghiêm ngặt bởi `GPT-4.1` (temperature 0; thiếu đáp án rõ hoặc mâu thuẫn đều tính sai). **Chỉ số**: strict spoken accuracy, first-stated answer accuracy, retraction rate, trung vị độ trễ tính từ cuối câu hỏi (first sound, reasoning complete, answer spoken). **So sánh & Triển khai**: đối chứng cùng bộ trọng số (Direct, TWS, TWS + hold concl., Full, Think first; ablation pacing trên 200 câu) và bảng xếp hạng Artificial Analysis. Chạy trên 1 GPU 80 GB; mở mã nguồn serving, script đánh giá và trọng số (bản 29B và 4-bit) theo giấy phép Apache-2.0.",
+  "results": [
+   "**Big Bench Audio đối chứng cùng trọng số (1,000 câu)**: Full (0.2 s start) đạt **97.6%** spoken accuracy, **97.0%** first-answer accuracy và **2.2%** retraction, tăng **+44.9 điểm** so với Direct (52.7%, 95% CI [41.6, 48.1]) và **+14.5 điểm** so với TWS không có commitment policy (83.1%, 11.6% retraction), tiệm cận Think first (98.1%, $p=0.38$) trong khi tiếng đầu tiên đến ở **1.22 s** (sớm hơn 4.4 s so với 5.58 s của Think first).",
+   "**So với bảng xếp hạng Big Bench Audio**: bản phát hành 29B đạt **97.1%** spoken accuracy (first sound 1.15 s, reasoning xong 6.2 s, nói đáp án 12.3 s), vượt mọi mô hình realtime của OpenAI (GPT-Realtime-2 High: 96.6%), vượt Gemini 3.8 Live (91.7%), cao hơn **+39 điểm** so với mô hình S2S mở tốt nhất trước đó trên bảng xếp hạng (Sophon-Realtime v1 đạt 81.8%) và chỉ kém hệ thống đóng đứng đầu (Qwen Audio 3.0 Realtime Plus: 99.2%) 2.1 điểm.",
+   "**VoiceBench cùng trọng số**: Anchor–EP tăng mạnh các tác vụ suy luận như BBH (**68.0 → 88.5**, +20.5), MMSU (**59.2 → 82.3**, +23.1), OpenBookQA (**90.1 → 93.6**, +3.5), nhưng chỉ tăng nhẹ SD-QA (**43.7 → 47.0**, +3.3) và giảm mạnh IFEval (**66.9 → 50.1**, −16.8); điểm tổng VoiceBench đạt 78.0 so với 82.8 của bản v1.",
+   "**Full-Duplex-Bench v1.0 (727 mẫu)**: v2 đạt trung bình **98.2** (v1: 84.3), giảm mạnh tỷ lệ cướp lời sai khi người dùng ngập ngừng (**3.2% / 0.0%** real/synthetic vs 35.2% / 22.6%) và back-channel (**0.0%** vs 34.5%), dừng khi bị ngắt lời **100%**, nhưng độ trễ lấy lượt tăng lên **2.32 s** (v1: 0.64 s).",
+   "**Ablation pacing (200 câu)**: tính cả chữ đã chờ phát và đóng TTS khi đợi giữ **97.0%** spoken accuracy (so với tụt xuống **83.5%** nếu để mở TTS), rút ngắn câu trả lời từ 34 xuống **25 từ** và nói đáp án sớm hơn 1.9 s (**10.1 s** vs 12.0 s)."
+  ],
+  "limitations": "Mọi mức tăng đều chỉ đo trên benchmark tiếng Anh công khai và chưa có nghiên cứu người nghe (listening study) để kiểm chứng người dùng có thích nghe dẫn dắt vấn đề hơn chờ im lặng hay không, bởi thời điểm nói ra đáp án thực tế chậm hơn (12.5 s vs 5.6 s ở Think first). Commitment policy hiện dựa trên luật cho từ phán quyết/con số tiếng Anh–Trung, chưa bao phủ tên riêng/thực thể (khiến SD-QA tăng thấp) và làm giảm mạnh IFEval (−16.8). Cơ chế pacing sửa lỗi mới chỉ đánh giá trên 200 câu; điểm bảng xếp hạng là tự đo qua Whisper + GPT-4.1 chưa tách sai số của ASR/judge; dùng chung trọng số gây nhiễu chéo giữa các vai trò khi fine-tune.",
+  "takeaways": "Kiến trúc Anchor–EP đặc biệt hữu ích cho voice agent thực tế cần tính toán (báo giá, kiểm tra lịch/điều kiện, gia sư, so sánh phương án), ít giá trị với hội thoại xã giao hay hỏi đáp một từ. Ba bài học kỹ thuật rất đáng áp dụng ngay: (1) không bao giờ để streaming TTS bị đói văn bản—phải đóng phiên hoặc lấp đầy lời nói khi chờ; (2) TTS nhanh hơn sẽ làm lộ lỗi turn-taking nên cần cửa sổ xác nhận tường minh (0.5 s cho lượt > 6 s); (3) khi fine-tune LoRA phải đảm bảo suy luận và đáp án nhất quán (thought–answer agreement) kèm replay quỹ đạo mệnh đề, và hướng tối ưu lâu dài là tách adapter riêng cho từng vai trò trên cùng backbone.",
+  "strengths": [
+   "Một mô hình 27B chạy ba vai trò",
+   "Commitment policy giảm retraction rõ rệt",
+   "Đối chứng cùng trọng số cực kỳ chặt chẽ",
+   "Bài học kỹ thuật streaming TTS rất thực tế",
+   "Mở mã nguồn và trọng số Apache-2.0"
+  ],
+  "weaknesses": [
+   "Chưa có đánh giá cảm nhận người nghe",
+   "Commitment policy dựa luật, chưa xử lý thực thể",
+   "Giảm mạnh IFEval và tổng điểm VoiceBench",
+   "Pacing sửa lỗi mới thử trên 200 câu"
+  ],
+  "context": "Jie Jin và cộng sự (Adventists AI, Zhejiang University, University of Virginia, University of Sydney); technical report Sophon-Realtime v2 trên arXiv tháng 12/2026 kèm phát hành mở Apache-2.0."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W51"
+}

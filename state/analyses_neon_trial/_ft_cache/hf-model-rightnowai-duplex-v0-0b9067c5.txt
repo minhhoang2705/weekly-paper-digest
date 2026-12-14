@@ -1,0 +1,156 @@
+---
+license: apache-2.0
+language:
+- en
+pipeline_tag: audio-to-audio
+thumbnail: https://huggingface.co/RightNowAI/duplex-v0/resolve/main/images/thumbnail.png
+tags:
+- speech
+- speech-reasoning
+- speech-to-speech
+- full-duplex
+- turn-taking
+- voice-agent
+---
+
+<p align="center">
+  <img src="images/hero.png" alt="RightNow Duplex" width="100%">
+</p>
+
+# RightNow Duplex v0
+
+**It listens while you talk. It thinks before it answers. Its first words come one second after you stop.**
+
+RightNow Duplex is open-source, full-duplex speech reasoning. One live audio connection and no push to talk: it knows when you have finished, it lets you interrupt, and it runs on your own GPUs.
+
+<sub>Preview release by RightNow AI. Apache-2.0. Runs on the open model Step-Audio R1.1 by StepFun.</sub>
+
+## Hear it
+
+Four replies to spoken reasoning questions, as the test caller recorded them. You hear the lead-in first, then the answer. The recordings hold only what was sent: a stretch of silence while it reasons, between the lead-in and the answer, is missing from them. The last column says how much.
+
+| Question type | Reply | Silence missing from the clip |
+|---|---|---|
+| Is the argument valid? | <audio controls src="https://huggingface.co/RightNowAI/duplex-v0/resolve/main/samples/formal_fallacies.wav"></audio> | 4.6 s |
+| Do you return to the starting point? | <audio controls src="https://huggingface.co/RightNowAI/duplex-v0/resolve/main/samples/navigate.wav"></audio> | 0.6 s |
+| How many are there? | <audio controls src="https://huggingface.co/RightNowAI/duplex-v0/resolve/main/samples/object_counting.wav"></audio> | 0.9 s |
+| Who tells the truth? | <audio controls src="https://huggingface.co/RightNowAI/duplex-v0/resolve/main/samples/web_of_lies.wav"></audio> | 0.2 s |
+
+## Why we built it
+
+Speech reasoning models are a new kind of voice AI. They reason on the audio itself, with no transcript in between, and they keep the thread of a conversation.
+
+The open one we wanted to use answers one finished recording at a time. A conversation needs more than that. It needs to know when you have finished, to let you interrupt, and to not leave you in silence while it thinks.
+
+So we built that part and released all of it: open-source, full-duplex speech reasoning that a company runs on its own GPUs.
+
+## What it does
+
+- **Knows when you have finished.** After 240 ms of quiet the speech model itself is asked, and answers with one token: yes or no. No extra model, no training.
+- **Never talks over you by mistake.** A reply starts silently at once. If you go on speaking, it is withdrawn and you never hear it.
+- **Reasons, then speaks.** Each reply thinks first, as text, and the speech opens with that reasoning already in it.
+- **Fills the silence.** While it reasons it says one short sentence, such as "Let me check if the argument is valid."
+- **Lets you interrupt.** 240 ms of your speech stops a reply. An optional small controller tells an "mm-hm" from an interruption.
+
+<p align="center">
+  <img src="images/how-it-works.png" alt="How RightNow Duplex takes a turn: quiet, the yes or no question, a silent reply, the lead-in, the answer" width="100%">
+</p>
+
+## Measured
+
+<p align="center">
+  <img src="images/results.png" alt="1.0 seconds to first audio at the median. Answers right, in text: 96 of 100. Questions with a false start: 2 of 100." width="100%">
+</p>
+
+Measured on 2026-11-30 on 100 questions of Big Bench Audio, four callers at a time per copy of the model, one GPU per copy. The caller sends audio in real time, as a microphone would, and every time is counted from the moment the question ends. Scoring is our own parser, not the leaderboard's judge, so these figures cannot be set beside leaderboard figures. The lead-in waits for 1.2 s of quiet counted from your last sound; the 1.0 s is counted from the end of the question's recording, which ends with a short quiet tail.
+
+| | Result |
+|---|---|
+| Answers right, read from the reply's text | 96 of 100 |
+| Answers right, as heard: Whisper large-v3 transcribes the reply audio | 86 of 100 |
+| First audio after the caller stops | median 1.0 s, 90th percentile 1.3 s |
+| The answer itself after the caller stops | median 9.2 s |
+| Questions where the caller heard a false start | 2 of 100 |
+| Word errors in the spoken reply, by Whisper | 1.4% of 1,396 words |
+| The same test with no reasoning before the speech (text score) | 65 of 100 |
+
+The optional controller, on held-out synthetic dialogues with voices and scenarios it did not see in training:
+
+| | Result |
+|---|---|
+| An "mm-hm" not treated as an interruption | 871 of 989 |
+| Interruption caught | 507 of 566 |
+
+Every number, with what failed, is in [RESULTS.md](RESULTS.md).
+
+## Run it
+
+You need the Step-Audio R1.1 weights (`stepfun-ai/Step-Audio-R1.1`), StepFun's released vLLM image, and the Step-Audio 2 audio decoder (`stepfun-ai/Step-Audio2`, `stepfun-ai/Step-Audio-2-mini`).
+
+```bash
+pip install -r requirements.txt
+
+# 1. the speech model behind its released vLLM image (the flags, and the reason for each, are in the script)
+MODEL_DIR=/path/to/Step-Audio-R1.1 bash serving/launch_vllm.sh
+
+# 2. the duplex endpoint, in the configuration measured above
+python -m serving.server --reply-prefix '<tts_start>' --think-first \
+    --judge-prompt v1 --lead-in --lead-in-after-ms 1200 --lead-in-max-tokens 300 \
+    --step-audio2-dir /path/to/Step-Audio2 \
+    --token2wav-dir /path/to/Step-Audio-2-mini/token2wav \
+    --prompt-wav assets/prompt_af_heart.wav
+
+# optional: the controller, for backchannels
+#   --encoder-ckpt checkpoints/encoder.safetensors --controller-ckpt checkpoints/controller.safetensors
+```
+
+Then talk to it: open `ws://127.0.0.1:8765/ws`, send `{"type": "session.start", "endpointing": "judge"}`, then 80 ms frames of 16 kHz 16-bit mono audio. Audio comes back at 24 kHz with transcript events. `eval/ws_client.py` is a complete caller.
+
+No GPU at hand? `python -m tests.test_listen_think` runs the endpoint's logic against a fake model.
+
+## Get it hosted and tuned on private GPUs
+
+Running it yourself is one way. The other is to let us run it for you.
+
+RightNow AI is a kernel optimization lab. We tune a model down to the GPU kernel and host it on private infrastructure, so you own your AI instead of renting it.
+
+- **Private.** Your model, your endpoint, your data. The endpoint serves you only.
+- **Tuned for you.** We optimize it for your workload on your GPUs or ours. The goal is the lowest latency the hardware can give, and more callers on each GPU than this preview holds.
+- **Yours.** The code and the weights are open. You are never locked in.
+
+**Reach out to us at [rightnowai.co](https://www.rightnowai.co/).**
+
+## In this repository
+
+| Path | What |
+|---|---|
+| `serving/` | The WebSocket endpoint |
+| `checkpoints/` | Two small models trained by RightNow AI, as safetensors: a streaming audio encoder (38.7M parameters) and a turn controller (89.0M parameters) |
+| `controller/`, `data/` | Their training code, and the recipe for the synthetic dialogue data |
+| `eval/`, `tools/`, `tests/` | The measurements and the scripts that produced them |
+| `samples/`, `assets/` | The four replies above, and two synthetic voice prompts |
+
+## Limits
+
+This is a preview. Know these before you build on it.
+
+- **The answer itself takes about 9 s.** You hear the lead-in after one second. Then there is a silence until the reasoning is done.
+- **One-word answers are thin in the audio.** The model gives a lone word such as "ten" very little sound. That is the gap between 96 and 86 above.
+- **One caller per GPU at this latency.** Two streams had one audible gap, four streams stuttered.
+- **English and synthetic callers only.** One person has listened to a sample of the replies.
+- **The 1.2 s wait before the lead-in was set from this test's own pauses.** Other speech may need another value (`--lead-in-after-ms`).
+- **The controller cannot decide when to start.** It starts inside 258 of 580 mid-sentence pauses, so the endpoint asks the speech model instead.
+- Written and not measured: keeping an interrupted reply in the conversation (`--keep-interrupted`).
+- Tried and switched off: reasoning while the caller is still speaking. Without training it cost accuracy.
+
+The voice of the replies comes from a prompt recording. The two in `assets/` are synthetic voices. Do not use a recording of a real person without their consent.
+
+## License and credit
+
+Apache-2.0. RightNow Duplex runs on Step-Audio R1.1 by StepFun, used unchanged and not included here. `NOTICE` lists everything this work builds on, all of it Apache-2.0 or MIT. The methods have published authors: reasoning in a speech model and speaking while reasoning (StepFun), speculative end-of-turn detection, and reasoning while listening (SHANKS, Chronological Thinking). This repository is an open implementation with its measurements.
+
+## About RightNow AI
+
+Bring any Hugging Face model. RightNow AI tunes it down to the GPU kernel and hosts it on private infrastructure, with zero data retention by default. RightNow AI is a YC-backed GPU research lab.
+
+https://www.rightnowai.co
