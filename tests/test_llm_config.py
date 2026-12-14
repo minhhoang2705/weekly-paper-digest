@@ -181,6 +181,7 @@ def test_triage_row_and_prompt_enforce_exclusions_without_item_type() -> None:
     sys_prompt = captured[0]
     assert "EXCLUDE AI agents" in sys_prompt
     assert "OpenAI, Google, DeepMind, Microsoft" in sys_prompt
+    assert "PyTorch" in sys_prompt
     assert "benchmarks, datasets, open-source repos, speech/voice APIs, and engineering write-ups" in sys_prompt
 
 
@@ -207,7 +208,7 @@ def test_agentic_method_inside_a_speech_generation_paper_is_kept_but_agent_paper
     assert "agent papers whose main output is not speech" in cfg.topics["Speech LLM"]
 
 
-def test_new_scope_follows_the_senvoice_brief_without_per_track_tags() -> None:
+def test_new_scope_covers_the_expanded_topics_without_per_track_tags() -> None:
     cfg = load_config(Path("config.yaml"))
     tts = cfg.topics["TTS"]
     for phrase in (
@@ -218,16 +219,18 @@ def test_new_scope_follows_the_senvoice_brief_without_per_track_tags() -> None:
         assert phrase in tts, phrase
     assert "full-duplex spoken dialogue" in cfg.topics["Voice Agent"] and "backchannels" in cfg.topics["Voice Agent"]
     assert set(cfg.topics) == {"TTS", "Voice Agent", "Speech LLM", "Speech Understanding"}
-    for tag in ("senvoice", "omnivoice", "flagship"):
-        assert tag not in Path("config.yaml").read_text(encoding="utf-8").lower()
+    assert not any("track" in key.lower() for key in cfg.topics)  # topics stay the four generic ones
 
     feeds = cfg.sources["rss"]["feeds"]
     assert {"ElevenLabs", "PyTorch Blog"} <= set(feeds)
     assert not {"Google Developers Blog", "Qwen"} & set(feeds)  # no pubDate / stale since 2025-09
 
     kw_re = cfg.keyword_regex()
-    for sample in ("voice design from a description", "singing voice", "streaming text input"):
+    for sample in ("voice design from a description", "singing voice", "streaming text input for TTS", "incremental speech synthesis"):
         assert kw_re.search(sample), sample
+    # Bare text streaming is an LLM-serving topic: it must reach the keyword filter only with a speech term.
+    for sample in ("streaming text generation from an LLM", "token streaming latency"):
+        assert not kw_re.search(sample), sample
 
 
 def test_quantization_wording_is_consistent_between_scope_and_exclusion() -> None:

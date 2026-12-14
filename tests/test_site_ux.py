@@ -77,7 +77,7 @@ def test_split_telemetry_separates_raw_sources_and_funnel():
 
 def _weeks_and_item_count(root: Path) -> tuple[list[str], int]:
     """Weeks with data (oldest first) and distinct items across them: both grow every week."""
-    files = sorted((root / "data").glob("2026-W*.json"))
+    files = sorted((root / "data").glob("*-W*.json"))
     ids = {row["id"] for f in files for row in json.loads(f.read_text(encoding="utf-8"))["items"]}
     return [f.stem for f in files], len(ids)
 

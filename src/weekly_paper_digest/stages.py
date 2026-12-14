@@ -77,7 +77,7 @@ def triage(llm: LLM, cfg: Config, items: list[Item]) -> tuple[list[Item], list[s
         "or builds training data) when its MAIN output is speech; still drop agent papers whose main output is not speech.\n"
         "- Generic AI / generic LLM news & releases: drop generic LLM launches, text reasoning/coding/RL/safety/efficiency "
         "work, generic multimodal/VLM work, and general corporate/product announcements (especially from broad RSS feeds "
-        "such as OpenAI, Google, DeepMind, Microsoft, NVIDIA, AWS, Apple, Hugging Face Blog) UNLESS the item directly "
+        "such as OpenAI, Google, DeepMind, Microsoft, NVIDIA, AWS, Apple, PyTorch, Hugging Face Blog) UNLESS the item directly "
         "affects speech generation, spoken dialogue, speech-language models, multimodal audio reasoning, realtime voice "
         "systems, voice cloning, expressive speech, or voice-agent speech-pipeline design.\n"
         "- Low-signal repetition & spam: drop thin API/GUI wrappers, repackaged GGUF/quantization re-uploads with no novel speech "
