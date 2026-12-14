@@ -75,16 +75,21 @@ FORCE=1 scripts/run-weekly.sh      # build lại digest tuần này ngay
 
 ### Nguồn lỗi và crawl bù
 
-Khi một nguồn lỗi (ví dụ arXiv trả HTTP 429 sau khi đã retry), lần chạy ghi cửa sổ thời gian bị lỡ vào `state/seen.json` (`source_gaps`). Lần chạy sau tự lùi điểm bắt đầu của đúng nguồn đó về mốc bị lỡ (tối đa 60 ngày), bỏ qua các item đã đăng ở digest trước, rồi xóa ghi nhận khi nguồn crawl thành công.
+Khi một nguồn có cửa sổ ngày bị lỗi (arXiv sau khi đã retry HTTP 429, HF Daily Papers, hoặc từng feed RSS riêng lẻ), lần chạy ghi cửa sổ bị lỡ vào `state/seen.json` (`source_gaps`). Lần chạy sau lùi điểm bắt đầu của đúng nguồn (hoặc đúng feed) đó về mốc bị lỡ (tối đa 60 ngày), bỏ qua các item đã đăng ở digest trước, rồi xóa ghi nhận khi nguồn crawl thành công. Một feed RSS chết lâu ngày không làm các feed khỏe phải quét lùi. Nếu arXiv bị cắt bởi `max_results` khi bài cũ nhất vẫn nằm trong cửa sổ, lần chạy báo lỗi một phần và giữ ghi nhận thay vì coi là đã đủ. GitHub, HF Models và ISCA không có cửa sổ ngày nên không dùng cơ chế này.
 
-### Backfill một khoảng ngày theo yêu cầu
+### Backfill một tuần hoặc một khoảng ngày theo yêu cầu
 
 ```bash
-uv run weekly-digest --dry-run --since 2026-11-16 --until 2026-11-23   # xem trước ứng viên, không gọi LLM, không ghi file
-uv run weekly-digest --since 2026-11-16 --until 2026-11-23 --overwrite # dựng lại digest của tuần ISO chứa --until
+uv run weekly-digest --dry-run --week 2026-W48   # xem trước ứng viên: không gọi LLM, không ghi file
+uv run weekly-digest --week 2026-W48             # chạy thật: gộp vào tuần 2026-W48 đã có
+uv run weekly-site
 ```
 
-Backfill chỉ crawl các nguồn có cửa sổ ngày (`arxiv`, `hf_papers`, `rss`; dùng `--only arxiv` để thu hẹp). Repo, model và ISCA không có cửa sổ ngày nên bị bỏ qua. `--until` tính trọn ngày đó (UTC). Nếu đã có `digests/<tuần>.md`, lệnh từ chối chạy trừ khi có `--overwrite`. Sau khi chạy, build lại UI bằng `uv run weekly-site`.
+- `--week 2026-W48` lấy đúng cửa sổ của lần chạy cron tuần đó: `2026-11-16T01:00Z → 2026-11-23T01:00Z` (thứ Hai 08:00 Asia/Saigon, 7 ngày). Có thể thay bằng `--since 2026-11-16T01:00 --until 2026-11-23T01:00` (ngày `YYYY-MM-DD` hoặc timestamp ISO; không có múi giờ nghĩa là UTC). Tuần của digest là tuần ISO chứa `--until`, hoặc đúng giá trị `--week`. Nếu chỉ có `--until`, `--since` được tính lùi từ `--until` theo `lookback_days`.
+- Chỉ crawl nguồn có cửa sổ ngày (`arxiv`, `hf_papers`, `rss`); dùng `--only arxiv` để thu hẹp. Repo GitHub, model HF và ISCA không crawl lại.
+- **Không bao giờ ghi đè.** Nếu `data/<tuần>.json` đã có, các item cũ (kể cả repo, model, ISCA) được giữ nguyên cùng phân tích. Chỉ item mới, chưa có trong tuần, được triage và phân tích. Sau đó toàn bộ được xếp hạng lại, `digests/<tuần>.md` và `state/seen.json` được cập nhật khớp với top mới, thống kê và cảnh báo được cộng gộp. Nếu `digests/<tuần>.md` có mà `data/<tuần>.json` không có, lệnh dừng lại.
+- Backfill không bao giờ ghi `source_gaps`; nó chỉ xóa gap mà cửa sổ của nó phủ trọn.
+- Lệnh không tự commit; xem lại `git diff` rồi commit `digests state data docs`.
 
 `GITHUB_TOKEN` được lấy tự động qua `gh auth token` (máy này đã đăng nhập `gh`), nên GitHub Search API dùng hạn mức 30 request/phút. Nếu cần, có thể ghi đè bằng biến trong `.env`.
 

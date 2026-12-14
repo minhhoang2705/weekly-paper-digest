@@ -61,6 +61,11 @@ class State:
             self.seen[item.id] = week
             self.seen[f"title:{title_key(item.title)}"] = week
 
+    def republish(self, items: list[Item], week: str) -> None:
+        """Make `items` exactly what `week` published (a merged backfill can change its top picks)."""
+        self.seen = {k: v for k, v in self.seen.items() if v != week}
+        self.mark_published(items, week)
+
     def save(self) -> None:
         volumes = {**(self.isca_volumes or {}), **self.scanned_isca}
         payload = {

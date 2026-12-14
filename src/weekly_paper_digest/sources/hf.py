@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+import httpx
+
 from ..fulltext import excerpt, hf_model_card
+from ..http import get_with_retry
 from ..models import Item
-from . import SourceContext
+from . import PartialFailure, SourceContext
 
 DAILY_API = "https://huggingface.co/api/daily_papers"
 MODELS_API = "https://huggingface.co/api/models"
@@ -19,8 +22,14 @@ def fetch_papers(ctx: SourceContext) -> list[Item]:
     items: list[Item] = []
     day = ctx.since.date()
     while day <= ctx.window_end.date():
-        resp = ctx.client.get(DAILY_API, params={"date": day.isoformat(), "limit": 100})
-        resp.raise_for_status()
+        try:
+            resp = get_with_retry(ctx.client, DAILY_API, params={"date": day.isoformat(), "limit": 100})
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            if not items:
+                raise
+            # Keep the days already fetched instead of losing the whole window.
+            raise PartialFailure(items, [f"{type(exc).__name__} tại ngày {day}"]) from exc
         for entry in resp.json():
             p = entry["paper"]
             signals: dict = {"hf_upvotes": int(p.get("upvotes") or 0)}

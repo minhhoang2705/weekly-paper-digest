@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -41,9 +41,9 @@ def no_sleep(monkeypatch):
     return waits
 
 
-def _ctx(client, tmp_path, **kw):
+def _ctx(client, tmp_path, since=SINCE, **kw):
     cfg = load_config(Path("config.yaml"))
-    return SourceContext(client=client, cfg=cfg, since=SINCE, now=NOW, week="2026-W48",
+    return SourceContext(client=client, cfg=cfg, since=since, now=NOW, week="2026-W48",
                          state=State(path=tmp_path / "seen.json"), **kw)
 
 
@@ -72,11 +72,60 @@ def test_429_after_the_first_page_keeps_what_was_fetched(tmp_path, no_sleep):
 
 
 def test_backfill_window_is_part_of_the_query_and_upper_bound_filters(tmp_path, no_sleep):
-    until = datetime(2026, 11, 23, 23, 59, 59, tzinfo=timezone.utc)
+    until = datetime(2026, 11, 23, 1, 0, tzinfo=timezone.utc)
+    since = datetime(2026, 11, 16, 1, 0, tzinfo=timezone.utc)
     client = ScriptedClient(_resp(200, _feed(("2611.00002", 22), ("2611.00003", 25))))
-    items = arxiv.fetch(_ctx(client, tmp_path, until=until))
-    assert "submittedDate:[202611160000 TO 202611232359]" in client.queries[0]
+    items = arxiv.fetch(_ctx(client, tmp_path, until=until, since=since))
+    # minute resolution, GMT, end rounded up one minute so the window's last seconds survive
+    assert "submittedDate:[202611160100 TO 202611230101]" in client.queries[0]
     assert [i.id for i in items] == ["arxiv:2611.00002"]  # the 25th is after the window end
+
+
+def test_window_query_is_converted_to_utc():
+    plus7 = timezone(timedelta(hours=7))
+    lo, hi = datetime(2026, 11, 16, 8, 0, tzinfo=plus7), datetime(2026, 11, 23, 8, 0, tzinfo=plus7)
+    assert "submittedDate:[202611160100 TO 202611230101]" in arxiv._query(["eess.AS"], [], (lo, hi))
+
+
+def test_an_empty_window_is_not_a_failure(tmp_path, no_sleep):
+    until = datetime(2026, 11, 22, 23, 59, tzinfo=timezone.utc)  # a weekend: arXiv publishes nothing
+    since = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    client = ScriptedClient(*[_resp(200, _feed())] * 3)
+    assert arxiv.fetch(_ctx(client, tmp_path, until=until, since=since)) == []
+
+
+def test_a_window_ending_on_a_page_boundary_ends_cleanly(tmp_path, no_sleep):
+    until = datetime(2026, 11, 23, tzinfo=timezone.utc)
+    full = _feed(*[(f"2611.{n:05d}", 20) for n in range(arxiv.PAGE)])
+    client = ScriptedClient(_resp(200, full), *[_resp(200, _feed())] * 3)
+    assert len(arxiv.fetch(_ctx(client, tmp_path, until=until))) == arxiv.PAGE
+
+
+def test_open_ended_empty_feed_is_still_an_api_failure(tmp_path, no_sleep):
+    client = ScriptedClient(*[_resp(200, _feed())] * 3)
+    with pytest.raises(PartialFailure):
+        arxiv.fetch(_ctx(client, tmp_path))
+
+
+def test_catch_up_cut_off_by_max_results_is_reported_not_silently_complete(tmp_path, no_sleep):
+    cfg = load_config(Path("config.yaml"))
+    cfg.sources["arxiv"]["max_results"] = 2 * arxiv.PAGE
+    full = _feed(*[(f"2611.{n:05d}", 20) for n in range(arxiv.PAGE)])  # all inside the window
+    client = ScriptedClient(_resp(200, full), _resp(200, full))
+    ctx = _ctx(client, tmp_path)
+    ctx.cfg = cfg
+    with pytest.raises(PartialFailure, match="max_results"):
+        arxiv.fetch(ctx)
+
+
+def test_reaching_the_window_start_before_the_cap_is_complete(tmp_path, no_sleep):
+    cfg = load_config(Path("config.yaml"))
+    cfg.sources["arxiv"]["max_results"] = 2 * arxiv.PAGE
+    older = _feed(*[(f"2611.{n:05d}", 20 if n < arxiv.PAGE - 1 else 10) for n in range(arxiv.PAGE)])
+    client = ScriptedClient(_resp(200, older))
+    ctx = _ctx(client, tmp_path)
+    ctx.cfg = cfg
+    assert len(arxiv.fetch(ctx)) == arxiv.PAGE - 1
 
 
 def test_normal_run_query_has_no_date_clause(tmp_path, no_sleep):
