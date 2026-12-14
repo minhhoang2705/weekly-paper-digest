@@ -75,14 +75,23 @@ def test_split_telemetry_separates_raw_sources_and_funnel():
     ]
 
 
+def _weeks_and_item_count(root: Path) -> tuple[list[str], int]:
+    """Weeks with data (oldest first) and distinct items across them: both grow every week."""
+    files = sorted((root / "data").glob("2026-W*.json"))
+    ids = {row["id"] for f in files for row in json.loads(f.read_text(encoding="utf-8"))["items"]}
+    return [f.stem for f in files], len(ids)
+
+
 def test_built_site_covers_group_a_and_b_ux_fixes(tmp_path: Path):
     root = Path(__file__).resolve().parents[1]
+    weeks, _ = _weeks_and_item_count(root)
+    latest, previous = weeks[-1], weeks[-2]
     cfg = load_config(root / "config.yaml")
     out = tmp_path / "docs"
     Site(cfg, root, out).build()
 
     index_html = (out / "index.html").read_text(encoding="utf-8")
-    assert "digest/2026-W50.html#telemetry" in index_html
+    assert f"digest/{latest}.html#telemetry" in index_html
     assert "TOP 10 BY TOPIC" in index_html
     assert "Methodology" in index_html
     assert "gemini-4-neon" not in index_html
@@ -93,14 +102,14 @@ def test_built_site_covers_group_a_and_b_ux_fixes(tmp_path: Path):
     assert ">TYPE<" in feed_html and ">SORT<" in feed_html
     assert "giọng nói" in feed_html
 
-    w50_html = (out / "digest/2026-W50.html").read_text(encoding="utf-8")
-    assert "CURRENT ISSUE" in w50_html
-    assert 'id="telemetry"' in w50_html
-    assert "RAW SOURCES CRAWLED" in w50_html
-    assert "PIPELINE FUNNEL" in w50_html
+    latest_html = (out / f"digest/{latest}.html").read_text(encoding="utf-8")
+    assert "CURRENT ISSUE" in latest_html
+    assert 'id="telemetry"' in latest_html
+    assert "RAW SOURCES CRAWLED" in latest_html
+    assert "PIPELINE FUNNEL" in latest_html
 
-    w49_html = (out / "digest/2026-W49.html").read_text(encoding="utf-8")
-    assert "ARCHIVED ISSUE" in w49_html
+    previous_html = (out / f"digest/{previous}.html").read_text(encoding="utf-8")
+    assert "ARCHIVED ISSUE" in previous_html
 
     lfm3_html = (out / "items/arxiv-2612-00514-f1c3a1.html").read_text(encoding="utf-8")
     assert "Source paper" in lfm3_html
@@ -125,6 +134,7 @@ def test_built_site_covers_roadmap_phases_1_to_3(tmp_path: Path):
     from weekly_paper_digest.site.build import plain_tex
 
     root = Path(__file__).resolve().parents[1]
+    _, item_count = _weeks_and_item_count(root)
     cfg = load_config(root / "config.yaml")
     out = tmp_path / "docs"
     Site(cfg, root, out).build()
@@ -154,7 +164,7 @@ def test_built_site_covers_roadmap_phases_1_to_3(tmp_path: Path):
     assert "assets/graph.js?v=" in graph_html
     assert "assets/style.css?v=" in graph_html
     graph_data = json.loads((out / "assets/graph.json").read_text(encoding="utf-8"))
-    assert graph_data["meta"]["node_count"] == 330
+    assert graph_data["meta"]["node_count"] == item_count
     assert graph_data["meta"]["edge_count"] > 100
     assert graph_data["meta"]["citation_edges"] >= 1
     assert all("x" in nd and "y" in nd for nd in graph_data["nodes"])
@@ -163,7 +173,7 @@ def test_built_site_covers_roadmap_phases_1_to_3(tmp_path: Path):
     assert "data-compare-root" in compare_html
     assert "assets/compare.js?v=" in compare_html
     compare_data = json.loads((out / "assets/compare-index.json").read_text(encoding="utf-8"))
-    assert len(compare_data) == 330
+    assert len(compare_data) == item_count
 
     # Phase 3: Trends page with inline SVG charts and author leaderboard
     trends_html = (out / "trends.html").read_text(encoding="utf-8")
