@@ -72,3 +72,11 @@ def test_retry_after_accepts_seconds_http_dates_and_ignores_junk():
     assert retry_after_seconds(_resp(429, **{"Retry-After": "Mon, 23 Nov 2026 01:00:30 GMT"}), now) == 30
     assert retry_after_seconds(_resp(429, **{"Retry-After": "soon"}), now) is None
     assert retry_after_seconds(_resp(429), now) is None
+
+
+@pytest.mark.parametrize("junk", ["nan", "inf", "-inf", "soon"])
+def test_non_finite_retry_after_is_ignored_so_backoff_still_applies(junk):
+    assert retry_after_seconds(_resp(429, **{"Retry-After": junk})) is None
+    client, waits = FakeClient(_resp(429, **{"Retry-After": junk}), _resp(200)), []
+    get_with_retry(client, "https://x.test", base_delay=5, sleep=waits.append)
+    assert waits == [5]
