@@ -66,3 +66,27 @@ def test_state_excludes_earlier_weeks_but_not_current(tmp_path: Path):
     assert state.is_seen(_item("url:blog/old", title="Old paper"), "2026-W40")
     # Re-running the week that published it must reproduce, not exclude, its picks.
     assert not state.is_seen(_item("arxiv:1", title="Old Paper"), "2026-W39")
+
+
+def test_rank_labels_mark_ties_with_equals_and_skip_ranks_like_competition_ranking():
+    from weekly_paper_digest.ranking import rank_labels
+
+    assert rank_labels([90.0, 80.0, 70.0]) == ["1", "2", "3"]
+    assert rank_labels([90.0, 90.0, 80.0, 70.0, 70.0, 60.0]) == ["=1", "=1", "3", "=4", "=4", "6"]
+    assert rank_labels([75.0, 75.0, 75.0]) == ["=1", "=1", "=1"]
+    assert rank_labels([]) == []
+
+
+def test_state_roundtrips_source_gaps_and_loads_files_written_before_they_existed(tmp_path: Path):
+    from datetime import datetime, timezone
+
+    path = tmp_path / "seen.json"
+    path.write_text('{"seen": {"arxiv:1": "2026-W40"}, "isca_volumes": {}}', encoding="utf-8")
+    state = State.load(path)
+    assert state.source_gaps == {}
+
+    lo, hi = datetime(2026, 11, 16, tzinfo=timezone.utc), datetime(2026, 11, 23, tzinfo=timezone.utc)
+    state.record_gap("arxiv", lo, hi, "2026-W48")
+    state.save()
+    assert State.load(path).gap("arxiv") == (lo, hi)
+    assert State.load(path).seen == {"arxiv:1": "2026-W40"}

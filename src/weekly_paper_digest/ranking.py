@@ -50,3 +50,14 @@ def weighted_total(scores: dict[str, int], weights: dict[str, float]) -> float:
 def top_k(items: list[Item], k: int) -> list[Item]:
     scored = [i for i in items if i.scores]
     return sorted(scored, key=lambda i: (i.total, popularity(i)), reverse=True)[:k]
+
+
+def rank_labels(totals: list[float]) -> list[str]:
+    """Display rank for scores already sorted best-first; tied scores share a rank marked with "=".
+
+    Standard competition ranking: [90, 90, 80] -> ["=1", "=1", "3"].
+    """
+    return [
+        f"{'=' if totals.count(total) > 1 else ''}{totals.index(total) + 1}"
+        for total in totals
+    ]
