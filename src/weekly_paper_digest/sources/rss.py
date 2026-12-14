@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 import feedparser
 
+from ..http import get_with_retry
 from ..models import Item
 from . import PartialFailure, SourceContext, catch_up_start, settle_gap
 
@@ -27,14 +28,15 @@ def fetch(ctx: SourceContext) -> list[Item]:
         key = f"rss:{name}"
         start = catch_up_start(ctx, key)
         try:
-            resp = ctx.client.get(url)
+            resp = get_with_retry(ctx.client, url)
             resp.raise_for_status()
+            entries = feedparser.parse(resp.content).entries
         except Exception as exc:  # noqa: BLE001 - reported, not swallowed
             failures.append(f"{name}: {type(exc).__name__}")
             settle_gap(ctx, key, start, ok=False)
             continue
         settle_gap(ctx, key, start, ok=True)
-        for e in feedparser.parse(resp.content).entries:
+        for e in entries:
             published = _published(e)
             link = e.get("link")
             if not link or published is None or not start <= published <= ctx.window_end:

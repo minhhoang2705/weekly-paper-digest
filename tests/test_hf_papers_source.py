@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -60,3 +60,31 @@ def test_failure_on_the_first_day_still_raises_plainly(tmp_path):
     client = DayClient({"2026-11-16": [503] * 5})
     with pytest.raises(httpx.HTTPStatusError):
         hf.fetch_papers(_ctx(client, tmp_path))
+
+
+def _dated(*pairs):
+    return json.dumps([
+        {"paper": {"id": i, "title": f"Paper {i}", "publishedAt": at, "summary": "speech"}} for i, at in pairs
+    ]).encode()
+
+
+def test_window_end_cuts_the_last_day_by_time_and_never_fetches_later_days(tmp_path):
+    ctx = _ctx(DayClient({}), tmp_path)
+    ctx.since, ctx.until = datetime(2026, 11, 16, 1, tzinfo=timezone.utc), datetime(2026, 11, 23, 1, tzinfo=timezone.utc)
+    days = {f"2026-11-{d}": [_day()] for d in range(16, 23)}
+    days["2026-11-23"] = [_dated(("2611.in", "2026-11-23T00:00:00Z"), ("2611.out", "2026-11-23T09:30:00Z"))]
+    client = DayClient(days)
+    ctx.client = client
+    items = hf.fetch_papers(ctx)
+    assert [i.id for i in items] == ["arxiv:2611.in"]
+    assert client.asked[-1] == "2026-11-23" and "2026-11-24" not in client.asked
+
+
+def test_dates_are_taken_in_utc_whatever_the_offset_of_the_window(tmp_path):
+    plus7 = timezone(timedelta(hours=7))
+    ctx = _ctx(DayClient({}), tmp_path)
+    ctx.since, ctx.until = datetime(2026, 11, 22, 6, tzinfo=plus7), datetime(2026, 11, 23, 6, tzinfo=plus7)  # = 2026-11-21T23:00Z .. 2026-11-22T23:00Z
+    client = DayClient({"2026-11-21": [_day()], "2026-11-22": [_day()]})
+    ctx.client = client
+    hf.fetch_papers(ctx)
+    assert client.asked == ["2026-11-21", "2026-11-22"]
