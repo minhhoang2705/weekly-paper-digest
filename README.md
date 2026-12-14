@@ -86,8 +86,10 @@ uv run weekly-site
 ```
 
 - `--week 2026-W48` lấy đúng cửa sổ của lần chạy cron tuần đó: `2026-11-16T01:00Z → 2026-11-23T01:00Z` (thứ Hai 08:00 Asia/Saigon, 7 ngày). Có thể thay bằng `--since 2026-11-16T01:00 --until 2026-11-23T01:00` (ngày `YYYY-MM-DD` hoặc timestamp ISO; không có múi giờ nghĩa là UTC). Tuần của digest là tuần ISO chứa `--until`, hoặc đúng giá trị `--week`. Nếu chỉ có `--until`, `--since` được tính lùi từ `--until` theo `lookback_days`.
+- `--week` còn phủ cả cửa sổ mà lần chạy cron của tuần đó đã ghi trong `data/<tuần>.json` (đồng hồ cron thường lệch vài giây sau thứ Hai 01:00), nên các gap mà lần chạy đó để lại được xóa. `--since/--until` luôn giữ đúng như đã nhập.
+- Item đã nằm trong **bất kỳ tuần nào khác** (kể cả khi không vào top 10 của tuần đó) bị bỏ qua, vì site chỉ hiển thị bản của tuần mới nhất; tránh trùng hai bản và tránh phân tích lại. Số lượng được ghi ở thống kê `bỏ qua (đã có ở tuần khác)`.
 - Chỉ crawl nguồn có cửa sổ ngày (`arxiv`, `hf_papers`, `rss`); dùng `--only arxiv` để thu hẹp. Repo GitHub, model HF và ISCA không crawl lại.
-- **Không bao giờ ghi đè.** Nếu `data/<tuần>.json` đã có, các item cũ (kể cả repo, model, ISCA) được giữ nguyên cùng phân tích. Chỉ item mới, chưa có trong tuần, được triage và phân tích. Sau đó toàn bộ được xếp hạng lại, `digests/<tuần>.md` và `state/seen.json` được cập nhật khớp với top mới, thống kê và cảnh báo được cộng gộp. Nếu `digests/<tuần>.md` có mà `data/<tuần>.json` không có, lệnh dừng lại.
+- **Không bao giờ ghi đè.** Nếu `data/<tuần>.json` đã có, các item cũ (kể cả repo, model, ISCA) được giữ nguyên cùng phân tích. Chỉ item mới, chưa có trong tuần, được triage và phân tích. Sau đó toàn bộ được xếp hạng lại; `digests/<tuần>.md` được dựng lại với đúng model và trọng số của tuần đó; `state/seen.json` chỉ được thêm các mục top mới (không xóa mục nào đã đăng); thống kê crawl của nguồn vừa quét được thay bằng số mới, số item triage/phân tích được cộng thêm, các số còn lại của phễu giữ nguyên. Chạy lại cùng lệnh không làm phình số liệu. Nếu có digest mà thiếu file data thì lệnh dừng.
 - Backfill không bao giờ ghi `source_gaps`; nó chỉ xóa gap mà cửa sổ của nó phủ trọn.
 - Lệnh không tự commit; xem lại `git diff` rồi commit `digests state data docs`.
 

@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .config import Config
-from .models import Item
+from .models import Item, title_key
 
 
 def save_run(
@@ -64,3 +64,34 @@ def item_from_row(row: dict) -> Item:
     data = {k: v for k, v in row.items() if k in known}
     data["published"] = datetime.fromisoformat(row["published"]) if row.get("published") else None
     return Item(**data)
+
+
+def other_weeks_items(data_dir: Path, week: str) -> tuple[set[str], set[str]]:
+    """Ids and normalised titles of every item stored in a week other than `week`."""
+    ids: set[str] = set()
+    titles: set[str] = set()
+    for run in load_runs(data_dir):
+        if run["week"] == week:
+            continue
+        for row in run["items"]:
+            ids.add(row["id"])
+            if key := title_key(row["title"]):
+                titles.add(key)
+    return ids, titles
+
+
+# Work done on new items adds up; crawl counts of a re-crawled source replace the old count; every
+# other funnel figure describes the week's original run and stays as it was.
+ADDITIVE_STATS = ("LLM triage: liên quan", "phân tích + chấm điểm full-text")
+
+
+def merge_stats(previous: dict[str, int], new: dict[str, int]) -> dict[str, int]:
+    merged = dict(previous)  # keeps the original key order, which is the funnel order
+    for key, value in new.items():
+        if key.startswith("crawled · "):
+            merged[key] = value
+        elif key in ADDITIVE_STATS:
+            merged[key] = merged.get(key, 0) + value
+        else:
+            merged.setdefault(key, value)
+    return merged

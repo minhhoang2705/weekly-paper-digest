@@ -14,7 +14,7 @@ from .render import render
 from .sources import WINDOWED_SOURCES, PartialFailure, SourceContext, catch_up_start, registry, settle_gap
 from .stages import analyze, triage
 from .state import State
-from .store import item_from_row, load_week, save_run
+from .store import item_from_row, load_week, merge_stats, other_weeks_items, save_run
 
 log = logging.getLogger(__name__)
 
@@ -102,8 +102,11 @@ def week_window(week: str) -> tuple[datetime, datetime]:
     try:
         monday = datetime.strptime(f"{week}-1", "%G-W%V-%u").replace(tzinfo=timezone.utc)
     except ValueError:
-        raise ValueError(f"tuần phải có dạng YYYY-Www, ví dụ 2026-W48 (nhận được {week!r})") from None
-    end = monday + timedelta(hours=WEEKLY_RUN_HOUR_UTC)
+        monday = None
+    end = monday + timedelta(hours=WEEKLY_RUN_HOUR_UTC) if monday else None
+    # strptime accepts "2026-W1" and the non-existent "2025-W53"; the label must round-trip.
+    if end is None or iso_week(end) != week:
+        raise ValueError(f"tuần phải có dạng YYYY-Www của một tuần ISO có thật, ví dụ 2026-W48 (nhận được {week!r})")
     return end - timedelta(days=7), end
 
 
@@ -126,6 +129,7 @@ def run(
     """
     now = datetime.now(timezone.utc)
     backfill = any(x is not None for x in (since, until, week))
+    args_week = week is not None
     if week is not None:
         if since is not None or until is not None:
             raise ValueError("--week cannot be combined with --since/--until")
@@ -134,7 +138,9 @@ def run(
         since = since or (until or now) - timedelta(days=lookback_days or cfg.lookback_days)
         if until is not None and until < since:
             raise ValueError("--until must not be before --since")
-        only = (only or WINDOWED_SOURCES) & WINDOWED_SOURCES
+        if only is not None and not only <= WINDOWED_SOURCES:
+            raise ValueError(f"only accepts: {', '.join(sorted(WINDOWED_SOURCES))}")
+        only = only or WINDOWED_SOURCES
     else:
         since = now - timedelta(days=lookback_days or cfg.lookback_days)
     window_end = until or now
@@ -144,6 +150,12 @@ def run(
     previous = load_week(data_path) if backfill else None
     if backfill and previous is None and digest.exists():
         raise FileExistsError(f"{digest} có nhưng thiếu {data_path}; không thể gộp, nên dừng để không mất dữ liệu")
+    backfill_since, backfill_until = since, window_end
+    if previous and args_week:
+        # --week means "that week's run": cover the window the run recorded too (its clock is a
+        # few seconds past Monday 01:00), so the gaps it left behind count as covered.
+        since = min(since, datetime.fromisoformat(previous["since"]))
+        until = window_end = max(window_end, datetime.fromisoformat(previous["generated_at"]))
     state = State.load(root / "state" / "seen.json")
     # Validate credentials before spending minutes crawling.
     llm = None if dry_run else LLM()
@@ -153,10 +165,17 @@ def run(
             client=client, cfg=cfg, since=since, now=now, week=week, state=state, until=until, backfill=backfill,
         )
         items, stats, warnings = crawl(ctx, week, only)
+        if backfill:
+            # Items another week already analysed (ranked or not) stay there: the site resolves each
+            # item to its newest week, so a second copy here would shadow or be shadowed by it.
+            other_ids, other_titles = other_weeks_items(root / "data", week)
+            fresh = [i for i in items if i.id not in other_ids and title_key(i.title) not in other_titles]
+            stats["bỏ qua (đã có ở tuần khác)"] = len(items) - len(fresh)
+            items = fresh
         if previous:
             # The week already analysed these: only genuinely new items are triaged and scored.
             have_ids = {row["id"] for row in previous["items"]}
-            have_titles = {title_key(row["title"]) for row in previous["items"]}
+            have_titles = {k for k in (title_key(row["title"]) for row in previous["items"]) if k}
             items = [i for i in items if i.id not in have_ids and title_key(i.title) not in have_titles]
             stats["chưa có trong tuần đã dựng"] = len(items)
         if llm is None:
@@ -173,26 +192,29 @@ def run(
         no_fulltext = [i.title for i in scored if not i.fulltext]
         if no_fulltext:
             warnings.append(f"Chấm điểm trên abstract vì không lấy được full-text: {'; '.join(no_fulltext)}")
+        render_cfg = cfg
         if previous:
             # Re-rank old and new rows together; the stored rows themselves are kept untouched.
             ranked = [*scored, *(item_from_row(r) for r in previous["items"])]
+            note = (
+                f"Backfill {backfill_since:%Y-%m-%d %H:%M} → {backfill_until:%Y-%m-%d %H:%M} UTC: "
+                f"thêm {len(scored)} mục vào tuần đã dựng."
+            )
             since = min(since, datetime.fromisoformat(previous["since"]))
             window_end = max(window_end, datetime.fromisoformat(previous["generated_at"]))
-            stats = {k: stats.get(k, 0) + previous["stats"].get(k, 0) for k in {*stats, *previous["stats"]}}
-            warnings = [
-                *previous["warnings"], *warnings,
-                f"Backfill {since:%Y-%m-%d %H:%M} → {window_end:%Y-%m-%d %H:%M} UTC: thêm {len(scored)} mục vào tuần đã dựng.",
-            ]
+            stats = merge_stats(previous["stats"], stats)
+            warnings = [*previous["warnings"], *warnings]
+            if note not in warnings:  # re-running the same backfill must not stack identical lines
+                warnings.append(note)
+            # The data file keeps the week's own models and weights; the digest must say the same.
+            render_cfg = replace(cfg, models=previous["models"], weights=previous["weights"])
         else:
             ranked = scored
         top = top_k(ranked, cfg.top_k)
 
     digest.parent.mkdir(parents=True, exist_ok=True)
-    digest.write_text(render(cfg, week, since, window_end, top, stats, warnings), encoding="utf-8")
+    digest.write_text(render(render_cfg, week, since, window_end, top, stats, warnings), encoding="utf-8")
     save_run(data_path, cfg, week, since, window_end, scored, top, stats, warnings, kept=previous)
-    if previous:
-        state.republish(top, week)
-    else:
-        state.mark_published(top, week)
+    state.mark_published(top, week)
     state.save()
     return RunResult(week, digest, stats, warnings, top)
