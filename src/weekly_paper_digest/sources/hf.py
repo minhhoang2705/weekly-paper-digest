@@ -18,7 +18,7 @@ def fetch_papers(ctx: SourceContext) -> list[Item]:
     """HF Daily Papers for every day in the window; upvotes are a community-impact signal."""
     items: list[Item] = []
     day = ctx.since.date()
-    while day <= ctx.now.date():
+    while day <= ctx.window_end.date():
         resp = ctx.client.get(DAILY_API, params={"date": day.isoformat(), "limit": 100})
         resp.raise_for_status()
         for entry in resp.json():

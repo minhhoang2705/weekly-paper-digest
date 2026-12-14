@@ -19,6 +19,11 @@ class SourceContext:
     now: datetime
     week: str
     state: State
+    until: datetime | None = None  # explicit window end (backfill); None means "up to now"
+
+    @property
+    def window_end(self) -> datetime:
+        return self.until or self.now
 
 
 class PartialFailure(Exception):

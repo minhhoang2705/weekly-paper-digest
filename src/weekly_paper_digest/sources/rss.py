@@ -32,7 +32,7 @@ def fetch(ctx: SourceContext) -> list[Item]:
         for e in feedparser.parse(resp.content).entries:
             published = _published(e)
             link = e.get("link")
-            if not link or published is None or published < ctx.since:
+            if not link or published is None or not ctx.since <= published <= ctx.window_end:
                 continue
             summary = TAG_RE.sub(" ", e.get("summary", ""))
             items.append(Item(

@@ -20,7 +20,7 @@ flowchart LR
 
 | Nguồn | Cách lấy |
 |---|---|
-| arXiv | `eess.AS`, `cs.SD` + các bài có từ khóa speech trong `cs.CL/cs.AI/cs.LG/cs.HC/cs.AR` (chỉ khi abstract có từ khóa speech) |
+| arXiv | `eess.AS`, `cs.SD` + các bài có từ khóa speech trong `cs.CL/cs.AI/cs.LG/cs.HC/cs.AR` (retry khi bị HTTP 429, tôn trọng `Retry-After`) |
 | HF Daily Papers | từng ngày trong cửa sổ quét; lấy upvotes và link GitHub làm tín hiệu |
 | HF Models | model trending theo pipeline tag speech, tạo trong vòng 30 ngày |
 | GitHub | repo mới (≤30 ngày) có topic speech và ≥50 sao |
@@ -72,6 +72,19 @@ crontab -l                         # xem lịch
 tail -f logs/cron.log              # xem log
 FORCE=1 scripts/run-weekly.sh      # build lại digest tuần này ngay
 ```
+
+### Nguồn lỗi và crawl bù
+
+Khi một nguồn lỗi (ví dụ arXiv trả HTTP 429 sau khi đã retry), lần chạy ghi cửa sổ thời gian bị lỡ vào `state/seen.json` (`source_gaps`). Lần chạy sau tự lùi điểm bắt đầu của đúng nguồn đó về mốc bị lỡ (tối đa 60 ngày), bỏ qua các item đã đăng ở digest trước, rồi xóa ghi nhận khi nguồn crawl thành công.
+
+### Backfill một khoảng ngày theo yêu cầu
+
+```bash
+uv run weekly-digest --dry-run --since 2026-11-16 --until 2026-11-23   # xem trước ứng viên, không gọi LLM, không ghi file
+uv run weekly-digest --since 2026-11-16 --until 2026-11-23 --overwrite # dựng lại digest của tuần ISO chứa --until
+```
+
+Backfill chỉ crawl các nguồn có cửa sổ ngày (`arxiv`, `hf_papers`, `rss`; dùng `--only arxiv` để thu hẹp). Repo, model và ISCA không có cửa sổ ngày nên bị bỏ qua. `--until` tính trọn ngày đó (UTC). Nếu đã có `digests/<tuần>.md`, lệnh từ chối chạy trừ khi có `--overwrite`. Sau khi chạy, build lại UI bằng `uv run weekly-site`.
 
 `GITHUB_TOKEN` được lấy tự động qua `gh auth token` (máy này đã đăng nhập `gh`), nên GitHub Search API dùng hạn mức 30 request/phút. Nếu cần, có thể ghi đè bằng biến trong `.env`.
 
