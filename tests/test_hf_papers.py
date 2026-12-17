@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 import httpx
 import pytest
 
-from weekly_paper_digest.sources import SourceContext
+from weekly_paper_digest.sources import PartialFailure, SourceContext
 from weekly_paper_digest.sources.hf import fetch_papers
 
 NOW = datetime(2026, 10, 5, 1, 0, tzinfo=timezone.utc)
@@ -30,5 +30,9 @@ def test_today_not_yet_listed_keeps_earlier_days():
 
 
 def test_rejected_past_day_still_fails():
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(PartialFailure) as caught:
         fetch_papers(_ctx(_client({"2026-10-04"})))
+    assert [i.title for i in caught.value.items] == ["Paper 2026-10-03"]
+
+    with pytest.raises(httpx.HTTPStatusError):
+        fetch_papers(_ctx(_client({"2026-10-03"})))

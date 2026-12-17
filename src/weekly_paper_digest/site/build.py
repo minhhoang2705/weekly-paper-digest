@@ -55,6 +55,8 @@ TELEMETRY_FUNNEL_LABELS: dict[str, str] = {
     "LLM triage: liên quan": "LLM triage: in scope",
     "phân tích + chấm điểm full-text": "Full-text analyzed & scored",
     "ISCA backlog còn chờ": "ISCA backlog remaining",
+    "bỏ qua (đã có ở tuần khác)": "Skipped (already in another week)",
+    "chưa có trong tuần đã dựng": "New to this week (backfill)",
 }
 _INLINE_SUBHEAD_RE = re.compile(r"([.!?])[ \t]+(?=\*\*[^*\n]{2,80}?(?::\*\*|\*\*:))")
 

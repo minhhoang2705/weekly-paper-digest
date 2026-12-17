@@ -95,14 +95,15 @@ def weighted_total(scores: dict[str, int], weights: dict[str, float]) -> float:
 def top_k(items: list[Item], k: int) -> list[Item]:
     """Highest totals; ties fall back to popularity, then evidence, then id, so reruns give the same order."""
     scored = [i for i in items if i.scores]
-    return sorted(scored, key=lambda i: (-i.total, -popularity(i), -i.scores["evidence"], i.id))[:k]
+    return sorted(scored, key=lambda i: (-i.total, -popularity(i), -i.scores.get("evidence", 0), i.id))[:k]
 
 
 def rank_labels(totals: list[float]) -> list[str]:
-    """Display ranks for totals already in rank order; tied totals share a rank shown as `=n`."""
-    labels = []
-    for n, total in enumerate(totals):
-        first = totals.index(total)
-        tied = totals.count(total) > 1
-        labels.append(f"={first + 1}" if tied else str(n + 1))
-    return labels
+    """Display rank for scores already sorted best-first; tied scores share a rank marked with "=".
+
+    Standard competition ranking: [90, 90, 80] -> ["=1", "=1", "3"].
+    """
+    return [
+        f"{'=' if totals.count(total) > 1 else ''}{totals.index(total) + 1}"
+        for total in totals
+    ]

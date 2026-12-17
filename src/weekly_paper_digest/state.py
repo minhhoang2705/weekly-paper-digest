@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from .models import Item, title_key
@@ -18,7 +19,7 @@ def _write_json(path: Path, payload: object) -> None:
 
 @dataclass
 class State:
-    """What earlier digests published, which analyses were paid for, and the ISCA backlog.
+    """What earlier digests published, missed crawl windows, cached analyses, and the ISCA backlog.
 
     Committed to the repo by scripts/run-weekly.sh so weekly runs never repeat an item.
     Files live next to `path` (state/seen.json): `analyses/` and `isca_backlog.json`.
@@ -28,6 +29,9 @@ class State:
     seen: dict[str, str] = field(default_factory=dict)          # item id / title key -> digest week
     isca_volumes: dict[str, str] | None = None                  # volume -> week scanned; None: first run
     scanned_isca: dict[str, str] = field(default_factory=dict)  # this run; persisted on save
+    # source -> window it failed to crawl: {"since": iso, "until": iso, "week": digest week}.
+    # The next run starts that source at "since" again, then clears the entry once it succeeds.
+    source_gaps: dict[str, dict[str, str]] = field(default_factory=dict)
     # item id -> {"item": Item json, "added": week, "fed": week | None}
     backlog: dict[str, dict] = field(default_factory=dict)
 
@@ -36,7 +40,9 @@ class State:
         state = cls(path=path)
         if path.exists():
             raw = json.loads(path.read_text(encoding="utf-8"))
-            state.seen, state.isca_volumes = raw.get("seen", {}), raw.get("isca_volumes")
+            state.seen = raw.get("seen", {})
+            state.isca_volumes = raw.get("isca_volumes")
+            state.source_gaps = raw.get("source_gaps", {})
         if state.backlog_path.exists():
             state.backlog = json.loads(state.backlog_path.read_text(encoding="utf-8"))
         return state
@@ -49,6 +55,24 @@ class State:
     def analyses_dir(self) -> Path:
         return self.path.parent / "analyses"
 
+    # ------------------------------------------------------------ source gaps
+
+    def gap(self, source: str) -> tuple[datetime, datetime] | None:
+        found = self.source_gaps.get(source)
+        if not found:
+            return None
+        return datetime.fromisoformat(found["since"]), datetime.fromisoformat(found["until"])
+
+    def record_gap(self, source: str, since: datetime, until: datetime, week: str) -> None:
+        """Remember a failed crawl; a source that keeps failing keeps its earliest missed start."""
+        old = self.gap(source)
+        if old:
+            since, until = min(since, old[0]), max(until, old[1])
+        self.source_gaps[source] = {"since": since.isoformat(), "until": until.isoformat(), "week": week}
+
+    def clear_gap(self, source: str) -> None:
+        self.source_gaps.pop(source, None)
+
     # ------------------------------------------------------------ published
 
     def is_seen(self, item: Item, current_week: str) -> bool:
@@ -56,9 +80,14 @@ class State:
         keys = (item.id, f"title:{title_key(item.title)}")
         return any(self.seen.get(k, current_week) != current_week for k in keys)
 
-    def mark_published(self, items: list[Item], week: str) -> None:
-        """Record `items` as `week`'s digest, replacing whatever an earlier run of that week recorded."""
-        self.seen = {k: w for k, w in self.seen.items() if w != week}
+    def mark_published(self, items: list[Item], week: str, *, replace: bool = True) -> None:
+        """Record `items` as `week`'s digest.
+
+        When `replace=True` (default, normal weekly rerun), clear earlier entries for `week` first.
+        When `replace=False` (backfill), only add `items` so entries bumped out of top 10 stay seen.
+        """
+        if replace:
+            self.seen = {k: w for k, w in self.seen.items() if w != week}
         for item in items:
             self.seen[item.id] = week
             self.seen[f"title:{title_key(item.title)}"] = week
@@ -108,9 +137,17 @@ class State:
         for item in items:
             self.backlog.setdefault(item.id, {"item": item.to_json(), "added": week, "fed": None})
 
-    def save(self, week: str) -> None:
-        """Persist; backlog entries offered in an earlier week have had their chance and are dropped."""
+    def save(self, week: str | None = None) -> None:
+        """Persist seen/volumes/gaps; prune offered backlog entries only when `week` is given."""
         volumes = {**(self.isca_volumes or {}), **self.scanned_isca}
-        _write_json(self.path, {"seen": dict(sorted(self.seen.items())), "isca_volumes": dict(sorted(volumes.items()))})
-        backlog = {k: e for k, e in sorted(self.backlog.items()) if e["fed"] in (None, week)}
-        _write_json(self.backlog_path, backlog)
+        payload = {
+            "seen": dict(sorted(self.seen.items())),
+            "isca_volumes": dict(sorted(volumes.items())),
+            "source_gaps": dict(sorted(self.source_gaps.items())),
+        }
+        _write_json(self.path, payload)
+        if week is not None:
+            backlog = {k: e for k, e in sorted(self.backlog.items()) if e["fed"] in (None, week)}
+            _write_json(self.backlog_path, backlog)
+        elif self.backlog or self.backlog_path.exists():
+            _write_json(self.backlog_path, dict(sorted(self.backlog.items())))

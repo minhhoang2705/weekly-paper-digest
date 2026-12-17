@@ -2,17 +2,27 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+import httpx
+
+from ..http import get_with_retry
 from ..models import Item
-from . import SourceContext
+from . import PartialFailure, SourceContext
 
 API = "https://paperswithcode.co/api/v1/papers/"
 SITE = "https://paperswithcode.co/paper"
 
 
+def _published(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+
+
 def _item(r: dict) -> Item:
     """One catalog paper. arXiv papers share the `arxiv:` id, so dedupe folds these signals into them."""
     arxiv_id = r.get("arxiv_id")
-    published = datetime.fromisoformat(r["published"]).replace(tzinfo=timezone.utc) if r.get("published") else None
+    published = _published(r.get("published"))
     repos = r.get("repositories") or []
     official = next((x for x in repos if x.get("is_official")), repos[0] if repos else None)
     signals: dict = {}
@@ -49,19 +59,31 @@ def fetch(ctx: SourceContext) -> list[Item]:
     The speech keyword filter in the pipeline narrows these down like the other broad sources.
     """
     src = ctx.cfg.source("paperswithcode")
+    end = ctx.window_end.astimezone(timezone.utc)
+    start_date = ctx.since.astimezone(timezone.utc).date().isoformat()
+    end_date = end.date().isoformat()
     items: list[Item] = []
     page: int | None = 1
-    while page:
-        resp = ctx.client.get(API, params={
-            "start_date": ctx.since.date().isoformat(),
-            "end_date": ctx.now.date().isoformat(),
-            "order_by": "date_published",
-            "include_resources": "true",
-            "page_size": src["page_size"],
-            "page": page,
-        })
-        resp.raise_for_status()
-        data = resp.json()
-        items.extend(_item(r) for r in data["results"])
-        page = data.get("next_page")
+    try:
+        while page:
+            resp = get_with_retry(ctx.client, API, params={
+                "start_date": start_date,
+                "end_date": end_date,
+                "order_by": "date_published",
+                "include_resources": "true",
+                "page_size": src["page_size"],
+                "page": page,
+            })
+            resp.raise_for_status()
+            data = resp.json()
+            for r in data["results"]:
+                item = _item(r)
+                if item.published and item.published > end:
+                    continue
+                items.append(item)
+            page = data.get("next_page")
+    except httpx.HTTPError as exc:
+        if not items:
+            raise
+        raise PartialFailure(items, [f"{type(exc).__name__} tại trang {page}"]) from exc
     return items

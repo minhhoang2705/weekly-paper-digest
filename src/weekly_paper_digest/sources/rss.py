@@ -6,8 +6,9 @@ from datetime import datetime, timezone
 
 import feedparser
 
+from ..http import get_with_retry
 from ..models import Item
-from . import PartialFailure, SourceContext
+from . import PartialFailure, SourceContext, catch_up_start, settle_gap
 
 TAG_RE = re.compile(r"<[^>]+>")
 
@@ -23,16 +24,22 @@ def fetch(ctx: SourceContext) -> list[Item]:
     items: list[Item] = []
     failures: list[str] = []
     for name, url in src["feeds"].items():
+        # Gaps are tracked per feed so one permanently dead feed never widens the healthy ones.
+        key = f"rss:{name}"
+        start = catch_up_start(ctx, key)
         try:
-            resp = ctx.client.get(url)
+            resp = get_with_retry(ctx.client, url)
             resp.raise_for_status()
+            entries = feedparser.parse(resp.content).entries
         except Exception as exc:  # noqa: BLE001 - reported, not swallowed
             failures.append(f"{name}: {type(exc).__name__}")
+            settle_gap(ctx, key, start, ok=False)
             continue
-        for e in feedparser.parse(resp.content).entries:
+        settle_gap(ctx, key, start, ok=True)
+        for e in entries:
             published = _published(e)
             link = e.get("link")
-            if not link or published is None or published < ctx.since:
+            if not link or published is None or not start <= published <= ctx.window_end:
                 continue
             summary = TAG_RE.sub(" ", e.get("summary", ""))
             items.append(Item(
