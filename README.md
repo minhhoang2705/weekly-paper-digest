@@ -1,6 +1,6 @@
 # weekly-paper-digest
 
-Mỗi tuần tự động quét paper, blog/news, repo và model về **speech** (ASR, TTS, Speech Understanding, Voice Agent) trên arXiv, Hugging Face, GitHub, RSS blog và ISCA Archive. Với 30 ứng viên tốt nhất, tool **đọc full-text** để viết tóm tắt chi tiết bằng tiếng Việt và chấm điểm theo 5 tiêu chí, rồi xếp hạng ra top 10.
+Mỗi tuần tự động quét paper, blog/news, repo và model về **TTS và Voice AI** (TTS, Voice & Duplex, Speech LLM, Speech Understanding; ASR-only và AI agent bị loại) trên arXiv, Hugging Face, GitHub, RSS blog và ISCA Archive. Với 30 ứng viên tốt nhất, tool **đọc full-text** để viết tóm tắt chi tiết bằng tiếng Việt và chấm điểm theo 5 tiêu chí, rồi xếp hạng ra top 10.
 
 Digest được commit vào [`digests/`](digests/) dưới tên `YYYY-Www.md`. Dữ liệu có cấu trúc nằm ở [`data/`](data/). Web UI xem tại **https://minhhoang2705.github.io/weekly-paper-digest/**.
 
@@ -20,11 +20,11 @@ flowchart LR
 
 | Nguồn | Cách lấy |
 |---|---|
-| arXiv | `eess.AS`, `cs.SD` + các bài có từ khóa speech trong `cs.CL/cs.AI/cs.LG` |
+| arXiv | `eess.AS`, `cs.SD` + các bài có từ khóa speech trong `cs.CL/cs.AI/cs.LG/cs.HC/cs.AR` (retry khi bị HTTP 429, tôn trọng `Retry-After`) |
 | HF Daily Papers | từng ngày trong cửa sổ quét; lấy upvotes và link GitHub làm tín hiệu |
 | HF Models | model trending theo pipeline tag speech, tạo trong vòng 30 ngày |
 | GitHub | repo mới (≤30 ngày) có topic speech và ≥50 sao |
-| RSS | blog của HF, Google, DeepMind, OpenAI, MSR, NVIDIA, AWS, Apple, Daily |
+| RSS | blog của HF, Google, DeepMind, OpenAI, MSR, NVIDIA, AWS, Apple, Daily, ElevenLabs, PyTorch |
 | ISCA Archive | quét mỗi volume hội nghị mới **đúng 1 lần** (ISCA ra bài theo đợt, không theo tuần) |
 
 **Chấm điểm:** mỗi tiêu chí (novelty, credibility, technical, impact, evidence) được chấm 1–5 kèm lý do, **dựa trên full-text**. Trong cùng một lần gọi LLM, model viết phần phân tích trước rồi mới chấm điểm. Điểm tổng là trung bình có trọng số, quy về thang 0–100. Chỉ bước triage (lọc từ vài trăm xuống 30 ứng viên) dùng abstract. Nếu không lấy được full-text, item được chấm trên abstract, có ghi chú trong UI và cảnh báo trong digest. Chi phí LLM tỉ lệ với `shortlist_size`.
@@ -72,6 +72,26 @@ crontab -l                         # xem lịch
 tail -f logs/cron.log              # xem log
 FORCE=1 scripts/run-weekly.sh      # build lại digest tuần này ngay
 ```
+
+### Nguồn lỗi và crawl bù
+
+Khi một nguồn có cửa sổ ngày bị lỗi (arXiv sau khi đã retry HTTP 429, HF Daily Papers, hoặc từng feed RSS riêng lẻ), lần chạy ghi cửa sổ bị lỡ vào `state/seen.json` (`source_gaps`). Lần chạy sau lùi điểm bắt đầu của đúng nguồn (hoặc đúng feed) đó về mốc bị lỡ (tối đa 60 ngày), bỏ qua các item đã đăng ở digest trước, rồi xóa ghi nhận khi nguồn crawl thành công. Một feed RSS chết lâu ngày không làm các feed khỏe phải quét lùi. Nếu arXiv bị cắt bởi `max_results` khi bài cũ nhất vẫn nằm trong cửa sổ, lần chạy báo lỗi một phần và giữ ghi nhận thay vì coi là đã đủ. GitHub, HF Models và ISCA không có cửa sổ ngày nên không dùng cơ chế này.
+
+### Backfill một tuần hoặc một khoảng ngày theo yêu cầu
+
+```bash
+uv run weekly-digest --dry-run --week 2026-W48   # xem trước ứng viên: không gọi LLM, không ghi file
+uv run weekly-digest --week 2026-W48             # chạy thật: gộp vào tuần 2026-W48 đã có
+uv run weekly-site
+```
+
+- `--week 2026-W48` lấy đúng cửa sổ của lần chạy cron tuần đó: `2026-11-16T01:00Z → 2026-11-23T01:00Z` (thứ Hai 08:00 Asia/Saigon, 7 ngày). Có thể thay bằng `--since 2026-11-16T01:00 --until 2026-11-23T01:00` (ngày `YYYY-MM-DD` hoặc timestamp ISO; không có múi giờ nghĩa là UTC). Tuần của digest là tuần ISO chứa `--until`, hoặc đúng giá trị `--week`. Nếu chỉ có `--until`, `--since` được tính lùi từ `--until` theo `lookback_days`.
+- `--week` còn phủ cả cửa sổ mà lần chạy cron của tuần đó đã ghi trong `data/<tuần>.json` (đồng hồ cron thường lệch vài giây sau thứ Hai 01:00), nên các gap mà lần chạy đó để lại được xóa. `--since/--until` luôn giữ đúng như đã nhập.
+- Item đã nằm trong **bất kỳ tuần nào khác** (kể cả khi không vào top 10 của tuần đó) bị bỏ qua, vì site chỉ hiển thị bản của tuần mới nhất; tránh trùng hai bản và tránh phân tích lại. Số lượng được ghi ở thống kê `bỏ qua (đã có ở tuần khác)`.
+- Chỉ crawl nguồn có cửa sổ ngày (`arxiv`, `hf_papers`, `rss`); dùng `--only arxiv` để thu hẹp. Repo GitHub, model HF và ISCA không crawl lại.
+- **Không bao giờ ghi đè.** Nếu `data/<tuần>.json` đã có, các item cũ (kể cả repo, model, ISCA) được giữ nguyên cùng phân tích. Chỉ item mới, chưa có trong tuần, được triage và phân tích. Sau đó toàn bộ được xếp hạng lại; `digests/<tuần>.md` được dựng lại với đúng model và trọng số của tuần đó; `state/seen.json` chỉ được thêm các mục top mới (không xóa mục nào đã đăng); thống kê crawl của nguồn vừa quét được thay bằng số mới, số item triage/phân tích được cộng thêm, các số còn lại của phễu giữ nguyên. Chạy lại cùng lệnh không làm phình số liệu. Nếu có digest mà thiếu file data thì lệnh dừng.
+- Backfill không bao giờ ghi `source_gaps`; nó chỉ xóa gap mà cửa sổ của nó phủ trọn.
+- Lệnh không tự commit; xem lại `git diff` rồi commit `digests state data docs`.
 
 `GITHUB_TOKEN` được lấy tự động qua `gh auth token` (máy này đã đăng nhập `gh`), nên GitHub Search API dùng hạn mức 30 request/phút. Nếu cần, có thể ghi đè bằng biến trong `.env`.
 

@@ -1,10 +1,13 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+
+import httpx
 
 from ..fulltext import excerpt, hf_model_card
+from ..http import get_with_retry
 from ..models import Item
-from . import SourceContext
+from . import PartialFailure, SourceContext
 
 DAILY_API = "https://huggingface.co/api/daily_papers"
 MODELS_API = "https://huggingface.co/api/models"
@@ -17,12 +20,22 @@ def _dt(value: str | None) -> datetime | None:
 def fetch_papers(ctx: SourceContext) -> list[Item]:
     """HF Daily Papers for every day in the window; upvotes are a community-impact signal."""
     items: list[Item] = []
-    day = ctx.since.date()
-    while day <= ctx.now.date():
-        resp = ctx.client.get(DAILY_API, params={"date": day.isoformat(), "limit": 100})
-        resp.raise_for_status()
+    end = ctx.window_end.astimezone(timezone.utc)
+    day = ctx.since.astimezone(timezone.utc).date()
+    while day <= end.date():
+        try:
+            resp = get_with_retry(ctx.client, DAILY_API, params={"date": day.isoformat(), "limit": 100})
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            if not items:
+                raise
+            # Keep the days already fetched instead of losing the whole window.
+            raise PartialFailure(items, [f"{type(exc).__name__} tại ngày {day}"]) from exc
         for entry in resp.json():
             p = entry["paper"]
+            published = _dt(p.get("publishedAt"))
+            if published and published > end:
+                continue  # the last day is fetched whole; keep only what the window covers
             signals: dict = {"hf_upvotes": int(p.get("upvotes") or 0)}
             if p.get("githubStars") is not None:
                 signals["github_stars"] = int(p["githubStars"])
@@ -32,7 +45,7 @@ def fetch_papers(ctx: SourceContext) -> list[Item]:
                 title=" ".join(p["title"].split()),
                 url=f"https://huggingface.co/papers/{p['id']}",
                 sources=["HF Daily Papers"],
-                published=_dt(p.get("publishedAt")),
+                published=published,
                 authors=[a["name"] for a in p.get("authors", []) if a.get("name")],
                 abstract=" ".join((p.get("summary") or "").split()),
                 pdf_url=f"https://arxiv.org/pdf/{p['id']}",
