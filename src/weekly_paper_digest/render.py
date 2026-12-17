@@ -4,6 +4,7 @@ from datetime import datetime
 
 from .config import Config
 from .models import CRITERIA, Item
+from .ranking import rank_labels
 
 KIND_LABEL = {"paper": "📄 Paper", "blog": "📰 Blog/News", "repo": "💻 Repo", "model": "🤗 Model"}
 CRITERION_LABEL = {
@@ -20,12 +21,20 @@ def _anchor(rank: int) -> str:
     return f"item-{rank}"
 
 
-def _item_section(rank: int, item: Item) -> list[str]:
-    out = [f'<a id="{_anchor(rank)}"></a>', f"## {rank}. {item.title}", ""]
+def _dates(item: Item) -> str:
+    """Crawl-window date first; the original date only when it differs (it can predate the window)."""
+    found = f"{item.found:%Y-%m-%d}" if item.found else None
+    published = f"{item.published:%Y-%m-%d}" if item.published else None
+    if found and published and found != published:
+        return f" · **Thấy ngày:** {found} (đăng gốc {published})"
+    return f" · **Ngày:** {found or published}" if found or published else ""
+
+
+def _item_section(rank: int, label: str, item: Item) -> list[str]:
+    out = [f'<a id="{_anchor(rank)}"></a>', f"## {label}. {item.title}", ""]
     meta = [
         f"**Loại:** {KIND_LABEL[item.kind]} · **Topic:** {item.topic} · **Điểm tổng:** {item.total:.1f}/100",
-        f"**Nguồn:** {', '.join(item.sources)} · **Ngày:** {item.published:%Y-%m-%d}" if item.published
-        else f"**Nguồn:** {', '.join(item.sources)}",
+        f"**Nguồn:** {', '.join(item.sources)}{_dates(item)}",
     ]
     if item.authors:
         authors = ", ".join(item.authors[:8]) + (" et al." if len(item.authors) > 8 else "")
@@ -36,7 +45,7 @@ def _item_section(rank: int, item: Item) -> list[str]:
     if item.code_url and item.code_url != item.url:
         links.append(f"[Code]({item.code_url})")
     meta.append("**Links:** " + " · ".join(links))
-    shown = {k: v for k, v in item.signals.items() if k not in ("arxiv_category", "topics", "publisher")}
+    shown = {k: v for k, v in item.signals.items() if k not in ("arxiv_category", "topics", "publisher", "pwc_tasks")}
     if shown:
         meta.append("**Tín hiệu:** " + ", ".join(f"`{k}`={v}" for k, v in shown.items()))
     out += [line + "  " for line in meta] + [""]
@@ -56,7 +65,8 @@ def _item_section(rank: int, item: Item) -> list[str]:
         out += [f"### {title}", s[key], ""]
     out += ["### Kết quả chính"] + [f"- {r}" for r in s["results"]] + [""]
     out += ["### Hạn chế", s["limitations"], "", "### Ý nghĩa thực tế", s["takeaways"], ""]
-    out += [f"<sub>Phân tích và chấm điểm dựa trên: {item.fulltext_source}</sub>", "", "---", ""]
+    when = f" · phân tích tuần {item.analyzed_week}" if item.analyzed_week else ""
+    out += [f"<sub>Phân tích và chấm điểm dựa trên: {item.fulltext_source}{when}</sub>", "", "---", ""]
     return out
 
 
@@ -72,16 +82,17 @@ def render(
     out = [
         f"# Speech Weekly Digest — {week}",
         "",
-        f"Khoảng thời gian: **{since:%Y-%m-%d} → {now:%Y-%m-%d}** · "
+        f"Cửa sổ crawl ({(now - since).days} ngày): **{since:%Y-%m-%d} → {now:%Y-%m-%d}** · "
         f"Topic: {', '.join(cfg.topics)}",
         "",
         "| # | Tiêu đề | Loại | Topic | Tổng | N | C | T | I | E |",
         "|:-:|---|---|---|:-:|:-:|:-:|:-:|:-:|:-:|",
     ]
-    for rank, item in enumerate(top, 1):
+    labels = rank_labels([i.total for i in top])
+    for rank, (label, item) in enumerate(zip(labels, top), 1):
         s = item.scores
         out.append(
-            f"| {rank} | [{_cell(item.title)}](#{_anchor(rank)}) | {KIND_LABEL[item.kind]} | {item.topic} | "
+            f"| {label} | [{_cell(item.title)}](#{_anchor(rank)}) | {KIND_LABEL[item.kind]} | {item.topic} | "
             f"**{item.total:.1f}** | {s['novelty']} | {s['credibility']} | {s['technical']} | "
             f"{s['impact']} | {s['evidence']} |"
         )
@@ -89,8 +100,8 @@ def render(
     out += ["", f"<sub>N/C/T/I/E = Novelty/Credibility/Technical/Impact/Evidence (1–5). Trọng số: {weights}.</sub>", "", "---", ""]
     if not top:
         out += ["_Tuần này không có mục nào đạt yêu cầu._", ""]
-    for rank, item in enumerate(top, 1):
-        out += _item_section(rank, item)
+    for rank, (label, item) in enumerate(zip(labels, top), 1):
+        out += _item_section(rank, label, item)
 
     out += ["## Thống kê lần chạy", ""]
     out += [f"- {k}: {v}" for k, v in stats.items()]

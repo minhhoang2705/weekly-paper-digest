@@ -1,6 +1,6 @@
 # Weekly speech paper digest — all tunables live here.
 
-lookback_days: 14          # crawl window for time-based sources
+lookback_days: 7           # crawl window for time-based sources: one digest week
 top_k: 10                 # items in the digest
 shortlist_size: 30        # candidates whose FULL TEXT is read, analyzed and scored (cost scales with this)
 language: "tiếng Việt (giữ nguyên thuật ngữ kỹ thuật tiếng Anh)"
@@ -101,9 +101,14 @@ sources:
     max_results: 1500
   hf_papers:
     enabled: true
+  paperswithcode:
+    enabled: true
+    # Every paper published in the window (~250/week), then the speech keyword filter.
+    # Adds official code repo + stars, Hugging Face artifacts and task tags as signals.
+    page_size: 500
   hf_models:
     enabled: true
-    pipeline_tags: [automatic-speech-recognition, text-to-speech, audio-text-to-text, audio-to-audio]
+    pipeline_tags: [text-to-speech, audio-text-to-text, audio-to-audio]
     per_tag: 20
     min_likes: 20
     created_within_days: 30
@@ -131,6 +136,9 @@ sources:
     # Keyword-matched titles per scan (abstract page fetched for each). High enough to cover
     # a whole Interspeech volume, so selection is left to LLM triage, not archive order.
     max_candidates: 1500
+    # Relevant ISCA papers that miss the shortlist wait in state/isca_backlog.json; this many
+    # (highest triage promise first) re-enter the shortlist competition each week, once each.
+    backlog_per_week: 10
 
 # Static web UI (built into docs/ for GitHub Pages).
 site:

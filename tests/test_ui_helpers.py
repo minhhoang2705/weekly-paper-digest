@@ -1,7 +1,7 @@
 import re
 
 from weekly_paper_digest.fulltext import excerpt
-from weekly_paper_digest.site.build import ranking_basis, safe_url, slug
+from weekly_paper_digest.site.build import fulltext_note, markdown, ranking_basis, repair_tex, safe_url, slug, tex
 from weekly_paper_digest.site.radar import AXES, CX, CY, R, radar_svg, vertex
 
 
@@ -22,6 +22,9 @@ def test_ranking_basis_never_claims_full_text_it_did_not_read():
     assert ranking_basis({"fulltext": True}) == "full-text analysis"
     assert ranking_basis({"fulltext": False}).startswith("abstract only")
     assert "earlier pipeline" in ranking_basis({})   # data written before full-text ranking
+    # The feed header counts what was actually read instead of claiming full text for everything.
+    rows = [{"fulltext": True}, {"fulltext": True}, {"fulltext": False}, {}]
+    assert fulltext_note(rows).startswith("2 of 4 items")
 
 
 def test_radar_axis_order_matches_spec():
@@ -53,3 +56,23 @@ def test_excerpt_keeps_prose_and_numbers_drops_markup():
     assert "4.46% WER on Common Voice" in text and "1.2 | 3.4" in text
     for junk in ("license:", "badge", "import torch", "**", "|---|", "https://"):
         assert junk not in text
+
+
+def test_math_reaches_katex_intact_and_dollar_amounts_stay_text():
+    html = markdown(r"BERT ($e_t \in \mathbb{R}^{L_t \times 512}$) and *x* <b>")
+    assert r'<span class="math inline">e_t \in \mathbb{R}^{L_t \times 512}</span>' in html
+    assert "<em>x</em>" in html and "&lt;b&gt;" in html
+    # Math opening a paragraph that ends in a digit (mdit-py-plugins reads src[-1] there).
+    assert '<span class="math inline">x</span>' in markdown("$x$ costs 5")
+    assert "math" not in markdown("from $5 to $10")
+    # Plain-text fields: math only, no markdown, HTML escaped.
+    assert tex("$\\tau$-Bench *x* <i>") == '<span class="math inline">\\tau</span>-Bench *x* &lt;i&gt;'
+
+
+def test_repair_tex_undoes_json_escape_damage():
+    # Unescaped `\text` / `\beta` in the model's JSON decoded to TAB / BACKSPACE.
+    assert repair_tex("$\text{log} \beta$ and\ttab") == r"$\text{log} \beta$ and" + "\ttab"
+    # Escaped twice: `\\pi` and literal `\n` line breaks.
+    assert repair_tex(r"($\\pi_\\theta$):\n- $\\nabla$") == "($\\pi_\\theta$):\n- $\\nabla$"
+    clean = r"$\frac{a}{b}$ a \\ b"
+    assert repair_tex(clean) == clean

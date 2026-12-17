@@ -203,6 +203,8 @@ def _analysis_system(cfg: Config) -> str:
         "  * method: ~1,300-1,700 characters (concrete architecture, objectives, key formulas; skip minor boilerplate).\n"
         "  * setup: ~600-850 characters (datasets, baselines, metrics, compute/usage concisely).\n"
         "  * results: 4-6 short bullets (~900-1,200 characters total), headline numbers and baselines only.\n"
+        "- Write formulas as LaTeX inside $...$ (inline) or $$...$$ (display), no space just inside the dollars; "
+        "in the JSON output every LaTeX backslash must be escaped exactly once (\\\\frac, not \\frac or \\\\\\\\frac).\n"
         f"Scoring:\n{RUBRIC}"
     )
 

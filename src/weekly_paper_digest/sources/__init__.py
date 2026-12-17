@@ -33,11 +33,12 @@ Fetcher = Callable[[SourceContext], list[Item]]
 
 
 def registry() -> dict[str, Fetcher]:
-    from . import arxiv, github, hf, isca, rss
+    from . import arxiv, github, hf, isca, paperswithcode, rss
 
     return {
         "arxiv": arxiv.fetch,
         "hf_papers": hf.fetch_papers,
+        "paperswithcode": paperswithcode.fetch,
         "hf_models": hf.fetch_models,
         "github": github.fetch,
         "rss": rss.fetch,

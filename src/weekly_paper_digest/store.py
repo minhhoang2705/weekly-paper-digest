@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
@@ -24,8 +23,7 @@ def save_run(
     ranks = {item.id: n for n, item in enumerate(top, 1)}
     items = []
     for item in sorted(scored, key=lambda i: (ranks.get(i.id, 10**6), -i.total)):
-        row = asdict(item)
-        row["published"] = item.published.isoformat() if item.published else None
+        row = item.to_json()
         row["rank"] = ranks.get(item.id)
         items.append(row)
     payload = {

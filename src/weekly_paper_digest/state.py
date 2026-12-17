@@ -1,30 +1,55 @@
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .models import Item, title_key
 
+ANALYSIS_FIELDS = ("topic", "promise", "scores", "reasons", "summary", "fulltext_source", "fulltext", "analyzed_week")
+
+
+def _write_json(path: Path, payload: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
 
 @dataclass
 class State:
-    """What earlier digests already published, and which ISCA volumes were scanned.
+    """What earlier digests published, which analyses were paid for, and the ISCA backlog.
 
     Committed to the repo by scripts/run-weekly.sh so weekly runs never repeat an item.
+    Files live next to `path` (state/seen.json): `analyses/` and `isca_backlog.json`.
     """
 
     path: Path
     seen: dict[str, str] = field(default_factory=dict)          # item id / title key -> digest week
     isca_volumes: dict[str, str] | None = None                  # volume -> week scanned; None: first run
     scanned_isca: dict[str, str] = field(default_factory=dict)  # this run; persisted on save
+    # item id -> {"item": Item json, "added": week, "fed": week | None}
+    backlog: dict[str, dict] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: Path) -> State:
-        if not path.exists():
-            return cls(path=path)
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        return cls(path=path, seen=raw.get("seen", {}), isca_volumes=raw.get("isca_volumes"))
+        state = cls(path=path)
+        if path.exists():
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            state.seen, state.isca_volumes = raw.get("seen", {}), raw.get("isca_volumes")
+        if state.backlog_path.exists():
+            state.backlog = json.loads(state.backlog_path.read_text(encoding="utf-8"))
+        return state
+
+    @property
+    def backlog_path(self) -> Path:
+        return self.path.parent / "isca_backlog.json"
+
+    @property
+    def analyses_dir(self) -> Path:
+        return self.path.parent / "analyses"
+
+    # ------------------------------------------------------------ published
 
     def is_seen(self, item: Item, current_week: str) -> bool:
         """Published in an EARLIER digest; re-running the same week reproduces its picks."""
@@ -32,12 +57,60 @@ class State:
         return any(self.seen.get(k, current_week) != current_week for k in keys)
 
     def mark_published(self, items: list[Item], week: str) -> None:
+        """Record `items` as `week`'s digest, replacing whatever an earlier run of that week recorded."""
+        self.seen = {k: w for k, w in self.seen.items() if w != week}
         for item in items:
             self.seen[item.id] = week
             self.seen[f"title:{title_key(item.title)}"] = week
 
-    def save(self) -> None:
+    # ------------------------------------------------------------ analysis cache
+
+    def _analysis_path(self, item_id: str) -> Path:
+        base = re.sub(r"[^a-z0-9]+", "-", item_id.lower()).strip("-")[:80]
+        return self.analyses_dir / f"{base}-{hashlib.sha1(item_id.encode()).hexdigest()[:8]}.json"
+
+    def store_analysis(self, item: Item) -> None:
+        """Persist a paid-for analysis right away, so a crash later in the run does not waste it."""
+        _write_json(self._analysis_path(item.id), {"id": item.id, **{k: getattr(item, k) for k in ANALYSIS_FIELDS}})
+
+    def reuse_analysis(self, item: Item, topics: dict[str, str]) -> bool:
+        """Attach the cached analysis of `item.id`; False when there is none or its topic left the config."""
+        path = self._analysis_path(item.id)
+        if not path.exists():
+            return False
+        cached = json.loads(path.read_text(encoding="utf-8"))
+        if cached.get("id") != item.id or cached.get("topic") not in topics:
+            return False
+        for key in ANALYSIS_FIELDS:
+            setattr(item, key, cached.get(key))
+        return True
+
+    # ------------------------------------------------------------ ISCA backlog
+
+    def feed_backlog(self, week: str, n: int) -> list[Item]:
+        """Up to `n` backlogged items, highest triage promise first; each is offered in one week only.
+
+        A same-week rerun gets the same items back: entries fed by `week` are offered again, and
+        entries `week` itself added are never fed back into it.
+        """
+        for e in self.backlog.values():
+            if e["fed"] == week:
+                e["fed"] = None
+        waiting = [e for e in self.backlog.values() if e["fed"] is None and e["added"] != week]
+        waiting.sort(key=lambda e: (-e["item"]["promise"], e["item"]["id"]))
+        for e in waiting[:n]:
+            e["fed"] = week
+        return [Item.from_json(e["item"]) for e in waiting[:n]]
+
+    def add_backlog(self, items: list[Item], week: str) -> None:
+        """Set `week`'s additions to `items`, replacing what an earlier run of that week added."""
+        self.backlog = {k: e for k, e in self.backlog.items() if e["added"] != week}
+        for item in items:
+            self.backlog.setdefault(item.id, {"item": item.to_json(), "added": week, "fed": None})
+
+    def save(self, week: str) -> None:
+        """Persist; backlog entries offered in an earlier week have had their chance and are dropped."""
         volumes = {**(self.isca_volumes or {}), **self.scanned_isca}
-        payload = {"seen": dict(sorted(self.seen.items())), "isca_volumes": dict(sorted(volumes.items()))}
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        _write_json(self.path, {"seen": dict(sorted(self.seen.items())), "isca_volumes": dict(sorted(volumes.items()))})
+        backlog = {k: e for k, e in sorted(self.backlog.items()) if e["fed"] in (None, week)}
+        _write_json(self.backlog_path, backlog)
