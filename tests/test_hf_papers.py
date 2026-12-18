@@ -36,3 +36,15 @@ def test_rejected_past_day_still_fails():
 
     with pytest.raises(httpx.HTTPStatusError):
         fetch_papers(_ctx(_client({"2026-10-03"})))
+
+
+def test_unparseable_day_keeps_earlier_days():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params["date"] == "2026-10-04":
+            return httpx.Response(200, content=b"<html>maintenance</html>")
+        paper = {"id": "2610.03000", "title": "Paper 2026-10-03", "upvotes": 1}
+        return httpx.Response(200, json=[{"paper": paper}])
+
+    with pytest.raises(PartialFailure) as caught:
+        fetch_papers(_ctx(httpx.Client(transport=httpx.MockTransport(handler))))
+    assert [i.title for i in caught.value.items] == ["Paper 2026-10-03"]

@@ -46,12 +46,13 @@ def fetch_papers(ctx: SourceContext) -> list[Item]:
             if resp.status_code == 400 and day == today:
                 break
             resp.raise_for_status()
-        except httpx.HTTPError as exc:
+            entries = resp.json()
+        except (httpx.HTTPError, ValueError) as exc:  # ValueError: the body is not JSON
             if not items:
                 raise
             # Keep the days already fetched instead of losing the whole window.
             raise PartialFailure(items, [f"{type(exc).__name__} tại ngày {day}"]) from exc
-        for entry in resp.json():
+        for entry in entries:
             p = entry["paper"]
             published = _dt(p.get("publishedAt"))
             if published and published > end:

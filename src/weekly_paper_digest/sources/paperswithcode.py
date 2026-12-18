@@ -10,6 +10,8 @@ from . import PartialFailure, SourceContext
 
 API = "https://paperswithcode.co/api/v1/papers/"
 SITE = "https://paperswithcode.co/paper"
+# ~250 papers a week at page_size 500 is one page; this only stops an API that never ends its paging.
+MAX_PAGES = 20
 
 
 def _published(value: str | None) -> datetime | None:
@@ -64,8 +66,11 @@ def fetch(ctx: SourceContext) -> list[Item]:
     end_date = end.date().isoformat()
     items: list[Item] = []
     page: int | None = 1
+    fetched = 0
     try:
         while page:
+            if fetched == MAX_PAGES:
+                raise PartialFailure(items, [f"dừng sau {MAX_PAGES} trang, còn trang {page} chưa lấy"])
             resp = get_with_retry(ctx.client, API, params={
                 "start_date": start_date,
                 "end_date": end_date,
@@ -78,12 +83,15 @@ def fetch(ctx: SourceContext) -> list[Item]:
             data = resp.json()
             for r in data["results"]:
                 item = _item(r)
-                if item.published and item.published > end:
+                # The API filters by date only, so the first and last day can spill past the window.
+                if item.published and not ctx.since <= item.published <= end:
                     continue
                 items.append(item)
+            fetched += 1
             page = data.get("next_page")
-    except httpx.HTTPError as exc:
-        if not items:
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        # ValueError: body is not JSON or a date is malformed; the rest: an unexpected response shape.
+        if page == 1:
             raise
         raise PartialFailure(items, [f"{type(exc).__name__} tại trang {page}"]) from exc
     return items
