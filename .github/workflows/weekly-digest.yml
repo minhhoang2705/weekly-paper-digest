@@ -1,11 +1,12 @@
 name: Weekly digest
 
-# Replaces the cron job of the old home server. 01:00 UTC is Monday 08:00 Asia/Saigon.
-# The schedule fires every day: the plan step skips the run when digests/<ISO week>.md already
+# Replaces the cron job of the old home server. 01:17 UTC is 08:17 Asia/Saigon; the minute is off :00
+# because GitHub delays scheduled runs most at the top of the hour.
+# The schedule fires every day: the guard step skips the run when digests/<ISO week>.md already
 # exists, so the Monday run builds the week and later days only retry a week that failed.
 on:
   schedule:
-    - cron: "0 1 * * *"
+    - cron: "17 1 * * *"
   workflow_dispatch:
     inputs:
       week:
@@ -45,7 +46,6 @@ jobs:
         env:
           INPUT_WEEK: ${{ inputs.week }}
           DRY_RUN: ${{ inputs.dry_run }}
-          FORCE: ${{ inputs.force }}
           REF: ${{ github.ref }}
         run: |
           # Inputs reach the shell only through env vars, never by pasting them into the script.
@@ -59,6 +59,16 @@ jobs:
               echo "::error::week must look like 2026-W48"
               exit 1
             fi
+            # The label must be a real ISO week: take the Monday it names (Jan 4 is always in week 1)
+            # and check that Monday maps back to the same label. Rejects 2026-W99 and 2025-W53.
+            year="${INPUT_WEEK%-W*}"
+            number=$((10#${INPUT_WEEK#*-W}))
+            jan4_weekday="$(date -u -d "$year-01-04" +%u)"
+            monday="$(date -u -d "$year-01-04 -$((jan4_weekday - 1)) days +$(((number - 1) * 7)) days" +%F 2>/dev/null || true)"
+            if (( number < 1 )) || [[ -z "$monday" || "$(date -u -d "$monday" +%G-W%V)" != "$INPUT_WEEK" ]]; then
+              echo "::error::$INPUT_WEEK is not a real ISO week"
+              exit 1
+            fi
             week="$INPUT_WEEK"
             args+=(--week "$week")   # backfill: merges into that week, never replaces it
           else
@@ -70,6 +80,9 @@ jobs:
           echo "Week $week, arguments: ${args[*]:-(none)}"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A dry run never pushes, so it must not leave the write-scoped token in .git/config.
+          persist-credentials: ${{ inputs.dry_run != true }}
 
       - name: Skip a week that is already built
         id: guard
@@ -112,8 +125,19 @@ jobs:
         if: steps.guard.outputs.skip != 'true'
         run: uv sync --frozen
 
+      # A dry run is also allowed from branches other than main, so it gets no secret and no token.
+      # Without GITHUB_TOKEN the GitHub Search source is rate limited to 10 requests/minute and just runs slower.
+      - name: Build the digest (dry run)
+        if: steps.guard.outputs.skip != 'true' && inputs.dry_run == true
+        env:
+          ARGS: ${{ steps.plan.outputs.args }}
+        run: |
+          # ARGS only holds flags and a week label that the plan step validated.
+          read -r -a args <<< "$ARGS"
+          uv run --frozen weekly-digest "${args[@]}"
+
       - name: Build the digest
-        if: steps.guard.outputs.skip != 'true'
+        if: steps.guard.outputs.skip != 'true' && inputs.dry_run != true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # lifts the GitHub Search limit from 10 to 30 requests/minute
@@ -153,6 +177,7 @@ jobs:
         if: steps.push.outputs.pushed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # The digest is already pushed; a failure here only leaves the site stale until the next push.
-        continue-on-error: true
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+        # No continue-on-error and no --silent: gh prints the response (expect "status": "queued") and, on
+        # an HTTP error, its status and body. A failure fails the job, so it is noticed; the digest is
+        # already pushed at this point. Re-run just this request by hand to recover (see the README).
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
