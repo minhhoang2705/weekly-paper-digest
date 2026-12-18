@@ -60,24 +60,50 @@ uv run pytest -q
 
 Radar dùng thang 1–5 như lúc chấm điểm. *Ranking score* là điểm tổng có trọng số, thang 0–100.
 
-## Chạy định kỳ bằng cron (trên máy local)
+## Chạy định kỳ bằng GitHub Actions
 
-`scripts/run-weekly.sh` là entrypoint cho cron. Script chạy pipeline, build UI, commit `digests/ data/ docs/ state/`, rồi push lên GitHub. Nếu push lỗi, lần chạy sau sẽ push bù.
+Workflow [`.github/workflows/weekly-digest.yml`](.github/workflows/weekly-digest.yml) thay cron của máy chủ cũ. Nó chạy hoàn toàn trên runner của GitHub, không cần máy nào khác.
 
-Cron gọi script **mỗi ngày lúc 08:00**, nhưng mỗi tuần ISO chỉ build digest **một lần**. Nhờ vậy:
-- Nếu thứ Hai máy tắt, lần chạy tiếp theo sẽ bù.
-- Nếu một lần chạy lỗi, hôm sau script tự thử lại.
+- **Lịch:** `17 1 * * *` (UTC), tức 08:17 Asia/Saigon mỗi ngày (lệch khỏi phút `:00` vì GitHub trễ lịch nhiều nhất ở đầu giờ). Mỗi tuần ISO (tính theo UTC, cùng quy tắc với `iso_week()` trong code) chỉ build digest **một lần**: nếu `digests/<tuần>.md` đã có thì các ngày sau bỏ qua ngay; nếu thứ Hai lỗi thì hôm sau tự thử lại. Lịch cron chỉ chạy khi workflow nằm trên nhánh mặc định `main`.
+- **Các bước:** cài Python (theo `.python-version`) và uv, `uv sync --frozen`, `weekly-digest`, `weekly-site`, rồi commit `digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json` (chỉ các đường dẫn này) bằng tài khoản `github-actions[bot]` và push lên `main`. Các thư mục backup cũ trong `state/` không bao giờ được stage.
+- **Không chạy chồng:** nhóm `concurrency` đảm bảo hai lần chạy không bao giờ song song; job có timeout 90 phút.
+- **Quyền:** `contents: write` để push digest, và `pages: write` để yêu cầu GitHub Pages build lại sau khi push. Lý do: tài liệu GitHub nêu rõ commit push bằng `GITHUB_TOKEN` **không** tự kích hoạt Pages build, nên bước cuối gọi API `POST /pages/builds`. Bước này **làm job đỏ nếu lỗi** (digest đã được push trước đó) để chủ repo biết site chưa cập nhật; nhật ký của bước in phản hồi của GitHub (`"status": "queued"` khi thành công). Ngày hôm sau workflow bỏ qua tuần đã build nên sẽ không tự thử lại: xử lý bằng cách đọc lỗi rồi chạy tay `gh api --method POST repos/minhhoang2705/weekly-paper-digest/pages/builds`.
+- **Dry run:** chạy được từ nhánh bất kỳ; không nhận `GEMINI_API_KEY`, không nhận `GITHUB_TOKEN` và không lưu token ghi trong checkout (nên GitHub Search bị giới hạn 10 request/phút và chạy chậm hơn). Lần chạy thật chỉ chạy được từ `main`.
 
-```cron
-0 8 * * * mkdir -p /home/minhtranh/works/projects/weekly-paper-digest/logs && /home/minhtranh/works/projects/weekly-paper-digest/scripts/run-weekly.sh >> /home/minhtranh/works/projects/weekly-paper-digest/logs/cron.log 2>&1
-@reboot sleep 300 && mkdir -p /home/minhtranh/works/projects/weekly-paper-digest/logs && /home/minhtranh/works/projects/weekly-paper-digest/scripts/run-weekly.sh >> /home/minhtranh/works/projects/weekly-paper-digest/logs/cron.log 2>&1
-```
+### Chuyển từ máy chủ cũ sang Actions (làm đúng thứ tự)
+
+1. **Thêm secret `GEMINI_API_KEY`** (mục dưới) trước khi merge workflow, để lần chạy theo lịch đầu tiên không thiếu khóa.
+2. **Merge PR #2**, rồi kiểm tra PR của workflow (PR #3) đã tự đổi base sang `main`.
+3. **Merge PR #3.** Lịch cron và `workflow_dispatch` chỉ được đăng ký khi workflow nằm trên `main`.
+4. **Chạy thử:** `gh workflow run weekly-digest.yml -f dry_run=true`, đợi xanh và đọc log: các nguồn (đặc biệt `paperswithcode.co`) phải crawl được từ runner. Chưa tốn quota LLM, chưa ghi gì.
+5. **Tắt máy chủ cũ trước khi chạy thật:** xóa hoặc comment **cả hai** dòng crontab (`0 8 * * *` và `@reboot`), hoặc tắt hẳn máy. Nếu hai bên chạy cùng lúc thì trả tiền LLM hai lần và đụng nhau khi push `main`. Máy cũ không cần `git pull` nữa. Bước này phải xong trước thứ Hai đầu tiên mà lịch Actions chạy thật.
+6. **Chạy thật một lần:** `gh workflow run weekly-digest.yml`. Kiểm tra: có commit của `github-actions[bot]` trên `main`; bước "Ask GitHub Pages to rebuild" xanh và in `"status": "queued"`; trang https://minhhoang2705.github.io/weekly-paper-digest/ được cập nhật. Đây là lúc xác nhận khóa dùng được `gemini-3.5-flash-lite` và `gemini-4-neon`.
+7. **Hôm sau** xem lần chạy theo lịch: phải bỏ qua với thông báo `already built`.
+
+### Secret cần thiết
+
+Thêm một lần: **Settings → Secrets and variables → Actions → New repository secret**, tên `GEMINI_API_KEY`, giá trị là khóa Gemini. `GITHUB_TOKEN` do GitHub cấp tự động (dùng cho GitHub Search, hạn mức 30 request/phút). Nếu thiếu `GEMINI_API_KEY`, lần chạy thật sẽ dừng ngay với thông báo rõ ràng (dry run không cần khóa). Khóa không bao giờ được ghi vào file hay log.
+
+### Chạy tay
+
+Tab **Actions → Weekly digest → Run workflow** (chọn nhánh `main`), hoặc bằng CLI:
 
 ```bash
-crontab -l                         # xem lịch
-tail -f logs/cron.log              # xem log
-FORCE=1 scripts/run-weekly.sh      # build lại digest tuần này ngay
+gh workflow run weekly-digest.yml -f dry_run=true     # chỉ crawl + filter, không gọi LLM, không ghi gì
+gh workflow run weekly-digest.yml                     # build tuần hiện tại (bỏ qua nếu đã có digest)
+gh workflow run weekly-digest.yml -f force=true       # build lại tuần hiện tại, thay digest cũ
 ```
+
+### Backfill một tuần bằng workflow
+
+```bash
+gh workflow run weekly-digest.yml -f week=2026-W48 -f dry_run=true   # xem trước
+gh workflow run weekly-digest.yml -f week=2026-W48                   # chạy thật
+```
+
+Input `week` chạy `weekly-digest --week <tuần>`: gộp vào digest của tuần đó theo đúng quy tắc backfill bên dưới (không ghi đè, không bỏ qua dù digest đã có) rồi build site và push. Cần các ngày khác hoặc chỉ một nguồn (`--since`, `--until`, `--only`) thì chạy lệnh local như mục "Backfill" dưới đây.
+
+`scripts/run-weekly.sh` vẫn dùng được để chạy cả quy trình trên máy local (`FORCE=1 scripts/run-weekly.sh` để build lại tuần hiện tại); nó không còn là cron của hệ thống.
 
 ### Nguồn lỗi và crawl bù
 
@@ -99,7 +125,7 @@ uv run weekly-site
 - Backfill không bao giờ ghi `source_gaps`; nó chỉ xóa gap mà cửa sổ của nó phủ trọn.
 - Lệnh không tự commit; xem lại `git diff` rồi commit `digests state data docs`.
 
-`GITHUB_TOKEN` được lấy tự động qua `gh auth token` (máy này đã đăng nhập `gh`), nên GitHub Search API dùng hạn mức 30 request/phút. Nếu cần, có thể ghi đè bằng biến trong `.env`.
+Chạy local: đặt `GITHUB_TOKEN` trong `.env` (hoặc để `scripts/run-weekly.sh` lấy từ `gh auth token`) để GitHub Search API dùng hạn mức 30 request/phút thay vì 10.
 
 ## Tùy chỉnh
 
