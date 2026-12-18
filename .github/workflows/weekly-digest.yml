@@ -136,8 +136,10 @@ jobs:
         run: |
           # Explicit paths only: the old backup folders under state/ must never be staged.
           git add -- digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json
-          if git diff --cached --quiet; then
+          # weekly-site rewrites the feed's lastBuildDate on every run, so that alone is not a change.
+          if git diff --cached --quiet -- . ':(exclude)docs/feed.xml'; then
             echo "Nothing changed, nothing to commit."
+            git reset --quiet
             exit 0
           fi
           git config user.name "github-actions[bot]"
