@@ -29,6 +29,26 @@ def own_repo_link(model_id: str, card: str | None) -> str | None:
     return None
 
 
+def _daily_item(p: dict, listed: datetime) -> Item:
+    signals: dict = {"hf_upvotes": int(p.get("upvotes") or 0)}
+    if p.get("githubStars") is not None:
+        signals["github_stars"] = int(p["githubStars"])
+    return Item(
+        id=f"arxiv:{p['id']}",
+        kind="paper",
+        title=" ".join(p["title"].split()),
+        url=f"https://huggingface.co/papers/{p['id']}",
+        sources=["HF Daily Papers"],
+        published=_dt(p.get("publishedAt")),
+        found=listed,
+        authors=[a["name"] for a in p.get("authors", []) if a.get("name")],
+        abstract=" ".join((p.get("summary") or "").split()),
+        pdf_url=f"https://arxiv.org/pdf/{p['id']}",
+        code_url=p.get("githubRepo") or None,
+        signals=signals,
+    )
+
+
 def fetch_papers(ctx: SourceContext) -> list[Item]:
     """HF Daily Papers for every day in the window; upvotes are a community-impact signal.
 
@@ -46,34 +66,20 @@ def fetch_papers(ctx: SourceContext) -> list[Item]:
             if resp.status_code == 400 and day == today:
                 break
             resp.raise_for_status()
-            entries = resp.json()
-        except (httpx.HTTPError, ValueError) as exc:  # ValueError: the body is not JSON
+            # The whole day is parsed before any of it is kept, so a bad entry never leaves half a day.
+            day_items = []
+            for entry in resp.json():
+                item = _daily_item(entry["paper"], listed)
+                if item.published and item.published > end:
+                    continue  # the last day is fetched whole; keep only what the window covers
+                day_items.append(item)
+        # ValueError: body is not JSON or a date is malformed; the rest: an unexpected response shape.
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
             if not items:
                 raise
             # Keep the days already fetched instead of losing the whole window.
             raise PartialFailure(items, [f"{type(exc).__name__} tại ngày {day}"]) from exc
-        for entry in entries:
-            p = entry["paper"]
-            published = _dt(p.get("publishedAt"))
-            if published and published > end:
-                continue  # the last day is fetched whole; keep only what the window covers
-            signals: dict = {"hf_upvotes": int(p.get("upvotes") or 0)}
-            if p.get("githubStars") is not None:
-                signals["github_stars"] = int(p["githubStars"])
-            items.append(Item(
-                id=f"arxiv:{p['id']}",
-                kind="paper",
-                title=" ".join(p["title"].split()),
-                url=f"https://huggingface.co/papers/{p['id']}",
-                sources=["HF Daily Papers"],
-                published=published,
-                found=listed,
-                authors=[a["name"] for a in p.get("authors", []) if a.get("name")],
-                abstract=" ".join((p.get("summary") or "").split()),
-                pdf_url=f"https://arxiv.org/pdf/{p['id']}",
-                code_url=p.get("githubRepo") or None,
-                signals=signals,
-            ))
+        items.extend(day_items)
         day += timedelta(days=1)
     return items
 

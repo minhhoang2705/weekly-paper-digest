@@ -77,3 +77,19 @@ def test_paging_that_never_ends_stops_at_the_cap_and_reports_it(tmp_path: Path):
         paperswithcode.fetch(_ctx(tmp_path, handler))
     assert requested == list(range(1, paperswithcode.MAX_PAGES + 1))
     assert len(caught.value.items) == paperswithcode.MAX_PAGES
+
+
+def test_a_next_page_that_points_back_to_page_one_still_keeps_the_pages_fetched(tmp_path: Path):
+    """What counts is whether a page succeeded, not which page number the failing request asked for."""
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return httpx.Response(200, json={"results": [_paper(1, "2026-11-18T00:00:00Z")], "next_page": 1})
+        return httpx.Response(200, content=b"<html>maintenance</html>")
+
+    with pytest.raises(PartialFailure) as caught:
+        paperswithcode.fetch(_ctx(tmp_path, handler))
+    assert [i.id for i in caught.value.items] == ["arxiv:2611.00001"]

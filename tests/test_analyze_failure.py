@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -76,10 +77,15 @@ def test_a_run_whose_analysis_fails_writes_nothing_and_leaves_state_untouched(tm
     seen = state_dir / "seen.json"
     backlog = state_dir / "isca_backlog.json"
     seen.write_text('{"seen": {}, "isca_volumes": {}, "source_gaps": {}}\n')
-    backlog.write_text("{}\n")
+    # One waiting ISCA paper: the run feeds it into this week (marking it fed in memory) before the
+    # analysis fails, so only an unsaved state keeps it waiting for the retry.
+    waiting = _item(9)
+    waiting.id, waiting.sources, waiting.promise = "isca:waiting", ["ISCA Archive"], 5
+    backlog.write_text(json.dumps({waiting.id: {"item": waiting.to_json(), "added": "2026-W47", "fed": None}}, indent=1) + "\n")
+    backlog_before = backlog.read_text()
 
     cfg = load_config(Path("config.yaml"))
-    cfg.sources = {"arxiv": {"enabled": True}}
+    cfg.sources = {"arxiv": {"enabled": True}, "isca": {"enabled": True, "backlog_per_week": 5}}
     with pytest.raises(RuntimeError, match="analysis failed for every item"):
         pipeline.run(cfg, tmp_path)
 
@@ -87,4 +93,5 @@ def test_a_run_whose_analysis_fails_writes_nothing_and_leaves_state_untouched(tm
     assert not (tmp_path / "data").exists()
     assert not (state_dir / "analyses").exists()
     assert seen.read_text() == '{"seen": {}, "isca_volumes": {}, "source_gaps": {}}\n'
-    assert backlog.read_text() == "{}\n"
+    assert backlog.read_text() == backlog_before
+    assert json.loads(backlog.read_text())["isca:waiting"]["fed"] is None

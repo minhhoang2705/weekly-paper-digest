@@ -48,3 +48,43 @@ def test_unparseable_day_keeps_earlier_days():
     with pytest.raises(PartialFailure) as caught:
         fetch_papers(_ctx(httpx.Client(transport=httpx.MockTransport(handler))))
     assert [i.title for i in caught.value.items] == ["Paper 2026-10-03"]
+
+
+@pytest.mark.parametrize("second_day", [
+    httpx.Response(200, json={"error": "rate limit"}),                        # valid JSON, but not a list of entries
+    httpx.Response(200, json=[{"title": "no paper key"}]),                    # entry without "paper"
+    httpx.Response(200, json=[{"paper": {"id": "2610.04000"}}]),              # paper without a title
+    httpx.Response(200, json=[{"paper": {"id": "2610.04000", "title": "T", "publishedAt": "not a date"}}]),
+], ids=["error object", "no paper", "no title", "bad date"])
+def test_unexpected_shape_on_a_later_day_keeps_earlier_days(second_day: httpx.Response):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params["date"] == "2026-10-04":
+            return second_day
+        paper = {"id": "2610.03000", "title": "Paper 2026-10-03", "upvotes": 1}
+        return httpx.Response(200, json=[{"paper": paper}])
+
+    with pytest.raises(PartialFailure) as caught:
+        fetch_papers(_ctx(httpx.Client(transport=httpx.MockTransport(handler))))
+    assert [i.title for i in caught.value.items] == ["Paper 2026-10-03"]
+    assert "2026-10-04" in str(caught.value)
+
+
+def test_a_bad_entry_does_not_leave_half_a_day():
+    def handler(request: httpx.Request) -> httpx.Response:
+        day = request.url.params["date"]
+        if day == "2026-10-04":
+            good = {"paper": {"id": "2610.04000", "title": "Good entry of the failing day"}}
+            return httpx.Response(200, json=[good, {"title": "broken"}])
+        return httpx.Response(200, json=[{"paper": {"id": f"2610.{day[-2:]}000", "title": f"Paper {day}"}}])
+
+    with pytest.raises(PartialFailure) as caught:
+        fetch_papers(_ctx(httpx.Client(transport=httpx.MockTransport(handler))))
+    assert [i.title for i in caught.value.items] == ["Paper 2026-10-03"]
+
+
+def test_unexpected_shape_on_the_first_day_still_fails_the_source():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"error": "rate limit"})
+
+    with pytest.raises(TypeError):
+        fetch_papers(_ctx(httpx.Client(transport=httpx.MockTransport(handler))))
