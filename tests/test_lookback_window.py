@@ -13,8 +13,10 @@ NEXT_MONDAY = datetime(2026, 11, 30, 1, 0, tzinfo=UTC)
 
 
 @pytest.mark.parametrize("delay", [
-    timedelta(0), timedelta(minutes=45), timedelta(days=1), timedelta(days=2),
-], ids=["on time", "45 minutes late", "retry next day", "retry two days later"])
+    timedelta(0), timedelta(minutes=45), timedelta(days=1),
+    timedelta(days=2), timedelta(days=2, minutes=15), timedelta(days=2, hours=6),
+], ids=["on time", "45 minutes late", "retry next day", "retry two days later",
+        "two-day retry, scheduler 15 minutes late", "two-day retry, scheduler 6 hours late"])
 def test_normal_run_window_reaches_back_to_the_previous_run(tmp_path: Path, monkeypatch, delay: timedelta):
     """A late or retried run must start no later than where the previous one ended."""
     now = NEXT_MONDAY + delay
