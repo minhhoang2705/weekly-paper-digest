@@ -1,0 +1,183 @@
+name: Weekly digest
+
+# Replaces the cron job of the old home server. 01:17 UTC is 08:17 Asia/Saigon; the minute is off :00
+# because GitHub delays scheduled runs most at the top of the hour.
+# The schedule fires every day: the guard step skips the run when digests/<ISO week>.md already
+# exists, so the Monday run builds the week and later days only retry a week that failed.
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+    inputs:
+      week:
+        description: "Backfill this ISO week into its digest, e.g. 2026-W48 (empty: build the current week)"
+        required: false
+        type: string
+      dry_run:
+        description: "Crawl and filter only: no LLM calls, nothing is written or pushed"
+        required: false
+        type: boolean
+        default: false
+      force:
+        description: "Rebuild the current week even if its digest exists (replaces it; use week to add to it instead)"
+        required: false
+        type: boolean
+        default: false
+
+# contents: push the digest to main. pages: ask GitHub Pages to rebuild afterwards, because a push made
+# with GITHUB_TOKEN does not start the Pages build by itself.
+permissions:
+  contents: write
+  pages: write
+
+# Never two runs at once: both would write the same files and push to main.
+# A run in progress is not cancelled (it may be half way through paid LLM calls); the next one waits.
+concurrency:
+  group: weekly-digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Plan the run
+        id: plan
+        env:
+          INPUT_WEEK: ${{ inputs.week }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          REF: ${{ github.ref }}
+        run: |
+          # Inputs reach the shell only through env vars, never by pasting them into the script.
+          if [[ "$DRY_RUN" != true && "$REF" != refs/heads/main ]]; then
+            echo "::error::A real run pushes to main, so it must be started from main (this one is $REF). Use dry_run on other branches."
+            exit 1
+          fi
+          args=()
+          if [[ -n "$INPUT_WEEK" ]]; then
+            if [[ ! "$INPUT_WEEK" =~ ^[0-9]{4}-W[0-9]{2}$ ]]; then
+              echo "::error::week must look like 2026-W48"
+              exit 1
+            fi
+            # The label must be a real ISO week: take the Monday it names (Jan 4 is always in week 1)
+            # and check that Monday maps back to the same label. Rejects 2026-W99 and 2025-W53.
+            year="${INPUT_WEEK%-W*}"
+            number=$((10#${INPUT_WEEK#*-W}))
+            jan4_weekday="$(date -u -d "$year-01-04" +%u)"
+            monday="$(date -u -d "$year-01-04 -$((jan4_weekday - 1)) days +$(((number - 1) * 7)) days" +%F 2>/dev/null || true)"
+            if (( number < 1 )) || [[ -z "$monday" || "$(date -u -d "$monday" +%G-W%V)" != "$INPUT_WEEK" ]]; then
+              echo "::error::$INPUT_WEEK is not a real ISO week"
+              exit 1
+            fi
+            week="$INPUT_WEEK"
+            args+=(--week "$week")   # backfill: merges into that week, never replaces it
+          else
+            week="$(TZ=UTC date +%G-W%V)"   # UTC ISO week, same rule as pipeline.iso_week and scripts/run-weekly.sh
+          fi
+          [[ "$DRY_RUN" == true ]] && args+=(--dry-run)
+          echo "week=$week" >> "$GITHUB_OUTPUT"
+          echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
+          echo "Week $week, arguments: ${args[*]:-(none)}"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A dry run never pushes, so it must not leave the write-scoped token in .git/config.
+          persist-credentials: ${{ inputs.dry_run != true }}
+
+      - name: Skip a week that is already built
+        id: guard
+        env:
+          WEEK: ${{ steps.plan.outputs.week }}
+          INPUT_WEEK: ${{ inputs.week }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          if [[ -z "$INPUT_WEEK" && "$DRY_RUN" != true && "$FORCE" != true && -f "digests/$WEEK.md" ]]; then
+            echo "$WEEK already built, nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the Gemini key is configured
+        if: steps.guard.outputs.skip != 'true' && inputs.dry_run != true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [[ -z "$GEMINI_API_KEY" ]]; then
+            echo "::error::The repository secret GEMINI_API_KEY is missing or empty. Add it under Settings > Secrets and variables > Actions, or run with dry_run."
+            exit 1
+          fi
+
+      - name: Install Python
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: Install uv
+        if: steps.guard.outputs.skip != 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        if: steps.guard.outputs.skip != 'true'
+        run: uv sync --frozen
+
+      # A dry run is also allowed from branches other than main, so it gets no secret and no token.
+      # Without GITHUB_TOKEN the GitHub Search source is rate limited to 10 requests/minute and just runs slower.
+      - name: Build the digest (dry run)
+        if: steps.guard.outputs.skip != 'true' && inputs.dry_run == true
+        env:
+          ARGS: ${{ steps.plan.outputs.args }}
+        run: |
+          # ARGS only holds flags and a week label that the plan step validated.
+          read -r -a args <<< "$ARGS"
+          uv run --frozen weekly-digest "${args[@]}"
+
+      - name: Build the digest
+        if: steps.guard.outputs.skip != 'true' && inputs.dry_run != true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # lifts the GitHub Search limit from 10 to 30 requests/minute
+          ARGS: ${{ steps.plan.outputs.args }}
+        run: |
+          # ARGS only holds flags and a week label that the plan step validated.
+          read -r -a args <<< "$ARGS"
+          uv run --frozen weekly-digest "${args[@]}"
+
+      - name: Build the site
+        if: steps.guard.outputs.skip != 'true' && inputs.dry_run != true
+        run: uv run --frozen weekly-site
+
+      - name: Commit and push
+        id: push
+        if: steps.guard.outputs.skip != 'true' && inputs.dry_run != true
+        env:
+          WEEK: ${{ steps.plan.outputs.week }}
+          INPUT_WEEK: ${{ inputs.week }}
+        run: |
+          # Explicit paths only: the old backup folders under state/ must never be staged.
+          git add -- digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json
+          # weekly-site rewrites the feed's lastBuildDate on every run, so that alone is not a change.
+          if git diff --cached --quiet -- . ':(exclude)docs/feed.xml'; then
+            echo "Nothing changed, nothing to commit."
+            git reset --quiet
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "digest: $WEEK${INPUT_WEEK:+ (backfill)}"
+          # main may have moved while the run was going: replay the digest commit on top once.
+          git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Ask GitHub Pages to rebuild
+        if: steps.push.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # No continue-on-error and no --silent: gh prints the response (expect "status": "queued") and, on
+        # an HTTP error, its status and body. A failure fails the job, so it is noticed; the digest is
+        # already pushed at this point. Re-run just this request by hand to recover (see the README).
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

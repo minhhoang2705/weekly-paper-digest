@@ -17,7 +17,8 @@ log = logging.getLogger(__name__)
 
 API = "https://export.arxiv.org/api/query"
 PAGE = 200
-ABS_TERMS = ("speech", "spoken", "voice", "TTS", "ASR")
+# `audio` reaches omni-modal / audio-LLM papers; the local keyword filter still decides.
+ABS_TERMS = ("speech", "spoken", "voice", "TTS", "audio")
 EMPTY_RETRIES = 2
 MIN_INTERVAL = 3.0  # arXiv API etiquette: at most one request every 3 seconds
 
@@ -48,6 +49,7 @@ def _entry_to_item(e) -> Item:
         url=f"https://arxiv.org/abs/{arxiv_id}",
         sources=["arXiv"],
         published=published,
+        found=published,
         authors=[a.name for a in e.get("authors", [])],
         abstract=" ".join(e.summary.split()),
         pdf_url=f"https://arxiv.org/pdf/{arxiv_id}",

@@ -49,6 +49,7 @@ def fetch(ctx: SourceContext) -> list[Item]:
                 url=link,
                 sources=[name],
                 published=published,
+                found=published,
                 authors=[a.get("name") for a in e.get("authors", []) if a.get("name")] or [name],
                 abstract=" ".join(summary.split())[:2000],
                 signals={"publisher": name},

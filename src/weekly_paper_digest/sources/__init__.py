@@ -29,7 +29,7 @@ class SourceContext:
 
 # Sources that honour an explicit since/until window; the others (GitHub and HF trending, ISCA
 # volumes) only know "recent", so they neither backfill nor record gaps.
-WINDOWED_SOURCES = frozenset({"arxiv", "hf_papers", "rss"})
+WINDOWED_SOURCES = frozenset({"arxiv", "hf_papers", "paperswithcode", "rss"})
 # A source that keeps failing must not make every later run crawl an ever-longer window.
 MAX_CATCHUP_DAYS = 60
 
@@ -70,11 +70,12 @@ Fetcher = Callable[[SourceContext], list[Item]]
 
 
 def registry() -> dict[str, Fetcher]:
-    from . import arxiv, github, hf, isca, rss
+    from . import arxiv, github, hf, isca, paperswithcode, rss
 
     return {
         "arxiv": arxiv.fetch,
         "hf_papers": hf.fetch_papers,
+        "paperswithcode": paperswithcode.fetch,
         "hf_models": hf.fetch_models,
         "github": github.fetch,
         "rss": rss.fetch,

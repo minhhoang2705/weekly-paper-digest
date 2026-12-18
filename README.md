@@ -1,6 +1,6 @@
 # weekly-paper-digest
 
-Mỗi tuần tự động quét paper, blog/news, repo và model về **TTS và Voice AI** (TTS, Voice & Duplex, Speech LLM, Speech Understanding; ASR-only và AI agent bị loại) trên arXiv, Hugging Face, GitHub, RSS blog và ISCA Archive. Với 30 ứng viên tốt nhất, tool **đọc full-text** để viết tóm tắt chi tiết bằng tiếng Việt và chấm điểm theo 5 tiêu chí, rồi xếp hạng ra top 10.
+Mỗi tuần tự động quét paper, blog/news, repo và model về **TTS và Voice AI** (TTS, Voice & Duplex, Speech LLM, Speech Understanding; ASR-only và AI agent bị loại) trên arXiv, Hugging Face, Papers with Code, GitHub, RSS blog và ISCA Archive. Với 30 ứng viên tốt nhất, tool **đọc full-text** để viết tóm tắt chi tiết bằng tiếng Việt và chấm điểm theo 5 tiêu chí, rồi xếp hạng ra top 10.
 
 Digest được commit vào [`digests/`](digests/) dưới tên `YYYY-Www.md`. Dữ liệu có cấu trúc nằm ở [`data/`](data/). Web UI xem tại **https://minhhoang2705.github.io/weekly-paper-digest/**.
 
@@ -8,26 +8,32 @@ Digest được commit vào [`digests/`](digests/) dưới tên `YYYY-Www.md`. D
 
 ```mermaid
 flowchart LR
-    S[arXiv · HF Papers · HF Models · GitHub · RSS · ISCA] --> N[dedup + bỏ item đã đăng + keyword filter]
-    N --> F[LLM triage trên abstract: đúng topic? + promise 1-5]
+    S[arXiv · HF Papers · Papers with Code · HF Models · GitHub · RSS · ISCA] --> N[dedup + bỏ item đã đăng + keyword filter]
+    N --> C{đã có phân tích?}
+    C -- có --> T
+    C -- chưa --> F[LLM triage trên abstract: đúng topic? + promise 1-5]
+    B[ISCA backlog: N mục/tuần] --> R
     F --> R[shortlist 30]
     R --> X[full-text: PDF / arXiv HTML / bài gốc / README / model card]
-    X --> W[1 lần đọc: tóm tắt chi tiết + chấm 5 tiêu chí]
+    X --> W[1 lần đọc: tóm tắt chi tiết + chấm 5 tiêu chí → state/analyses/]
     W --> T[top 10 theo điểm có trọng số]
-    T --> D[digests/*.md · data/*.json · state/seen.json]
+    T --> D[digests/*.md · data/*.json · state/]
     D --> UI[weekly-site → docs/ → GitHub Pages]
 ```
 
 | Nguồn | Cách lấy |
 |---|---|
 | arXiv | `eess.AS`, `cs.SD` + các bài có từ khóa speech trong `cs.CL/cs.AI/cs.LG/cs.HC/cs.AR` (retry khi bị HTTP 429, tôn trọng `Retry-After`) |
-| HF Daily Papers | từng ngày trong cửa sổ quét; lấy upvotes và link GitHub làm tín hiệu |
+| HF Daily Papers | từng ngày trong cửa sổ quét; lấy upvotes và link GitHub làm tín hiệu; ngày "found" là ngày được list, ngày "published" là ngày gốc trên arXiv |
+| Papers with Code | mọi paper đăng trong cửa sổ quét (API `paperswithcode.co`), qua keyword filter; thêm tín hiệu repo code chính thức + số sao, HF artifacts, task |
 | HF Models | model trending theo pipeline tag speech, tạo trong vòng 30 ngày |
 | GitHub | repo mới (≤30 ngày) có topic speech và ≥50 sao |
 | RSS | blog của HF, Google, DeepMind, OpenAI, MSR, NVIDIA, AWS, Apple, Daily, ElevenLabs, PyTorch |
-| ISCA Archive | quét mỗi volume hội nghị mới **đúng 1 lần** (ISCA ra bài theo đợt, không theo tuần) |
+| ISCA Archive | quét mỗi volume hội nghị mới **đúng 1 lần** (ISCA ra bài theo đợt, không theo tuần); bài liên quan nhưng trượt shortlist vào backlog |
 
-**Chấm điểm:** mỗi tiêu chí (novelty, credibility, technical, impact, evidence) được chấm 1–5 kèm lý do, **dựa trên full-text**. Trong cùng một lần gọi LLM, model viết phần phân tích trước rồi mới chấm điểm. Điểm tổng là trung bình có trọng số, quy về thang 0–100. Chỉ bước triage (lọc từ vài trăm xuống 30 ứng viên) dùng abstract. Nếu không lấy được full-text, item được chấm trên abstract, có ghi chú trong UI và cảnh báo trong digest. Chi phí LLM tỉ lệ với `shortlist_size`.
+Cửa sổ quét là **10 ngày** (`lookback_days`): một tuần digest cộng 3 ngày gối đầu lên lần chạy trước, vì cửa sổ kết thúc đúng lúc chạy chứ không phải thứ Hai 01:00 UTC. Nhờ vậy lần chạy trễ (cron GitHub lệch giờ) hoặc chạy bù sau 2 ngày, kể cả khi lịch lệch thêm vài chục phút, không bỏ sót paper. Item đã đăng nằm trong `state/seen.json` và phân tích đã trả tiền nằm trong `state/analyses/`, nên phần gối đầu không bị lặp và không tốn thêm lượt phân tích (chỉ một ít lượt triage rẻ cho item chưa từng đăng). HF Models và GitHub vẫn lọc theo ngày tạo ≤30 ngày, nên mỗi item lưu hai ngày: `found` (lúc nguồn list nó trong cửa sổ quét, với HF Models/GitHub là lúc crawl) và `published` (ngày đăng/tạo gốc). UI hiện cả hai khi chúng khác nhau.
+
+**Chấm điểm:** mỗi tiêu chí (novelty, credibility, technical, impact, evidence) được chấm 1–5 kèm lý do, **dựa trên full-text**. Trong cùng một lần gọi LLM, model viết phần phân tích trước rồi mới chấm điểm. Điểm tổng là trung bình có trọng số, quy về thang 0–100. Chỉ bước triage (lọc từ vài trăm xuống 30 ứng viên) dùng abstract. Nếu không lấy được full-text, item được chấm trên abstract, có ghi chú trong UI và cảnh báo trong digest. Chi phí LLM tỉ lệ với `shortlist_size`. Điểm bằng nhau được xếp theo popularity, rồi evidence, rồi id (cố định giữa các lần chạy) và hiển thị là hạng đồng hạng, ví dụ `=1`.
 
 ## Cài đặt
 
@@ -54,28 +60,54 @@ uv run pytest -q
 
 Radar dùng thang 1–5 như lúc chấm điểm. *Ranking score* là điểm tổng có trọng số, thang 0–100.
 
-## Chạy định kỳ bằng cron (trên máy local)
+## Chạy định kỳ bằng GitHub Actions
 
-`scripts/run-weekly.sh` là entrypoint cho cron. Script chạy pipeline, build UI, commit `digests/ data/ docs/ state/`, rồi push lên GitHub. Nếu push lỗi, lần chạy sau sẽ push bù.
+Workflow [`.github/workflows/weekly-digest.yml`](.github/workflows/weekly-digest.yml) thay cron của máy chủ cũ. Nó chạy hoàn toàn trên runner của GitHub, không cần máy nào khác.
 
-Cron gọi script **mỗi ngày lúc 08:00**, nhưng mỗi tuần ISO chỉ build digest **một lần**. Nhờ vậy:
-- Nếu thứ Hai máy tắt, lần chạy tiếp theo sẽ bù.
-- Nếu một lần chạy lỗi, hôm sau script tự thử lại.
+- **Lịch:** `17 1 * * *` (UTC), tức 08:17 Asia/Saigon mỗi ngày (lệch khỏi phút `:00` vì GitHub trễ lịch nhiều nhất ở đầu giờ). Mỗi tuần ISO (tính theo UTC, cùng quy tắc với `iso_week()` trong code) chỉ build digest **một lần**: nếu `digests/<tuần>.md` đã có thì các ngày sau bỏ qua ngay; nếu thứ Hai lỗi thì hôm sau tự thử lại. Lịch cron chỉ chạy khi workflow nằm trên nhánh mặc định `main`.
+- **Các bước:** cài Python (theo `.python-version`) và uv, `uv sync --frozen`, `weekly-digest`, `weekly-site`, rồi commit `digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json` (chỉ các đường dẫn này) bằng tài khoản `github-actions[bot]` và push lên `main`. Các thư mục backup cũ trong `state/` không bao giờ được stage.
+- **Không chạy chồng:** nhóm `concurrency` đảm bảo hai lần chạy không bao giờ song song; job có timeout 90 phút.
+- **Quyền:** `contents: write` để push digest, và `pages: write` để yêu cầu GitHub Pages build lại sau khi push. Lý do: tài liệu GitHub nêu rõ commit push bằng `GITHUB_TOKEN` **không** tự kích hoạt Pages build, nên bước cuối gọi API `POST /pages/builds`. Bước này **làm job đỏ nếu lỗi** (digest đã được push trước đó) để chủ repo biết site chưa cập nhật; nhật ký của bước in phản hồi của GitHub (`"status": "queued"` khi thành công). Ngày hôm sau workflow bỏ qua tuần đã build nên sẽ không tự thử lại: xử lý bằng cách đọc lỗi rồi chạy tay `gh api --method POST repos/minhhoang2705/weekly-paper-digest/pages/builds`.
+- **Dry run:** chạy được từ nhánh bất kỳ; không nhận `GEMINI_API_KEY`, không nhận `GITHUB_TOKEN` và không lưu token ghi trong checkout (nên GitHub Search bị giới hạn 10 request/phút và chạy chậm hơn). Lần chạy thật chỉ chạy được từ `main`.
 
-```cron
-0 8 * * * mkdir -p /home/minhtranh/works/projects/weekly-paper-digest/logs && /home/minhtranh/works/projects/weekly-paper-digest/scripts/run-weekly.sh >> /home/minhtranh/works/projects/weekly-paper-digest/logs/cron.log 2>&1
-@reboot sleep 300 && mkdir -p /home/minhtranh/works/projects/weekly-paper-digest/logs && /home/minhtranh/works/projects/weekly-paper-digest/scripts/run-weekly.sh >> /home/minhtranh/works/projects/weekly-paper-digest/logs/cron.log 2>&1
-```
+### Chuyển từ máy chủ cũ sang Actions (làm đúng thứ tự)
+
+1. **Thêm secret `GEMINI_API_KEY`** (mục dưới) trước khi merge workflow, để lần chạy theo lịch đầu tiên không thiếu khóa.
+2. **Merge PR #2**, rồi kiểm tra PR của workflow (PR #3) đã tự đổi base sang `main`.
+3. **Merge PR #3.** Lịch cron và `workflow_dispatch` chỉ được đăng ký khi workflow nằm trên `main`.
+4. **Chạy thử:** `gh workflow run weekly-digest.yml -f dry_run=true`, đợi xanh và đọc log: các nguồn (đặc biệt `paperswithcode.co`) phải crawl được từ runner. Chưa tốn quota LLM, chưa ghi gì.
+5. **Tắt máy chủ cũ trước khi chạy thật:** xóa hoặc comment **cả hai** dòng crontab (`0 8 * * *` và `@reboot`), hoặc tắt hẳn máy. Nếu hai bên chạy cùng lúc thì trả tiền LLM hai lần và đụng nhau khi push `main`. Máy cũ không cần `git pull` nữa. Bước này phải xong trước thứ Hai đầu tiên mà lịch Actions chạy thật.
+6. **Chạy thật một lần:** `gh workflow run weekly-digest.yml`. Kiểm tra: có commit của `github-actions[bot]` trên `main`; bước "Ask GitHub Pages to rebuild" xanh và in `"status": "queued"`; trang https://minhhoang2705.github.io/weekly-paper-digest/ được cập nhật. Đây là lúc xác nhận khóa dùng được `gemini-3.5-flash-lite` và `gemini-4-neon`.
+7. **Hôm sau** xem lần chạy theo lịch: phải bỏ qua với thông báo `already built`.
+
+### Secret cần thiết
+
+Thêm một lần: **Settings → Secrets and variables → Actions → New repository secret**, tên `GEMINI_API_KEY`, giá trị là khóa Gemini. `GITHUB_TOKEN` do GitHub cấp tự động (dùng cho GitHub Search, hạn mức 30 request/phút). Nếu thiếu `GEMINI_API_KEY`, lần chạy thật sẽ dừng ngay với thông báo rõ ràng (dry run không cần khóa). Khóa không bao giờ được ghi vào file hay log.
+
+### Chạy tay
+
+Tab **Actions → Weekly digest → Run workflow** (chọn nhánh `main`), hoặc bằng CLI:
 
 ```bash
-crontab -l                         # xem lịch
-tail -f logs/cron.log              # xem log
-FORCE=1 scripts/run-weekly.sh      # build lại digest tuần này ngay
+gh workflow run weekly-digest.yml -f dry_run=true     # chỉ crawl + filter, không gọi LLM, không ghi gì
+gh workflow run weekly-digest.yml                     # build tuần hiện tại (bỏ qua nếu đã có digest)
+gh workflow run weekly-digest.yml -f force=true       # build lại tuần hiện tại, thay digest cũ
 ```
+
+### Backfill một tuần bằng workflow
+
+```bash
+gh workflow run weekly-digest.yml -f week=2026-W48 -f dry_run=true   # xem trước
+gh workflow run weekly-digest.yml -f week=2026-W48                   # chạy thật
+```
+
+Input `week` chạy `weekly-digest --week <tuần>`: gộp vào digest của tuần đó theo đúng quy tắc backfill bên dưới (không ghi đè, không bỏ qua dù digest đã có) rồi build site và push. Cần các ngày khác hoặc chỉ một nguồn (`--since`, `--until`, `--only`) thì chạy lệnh local như mục "Backfill" dưới đây.
+
+`scripts/run-weekly.sh` vẫn dùng được để chạy cả quy trình trên máy local (`FORCE=1 scripts/run-weekly.sh` để build lại tuần hiện tại); nó không còn là cron của hệ thống.
 
 ### Nguồn lỗi và crawl bù
 
-Khi một nguồn có cửa sổ ngày bị lỗi (arXiv sau khi đã retry HTTP 429, HF Daily Papers, hoặc từng feed RSS riêng lẻ), lần chạy ghi cửa sổ bị lỡ vào `state/seen.json` (`source_gaps`). Lần chạy sau lùi điểm bắt đầu của đúng nguồn (hoặc đúng feed) đó về mốc bị lỡ (tối đa 60 ngày), bỏ qua các item đã đăng ở digest trước, rồi xóa ghi nhận khi nguồn crawl thành công. Một feed RSS chết lâu ngày không làm các feed khỏe phải quét lùi. Nếu arXiv bị cắt bởi `max_results` khi bài cũ nhất vẫn nằm trong cửa sổ, lần chạy báo lỗi một phần và giữ ghi nhận thay vì coi là đã đủ. GitHub, HF Models và ISCA không có cửa sổ ngày nên không dùng cơ chế này.
+Khi một nguồn có cửa sổ ngày bị lỗi (arXiv sau khi đã retry HTTP 429, HF Daily Papers, Papers with Code, hoặc từng feed RSS riêng lẻ), lần chạy ghi cửa sổ bị lỡ vào `state/seen.json` (`source_gaps`). Lần chạy sau lùi điểm bắt đầu của đúng nguồn (hoặc đúng feed) đó về mốc bị lỡ (tối đa 60 ngày), bỏ qua các item đã đăng ở digest trước, rồi xóa ghi nhận khi nguồn crawl thành công. Một feed RSS chết lâu ngày không làm các feed khỏe phải quét lùi. Nếu arXiv bị cắt bởi `max_results` khi bài cũ nhất vẫn nằm trong cửa sổ, lần chạy báo lỗi một phần và giữ ghi nhận thay vì coi là đã đủ. GitHub, HF Models và ISCA không có cửa sổ ngày nên không dùng cơ chế này.
 
 ### Backfill một tuần hoặc một khoảng ngày theo yêu cầu
 
@@ -88,15 +120,21 @@ uv run weekly-site
 - `--week 2026-W48` lấy đúng cửa sổ của lần chạy cron tuần đó: `2026-11-16T01:00Z → 2026-11-23T01:00Z` (thứ Hai 08:00 Asia/Saigon, 7 ngày). Có thể thay bằng `--since 2026-11-16T01:00 --until 2026-11-23T01:00` (ngày `YYYY-MM-DD` hoặc timestamp ISO; không có múi giờ nghĩa là UTC). Tuần của digest là tuần ISO chứa `--until`, hoặc đúng giá trị `--week`. Nếu chỉ có `--until`, `--since` được tính lùi từ `--until` theo `lookback_days`.
 - `--week` còn phủ cả cửa sổ mà lần chạy cron của tuần đó đã ghi trong `data/<tuần>.json` (đồng hồ cron thường lệch vài giây sau thứ Hai 01:00), nên các gap mà lần chạy đó để lại được xóa. `--since/--until` luôn giữ đúng như đã nhập.
 - Item đã nằm trong **bất kỳ tuần nào khác** (kể cả khi không vào top 10 của tuần đó) bị bỏ qua, vì site chỉ hiển thị bản của tuần mới nhất; tránh trùng hai bản và tránh phân tích lại. Số lượng được ghi ở thống kê `bỏ qua (đã có ở tuần khác)`.
-- Chỉ crawl nguồn có cửa sổ ngày (`arxiv`, `hf_papers`, `rss`); dùng `--only arxiv` để thu hẹp. Repo GitHub, model HF và ISCA không crawl lại.
+- Chỉ crawl nguồn có cửa sổ ngày (`arxiv`, `hf_papers`, `paperswithcode`, `rss`); dùng `--only arxiv` để thu hẹp. Repo GitHub, model HF và ISCA không crawl lại.
 - **Không bao giờ ghi đè.** Nếu `data/<tuần>.json` đã có, các item cũ (kể cả repo, model, ISCA) được giữ nguyên cùng phân tích. Chỉ item mới, chưa có trong tuần, được triage và phân tích. Sau đó toàn bộ được xếp hạng lại; `digests/<tuần>.md` được dựng lại với đúng model và trọng số của tuần đó; `state/seen.json` chỉ được thêm các mục top mới (không xóa mục nào đã đăng); thống kê crawl của nguồn vừa quét được thay bằng số mới, số item triage/phân tích được cộng thêm, các số còn lại của phễu giữ nguyên. Chạy lại cùng lệnh không làm phình số liệu. Nếu có digest mà thiếu file data thì lệnh dừng.
 - Backfill không bao giờ ghi `source_gaps`; nó chỉ xóa gap mà cửa sổ của nó phủ trọn.
 - Lệnh không tự commit; xem lại `git diff` rồi commit `digests state data docs`.
 
-`GITHUB_TOKEN` được lấy tự động qua `gh auth token` (máy này đã đăng nhập `gh`), nên GitHub Search API dùng hạn mức 30 request/phút. Nếu cần, có thể ghi đè bằng biến trong `.env`.
+Chạy local: đặt `GITHUB_TOKEN` trong `.env` (hoặc để `scripts/run-weekly.sh` lấy từ `gh auth token`) để GitHub Search API dùng hạn mức 30 request/phút thay vì 10.
 
 ## Tùy chỉnh
 
 Mọi tham số nằm trong [`config.yaml`](config.yaml): cửa sổ quét, `top_k`, trọng số, mô tả topic, keyword, model Gemini cho từng bước, danh sách RSS và bật/tắt từng nguồn.
 
-`state/seen.json` ghi lại các item đã đăng để tuần sau không lặp. Chạy lại trong **cùng tuần** sẽ tạo lại digest của tuần đó, không loại các item nó đã chọn.
+Thư mục `state/` (được commit):
+
+- `seen.json`: các item đã đăng để tuần sau không lặp, kèm `source_gaps` để crawl bù. Chạy lại trong **cùng tuần** sẽ thay toàn bộ danh sách đã đăng của tuần đó bằng top mới; backfill chỉ thêm vào, không xóa mục cũ.
+- `analyses/`: mỗi phân tích full-text đã trả tiền, theo id item. Item quay lại tuần sau (ví dụ repo/model còn trong cửa sổ 30 ngày) dùng lại phân tích và điểm cũ, không tốn thêm, không chiếm chỗ shortlist, và vẫn có thể vào top. Chạy lại cùng tuần cũng dùng lại phân tích của tuần đó. Muốn chấm lại một item thì xóa file của nó.
+- `isca_backlog.json`: bài ISCA đúng topic nhưng trượt shortlist. Mỗi tuần, `isca.backlog_per_week` bài có promise cao nhất được đưa lại vào vòng shortlist, mỗi bài một lần.
+
+Model HF và repo GitHub của cùng một project được gộp khi trùng tên repo và owner liên quan (`oruk` / `Oruk-AI`) hoặc model card link đúng repo đó.

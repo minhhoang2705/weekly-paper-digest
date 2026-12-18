@@ -33,7 +33,7 @@ def test_volume_rescanned_on_same_week_rerun_but_not_later(tmp_path):
     state = State.load(path)
     _new_volumes(_ctx(state, "2026-W40"))
     state.scanned_isca.update({"interspeech_2026": "2026-W40", "ssw_2026": "2026-W40"})
-    state.save()
+    state.save("2026-W40")
 
     assert _new_volumes(_ctx(State.load(path), "2026-W40")) == ["interspeech_2026", "ssw_2026"]
     assert _new_volumes(_ctx(State.load(path), "2026-W41")) == []

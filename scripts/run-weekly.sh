@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cron entrypoint. Cron fires daily; this builds the current ISO week's digest only once,
+# Local entrypoint (the scheduled run is .github/workflows/weekly-digest.yml). It builds the current ISO week's digest only once,
 # so a Monday missed because the machine was off is caught up on the next run.
 # A failed run leaves no digest, so the next day's run retries automatically.
 #   FORCE=1 scripts/run-weekly.sh   rebuild this week's digest anyway
@@ -7,7 +7,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-export PATH="$HOME/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin"
+# Append, never replace: a CI runner or a dev shell already has uv and gh on PATH.
+export PATH="$PATH:$HOME/.local/bin:/home/linuxbrew/.linuxbrew/bin"
 
 mkdir -p logs
 exec 9>logs/.lock
@@ -33,7 +34,8 @@ echo "=== $(date -Is) building $WEEK"
 uv run --frozen weekly-digest
 uv run --frozen weekly-site      # static UI in docs/, served by GitHub Pages
 
-git add digests state data docs
+# Explicit paths, same as the workflow: a stray folder under state/ must never be committed.
+git add -- digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json
 if ! git diff --cached --quiet; then
   git commit -q -m "digest: $WEEK"
 fi

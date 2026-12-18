@@ -9,7 +9,7 @@ from .config import Config
 from .http import make_client
 from .llm import LLM
 from .models import Item, title_key
-from .ranking import dedupe, shortlist, top_k
+from .ranking import dedupe, shortlist, top_k, weighted_total
 from .render import render
 from .sources import WINDOWED_SOURCES, PartialFailure, SourceContext, catch_up_start, registry, settle_gap
 from .stages import analyze, triage
@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 # before that instant, so --week reproduces the window of the real run.
 WEEKLY_RUN_HOUR_UTC = 1
 # Sources whose failed window is remembered as a whole; rss tracks its gaps per feed instead.
-GAP_TRACKED_SOURCES = frozenset({"arxiv", "hf_papers"})
+GAP_TRACKED_SOURCES = frozenset({"arxiv", "hf_papers", "paperswithcode"})
 
 
 @dataclass
@@ -181,17 +181,49 @@ def run(
         if llm is None:
             return RunResult(week, None, stats, warnings, items)
 
-        relevant, triage_warnings = triage(llm, cfg, items)
+        fed: list[Item] = []
+        if not backfill:
+            isca = cfg.source("isca") or {}
+            crawled = {i.id for i in items}
+            # Backlog items were triaged in an earlier week: drop those whose topic left the config.
+            fed = [i for i in state.feed_backlog(week, isca.get("backlog_per_week", 0))
+                   if i.topic in cfg.topics and not state.is_seen(i, week) and i.id not in crawled]
+            stats["ISCA backlog đưa vào"] = len(fed)
+
+        # Analyses are paid once per item. One from an earlier week rides along outside the
+        # shortlist (no cost, stable score); one from an earlier run of THIS week keeps competing
+        # for its shortlist slot, so a rerun reproduces the shortlist instead of buying more.
+        score_weights = (previous or {}).get("weights", cfg.weights) if backfill else cfg.weights
+        cached = [i for i in items + fed if state.reuse_analysis(i, cfg.topics)]
+        for item in cached:
+            item.total = weighted_total(item.scores, score_weights)
+        carried = [i for i in cached if i.analyzed_week != week]
+        this_week = [i for i in cached if i.analyzed_week == week]
+        if not backfill or carried:
+            stats["dùng lại phân tích tuần trước"] = len(carried)
+
+        relevant, triage_warnings = triage(llm, cfg, [i for i in items if not i.scores])
         warnings += triage_warnings
         stats["LLM triage: liên quan"] = len(relevant)
-        short = shortlist(relevant, cfg.shortlist_size)
-        scored = analyze(llm, cfg, client, short)
-        stats["phân tích + chấm điểm full-text"] = sum(i.fulltext for i in scored)
-        if len(scored) < len(short):
-            warnings.append(f"{len(short) - len(scored)} mục phân tích thất bại (lỗi LLM).")
-        no_fulltext = [i.title for i in scored if not i.fulltext]
+        short = shortlist(relevant + [i for i in fed if not i.scores] + this_week, cfg.shortlist_size)
+        reused = [i for i in short if i.scores]
+        pending = [i for i in short if not i.scores]
+        analyzed = analyze(llm, cfg, client, pending)
+        for item in analyzed:
+            item.analyzed_week = week
+            state.store_analysis(item)
+        stats["phân tích + chấm điểm full-text"] = sum(i.fulltext for i in analyzed + reused)
+        if len(analyzed) < len(pending):
+            warnings.append(f"{len(pending) - len(analyzed)} mục phân tích thất bại (lỗi LLM).")
+        no_fulltext = [i.title for i in analyzed + reused if not i.fulltext]
         if no_fulltext:
             warnings.append(f"Chấm điểm trên abstract vì không lấy được full-text: {'; '.join(no_fulltext)}")
+        if not backfill:
+            # Relevant ISCA papers that missed the shortlist wait for a later week (volumes are scanned once).
+            shortlisted = {i.id for i in short}
+            state.add_backlog([i for i in relevant if "ISCA Archive" in i.sources and i.id not in shortlisted], week)
+            stats["ISCA backlog còn chờ"] = sum(e["fed"] is None for e in state.backlog.values())
+        scored = reused + analyzed + carried
         render_cfg = cfg
         if previous:
             # Re-rank old and new rows together; the stored rows themselves are kept untouched.
@@ -215,6 +247,6 @@ def run(
     digest.parent.mkdir(parents=True, exist_ok=True)
     digest.write_text(render(render_cfg, week, since, window_end, top, stats, warnings), encoding="utf-8")
     save_run(data_path, cfg, week, since, window_end, scored, top, stats, warnings, kept=previous)
-    state.mark_published(top, week)
-    state.save()
+    state.mark_published(top, week, replace=not backfill)
+    state.save(None if backfill else week)
     return RunResult(week, digest, stats, warnings, top)

@@ -1,6 +1,10 @@
 # Weekly speech paper digest — all tunables live here.
 
-lookback_days: 14          # crawl window for time-based sources
+# Crawl window for time-based sources. A digest week is 7 days; the extra 3 days overlap the previous
+# run so a late cron or a retried day (the window ends "now", not at Monday 01:00 UTC) leaves no gap:
+# a retry two days late still has about a day to spare for the scheduler's own delay.
+# Overlapping papers are not repeated: published ones are in state/seen.json, analysed ones in state/analyses/.
+lookback_days: 10
 top_k: 10                 # items in the digest
 shortlist_size: 30        # candidates whose FULL TEXT is read, analyzed and scored (cost scales with this)
 language: "tiếng Việt (giữ nguyên thuật ngữ kỹ thuật tiếng Anh)"
@@ -104,9 +108,14 @@ sources:
     max_results: 1500
   hf_papers:
     enabled: true
+  paperswithcode:
+    enabled: true
+    # Every paper published in the window (~250/week), then the speech keyword filter.
+    # Adds official code repo + stars, Hugging Face artifacts and task tags as signals.
+    page_size: 500
   hf_models:
     enabled: true
-    pipeline_tags: [automatic-speech-recognition, text-to-speech, audio-text-to-text, audio-to-audio]
+    pipeline_tags: [text-to-speech, audio-text-to-text, audio-to-audio]
     per_tag: 20
     min_likes: 20
     created_within_days: 30
@@ -136,10 +145,13 @@ sources:
     # Keyword-matched titles per scan (abstract page fetched for each). High enough to cover
     # a whole Interspeech volume, so selection is left to LLM triage, not archive order.
     max_candidates: 1500
+    # Relevant ISCA papers that miss the shortlist wait in state/isca_backlog.json; this many
+    # (highest triage promise first) re-enter the shortlist competition each week, once each.
+    backlog_per_week: 10
 
 # Static web UI (built into docs/ for GitHub Pages).
 site:
   title: Research Monitor
   subtitle: personal intelligence
-  schedule_label: "weekly · cron 08:00"
+  schedule_label: "weekly · Mon 08:17 GMT+7"
   repo_url: https://github.com/minhhoang2705/weekly-paper-digest

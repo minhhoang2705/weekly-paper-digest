@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, fields
 from datetime import datetime
 from pathlib import Path
 
@@ -25,11 +24,7 @@ def save_run(
     """Write a week's run. `kept` is that week's earlier run when merging a backfill into it: its
     rows are retained verbatim (analyses included) and only re-ranked together with `scored`."""
     ranks = {item.id: n for n, item in enumerate(top, 1)}
-    items = []
-    for item in scored:
-        row = asdict(item)
-        row["published"] = item.published.isoformat() if item.published else None
-        items.append(row)
+    items = [item.to_json() for item in scored]
     items += [dict(row) for row in (kept or {}).get("items", [])]
     for row in items:
         row["rank"] = ranks.get(row["id"])
@@ -60,10 +55,7 @@ def load_week(path: Path) -> dict | None:
 
 def item_from_row(row: dict) -> Item:
     """Rebuild an Item from a stored row (ranking and the Markdown digest need real Items)."""
-    known = {f.name for f in fields(Item)}
-    data = {k: v for k, v in row.items() if k in known}
-    data["published"] = datetime.fromisoformat(row["published"]) if row.get("published") else None
-    return Item(**data)
+    return Item.from_json(row)
 
 
 def other_weeks_items(data_dir: Path, week: str) -> tuple[set[str], set[str]]:

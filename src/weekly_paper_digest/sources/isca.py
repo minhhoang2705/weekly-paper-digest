@@ -69,7 +69,7 @@ def fetch(ctx: SourceContext) -> list[Item]:
                 title=title,
                 url=url,
                 sources=["ISCA Archive"],
-                published=ctx.now,
+                found=ctx.now,   # the archive only states the year; the scan is when it reached us
                 authors=[a.strip() for a in authors.split(",") if a.strip()],
                 abstract=_text(abstract.group(1)) if abstract else "",
                 pdf_url=meta.get("citation_pdf_url"),

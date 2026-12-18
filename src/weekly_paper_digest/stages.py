@@ -207,6 +207,8 @@ def _analysis_system(cfg: Config) -> str:
         "  * method: ~1,300-1,700 characters (concrete architecture, objectives, key formulas; skip minor boilerplate).\n"
         "  * setup: ~600-850 characters (datasets, baselines, metrics, compute/usage concisely).\n"
         "  * results: 4-6 short bullets (~900-1,200 characters total), headline numbers and baselines only.\n"
+        "- Write formulas as LaTeX inside $...$ (inline) or $$...$$ (display), no space just inside the dollars; "
+        "in the JSON output every LaTeX backslash must be escaped exactly once (\\\\frac, not \\frac or \\\\\\\\frac).\n"
         f"Scoring:\n{RUBRIC}"
     )
 
@@ -214,7 +216,7 @@ def _analysis_system(cfg: Config) -> str:
 def analyze(llm: LLM, cfg: Config, client: httpx.Client, items: list[Item]) -> list[Item]:
     """Read each shortlisted item's full text once; produce both its detailed summary and its 5 scores.
 
-    Ranking therefore reflects the full document. Items whose analysis fails are dropped (and reported).
+    Ranking therefore reflects the full document. Items whose analysis fails are dropped (and reported); if every one fails the run stops.
     """
     system = _analysis_system(cfg)
 
@@ -259,4 +261,9 @@ def analyze(llm: LLM, cfg: Config, client: httpx.Client, items: list[Item]) -> l
         return item
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        return [i for i in pool.map(run, items) if i is not None]
+        analyzed = [i for i in pool.map(run, items) if i is not None]
+    if items and not analyzed:
+        # Nothing analysed at all (wrong model access, quota, outage): fail rather than publish a
+        # digest without scores, which would also mark the week built and prune the ISCA backlog.
+        raise RuntimeError("analysis failed for every item; see log for the LLM error")
+    return analyzed

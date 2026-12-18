@@ -13,7 +13,7 @@ SEARCH_API = "https://api.github.com/search/repositories"
 
 
 def fetch(ctx: SourceContext) -> list[Item]:
-    """Recently created, already-popular speech repos (one search per topic)."""
+    """Recently created, already-popular speech repos (one search per topic); `found` is this crawl."""
     src = ctx.cfg.source("github")
     created_after = (ctx.now - timedelta(days=src["created_within_days"])).date().isoformat()
     # Search API: 30 req/min with a token, 10 without.
@@ -37,6 +37,7 @@ def fetch(ctx: SourceContext) -> list[Item]:
                 url=r["html_url"],
                 sources=["GitHub"],
                 published=datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")),
+                found=ctx.now,
                 authors=[r["owner"]["login"]],
                 abstract=r.get("description") or "",
                 code_url=r["html_url"],
