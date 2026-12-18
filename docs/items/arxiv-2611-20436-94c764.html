@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="7b441304">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning from Distribution: Rethinking One-Hot Supervision for ASR and QA in Speech Language Models · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W51</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · MON 08:17 GMT+7</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">390</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">12</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W51</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">390</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">12</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-speech-llm" href="../feed.html?topic=Speech%20LLM">Speech LLM</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">Learning from Distribution: Rethinking One-Hot Supervision for ASR and QA in Speech Language Models</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Nov 16, 2026</time></span>
+</div>
+        <div class="byline-authors">Yujie Guo, Hongjie Chen, Jiaming Zhou, Jian Kang, Jie Li, Yongxiang Li, Yong Qin</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2611.20436" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2611.20436" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2611-20436-94c764">
+    <div class="article-tags">
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=LibriSpeech">LibriSpeech</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=Emilia">Emilia</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2611-20436-94c764" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2611-20436-94c764" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2611-20436-94c764" data-compare-title="Learning from Distribution: Rethinking One-Hot Supervision for ASR and QA in Speech Language Models" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2611-20436-94c764">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{guo2026learning,\n  title={{Learning from Distribution: Rethinking One-Hot Supervision for ASR and QA in Speech Language Models}},\n  author={Yujie Guo and Hongjie Chen and Jiaming Zhou and Jian Kang and Jie Li and Yongxiang Li and Yong Qin},\n  year={2026},\n  eprint={2611.20436},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2611.20436}\n}", "brief": "**Learning from Distribution: Rethinking One-Hot Supervision for ASR and QA in Speech Language Models** (`Speech LLM`, 50.0/100, 2026-W48)\n\u003e B\u00e0i b\u00e1o ph\u00e2n t\u00edch xung \u0111\u1ed9t ASR\u2013QA trong Speech Language Models (SLMs) t\u1eeb g\u00f3c \u0111\u1ed9 t\u01b0\u01a1ng t\u00e1c gi\u1eefa \u00e1nh x\u1ea1 input\u2013output (ASR g\u1ea7n nh\u01b0 1-1, QA l\u00e0 1-nhi\u1ec1u) v\u00e0 gi\u00e1m s\u00e1t one-hot cross-entropy (CE), ch\u1ec9 ra hi\u1ec7u \u1ee9ng b\u1ea5t \u0111\u1ed1i x\u1ee9ng t\u00e1c v\u1ee5 r\u00f5 r\u1ec7t. Nh\u00f3m t\u00e1c gi\u1ea3 \u0111\u1ec1 xu\u1ea5t Learning from Distribution (LFD) d\u00f9ng tail-aware top-k forward KL t\u1eeb text LLM \u0111\u00f3ng b\u0103ng, gi\u00fap c\u1ea3i thi\u1ec7n \u0111\u1ed3ng th\u1eddi ASR v\u00e0 QA ngay c\u1ea3 khi ch\u1ec9 hu\u1ea5n luy\u1ec7n b\u1eb1ng d\u1eef li\u1ec7u ASR v\u00e0 d\u01b0\u1edbi full-parameter fine-tuning.\n- G\u00f3c nh\u00ecn \u00e1nh x\u1ea1 1-1 vs 1-nhi\u1ec1u s\u1eafc b\u00e9n\n- B\u1ea3o to\u00e0n QA m\u1ea1nh khi ch\u1ec9 hu\u1ea5n luy\u1ec7n ASR\n- Hi\u1ec7u qu\u1ea3 \u1edf k=1, gi\u1ea3m m\u1ea1nh l\u01b0u tr\u1eef offline\n[Source](https://arxiv.org/abs/2611.20436) \u00b7 [PDF](https://arxiv.org/pdf/2611.20436) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2611-20436-94c764.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 50.0 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">50.0</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>Bài báo phân tích xung đột ASR–QA trong Speech Language Models (SLMs) từ góc độ tương tác giữa ánh xạ input–output (ASR gần như 1-1, QA là 1-nhiều) và giám sát one-hot cross-entropy (CE), chỉ ra hiệu ứng bất đối xứng tác vụ rõ rệt. Nhóm tác giả đề xuất <strong>Learning from Distribution (LFD)</strong> dùng tail-aware top-<span class="math inline">k</span> forward KL từ text LLM đóng băng, giúp cải thiện đồng thời ASR và QA ngay cả khi chỉ huấn luyện bằng dữ liệu ASR và dưới full-parameter fine-tuning.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Speech language models (SLMs) exhibit strong capabilities in automatic speech recognition (ASR) and general-purpose speech understanding, yet ASR-specific training often degrades spoken question answering (QA) performance. We revisit this conflict from the perspective of task-specific input--output mappings and one-hot supervision. Our findings reveal pronounced task-asymmetric effects: ASR-only training severely limits QA capability, whereas QA-only training retains reasonable ASR performance. We hypothesize that the relatively deterministic mapping of ASR, combined with single-reference supervision, biases models toward transcription-specific behavior. Motivated by this perspective, we advocate broadening ASR learning objectives while preserving recognition accuracy. We propose Learning from Distribution (LFD), which aligns speech-conditioned predictions with the conditional output distributions of a pretrained text LLM. Extensive experiments demonstrate that LFD improves both ASR and QA performance, exhibits superior data efficiency, and remains effective under full-parameter fine-tuning. CoT-ASR further supports the broader applicability of our proposed supervision principle.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Nov 23, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Chuyên biệt hóa SLMs cho ASR thường làm suy giảm nghiêm trọng năng lực spoken QA. Các nghiên cứu trước chủ yếu quy nguyên nhân cho catastrophic forgetting và cross-modal misalignment. Nhóm tác giả lập luận rằng tương tác giữa ánh xạ tất định 1-1 của ASR và mục tiêu one-hot CE là yếu tố cốt lõi: việc liên tục ép xác suất vào một reference token duy nhất khiến mô hình bị thiên lệch sang hành vi chép lời (transcription-specific bias), trong khi dữ liệu QA đa dạng tự nhiên xấp xỉ được phân phối đầu ra.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Tác giả đề xuất mở rộng mục tiêu giám sát cho ASR vượt ra ngoài nhãn đơn (single-reference) mà vẫn giữ độ chính xác nhận dạng, hiện thực hóa qua <strong>Learning from Distribution (LFD)</strong> và kiểm chứng thêm bằng <strong>CoT-ASR</strong>. Trong LFD, một text LLM đóng băng (teacher) nhận prompt chứa <code>&lt;transcription&gt;</code> còn SLM (student) nhận <code>&lt;speech&gt;</code> với cùng ngữ cảnh; với ASR, prompt yêu cầu lặp lại nguyên văn (<code>Repeat the following content verbatim...</code>) với đầu ra <code>&lt;think&gt;&lt;/think&gt; &lt;transcription&gt;</code>, còn QA có đầu ra <code>&lt;think&gt;CoT&lt;/think&gt; Response.</code>. Áp dụng teacher forcing trên cùng chuỗi đích <span class="math inline">Y^*</span>, phân phối token của teacher và student là <span class="math inline">q_t = p_T(\cdot \mid C_{\text{text}}, y^*_{&lt;t})</span> và <span class="math inline">p_{\phi,t} = p_\phi(\cdot \mid X, I, y^*_{&lt;t})</span>. Thay vì tối ưu full-vocabulary forward KL <span class="math inline">\mathcal{L}_{\text{full}} = \frac{1}{T}\sum_{t=1}^T D_{\text{KL}}(q_t \parallel p_{\phi,t})</span> vốn tốn bộ nhớ lưu trữ, hoặc cắt cụt ngây thơ (vốn suy biến thành scaled CE khi <span class="math inline">k=1</span>), LFD dùng <strong>Tail-Aware Top-<span class="math inline">k</span> KL</strong>: giữ lại tập top-<span class="math inline">k</span> token <span class="math inline">S_t^k</span> có xác suất teacher cao nhất và gộp phần xác suất dư vào đuôi <span class="math inline">q_t^{\text{tail}} = 1 - \sum_{v\in S_t^k} q_t(v)</span>, <span class="math inline">p_{\phi,t}^{\text{tail}} = 1 - \sum_{v\in S_t^k} p_{\phi,t}(v)</span>, với hàm mất mát <span class="math inline">\mathcal{L}_{\text{LFD}} = \frac{1}{T}\sum_{t=1}^T [\sum_{v\in S_t^k} q_t(v)\log\frac{q_t(v)}{p_{\phi,t}(v)} + q_t^{\text{tail}}\log\frac{q_t^{\text{tail}}}{p_{\phi,t}^{\text{tail}}}]</span>. Ngay ở <span class="math inline">k=1</span>, hàm này vẫn giữ độ tin cậy top-1 và khối lượng xác suất đuôi của teacher thay vì quy về hard label. Ngoài ra, <strong>CoT-ASR</strong> mở rộng không gian sinh qua bước suy luận trung gian trước khi chép lời.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Kiến trúc SLM gồm speech encoder <strong>Whisper-large-v3</strong>, một modality adapter (chi tiết kiến trúc adapter: Không được nêu trong tài liệu) và <strong>Qwen3-4B</strong> LLM; teacher đóng băng là Qwen3-4B. Dữ liệu huấn luyện gồm 8,000 giờ tiếng Anh từ <strong>Emilia</strong> (khảo sát scaling ở 2k, 4k, 6k, 8k giờ): ASR dùng transcript gốc, QA được sinh từ transcript bằng Qwen3-4B. Thí nghiệm chính chỉ tối ưu modality adapter trong 1 epoch, lr <span class="math inline">1\times 10^{-4}</span>, cosine scheduler, mặc định <span class="math inline">k=256</span> (ablation <span class="math inline">k\in\{1,16,64,256\}</span>); full-parameter fine-tuning khởi tạo từ mô hình adapter-only LFD (<span class="math inline">k=1</span>) và dùng <span class="math inline">k=1</span>. Baseline là CE-ASR và CE-QA cùng dữ liệu/kiến trúc. Đánh giá ASR trên <strong>LibriSpeech</strong> (<code>test-clean</code>, <code>test-other</code>, WER %) và QA trên <strong>TELEVAL</strong> tiếng Anh (<code>LlamaQA-en</code> 300, <code>TriviaQA-en</code> 837, <code>WebQ-en</code> 1,938 mẫu; tổng 3,075 mẫu, ACC % qua string matching). Tài nguyên tính toán: Không được nêu trong tài liệu.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>Adapter-only (8k giờ, Bảng 1):</strong> Trên ASR-only, LFD-ASR giảm WER từ 6.89% (CE-ASR: 4.83% clean / 8.96% other) xuống <strong>6.57%</strong> (4.51% / 8.63%) và tăng QA ACC từ <strong>2.44%</strong> lên <strong>40.20%</strong> mà không dùng dữ liệu QA. Trên QA-only, LFD-QA cải thiện cả WER (7.20% vs 8.23%) lẫn QA ACC (43.93% vs 43.35%).</li>
+<li><strong>Hiệu quả dữ liệu (Bảng 2, 2k–8k giờ):</strong> Ở mức 2k giờ, CE-ASR và CE-QA đều thất bại căn chỉnh (WER 113.89% và 123.91%; QA 0.52% và 0.91%), trong khi LFD-ASR đạt <strong>9.79% WER / 35.90% QA</strong> và LFD-QA đạt <strong>13.68% WER / 38.11% QA</strong>. Tăng dữ liệu CE-ASR lên 8k giờ không cải thiện được QA (vẫn 2.44%).</li>
+<li><strong>Phân tích entropy (Bảng 3 &amp; 6):</strong> CE-ASR bị sụp đổ entropy về 0.25 trên cả ASR và QA (chỉ chép lời cho đầu vào QA). Ngược lại, LFD-ASR duy trì phân tách entropy 0.20 (ASR) vs 0.48 (QA) và LFD-QA là 0.15 vs 0.60, tương đồng với Qwen3-4B gốc (0.04 ASR vs 0.58–0.67 QA).</li>
+<li><strong>Độ bền với top-<span class="math inline">k</span> (Hình 3, Bảng 8):</strong> LFD ít nhạy với <span class="math inline">k\in\{1,16,64,256\}</span>; ngay cả <span class="math inline">k=1</span> đạt <strong>6.53% WER / 40.49% QA</strong> (ASR-only) và <strong>7.25% WER / 43.67% QA</strong> (QA-only), còn <span class="math inline">k=16</span> đạt đỉnh QA lần lượt là <strong>41.30%</strong> và <strong>44.78%</strong>.</li>
+<li><strong>Full-parameter fine-tuning (<span class="math inline">k=1</span>, Bảng 4):</strong> Từ khởi tạo C0 (6.53% WER / 40.49% QA), CE-ASR (C1) giảm WER xuống 5.52% nhưng làm sập QA còn <strong>1.89%</strong>; LFD-ASR (C2) đạt WER tương đương (<strong>5.57%</strong>) đồng thời tăng QA lên <strong>42.93%</strong>. Trên QA-only, LFD (D2) vượt CE (D1) cả WER (6.48% vs 6.76%) lẫn QA (45.33% vs 44.91%).</li>
+<li><strong>Kiểm chứng CoT-ASR (Bảng 5):</strong> Từ Base Model (7.57% WER / 42.86% QA), full-parameter fine-tuning chỉ với CoT-ASR giảm WER xuống <strong>7.38%</strong> và bảo toàn QA ở <strong>42.54%</strong> (so với CoT-QA: 7.42% WER / 42.67% QA).</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Thí nghiệm chỉ thực hiện trên một kiến trúc SLM duy nhất (Whisper-large-v3 + Qwen3-4B) và giới hạn ở tiếng Anh cho hai tác vụ ASR (LibriSpeech) và factoid QA (TELEVAL). Bài báo không so sánh thực nghiệm với các phương pháp giảm thiểu xung đột khác (như BLSP-KD, DiVA, SALAD, replay hay model merging), cũng không có ablation so với truncated top-<span class="math inline">k</span> KL thông thường. Chi tiết kiến trúc adapter, cách xây dựng dữ liệu CoT-ASR, chi phí tính toán và mã nguồn/trọng số đều không được công bố.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Với kỹ sư xây dựng SLM, kết quả chứng minh suy giảm năng lực QA khi fine-tune ASR không phải hệ quả tất yếu của dữ liệu ASR mà chịu chi phối mạnh bởi one-hot CE. Thay CE bằng tail-aware top-<span class="math inline">k</span> forward KL từ chính text LLM backbone — thậm chí chỉ cần lưu <span class="math inline">k=1</span> (top-1 confidence và tail mass) cho offline distillation — giúp vừa tăng mạnh hiệu quả dữ liệu vừa bảo toàn năng lực QA ngay cả khi full-parameter fine-tuning chỉ bằng dữ liệu ASR.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2611-20436-94c764">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W44</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">60.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-29164-2d7d24.html">XingChen-UniFE: A Unified Generative Speech Front-End via Complementary Acoustic-Semantic Modeling</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Jian Kang +2</span>
+              <span class="reason-pill">Emilia</span>
+              <span class="reason-pill">LibriSpeech</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-29164-2d7d24" data-compare-title="XingChen-UniFE: A Unified Generative Speech Front-End via Complementary Acoustic-Semantic Modeling" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W48</span>
+<span class="topic-label topic-fg-speech-understanding">Speech Understanding</span>            <span class="related-score num">68.8</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-26000-76384a.html">Xing-Audio-NVVASR: Scaling and Refining Supervision for Joint Recognition of Speech and Non-Verbal Vocalizations</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Hongjie Chen +3</span>
+              <span class="reason-pill">Emilia</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-26000-76384a" data-compare-title="Xing-Audio-NVVASR: Scaling and Refining Supervision for Joint Recognition of Speech and Non-Verbal Vocalizations" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W50</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">50.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-01443-c7e3a6.html">Depth-Wise Reasoning Trajectory Alignment for Extending Large Language Models to Speech</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Emilia</span>
+              <span class="reason-pill">LibriSpeech</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-01443-c7e3a6" data-compare-title="Depth-Wise Reasoning Trajectory Alignment for Extending Large Language Models to Speech" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W41</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-01492-b208e5.html">Q-SPT: Learnable Query-Based Compression for Low-Frame-Rate Speech Tokenization</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Emilia</span>
+              <span class="reason-pill">LibriSpeech</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-01492-b208e5" data-compare-title="Q-SPT: Learnable Query-Based Compression for Low-Frame-Rate Speech Tokenization" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W41</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">70.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-01695-7285d2.html">Teaching LLMs to Hear Who Spoke What: Metadata-Supervised Pretraining for Encoder-Free Speech-LLMs</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Emilia</span>
+              <span class="reason-pill">LibriSpeech</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-01695-7285d2" data-compare-title="Teaching LLMs to Hear Who Spoke What: Metadata-Supervised Pretraining for Encoder-Free Speech-LLMs" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W48">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/hf-model-liquidai-d1-omni-2b-gguf-ccb745.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W48</span>
+            <span class="pager-title">LiquidAI/d1-Omni-2B-GGUF</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2611-24094-50797b.html">
+            <span class="pager-dir">Next in 2026-W48<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">21Codec: Decoder-side Speaker Control for Text-to-Speech</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">50.0</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="212.5" cy="120.94" r="3.5"/><circle class="radar-dot" cx="192.45" cy="182.66" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Góc nhìn giải thích xung đột ASR–QA qua ánh xạ 1-1 vs 1-nhiều kết hợp one-hot CE và phân tích entropy là mới mẻ, nhưng kỹ thuật cốt lõi (cross-modal KL distillation và tail-aware top-k KL) dựa trên các phương pháp đã có.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 3/5: Thiết kế thí nghiệm đối chứng rõ ràng (cô lập hàm mất mát, khảo sát scaling, entropy, top-k, full-parameter FT và CoT-ASR), nhưng thiếu chi tiết kiến trúc modality adapter, cách tạo dữ liệu CoT-ASR và chi phí tính toán.</title>Technical <tspan class="radar-value">3</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 3/5: Số liệu đối chứng với CE rất thuyết phục qua nhiều quy mô dữ liệu và chế độ huấn luyện, nhưng chỉ thử trên một cặp encoder-LLM tiếng Anh, chưa so với các baseline distillation/chống quên khác và chưa có ablation với truncated top-k KL.</title>Evidence <tspan class="radar-value">3</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Phát hiện tail-aware LFD với k=1 bảo toàn QA khi chỉ huấn luyện ASR rất thiết thực cho huấn luyện SLM, nhưng bị giới hạn tối đa ở mức 3 do chưa có mã nguồn/trọng số công khai hay bằng chứng triển khai thực tế.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Nghiên cứu đến từ Nankai University và Xingchen AGI Lab (China Telecom), hiện mới là arXiv preprint chưa qua peer-review và chưa công bố mã nguồn hay trọng số.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Góc nhìn giải thích xung đột ASR–QA qua ánh xạ 1-1 vs 1-nhiều kết hợp one-hot CE và phân tích entropy là mới mẻ, nhưng kỹ thuật cốt lõi (cross-modal KL distillation và tail-aware top-k KL) dựa trên các phương pháp đã có.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Nghiên cứu đến từ Nankai University và Xingchen AGI Lab (China Telecom), hiện mới là arXiv preprint chưa qua peer-review và chưa công bố mã nguồn hay trọng số.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Thiết kế thí nghiệm đối chứng rõ ràng (cô lập hàm mất mát, khảo sát scaling, entropy, top-k, full-parameter FT và CoT-ASR), nhưng thiếu chi tiết kiến trúc modality adapter, cách tạo dữ liệu CoT-ASR và chi phí tính toán.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Phát hiện tail-aware LFD với k=1 bảo toàn QA khi chỉ huấn luyện ASR rất thiết thực cho huấn luyện SLM, nhưng bị giới hạn tối đa ở mức 3 do chưa có mã nguồn/trọng số công khai hay bằng chứng triển khai thực tế.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Số liệu đối chứng với CE rất thuyết phục qua nhiều quy mô dữ liệu và chế độ huấn luyện, nhưng chỉ thử trên một cặp encoder-LLM tiếng Anh, chưa so với các baseline distillation/chống quên khác và chưa có ablation với truncated top-k KL.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Góc nhìn ánh xạ 1-1 vs 1-nhiều sắc bén</li><li>Bảo toàn QA mạnh khi chỉ huấn luyện ASR</li><li>Hiệu quả ở k=1, giảm mạnh lưu trữ offline</li><li>Thực nghiệm nhất quán từ adapter đến full FT</li><li>Phân tích entropy và CoT-ASR củng cố giả thuyết</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Chỉ thử một kiến trúc Whisper-large-v3 + Qwen3-4B</li><li>Thiếu so sánh thực nghiệm với baseline distillation khác</li><li>Không công bố mã nguồn, trọng số và chi tiết adapter</li><li>Chỉ đánh giá tiếng Anh trên LibriSpeech và TELEVAL</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Yujie Guo, Hongjie Chen, Jiaming Zhou, Jian Kang, Jie Li, Yongxiang Li, Yong Qin (Nankai University &amp; Xingchen AGI Lab, China Telecom AI Technology); arXiv preprint (16/11/2026), chưa công bố mã nguồn.</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

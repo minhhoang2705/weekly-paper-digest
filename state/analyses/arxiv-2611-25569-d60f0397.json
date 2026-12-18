@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2611.25569",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Bài báo kết hợp hiệu quả các thành phần đã biết (ConvNeXt/ConvNeXt v2, alias-free SnakeBeta, factorized single-codebook VQ, MDCT vocoder) thành một codec miền mel 325 bps siêu nhẹ, mang tính tích hợp kỹ thuật khéo léo hơn là một paradigm hoàn toàn mới.",
+  "credibility": "Nhóm tác giả từ USTC (Yang Ai, Zhen-Hua Ling) có uy tín cao với nhiều công trình neural spectral codec đã đăng tải (APCodec, MDCTCodec, FMelCodec), tuy bản hiện tại là arXiv preprint chưa qua bình duyệt và mới chỉ có trang demo.",
+  "technical": "Thiết kế kiến trúc và xử lý tín hiệu chặt chẽ (AF-SnakeBeta với bộ lọc Kaiser sinc chống aliasing, VQ factorization đạt 100% utilization, MDCT vocoder nhẹ), cung cấp đầy đủ siêu tham số cùng ablation và phân tích kích thước codebook rõ ràng.",
+  "impact": "Hồ sơ chi phí 19.67 M tham số, 1.93 G MACs và tốc độ 8.36× real-time trên CPU ở 325 bps rất có giá trị thực tiễn, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn/trọng số và chưa có bằng chứng triển khai hay adoption thực tế.",
+  "evidence": "Thực nghiệm vững chắc với 5 baseline 325 bps (huấn luyện lại công bằng 3 baseline), đánh giá cả khách quan lẫn MOS trên AMT có khoảng tin cậy 95%, đo RTF GPU/CPU và ablation đầy đủ, chỉ thiếu đánh giá đa miền/WER/speaker similarity và mã nguồn mở."
+ },
+ "summary": {
+  "tldr": "**UMelCodec** là một neural speech codec thuần acoustic hoạt động trong miền mel-spectrogram ở ultra-low bitrate **325 bps** với kiến trúc siêu nhẹ (**19.67 M** tham số, **1.93 G** MACs). Kết hợp mã hóa mel theo cấu trúc harmonic (alias-free Snake-ConvNeXt), factorized single-codebook VQ và MDCT neural vocoder nhẹ, mô hình vượt trội các baseline ở hầu hết chỉ số khách quan trên LibriTTS và chạy real-time trên cả GPU (**156.37×**) lẫn CPU (**8.36×**).",
+  "problem": "Mã hóa tiếng nói ở mức vài trăm bps gặp đánh đổi khó khăn giữa chất lượng acoustic và chi phí tính toán. Các codec thuần acoustic (waveform hoặc spectral) thường cần bitrate cao hoặc mạng sâu tốn compute; các mel-codec dùng flow matching (FlowMAC, FMelCodec) phải tinh chỉnh lặp nhiều bước gây chậm; còn các codec hỗ trợ ngữ nghĩa (SemantiCodec, FocalCodec) phụ thuộc vào pretrained model lớn, làm phình kích thước và có thể đánh mất chi tiết acoustic tinh tế.",
+  "method": "**UMelCodec** gồm hai giai đoạn được huấn luyện tách biệt. **Giai đoạn 1 (Discrete Mel-Domain Coding):** trích xuất mel-spectrogram $M\\in\\mathbb{R}^{N\\times D}$ ($f_s=16$ kHz, FFT 1024, cửa sổ 640, hop $H=160$, $D=80$ mel bins). **Mel-Analysis Encoder** dùng Input Conv1d (chiều 256), 8 khối **AF-SC (Alias-Free Snake-ConvNeXt)** (chiều ẩn 512), Strided Conv1d giảm tốc độ khung $r=4$ (còn 25 Hz) và Latent Conv1d tạo $Z\\in\\mathbb{R}^{N'\\times C}$ ($C=32$). Mỗi khối AF-SC gồm Depthwise Conv1d kernel lớn, LayerNorm, Pointwise Conv1d, hàm kích hoạt **AF-SnakeBeta**, Pointwise Conv1d, Layer Scale và kết nối residual, trong đó $\\text{AF-SnakeBeta}(\\mathbf{f})=\\mathcal{D}_a(\\mathbf{w}_{\\text{down}}*\\text{SnakeBeta}(\\mathbf{w}_{\\text{up}}*\\mathcal{U}_a(\\mathbf{f})))$ với hệ số $a=2$ và hai bộ lọc thông thấp Kaiser-windowed sinc cố định $\\mathbf{w}_{\\text{up}},\\mathbf{w}_{\\text{down}}$ để triệt tiêu aliasing. **Factorized Single-Codebook VQ** chiếu $C=32\\rightarrow C_q=8$, lượng tử hóa bằng 1 codebook $K=8192$ rồi chiếu ngược $8\\rightarrow 32$, đạt bitrate $R=\\frac{f_s}{Hr}\\log_2 K=325$ bps. **Mel-Synthesis Decoder** đối xứng gồm Latent Conv1d, Transposed Conv1d ($r=4$), 8 khối AF-SC và Output Conv1d tái tạo $\\hat{M}$. Hàm mất mát: $\\mathcal{L}_G=\\lambda_{\\text{rec}}\\mathcal{L}_{\\text{rec}}+\\lambda_{\\text{com}}\\mathcal{L}_{\\text{com}}+\\lambda_{\\text{cb}}\\mathcal{L}_{\\text{cb}}+\\lambda_{\\text{adv}}\\mathcal{L}_{\\text{adv}}+\\lambda_{\\text{fm}}\\mathcal{L}_{\\text{fm}}$ ($\\ell_1+\\ell_2$ đồng trọng số, VQ-VAE losses, và adversarial/feature-matching từ **MSMD** 3 phân giải thời gian; trọng số lần lượt 45, 2.5, 10, 0.1, 0.1). **Giai đoạn 2 (Waveform Synthesis):** MDCT vocoder ước lượng phổ biên độ từ $\\hat{M}$ qua pseudo-inverse của mel filter-bank, đưa qua 8 khối **ConvNeXt v2** (chiều 513/1536) để dự đoán phổ MDCT (cửa sổ cosine 320, hop 160, 160 bins) rồi dùng inverse MDCT tạo $\\hat{x}$; huấn luyện với multi-scale MDCT discriminator (3 nhánh 2D conv) kết hợp loss tái tạo MDCT và mel.",
+  "setup": "Đánh giá trên **LibriTTS** (downsample về 16 kHz): huấn luyện trên toàn bộ tập train (`train-clean-100`, `train-clean-360`, `train-other-500`), kiểm thử trên `test-clean` và `test-other`. Huấn luyện bằng AdamW ($\\text{lr}=2\\times 10^{-4}$, $\\beta_1=0.8$, $\\beta_2=0.99$, decay 0.999). Baseline tại 325 bps gồm **DAC**, **BigCodec**, **FMelCodec** (huấn luyện lại cùng dữ liệu ở 25 Hz, 1 codebook 8192) và **SemantiCodec**, **FocalCodec** (checkpoint chính thức 325 bps). Chỉ số khách quan: ViSQOL, LSD, MCD, STOI; chủ quan: MOS trên Amazon Mechanical Turk (20 câu/batch, $\\ge 25$ người bản ngữ Anh, thang 5 bước 0.5, khoảng tin cậy 95%). Độ phức tạp đo trên `test-other`: Param., MACs (audio 1 giây), GPU RTF (RTX 3090) và CPU RTF (Intel Xeon E5-2680 v3).",
+  "results": [
+   "**LibriTTS `test-clean` (325 bps):** UMelCodec đứng đầu mọi chỉ số khách quan với ViSQOL **3.80**, LSD **0.96 dB**, MCD **3.13 dB**, STOI **0.86** (nhì: FMelCodec ViSQOL 3.56, BigCodec LSD 1.00 / MCD 3.47, BigCodec & FocalCodec STOI 0.83); MOS đạt **3.59 (±0.08)**, trùng khoảng tin cậy 95% với FocalCodec **3.63 (±0.08)** và cao hơn BigCodec (3.53), DAC (3.40), FMelCodec (3.33), SemantiCodec (3.10).",
+   "**LibriTTS `test-other` (325 bps):** UMelCodec tiếp tục dẫn đầu chỉ số khách quan với ViSQOL **3.56**, LSD **1.06 dB** (đồng hạng nhất với FMelCodec), MCD **3.85 dB**, STOI **0.81**; MOS đạt **3.30 (±0.08)**, xếp thứ hai sau FocalCodec **3.64 (±0.07)** (được giải thích do FocalCodec triệt nhiễu nền nhờ đặc trưng ngữ nghĩa thay vì bảo toàn môi trường gốc) và cao hơn BigCodec (3.21), DAC (2.86), SemantiCodec (2.79), FMelCodec (2.51).",
+   "**Độ phức tạp & tốc độ:** Nhỏ và nhanh nhất trong các codec được so sánh với **19.67 M** tham số, **1.93 G** MACs, GPU RTF **0.006 (156.37×)** và CPU RTF **0.120 (8.36×)** — so với FMelCodec (30.62 M, 18.76 G, CPU 1.40×), FocalCodec (144.22 M, 8.51 G, CPU 2.82×) hay DAC (76.71 M, 47.80 G, CPU 0.65×).",
+   "**Ablation trên `test-clean`:** Bỏ **VQ factorization** giảm mạnh nhất (ViSQOL 3.80$\\rightarrow$3.68, MCD 3.13$\\rightarrow$3.49, STOI 0.86$\\rightarrow$0.84); bỏ **MSMD** giảm ViSQOL xuống 3.75, MCD tăng 3.33; bỏ **AF filtering** giảm nhẹ cả 4 chỉ số (ViSQOL 3.76, STOI 0.85).",
+   "**Kích thước codebook:** Tại $K=8192$, ViSQOL đạt đỉnh (3.80) với **100%** codebook utilization; tăng lên $K=16384$ làm utilization rơi xuống ~70% (số mục thực dùng chỉ tăng ~40%) và làm giảm nhẹ ViSQOL."
+  ],
+  "limitations": "Thực nghiệm chỉ giới hạn trên tiếng Anh đọc sách nói (LibriTTS 16 kHz), chưa đánh giá trên tiếng nói đa ngôn ngữ, nhiễu thực tế hay âm thanh tổng quát. Tài liệu không báo cáo WER, độ tương đồng người nói (speaker similarity) hay hiệu năng cho các tác vụ downstream (TTS/Speech LM), cũng không đánh giá độ trễ streaming/causal. Trên `test-other`, MOS (3.30) vẫn thấp hơn đáng kể so với FocalCodec (3.64). Mã nguồn và trọng số mô hình chưa được công bố (chỉ có trang demo âm thanh).",
+  "takeaways": "UMelCodec cho thấy một codec thuần acoustic không cần semantic pretrained model hay flow-matching lặp vẫn có thể đạt chất lượng tái tạo rất tốt ở 325 bps và chạy nhanh 8.36× real-time trên CPU. Thiết kế factorized single-codebook VQ ($32\\rightarrow 8\\rightarrow 32$, $K=8192$ đạt 100% utilization) cùng AF-SnakeBeta và MDCT vocoder là công thức thực dụng, dễ tái tạo cho các hệ thống truyền thông băng thông cực thấp và thiết bị biên.",
+  "strengths": [
+   "Bitrate cực thấp 325 bps thuần acoustic",
+   "Siêu nhẹ 19.67 M tham số, 1.93 G MACs",
+   "Chạy 8.36× real-time trên CPU, 156.37× trên GPU",
+   "Vượt trội mọi baseline về chỉ số khách quan",
+   "Codebook utilization đạt 100% ở K=8192"
+  ],
+  "weaknesses": [
+   "Chưa công bố mã nguồn và trọng số",
+   "Chỉ thử nghiệm trên LibriTTS 16 kHz tiếng Anh",
+   "Chưa đánh giá WER, speaker similarity và streaming",
+   "MOS trên test-other còn thua FocalCodec"
+  ],
+  "context": "Hui-Peng Du, Yang Ai, Zhen-Hua Ling (NERC-SLIP, University of Science and Technology of China - USTC); arXiv preprint (`arXiv:2611.25569v1`), có trang demo âm thanh."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

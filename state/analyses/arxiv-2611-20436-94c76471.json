@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2611.20436",
+ "topic": "Speech LLM",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Góc nhìn giải thích xung đột ASR–QA qua ánh xạ 1-1 vs 1-nhiều kết hợp one-hot CE và phân tích entropy là mới mẻ, nhưng kỹ thuật cốt lõi (cross-modal KL distillation và tail-aware top-k KL) dựa trên các phương pháp đã có.",
+  "credibility": "Nghiên cứu đến từ Nankai University và Xingchen AGI Lab (China Telecom), hiện mới là arXiv preprint chưa qua peer-review và chưa công bố mã nguồn hay trọng số.",
+  "technical": "Thiết kế thí nghiệm đối chứng rõ ràng (cô lập hàm mất mát, khảo sát scaling, entropy, top-k, full-parameter FT và CoT-ASR), nhưng thiếu chi tiết kiến trúc modality adapter, cách tạo dữ liệu CoT-ASR và chi phí tính toán.",
+  "impact": "Phát hiện tail-aware LFD với k=1 bảo toàn QA khi chỉ huấn luyện ASR rất thiết thực cho huấn luyện SLM, nhưng bị giới hạn tối đa ở mức 3 do chưa có mã nguồn/trọng số công khai hay bằng chứng triển khai thực tế.",
+  "evidence": "Số liệu đối chứng với CE rất thuyết phục qua nhiều quy mô dữ liệu và chế độ huấn luyện, nhưng chỉ thử trên một cặp encoder-LLM tiếng Anh, chưa so với các baseline distillation/chống quên khác và chưa có ablation với truncated top-k KL."
+ },
+ "summary": {
+  "tldr": "Bài báo phân tích xung đột ASR–QA trong Speech Language Models (SLMs) từ góc độ tương tác giữa ánh xạ input–output (ASR gần như 1-1, QA là 1-nhiều) và giám sát one-hot cross-entropy (CE), chỉ ra hiệu ứng bất đối xứng tác vụ rõ rệt. Nhóm tác giả đề xuất **Learning from Distribution (LFD)** dùng tail-aware top-$k$ forward KL từ text LLM đóng băng, giúp cải thiện đồng thời ASR và QA ngay cả khi chỉ huấn luyện bằng dữ liệu ASR và dưới full-parameter fine-tuning.",
+  "problem": "Chuyên biệt hóa SLMs cho ASR thường làm suy giảm nghiêm trọng năng lực spoken QA. Các nghiên cứu trước chủ yếu quy nguyên nhân cho catastrophic forgetting và cross-modal misalignment. Nhóm tác giả lập luận rằng tương tác giữa ánh xạ tất định 1-1 của ASR và mục tiêu one-hot CE là yếu tố cốt lõi: việc liên tục ép xác suất vào một reference token duy nhất khiến mô hình bị thiên lệch sang hành vi chép lời (transcription-specific bias), trong khi dữ liệu QA đa dạng tự nhiên xấp xỉ được phân phối đầu ra.",
+  "method": "Tác giả đề xuất mở rộng mục tiêu giám sát cho ASR vượt ra ngoài nhãn đơn (single-reference) mà vẫn giữ độ chính xác nhận dạng, hiện thực hóa qua **Learning from Distribution (LFD)** và kiểm chứng thêm bằng **CoT-ASR**. Trong LFD, một text LLM đóng băng (teacher) nhận prompt chứa `<transcription>` còn SLM (student) nhận `<speech>` với cùng ngữ cảnh; với ASR, prompt yêu cầu lặp lại nguyên văn (`Repeat the following content verbatim...`) với đầu ra `<think></think> <transcription>`, còn QA có đầu ra `<think>CoT</think> Response.`. Áp dụng teacher forcing trên cùng chuỗi đích $Y^*$, phân phối token của teacher và student là $q_t = p_T(\\cdot \\mid C_{\\text{text}}, y^*_{<t})$ và $p_{\\phi,t} = p_\\phi(\\cdot \\mid X, I, y^*_{<t})$. Thay vì tối ưu full-vocabulary forward KL $\\mathcal{L}_{\\text{full}} = \\frac{1}{T}\\sum_{t=1}^T D_{\\text{KL}}(q_t \\parallel p_{\\phi,t})$ vốn tốn bộ nhớ lưu trữ, hoặc cắt cụt ngây thơ (vốn suy biến thành scaled CE khi $k=1$), LFD dùng **Tail-Aware Top-$k$ KL**: giữ lại tập top-$k$ token $S_t^k$ có xác suất teacher cao nhất và gộp phần xác suất dư vào đuôi $q_t^{\\text{tail}} = 1 - \\sum_{v\\in S_t^k} q_t(v)$, $p_{\\phi,t}^{\\text{tail}} = 1 - \\sum_{v\\in S_t^k} p_{\\phi,t}(v)$, với hàm mất mát $\\mathcal{L}_{\\text{LFD}} = \\frac{1}{T}\\sum_{t=1}^T [\\sum_{v\\in S_t^k} q_t(v)\\log\\frac{q_t(v)}{p_{\\phi,t}(v)} + q_t^{\\text{tail}}\\log\\frac{q_t^{\\text{tail}}}{p_{\\phi,t}^{\\text{tail}}}]$. Ngay ở $k=1$, hàm này vẫn giữ độ tin cậy top-1 và khối lượng xác suất đuôi của teacher thay vì quy về hard label. Ngoài ra, **CoT-ASR** mở rộng không gian sinh qua bước suy luận trung gian trước khi chép lời.",
+  "setup": "Kiến trúc SLM gồm speech encoder **Whisper-large-v3**, một modality adapter (chi tiết kiến trúc adapter: Không được nêu trong tài liệu) và **Qwen3-4B** LLM; teacher đóng băng là Qwen3-4B. Dữ liệu huấn luyện gồm 8,000 giờ tiếng Anh từ **Emilia** (khảo sát scaling ở 2k, 4k, 6k, 8k giờ): ASR dùng transcript gốc, QA được sinh từ transcript bằng Qwen3-4B. Thí nghiệm chính chỉ tối ưu modality adapter trong 1 epoch, lr $1\\times 10^{-4}$, cosine scheduler, mặc định $k=256$ (ablation $k\\in\\{1,16,64,256\\}$); full-parameter fine-tuning khởi tạo từ mô hình adapter-only LFD ($k=1$) và dùng $k=1$. Baseline là CE-ASR và CE-QA cùng dữ liệu/kiến trúc. Đánh giá ASR trên **LibriSpeech** (`test-clean`, `test-other`, WER %) và QA trên **TELEVAL** tiếng Anh (`LlamaQA-en` 300, `TriviaQA-en` 837, `WebQ-en` 1,938 mẫu; tổng 3,075 mẫu, ACC % qua string matching). Tài nguyên tính toán: Không được nêu trong tài liệu.",
+  "results": [
+   "**Adapter-only (8k giờ, Bảng 1):** Trên ASR-only, LFD-ASR giảm WER từ 6.89% (CE-ASR: 4.83% clean / 8.96% other) xuống **6.57%** (4.51% / 8.63%) và tăng QA ACC từ **2.44%** lên **40.20%** mà không dùng dữ liệu QA. Trên QA-only, LFD-QA cải thiện cả WER (7.20% vs 8.23%) lẫn QA ACC (43.93% vs 43.35%).",
+   "**Hiệu quả dữ liệu (Bảng 2, 2k–8k giờ):** Ở mức 2k giờ, CE-ASR và CE-QA đều thất bại căn chỉnh (WER 113.89% và 123.91%; QA 0.52% và 0.91%), trong khi LFD-ASR đạt **9.79% WER / 35.90% QA** và LFD-QA đạt **13.68% WER / 38.11% QA**. Tăng dữ liệu CE-ASR lên 8k giờ không cải thiện được QA (vẫn 2.44%).",
+   "**Phân tích entropy (Bảng 3 & 6):** CE-ASR bị sụp đổ entropy về 0.25 trên cả ASR và QA (chỉ chép lời cho đầu vào QA). Ngược lại, LFD-ASR duy trì phân tách entropy 0.20 (ASR) vs 0.48 (QA) và LFD-QA là 0.15 vs 0.60, tương đồng với Qwen3-4B gốc (0.04 ASR vs 0.58–0.67 QA).",
+   "**Độ bền với top-$k$ (Hình 3, Bảng 8):** LFD ít nhạy với $k\\in\\{1,16,64,256\\}$; ngay cả $k=1$ đạt **6.53% WER / 40.49% QA** (ASR-only) và **7.25% WER / 43.67% QA** (QA-only), còn $k=16$ đạt đỉnh QA lần lượt là **41.30%** và **44.78%**.",
+   "**Full-parameter fine-tuning ($k=1$, Bảng 4):** Từ khởi tạo C0 (6.53% WER / 40.49% QA), CE-ASR (C1) giảm WER xuống 5.52% nhưng làm sập QA còn **1.89%**; LFD-ASR (C2) đạt WER tương đương (**5.57%**) đồng thời tăng QA lên **42.93%**. Trên QA-only, LFD (D2) vượt CE (D1) cả WER (6.48% vs 6.76%) lẫn QA (45.33% vs 44.91%).",
+   "**Kiểm chứng CoT-ASR (Bảng 5):** Từ Base Model (7.57% WER / 42.86% QA), full-parameter fine-tuning chỉ với CoT-ASR giảm WER xuống **7.38%** và bảo toàn QA ở **42.54%** (so với CoT-QA: 7.42% WER / 42.67% QA)."
+  ],
+  "limitations": "Thí nghiệm chỉ thực hiện trên một kiến trúc SLM duy nhất (Whisper-large-v3 + Qwen3-4B) và giới hạn ở tiếng Anh cho hai tác vụ ASR (LibriSpeech) và factoid QA (TELEVAL). Bài báo không so sánh thực nghiệm với các phương pháp giảm thiểu xung đột khác (như BLSP-KD, DiVA, SALAD, replay hay model merging), cũng không có ablation so với truncated top-$k$ KL thông thường. Chi tiết kiến trúc adapter, cách xây dựng dữ liệu CoT-ASR, chi phí tính toán và mã nguồn/trọng số đều không được công bố.",
+  "takeaways": "Với kỹ sư xây dựng SLM, kết quả chứng minh suy giảm năng lực QA khi fine-tune ASR không phải hệ quả tất yếu của dữ liệu ASR mà chịu chi phối mạnh bởi one-hot CE. Thay CE bằng tail-aware top-$k$ forward KL từ chính text LLM backbone — thậm chí chỉ cần lưu $k=1$ (top-1 confidence và tail mass) cho offline distillation — giúp vừa tăng mạnh hiệu quả dữ liệu vừa bảo toàn năng lực QA ngay cả khi full-parameter fine-tuning chỉ bằng dữ liệu ASR.",
+  "strengths": [
+   "Góc nhìn ánh xạ 1-1 vs 1-nhiều sắc bén",
+   "Bảo toàn QA mạnh khi chỉ huấn luyện ASR",
+   "Hiệu quả ở k=1, giảm mạnh lưu trữ offline",
+   "Thực nghiệm nhất quán từ adapter đến full FT",
+   "Phân tích entropy và CoT-ASR củng cố giả thuyết"
+  ],
+  "weaknesses": [
+   "Chỉ thử một kiến trúc Whisper-large-v3 + Qwen3-4B",
+   "Thiếu so sánh thực nghiệm với baseline distillation khác",
+   "Không công bố mã nguồn, trọng số và chi tiết adapter",
+   "Chỉ đánh giá tiếng Anh trên LibriSpeech và TELEVAL"
+  ],
+  "context": "Yujie Guo, Hongjie Chen, Jiaming Zhou, Jian Kang, Jie Li, Yongxiang Li, Yong Qin (Nankai University & Xingchen AGI Lab, China Telecom AI Technology); arXiv preprint (16/11/2026), chưa công bố mã nguồn."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

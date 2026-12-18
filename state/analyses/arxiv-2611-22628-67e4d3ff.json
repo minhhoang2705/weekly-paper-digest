@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2611.22628",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 5,
+  "impact": 4,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Đề xuất góc nhìn representation-centric quay lại Mel spectrum với ba thiết kế gắn kết (SaT cho generative SE, QDV dựa trên RND, và OS-FPA), dù từng thành phần vẫn kế thừa từ các nghiên cứu trước như DegVoC, DeWavLM và perceptual flow matching.",
+  "credibility": "Thực hiện bởi nhóm nghiên cứu uy tín về speech enhancement (IACAS và Télécom Paris), trình bày chuẩn tạp chí IEEE và công khai mã nguồn lẫn nền tảng đánh giá chủ quan, tuy nhiên hiện mới là bản thảo arXiv chưa qua phản biện chính thức.",
+  "technical": "Thiết kế kỹ thuật sâu sắc và chặt chẽ từ cơ sở toán học range-null decomposition đến kiến trúc SaT, cơ chế chọn lọc pha QDV, tinh chỉnh 1 bước OS-FPA cùng phân tích so sánh có hệ thống giữa các biểu diễn (Complex, Mel, Semantic-VAE, WavCube).",
+  "impact": "Công khai mã nguồn và tài nguyên kèm khả năng suy luận real-time trên CPU (RTF 0.85) với chất lượng cân bằng cao, nhưng tổng kích thước mô hình vẫn lớn (332.4 M do DeWavLM) và chưa có bằng chứng triển khai rộng rãi.",
+  "evidence": "Bằng chứng thực nghiệm rất toàn diện trên 4 benchmark lớn (6 tập kiểm thử), 22 baseline mạnh cùng bảng xếp hạng URGENT 2025, 11 chỉ số khách quan, 2 phép thử nghe chủ quan có ý nghĩa thống kê ($p<0.001$) và đầy đủ nghiên cứu ablation lẫn đo RTF trên CPU/GPU."
+ },
+ "summary": {
+  "tldr": "**BaME** là khung generative speech enhancement dựa trên flow-matching quay lại khai thác **Mel spectrum** thay cho latent/token phức tạp nhằm cân bằng acoustic fidelity, perceptual quality và hiệu năng. Kết hợp backbone **SaT** nhẹ (chỉ 2.9% tham số của DiT-331M), vocoder nhận biết pha có chọn lọc (**QDV**) và tinh chỉnh một bước (**OS-FPA**), BaME đạt hiệu năng vượt trội trên 4 benchmark lớn cùng tốc độ suy luận real-time trên CPU (RTF 0.85).",
+  "problem": "Các phương pháp generative speech enhancement gần đây phụ thuộc vào latent biểu diễn học được (VAE, neural audio codec) và backbone lớn (LLM, DiT), vốn thiết kế cho nén hoặc tổng hợp nên dễ làm mất chi tiết âm học, gây speech hallucination và tốn tài nguyên tính toán. Ngược lại, mô hình discriminative giữ fidelity tốt nhưng thiếu tự nhiên. Cần một thiết kế khai thác trực tiếp cấu trúc của biểu diễn âm học để đồng thời đạt fidelity cao, chất lượng nhận thức tốt và suy luận nhanh.",
+  "method": "BaME khai thác hai prior bổ trợ của Mel spectrum ($Y=\\exp(X)=\\mathcal{A}|S|$): cấu trúc phân tầng tần số và phân rã range-null ($|S|=\\mathcal{A}^\\dagger Y+(I-\\mathcal{A}^\\dagger\\mathcal{A})|S|$). Hệ thống gồm ba thành phần: (1) **Subband-aware Transformer (SaT)**: Chia log-Mel nội suy $X_t$ và degraded $\\bar{X}$ thành $N=25$ subband; module **SSEM** trích đặc trưng âm học bằng Conv1D và chiếu đặc trưng ngữ nghĩa từ **DeWavLM** (WavLM tinh chỉnh khử nhiễu) qua $N$ lớp LRConv1D, hợp nhất bằng Conv2D rồi điều biến theo timestep. Tiếp theo là $P=6$ **DPB** ($C=256$) gồm BiGRU dọc trục subband và MHSA (4 heads) + FFN dọc trục thời gian dùng AdaLN-SOLA (rank 8). Module **CSDM** giải mã theo cơ chế lọc-tinh chỉnh: $\\tilde{X}_{1,\\theta}=\\log(\\exp(\\bar{X})\\odot G+R)$. SaT huấn luyện bằng rectified flow dự đoán trực tiếp dữ liệu: $\\mathcal{L}_{\\text{FM}}^{(data)}=\\mathbb{E}_{t,x_0,x_1}[\\|\\tilde{x}_{1,\\theta}-x_1\\|_F^2/(1-t)^2]$, chỉ dùng 9.67 M tham số (11.2 M khi tính chiếu ngữ nghĩa, chưa gồm DeWavLM) so với 331 M của DiT. (2) **Phase-aware Vocoder & QDV**: Mở rộng **DegVoC** (5.8 M tham số, 24 subband, 12 LKCAB) bằng cách ghép biên độ range-space $\\tilde{M}=\\mathcal{A}^\\dagger\\exp(\\tilde{X}_1)$ với pha degraded $\\Phi_Z$. Do pha degraded kém tin cậy khi có vang, **QDV** giải mã song song với zero-phase và degraded-phase rồi dùng bộ đánh giá không tham chiếu (**SCOREQ**, tốn thêm 19.4 GMACs/s) chọn đầu ra tốt hơn: $\\phi=\\arg\\max_{\\phi\\in\\{0,deg\\}}Q_{\\text{NIE}}(\\tilde{s}_\\phi)$. (3) **OS-FPA**: Tinh chỉnh SaT phát sinh 1 bước tại $t=0$ ($\\tilde{X}_1=\\mathcal{F}_\\theta(\\epsilon,0,c)$) với hàm mất mát kép $\\mathcal{L}_{OS-FPA}=\\mathcal{L}_{fid}+\\lambda_{perc}\\mathcal{L}_{perc}$, kết hợp log-amplitude, multi-resolution Mel, Omnidirectional RI loss ($\\lambda=40$) và căn chỉnh cosine nhiều lớp trên WavLM-Large đóng băng ($\\lambda_{perc}=25$).",
+  "setup": "**Dữ liệu huấn luyện**: ~600 giờ giọng nói sạch (lọc top 25% theo UTMOS và DNSMOS-OVRL từ DNS5 LibriVox, AISHELL3, DiDi, EARS, VCTK, LibriTTS, MLS không gồm tiếng Anh; cộng thêm 4 tập URGENT 2026), trộn on-the-fly với nhiễu (DNS, FMA, FSD50K, WHAM!, SNR $[-8,15]$ dB), RIRs (OpenSLR26/28, ARNI, BRUDEX) và các suy hao clipping, LPF ($\\ge 1$ kHz), codec (mp3/opus/gsm), packet loss, T-F masking. **Cấu hình**: 16 kHz, FFT 1280, hop 25%, $F_m=100$ Mel bins. Huấn luyện trên 1 GPU NVIDIA A100-80G (FM: 1M bước, bs 8, lr 1e-4; OS-FPA: 60k bước, bs 4, lr 1e-5). **Đánh giá**: DNS-Challenge 2020 (without/with reverb), EARS-WHAM_v2, EARS-Reverb_v2, GSR, URGENT 2025 non-blind (đều 16 kHz); so với 22 baseline (TFGridNet, BSRNN, CleanMel, Metis, UniSE, UniPASE...) trên 11 chỉ số intrusive/non-intrusive và 2 phép thử A/B chủ quan (22 người nghe).",
+  "results": [
+   "**Ablation kiến trúc & ngữ nghĩa (DNS avg, NFE=8)**: Không dùng ngữ nghĩa, SaT (9.67 M tham số, 6.65 GMACs/s) vượt DiT-331M (9.98 GMACs/s) với PESQ **2.487** vs 2.448, eSTOI **0.824** vs 0.815, WER **9.242%** vs 11.615%; thêm DeWavLM giảm WER **53.81%** xuống **4.269%**.",
+   "**DNS-Challenge 2020**: Trên *without reverb*, BaME dẫn đầu 5/6 chỉ số intrusive (PESQ **3.430**, LPS **0.979**, SBS **0.960**, SpkSim **0.957**, WER **1.607%** vs BSRNN 3.347/3.064%, Metis 1.279/5.424%) cùng eSTOI **0.951**, UTMOS **4.119**. Trên *with reverb*, đạt PESQ **2.357**, eSTOI **0.769**, SpkSim **0.854**, WER **6.429%**, UTMOS **4.054** (chỉ sau CleanMel ở PESQ 2.599 và WER 6.210% nhưng UTMOS vượt xa 3.378).",
+   "**EARS & GSR**: Dẫn đầu PESQ/eSTOI trên cả EARS-WHAM_v2 (**2.673/0.847** vs CleanMel 2.531/0.818, UniPASE 2.406/0.846) và EARS-Reverb_v2 (**2.807/0.869** vs CleanMel 2.697/0.851). Trên GSR, BaME đứng đầu toàn bộ chỉ số intrusive (PESQ **2.888**, eSTOI **0.733**, WER **6.087%** vs UniPASE 2.488/0.687/6.915%).",
+   "**URGENT 2025 non-blind**: BaME đạt DNSMOS-OVRL **3.336** và UTMOS **3.293** cao nhất (vượt Rank-1 discriminative 3.01/2.40), CER **12.584%**, nhưng vẫn kém Rank-1 ở PESQ (2.259 vs 2.95) và eSTOI (0.739 vs 0.86).",
+   "**Nghe thử chủ quan & hiệu năng**: Vượt cả 5 baseline ($p<0.001$) ở cả Absolute Preference (thắng **56.36%–87.95%**, thắng Metis 56.36% vs 33.87%) và Similarity Preference (thắng **64.32%–97.73%**, thắng Metis 80.45% vs 7.73%). Toàn hệ thống 332.4 M tham số (45.5 GMACs/s), đạt CPU RTF **0.85** (1.18$\\times$) và GPU RTF **0.025** (40.78$\\times$)."
+  ],
+  "limitations": "Tổng số tham số vẫn lớn (332.4 M) chủ yếu do bộ trích đặc trưng ngữ nghĩa DeWavLM; phương án thay thế nhẹ SubNet giảm 91.83% tham số nhưng làm giảm chất lượng rõ rệt (WER tăng từ 4.269% lên 8.538%). Toàn bộ thử nghiệm giới hạn ở 16 kHz và chưa đánh giá streaming/causal. Dưới vang mạnh, pha degraded kém hữu ích khiến lợi thế giảm; trên URGENT 2025, các chỉ số intrusive vẫn kém hệ thống discriminative đứng đầu. Tác giả cũng lưu ý chưa có thước đo khách quan chuẩn vàng và Mel chưa hẳn là biểu diễn tối ưu tuyệt đối.",
+  "takeaways": "Các biểu diễn latent/codec phức tạp không phải điều kiện tiên quyết cho generative SE chất lượng cao: khai thác đúng cấu trúc subband của Mel spectrum giúp giảm hơn 97% tham số backbone so với DiT mà vẫn nâng cao chất lượng. Trong thực tế kỹ thuật, kết hợp dự đoán dữ liệu 1 bước với hàm mất mát kép fidelity-perception (OS-FPA) và chọn lọc pha thích ứng (QDV) là hướng đi rất thực dụng để đạt suy luận real-time trên CPU, dù cần tiếp tục thu gọn bộ trích ngữ nghĩa SSL cho thiết bị biên.",
+  "strengths": [
+   "Backbone SaT nhẹ, vượt DiT-331M rõ rệt",
+   "Cân bằng xuất sắc fidelity và perception",
+   "Suy luận 1 bước real-time trên CPU",
+   "Thực nghiệm, ablation và nghe thử rất đầy đủ"
+  ],
+  "weaknesses": [
+   "Tổng tham số lớn do DeWavLM (332.4 M)",
+   "Chỉ hỗ trợ 16 kHz, chưa có streaming",
+   "Chỉ số intrusive vẫn kém Rank-1 trên URGENT"
+  ],
+  "context": "Andong Li, Xiaodong Li, Chengshi Zheng (Institute of Acoustics, CAS & UCAS) và Kun Zhou (LTCI, Télécom Paris); arXiv preprint (arXiv:2611.22628v1, 17/11/2026), có công bố mã nguồn GitHub và kết quả nghe thử trên HuggingFace."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

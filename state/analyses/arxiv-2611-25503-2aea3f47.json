@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2611.25503",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Chuyển đổi bài toán speech-scene generation từ diffusion đơn luồng sang mô hình hóa ngôn ngữ xen kẽ trên hai luồng token tách nguồn có chưng cất ngữ nghĩa, cho phép thích nghi trực tiếp với dữ liệu in-the-wild không cần nguồn tách biệt.",
+  "credibility": "Thực hiện bởi nhóm nghiên cứu uy tín tại Seoul National University (GS. Nam Soo Kim, tài trợ NRF), nhưng tài liệu hiện là bản tiền ấn phẩm arXiv chưa qua bình duyệt chính thức và chưa mở mã nguồn.",
+  "technical": "Kiến trúc và quy trình huấn luyện được thiết kế chặt chẽ từ source-aware OmniCodec, Qwen3-0.6B kết hợp hai Depth Transformer, chiến lược trộn dữ liệu 140 template, EMA adaptation đến Dual CFG trên trạng thái ẩn.",
+  "impact": "Ý tưởng có giá trị thực tiễn cao cho TTS nhận biết ngữ cảnh và khai thác dữ liệu thực tế, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn/trọng số và chưa có bằng chứng triển khai hay mức độ đón nhận cộng đồng.",
+  "evidence": "Cung cấp thực nghiệm khách quan và chủ quan thuyết phục trên nhiều bộ chuẩn, các ablation rõ ràng (distinct vs mixed, interleaved vs parallel) cùng phân tích ducking và attention, chỉ thiếu số liệu độ trễ, cỡ mẫu MOS còn nhỏ (14 người nghe) và chưa so sánh trực tiếp VoiceDiT/ControlAudio."
+ },
+ "summary": {
+  "tldr": "Bài báo đề xuất khung tạo speech-scene dựa trên LLM, mô hình hóa giọng nói và âm thanh môi trường thành hai luồng token rời rạc xen kẽ (interleaved) trích xuất từ source-aware neural audio codec. Cách tiếp cận này giải quyết xung đột biểu diễn của các mô hình diffusion đơn luồng và cho phép fine-tune trực tiếp trên bản ghi in-the-wild mà không cần nguồn âm tách biệt, giúp cải thiện rõ rệt độ rõ lời nói (WER), mức độ bám sát ngữ cảnh (CLAP) và chất lượng âm thanh (FAD, MOS).",
+  "problem": "Tạo speech-scene đòi hỏi tổng hợp đồng thời giọng nói (cấu trúc ngôn ngữ chặt chẽ) và âm thanh môi trường (đa dạng, cấu trúc lỏng) trong cùng một không gian âm học nhất quán. Các hệ thống diffusion hiện tại (VoiceLDM, VoiceDiT, ImmersiveTTS) nén toàn bộ hỗn hợp vào một không gian tiềm ẩn chung, gây cản trở việc học hài hòa cả hai thành phần và dễ phát sinh hiện tượng suy giảm âm nền khi có tiếng nói (ducking). Ngoài ra, việc huấn luyện trên dữ liệu trộn nhân tạo thiếu tương quan âm học thực tế, trong khi các phương pháp cũ khó khai thác dữ liệu in-the-wild do cần nguồn sạch hoặc phải đóng băng mô-đun giọng nói.",
+  "method": "Hệ thống gồm hai trụ cột chính và chiến lược huấn luyện hai giai đoạn: **1) Source-Aware Neural Audio Codec**: Dựa trên kiến trúc OmniCodec (24 kHz, 12.5 fps) với nhánh semantic $E_{\\text{sem}}(\\mathbf{x})$ (Qwen3-Omni-AuT đóng băng) và nhánh acoustic $E_{\\text{ac}}(\\mathbf{x})$ (CNN) cùng nhận sóng trộn $\\mathbf{x}$. Thay vì một bộ lượng tử hóa chung, codec dùng hai mô-đun VQ riêng $Q_{\\text{sem}}^s, Q_{\\text{sem}}^e$ cho semantic và hai mô-đun RVQ riêng $Q_{\\text{ac}}^s, Q_{\\text{ac}}^e$ ($M=16$ tầng, codebook 2048) cho acoustic (sau khi trừ $\\mathbf{q}_{\\text{sem}}$ tương ứng khỏi $\\mathbf{h}_{\\text{ac}}$), tạo ra hai luồng token rời rạc $\\mathbf{s}_t$ và $\\mathbf{e}_t$. Codec được huấn luyện trên hỗn hợp nhân tạo $\\mathbf{x}=\\mathbf{x}_s+\\mathbf{x}_e$ với hàm mất mát $\\mathcal{L}_{\\text{codec}}=\\mathcal{L}_{\\text{dist}}+\\mathcal{L}_{\\text{rec}}^{\\text{src}}+\\mathcal{L}_{\\text{rec}}^{\\text{mix}}+\\mathcal{L}_{\\text{sem}}+\\mathcal{L}_{\\text{sg}}+\\mathcal{L}_{\\text{commit}}$, trong đó $\\mathcal{L}_{\\text{dist}}=-\\cos(\\mathbf{q}_{\\text{sem}}^s,f(\\mathbf{x}_s))-\\cos(\\mathbf{q}_{\\text{sem}}^e,f(\\mathbf{x}_e))$ chưng cất ngữ nghĩa riêng biệt từ WavLM ($f$). Khi giải mã, sóng đầu ra được tổng hợp bằng $\\hat{\\mathbf{x}}=D(\\mathbf{z}_s)+D(\\mathbf{z}_e)$. **2) LLM tạo chuỗi xen kẽ**: Khởi tạo từ Qwen3-0.6B-Base, nhận tiền tố CLAP embedding của mô tả cảnh $c_{\\text{scene}}$, token văn bản $c_{\\text{scene}}$ và nội dung lời nói $c_{\\text{content}}$, sau đó sinh tự hồi quy chuỗi xen kẽ $[\\mathbf{s}_1,\\mathbf{e}_1,\\dots,\\mathbf{s}_T,\\mathbf{e}_T]$. Tại mỗi bước, LM head dự đoán token semantic $q_t^{(0)}$ và một Depth Transformer riêng cho từng luồng (5 tầng, hidden 1024, 8 head) dự đoán $M=16$ token acoustic $q_t^{(1:M)}$. **3) Huấn luyện 2 giai đoạn & Dual CFG**: Giai đoạn 1 pretrain trên hỗn hợp nhân tạo (gồm cả giọng nói đọc và giọng nói in-the-wild đã khử nhiễu, ghép caption bằng 140 template); giai đoạn 2 fine-tune toàn bộ mô hình trên bản ghi thực tế nhờ codec tách trực tiếp từ hỗn hợp, kết hợp EMA (decay 0.9999) để tránh suy giảm độ rõ lời nói. Khi suy luận, Dual CFG được áp dụng trên trạng thái ẩn $\\mathbf{h}_t^{\\text{cfg}}$ với hai hệ số $\\gamma_{\\text{content}}/\\gamma_{\\text{scene}}$.",
+  "setup": "**Dữ liệu**: Hỗn hợp nhân tạo kết hợp 338K mẫu LibriTTS, 815K mẫu nội bộ lọc từ YODAS (đã khử nhiễu, diarization) và 306K âm thanh môi trường WavCaps (SNR 2–10 dB cho LLM với 15% chỉ có tiếng nói; SNR 0–30 dB cho codec). Dữ liệu thực tế gồm 269K bản ghi tiếng Anh từ AudioSet-Speech (gán nhãn bằng Whisper-large-v3 và AudioSetCaps, lọc bỏ nhạc/hát và WER $\\ge 15\\%$). **Đánh giá**: Bộ test AC-filtered (từ AudioCaps) cho speech-scene; LibriTTS và LibriSpeech (`test-clean`, `test-other`) cho clean speech. **Baselines**: VoiceLDM-S/M (checkpoint chính thức, huấn luyện trên 2.43M speech + 824K non-speech), ImmersiveTTS (huấn luyện lại 400k bước trên cùng dữ liệu nhân tạo), VoiceDiT (chỉ dùng mẫu demo để đo ducking). **Chỉ số**: Whisper-large-v3 WER (Mix WER & Speech WER), CLAP similarity, FAD (VGGish), UTMOS và MOS (20 mẫu/mô hình, 14 người nghe). **Tài nguyên**: 4 GPU NVIDIA RTX 4090 (codec 50k bước, Stage 1 150k bước, Stage 2 10k bước, batch động tối đa 2,800 frame/GPU; suy luận top-$k=50$, nhiệt độ 0.9).",
+  "results": [
+   "**Speech-scene (AC-filtered, khách quan)**: Cùng dữ liệu nhân tạo, Proposed (CFG 1/3) vượt ImmersiveTTS về Mix WER (**6.43%** vs 7.91%; Speech WER **5.26%**) và CLAP (**0.255** vs 0.247), dù FAD cao hơn (4.76 vs 4.03). Sau fine-tune thực tế, Proposed-FT đạt Mix WER **6.27%** (CFG 1/3), và ở CFG 1/5 đạt CLAP **0.293**, FAD **3.71** với Mix WER **7.31%** — vượt cả VoiceLDM-M (WER 8.44%, CLAP 0.210, FAD 5.27) và ImmersiveTTS.",
+   "**Đánh giá chủ quan (MOS, AC-filtered)**: Proposed-FT (CFG 1/4) dẫn đầu cả 3 tiêu chí với MOS-SN **3.57±0.11**, MOS-SR **3.53±0.13**, MOS-OQ **3.48±0.12**, vượt Proposed (3.44/3.39/3.43), ImmersiveTTS (3.24/3.09/3.07) và VoiceLDM-M (3.21/2.99/3.25) (GT: 4.28/4.37/4.34).",
+   "**Tạo giọng nói sạch (LibriTTS & LibriSpeech)**: Proposed-FT (CFG 1/1) đạt WER thấp nhất và UTMOS vượt trội trên mọi tập: LibriTTS `test-clean` WER **3.84%** / UTMOS **3.69** (so với VoiceLDM-M 4.25% / 3.11; ImmersiveTTS 5.03% / 3.06); LibriSpeech `test-clean` **4.14%** / **3.64** và `test-other` **4.84%** / **3.62**.",
+   "**Ablation biểu diễn rời rạc vs hỗn hợp (CFG 1/3)**: Dù source-aware codec tái tạo kém hơn OmniCodec gốc (WER 4.94% vs 3.85%, FAD 0.562 vs 0.533 trên 1,000 mẫu AudioSet-Speech), mô hình sinh dùng token tách biệt vượt xa token hỗn hợp ở cả Stage 1 (WER **6.43%** vs 11.33%, CLAP **0.255** vs 0.235, FAD **4.76** vs 6.66) lẫn Stage 2 (WER **6.27%** vs 8.76%, CLAP **0.264** vs 0.239, FAD **4.17** vs 6.30).",
+   "**Ablation xen kẽ (Interleaved) vs song song (Parallel)**: Xen kẽ giảm mạnh WER ở mọi cấu hình (Stage 2 CFG 1/4: **7.08%** vs 9.39%; CFG 1/5: **7.31%** vs 10.87%), đổi lại song song có CLAP nhỉnh hơn nhẹ (0.292 vs 0.286) và FAD thấp hơn (3.23 vs 3.91 tại CFG 1/4).",
+   "**Phân tích nhất quán môi trường & tương tác**: Biểu đồ độ lớn âm nền cho thấy ImmersiveTTS và VoiceDiT bị suy giảm âm nền rõ rệt khi có tiếng nói (ducking), trong khi Proposed và Proposed-FT giữ mức xấp xỉ 0 dB sát GT; bản đồ attention xác nhận tương tác hai chiều rõ rệt giữa hai luồng ($s \\leftrightarrow e$) qua các tầng LLM."
+  ],
+  "limitations": "Mã nguồn và trọng số mô hình chưa được công bố (chỉ có trang demo), đồng thời giai đoạn pretrain phụ thuộc vào tập dữ liệu nội bộ 815K mẫu từ YODAS. Source-aware codec vẫn cần dữ liệu trộn nhân tạo để huấn luyện và có độ trung thực tái tạo thấp hơn nhẹ so với OmniCodec gốc. Thử nghiệm chỉ giới hạn ở tiếng Anh, chưa hỗ trợ nhân bản giọng nói (zero-shot speaker cloning), đa người nói hoặc cảnh có nhạc/hát nổi bật; độ trễ suy luận (RTF) không được báo cáo dù chuỗi xen kẽ tăng gấp đôi độ dài LLM và Dual CFG đòi hỏi 3 lượt tính toán mỗi bước.",
+  "takeaways": "Thiết kế tách biệt không gian token theo nguồn kết hợp chưng cất ngữ nghĩa (semantic distillation) là yếu tố then chốt giúp LLM học tốt cả ngôn ngữ lẫn âm cảnh, đáng đánh đổi một phần độ trung thực tái tạo của codec. Việc codec tự tách luồng từ sóng trộn mở ra hướng khai thác quy mô lớn dữ liệu âm thanh in-the-wild cho bài toán TTS có bối cảnh mà không cần nguồn sạch. Tuy nhiên, khi triển khai thực tế cần lưu ý chi phí suy luận của chuỗi xen kẽ kết hợp Dual CFG và cân nhắc đánh đổi giữa xen kẽ (ưu tiên WER) và song song (ưu tiên FAD/CLAP).",
+  "strengths": [
+   "Tách luồng token speech-environment rõ ràng",
+   "Fine-tune trực tiếp trên dữ liệu in-the-wild",
+   "Loại bỏ hiệu ứng ducking âm nền",
+   "Ablation và phân tích attention chặt chẽ",
+   "Giữ chất lượng clean-speech UTMOS rất cao"
+  ],
+  "weaknesses": [
+   "Chưa công bố mã nguồn và trọng số",
+   "Không báo cáo tốc độ hay độ trễ suy luận",
+   "Dùng tập YODAS nội bộ khó tái lập hoàn toàn",
+   "Thiếu so sánh trực tiếp VoiceDiT và ControlAudio"
+  ],
+  "context": "Semin Kim, Ju Yeon Kang, Sunghwan Ahn, Seonuk Kim và Nam Soo Kim (Seoul National University); bản tiền ấn phẩm arXiv:2611.25503v2 (16/12/2026), định dạng IEEE."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.24125",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 2,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Ý tưởng khảo sát có hệ thống vị trí điều kiện hóa theo lớp bằng Gated-Fusion cố định là đóng góp phân tích rõ ràng trên nền prompt-based TTS và StyleFusion-TTS, nhưng chưa tạo ra bước nhảy về mô hình hay cơ chế mới.",
+  "credibility": "Tác giả đến từ Leiden University (LIACS) với phương pháp thống kê chặt chẽ, nhưng bài báo mới ở dạng arXiv preprint chưa qua phản biện và không đính kèm liên kết mã nguồn.",
+  "technical": "Thiết kế thực nghiệm cô lập biến vị trí tốt, kết hợp đa proxy embeddings và phân tích linear mixed-effects/GEE bài bản, song cơ chế Gated-Fusion còn đơn giản và chưa thử nghiệm cổng học được hay kiến trúc TTS khác.",
+  "impact": "Cung cấp trực giác hữu ích cho việc thiết kế lớp điều kiện hóa trong TTS, nhưng tác động thực tế bị giới hạn do chưa phát hành mã nguồn/trọng số, thiếu kiểm chứng nghe chủ quan và chỉ thử trên dữ liệu sách nói trung tính.",
+  "evidence": "Số liệu định lượng và kiểm định thống kê mạnh mẽ qua nhiều proxy cho cả structured và template prompts, nhưng thiếu hoàn toàn đánh giá cảm nhận con người (MOS/ABX), WER và so sánh với các baseline bên ngoài."
+ },
+ "summary": {
+  "tldr": "Bài báo khảo sát ảnh hưởng của vị trí chèn natural-language prompts cho voice và style qua các lớp decoder trong TTS. Tác giả đề xuất cơ chế **Gated-Fusion** theo lớp và chỉ ra mối quan hệ bất đối xứng: điều kiện hóa voice sớm giúp bảo toàn danh tính người nói tốt nhất, còn điều kiện hóa style sớm giúp tối đa hóa độ biểu cảm. Phát hiện này cho thấy không có một cấu hình tối ưu duy nhất mà cần chọn vị trí tùy theo ưu tiên ứng dụng.",
+  "problem": "Các ứng dụng TTS như audiobook, lồng tiếng hay conversational agents đòi hỏi kiểm soát độc lập giữa voice identity và emotional style, nhưng các mô hình hiện tại thường bị trộn lẫn (entangle) hai yếu tố này. Các hệ thống dùng prompt trước đây (PromptTTS, InstructTTS, PromptTTS++) đều chèn prompt tại một điểm cố định, còn StyleFusion-TTS cố định thứ tự speaker trước style mà chưa khảo sát có hệ thống ảnh hưởng của vị trí điều kiện hóa theo lớp.",
+  "method": "Backbone TTS là kiến trúc Transformer encoder-decoder dựa trên Battenberg et al. với learnable position encoding, dự đoán các discrete acoustic codes từ **WavTokenizer**. Encoder gồm 2 tầng residual convolution giảm mẫu chuỗi phoneme theo thời gian 2x, nối tiếp bởi 3 khối non-causal self-attention (8 heads, width 512). Khối alignment dùng 1 lớp LSTM (width 256) kết hợp location-based attention 4 heads. Decoder gồm 6 khối (16 heads, hidden width 1024). Voice prompt và style prompt dạng ngôn ngữ tự nhiên được mã hóa độc lập qua **T5-large** encoder. Điểm mới là cơ chế **Gated-Fusion** trộn hai tín hiệu đã chiếu (projected) vào không gian cross-attention trước mỗi lớp decoder $l$ bằng trọng số cổng cố định (non-learnable) $\\alpha_l$ nhằm cô lập tác động của vị trí điều kiện hóa: $$\\text{FS} = \\sigma(\\alpha_l) \\cdot \\text{SSP} + (1 - \\sigma(\\alpha_l)) \\cdot \\text{VSP}$$ trong đó $\\text{FS}$ là tín hiệu trộn, $\\text{SSP}$ và $\\text{VSP}$ là style và voice signal projections, $\\sigma$ là hàm sigmoid. Tác giả so sánh 4 biến thể trên 6 lớp decoder: (1) **Concat** (baseline): nối hai prompt thành một chuỗi văn bản duy nhất đưa vào cross-attention, không dùng cổng; (2) **Equal**: đặt $\\alpha_l=0$ cho mọi lớp ($\\sigma(\\alpha_l)=0.5$); (3) **Style-early**: $\\alpha_l=10$ cho các lớp 1–3 và $\\alpha_l=-10$ cho các lớp 4–6 (cổng gần nhị phân, style chi phối lớp đầu, voice chi phối lớp sau); (4) **Voice-early**: đảo ngược gán trọng số của `Style-early`. Khác với StyleFusion-TTS vốn cố định thứ tự phân cấp, thiết kế này cho phép kiểm chứng trực tiếp tính bất đối xứng khi hoán đổi vị trí điều kiện hóa.",
+  "setup": "Dữ liệu: **LibriTTS-R** kèm nhãn cấp người nói **LibriTTS-P** (515.1 giờ, 2295 người nói, 331,141 mẫu). Style dùng 4 đặc trưng rời rạc (Speed, Loudness, Arousal, Valence; 81 prompts); voice dùng 4 đặc trưng (Age, Sex, Pitch theo giới tính, Texture; 243 prompts), thử nghiệm ở dạng **Structured** (ghép nhãn) và **Template-based** (20 mẫu câu style, 15 mẫu câu voice). Huấn luyện 150k bước trên 1 GPU A100; suy luận với temperature 1.0, top-$p=0.95$, top-$k=200$. Đánh giá qua **Spread** (độ biến thiên khi đổi prompt, $\\uparrow$) và **Drift** (độ trôi khi đổi prompt còn lại, $\\downarrow$) bằng khoảng cách cặp trung bình $\\bar{D}(\\mathbf{e},d)$. Proxy voice: ECAPA-TDNN, TitaNet, WavLM (cosine distance); proxy style: 7 đặc trưng acoustic-prosodic (arousal/valence từ Audeering, Odyssey; Euclidean distance chuẩn hóa z-score). Phân tích thống kê bằng linear mixed-effects model (LRT $\\chi^2$, Holm-corrected FWER = 0.05).",
+  "results": [
+   "Phân tích mixed-effects trên Structured prompts xác nhận vị trí điều kiện hóa ảnh hưởng có ý nghĩa thống kê lên mọi chỉ số (LRT $\\chi^2(3) = 104.8\\text{–}411.3$, $p < .001$), mạnh nhất ở Style Spread ($\\chi^2 = 411.3$) và Voice Drift ($\\chi^2 = 366.9$).",
+   "**Voice-early** đạt Voice Drift thấp nhất (bảo toàn giọng tốt nhất) trên cả 3 proxy: ECAPA-TDNN `0.227 ± 0.023` (so với Concat `0.250`, Style-early `0.250`, Equal `0.242`), TitaNet `0.470 ± 0.046` (vs `0.525`/`0.505`/`0.491`) và WavLM `0.125 ± 0.022` (vs `0.146`/`0.139`/`0.136`); Voice Spread không nhất quán giữa các proxy (chênh lệch cặp $< .01$).",
+   "**Style-early** đạt Style Spread cao nhất trên cả Audeering (`3.536 ± 0.233`) và Odyssey (`3.532 ± 0.230`), trong khi **Voice-early** thấp nhất (`3.239` và `3.179`); đối chiếu cặp `Style-early` vs `Voice-early` cho thấy chênh lệch Style Spread lớn ($\\Delta M = -.325$) nhưng chênh lệch Voice Drift nhỏ ($\\Delta M = -.023$).",
+   "Khi không tách tín hiệu, **Concat** đạt Style Drift thấp nhất (Audeering `2.897`, Odyssey `2.815`) nhưng Voice Drift cao nhất, ngược lại **Equal** có Style Drift cao nhất (`3.133`/`3.070`) và Voice Drift thấp thứ hai (`Equal` vs `Concat`: $\\Delta M = -.246$ cho Style Drift), cho thấy mô hình mặc định ưu tiên style hơn voice nếu không có áp lực kiến trúc.",
+   "Dưới **Template-based** prompts, tác động của vị trí lên style giảm mạnh (LRT Style Spread giảm từ `411.3` xuống `63.8`, Style Drift từ `216.5` xuống `22.6`), nhưng hiệu ứng bảo toàn giọng của Voice Drift gần như giữ nguyên (`366.9` $\\to$ `351.7`, giảm 4%), với cả 6 cặp đối chiếu đều có ý nghĩa thống kê (`Style-early` vs `Voice-early`: $\\Delta M = -.028$)."
+  ],
+  "limitations": "Nghiên cứu chỉ khảo sát một kiến trúc Transformer encoder-decoder trên WavTokenizer nên kết quả có thể khác ở các họ mô hình khác (diffusion, flow-matching, decoder-only). Trọng số cổng $\\alpha_l$ được cố định thay vì học tự động (learnable). Đánh giá hoàn toàn dựa trên proxy embeddings khách quan, thiếu kiểm thử nghe chủ quan (MOS/ABX) lẫn chỉ số chất lượng/độ rõ lời (WER). Dữ liệu giới hạn ở LibriTTS-R (chủ yếu là sách nói trung tính) với nhãn cấp người nói; mã nguồn không được công khai trong tài liệu.",
+  "takeaways": "Kỹ sư TTS nên coi vị trí điều kiện hóa là một tham số thiết kế theo mục tiêu ứng dụng: ưu tiên đặt voice conditioning ở các lớp decoder đầu (`Voice-early`) khi cần khóa chặt danh tính người nói (như audiobook nhiều cảm xúc), vì hiệu ứng này bền vững ngay cả khi prompt đa dạng dạng câu tự do. Ngược lại, đặt style ở lớp đầu (`Style-early`) nếu ưu tiên độ biểu cảm tối đa. Cần tách rõ luồng tín hiệu voice/style thay vì chỉ nối prompt (`Concat`) để buộc mô hình không thiên lệch về prosody cục bộ.",
+  "strengths": [
+   "Thiết kế thực nghiệm kiểm soát tốt biến vị trí",
+   "Đánh giá đa proxy kết hợp mixed-effects model chặt chẽ",
+   "Phát hiện tính bất đối xứng voice-style thực tiễn",
+   "Kiểm chứng độ bền vững trên template prompts tự do"
+  ],
+  "weaknesses": [
+   "Thiếu đánh giá nghe chủ quan và chỉ số WER",
+   "Chỉ thử nghiệm một kiến trúc với cổng cố định",
+   "Dữ liệu LibriTTS-R ít biểu cảm, nhãn cấp người nói",
+   "Không công bố mã nguồn hay trọng số mô hình"
+  ],
+  "context": "David Lindevelt, Suzan Verberne, Joost Broekens (Leiden University, LIACS); preprint trên arXiv (18/11/2026), chưa công bố venue phản biện hay mã nguồn."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

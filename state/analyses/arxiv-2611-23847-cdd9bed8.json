@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2611.23847",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Các thành phần riêng lẻ (quy tắc bác bỏ Chow, fuzzy logic, NSGA-II, phát hiện device-directed speech) đều quen thuộc, nhưng việc tổng hợp thành kiến trúc decision layer với evidence contract và evidence bound cho tool-augmented audio agents là một đóng góp định hình vấn đề kịp thời.",
+  "credibility": "Nhóm tác giả phân tích cẩn trọng, dùng kiểm định thống kê chuẩn (McNemar + Holm, bootstrap CI) và phân tách rạch ròi giữa mô phỏng và audio thực, nhưng bài vẫn là bản preprint UNDER-REVIEW chưa ghi rõ affiliation và dựa một phần vào các preprint năm 2026.",
+  "technical": "Thiết kế kỹ thuật chặt chẽ từ mô hình hóa lý thuyết (Proposition 1, Fréchet bound) đến cài đặt fuzzy gate type-1/type-2, NSGA-II đa mục tiêu, phân tích độ trễ thực tế và kiểm tra độ bền vững dưới miscalibration.",
+  "impact": "Hướng kiến trúc rất thiết thực cho kỹ sư voice agent, nhưng bị giới hạn ở mức 3 do không có mã nguồn/trọng số công khai, không có bản demo hay bằng chứng triển khai thực tế.",
+  "evidence": "Năm trong bảy giả thuyết được kiểm chứng mạnh mẽ trên hai benchmark audio thực (WearVox, VGBench) qua ba LALM cùng mô phỏng 200,000 episodes và ablation, nhưng bị trừ điểm vì C5–C6 chỉ có mô phỏng, thiếu đánh giá người dùng thật cho ASK và chưa thử mô hình thương mại."
+ },
+ "summary": {
+  "tldr": "Bài báo lập luận rằng nút thắt của agentic audio AI đã chuyển từ nhận dạng (listening) sang ra quyết định (decision-making). Tác giả đề xuất kiến trúc tham chiếu tách riêng một **decision layer** nhận bằng chứng đa nguồn (addressedness, speaker match, content confidence, tool agreement, completeness, risk) để chọn `ACT`, `WAIT`, `ASK`, hoặc `SILENT`. Trên audio thực, cổng quyết định giảm side talk bị thực thi từ 41.2% xuống 7.9% trong khi vẫn phục vụ 84.6% yêu cầu hợp lệ.",
+  "problem": "Các large audio-language models (LALMs) và audio agents hiện nay nghe rất tốt nhưng thường xuyên hành động sai: thực thi lệnh nói với người khác (side talk), nghe theo người ngoài (bystander), hành động trên từ nghe nhầm, tùy tiện chọn khi tool mâu thuẫn, cam kết trước khi người dùng tự sửa lỗi, hoặc chạy lệnh nguy hiểm. Nguyên nhân gốc là reasoning model xuất thẳng hành động mà không duy trì niềm tin xác suất (explicit belief) về ngữ cảnh âm học và chi phí sai lầm. Vì ngay cả ASR hoàn hảo cũng không biết lệnh có nhắm tới agent hay không, cải thiện nhận dạng đơn thuần không giải quyết được vấn đề.",
+  "method": "Tác giả mô hình hóa xác suất hành động đúng là $p=P(z=1,u=1,c=1\\mid x_{1:t})$ với $z$ (addressedness), $u$ (speaker authorization), $c$ (content correctness). Theo **evidence bound** (Fréchet upper bound), $p\\le\\min(\\alpha,\\sigma,\\gamma)$ và thực tế ước lượng $p=\\alpha\\sigma\\gamma$; ngay cả khi $\\alpha=\\sigma=\\gamma=0.95$, $p\\approx 0.86$ vẫn thấp hơn ngưỡng cho hành động rủi ro cao. Theo Proposition 1, agent chỉ nên `ACT` thay vì `ASK` khi $p\\ge\\tau(a)=1-\\frac{\\kappa}{G+C(a)}$ (với gain $G$, chi phí hỏi $\\kappa$, chi phí sai $C(a)$), hoặc tổng quát $\\tau_q(a)=1-\\frac{(1-q)(G+M)+\\kappa}{G+C(a)}$ khi xác suất làm rõ thành công là $q$. Kiến trúc tham chiếu chèn **decision layer** giữa reasoning core và actuation (giữ tool call tại ranh giới thực thi mà không làm chậm hội thoại full-duplex). Mọi tool tuân theo **evidence contract** trả về bộ ba $\\mathcal{T}_k(x)=(y_k,c_k,v_k)$ gồm output, confidence chuẩn hóa $c_k$, và validity degree $v_k$ theo điều kiện âm học (SNR, overlap), rồi hợp nhất theo trọng số $w_k=v_k c_k$: $\\hat{y}=\\arg\\max_y\\sum_k w_k\\mathbb{1}[y_k=y]$ và $\\gamma=\\frac{\\sum_k w_k\\mathbb{1}[y_k=\\hat{y}]}{\\sum_k w_k}$. Decision layer dùng Mamdani fuzzy inference (bản type-1 và interval type-2) trên vector 6 chiều $\\mathbf{x}=(\\alpha,\\sigma,\\gamma,\\rho,\\eta,r)$ với độ đồng thuận tool $\\rho=1+\\frac{\\sum_j p_j\\log p_j}{\\log N}$, luật fail-safe (`SILENT > ASK > WAIT > ACT`), quy tắc dừng tối ưu cho `WAIT` $\\mathbb{E}[V_{t+\\Delta t}\\mid x_{1:t}]-V_t\\le\\lambda\\Delta t$, và tối ưu đa mục tiêu bằng NSGA-II cho tập Pareto $(f_{\\text{err}},f_{\\text{lat}},f_{\\text{wrong}},f_{\\text{ask}})$.",
+  "setup": "**Mô phỏng có kiểm soát**: 200,000 train và 200,000 test episodes (independent và correlated worlds; $G=1$, $\\kappa=0.3$, $M=0.5$; 40% high-risk $C=10$, còn lại $C=1$); NSGA-II chạy trên 30,000 episodes (pop 40, 50 thế hệ, 10 seeds). Hai mở rộng mô phỏng cho Waiting (C6: 5 chunks 0.4 s, 15% self-correction, $\\lambda=0.05$) và Fusion (C5: 3 tools dưới overlap). **Audio thực**: WearVox side-talk split (582 side-talk, 500 valid queries) và VGBench speaker switch (214 mẫu có enrollment audio); chia 30% tune/calibration và 70% test (1,000 bootstrap resamples). Base models: Qwen2-Audio, SALMONN-13B, Qwen2.5-Omni-7B; bằng chứng $\\alpha$ từ Qwen2-Audio hoặc bộ phát hiện logistic regression (ECAPA-TDNN + Whisper embeddings, tùy chọn spatial cues), $\\gamma$ từ Whisper large-v3, $\\sigma$ từ ECAPA-TDNN. **Độ trễ trên 1 GPU**: fuzzy gate < 0.1 ms, ECAPA-TDNN 12 ms, detector $\\alpha$ độc lập 9 ms (so với hỏi LALM 142 ms median, 231 ms p95).",
+  "results": [
+   "**Chặn side talk & speaker switch (C1, C2)**: Trên WearVox/VGBench (Qwen2-Audio), model tự quyết thực thi 41.2% side talk và chỉ im lặng đúng 3.1% khi đổi người nói; tuned fuzzy gate giảm side talk xuống 7.9%, tăng correct silence lên 65.8% ($p<0.001$), phục vụ 84.6% yêu cầu hợp lệ ($q=1$; 79.0% ở $q=0.8$; 33.4% asks).",
+   "**Vượt trội prompting & tổng quát qua base models**: Prompt tốt nhất (reasoning) vẫn thực thi 19.4% side talk (23.5% correct silence). Tuned fuzzy gate giảm side talk từ 46.8% xuống 9.1% với SALMONN-13B và từ 33.9% xuống 7.1% với Qwen2.5-Omni-7B; kết hợp detector độc lập + spatial cues trên WearVox đạt 4.1% side talk (86.2% served).",
+   "**Audio vs transcript (C4)**: Ước lượng addressedness $\\alpha$ từ Whisper transcript thay vì audio làm side talk tăng từ 7.9% lên 21.6% và correct silence giảm từ 65.8% xuống 24.9% ($p_{\\text{Holm}}<0.001$).",
+   "**Định giá rủi ro & ablation (C3)**: Bỏ tín hiệu rủi ro $r$ làm lỗi high-risk tăng 65× trong mô phỏng (0.02% → 1.3%) và 5× trên WearVox (0.9% → 4.7%); bỏ $\\alpha$ đẩy side talk lên 33.8%.",
+   "**So sánh thuật toán & độ bền vững (C7)**: Tuned threshold (7.4% side talk), tuned fuzzy (7.9%), và calibrated product (8.6%) cho kết quả tương đương ($p=0.61$), nhưng khi $\\alpha$ overconfident trong mô phỏng, tuned fuzzy chỉ thực thi $4.5\\pm 2.1\\%$ side talk (type-2: $3.1\\pm 1.2\\%$) so với 7.2–13.0% ở các cổng không dùng fuzzy.",
+   "**Mở rộng chỉ kiểm chứng qua mô phỏng (C5, C6)**: Reliability-weighted fusion tăng độ chính xác nội dung từ 83.5% (confidence-weighted) lên 88.9% (wrong actions 2.6% → 1.7%); late commitment theo rủi ro giảm lỗi trên self-correction từ 38.6% xuống 2.4% với độ trễ tăng thêm +0.44 s."
+  ],
+  "limitations": "Hai đóng góp quan trọng là evidence contract (C5) và late commitment (C6) mới chỉ được kiểm chứng trong mô phỏng do thiếu benchmark audio thực có tự sửa lỗi tự nhiên và log lỗi tool. Thử nghiệm audio thực chỉ dùng 3 LALM mã nguồn mở (7B–13B), không có mô hình thương mại; WearVox không có enrollment audio nên $\\sigma$ đặt bằng 1; quyết định `ASK` được chấm theo giả định $q=1$ hoặc $q=0.8$ thay vì thử nghiệm với người dùng thật. Bài báo chỉ xét 2 mức rủi ro nhị phân ($C=1, 10$), chưa công bố code/weights, và lưu ý rủi ro quyền riêng tư khi phân tích giọng người ngoài.",
+  "takeaways": "Kỹ sư xây dựng voice agent nên tách mọi tool call có hệ quả qua một decision layer riêng thay vì để LALM tự gọi trực tiếp hoặc chỉ dựa vào prompt. Đầu vào quyết định hiệu quả nhất là addressedness và speaker match ước lượng trực tiếp từ tín hiệu âm thanh (nên dùng bộ phát hiện nhẹ ngoài LALM để giữ độ trễ ~21 ms thay vì >140 ms). Cần phân tầng ngưỡng theo mức độ rủi ro của hành động và tinh chỉnh tỷ lệ hỏi (ask rate) bằng tối ưu đa mục tiêu tùy theo chi phí làm phiền trong từng sản phẩm.",
+  "strengths": [
+   "Định vị đúng nút thắt kiến trúc voice agent",
+   "Nền tảng lý thuyết quyết định rõ ràng",
+   "Thực nghiệm đa mô hình, ablation chặt chẽ",
+   "Độ trễ thấp, giữ nguyên hội thoại full-duplex",
+   "Trung thực phân biệt kết quả mô phỏng/thực"
+  ],
+  "weaknesses": [
+   "Evidence contract và waiting chỉ test mô phỏng",
+   "Chưa có thử nghiệm người dùng thật cho ASK",
+   "Không công bố mã nguồn hay trọng số",
+   "Chỉ đánh giá 2 mức rủi ro nhị phân"
+  ],
+  "context": "Siddique Latif, Moid Sandu, Farrukh Pervez, Raja Jurdak (không nêu đơn vị công tác trong tài liệu); bài báo vị thế đang bình duyệt (UNDER-REVIEW), arXiv:2611.23847v1 (18 Nov 2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

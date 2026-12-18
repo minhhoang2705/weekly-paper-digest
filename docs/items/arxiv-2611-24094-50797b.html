@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="7b441304">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>21Codec: Decoder-side Speaker Control for Text-to-Speech · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W51</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · MON 08:17 GMT+7</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">390</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">12</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W51</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">390</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">12</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-tts" href="../feed.html?topic=TTS">TTS</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-tts">TTS</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">21Codec: Decoder-side Speaker Control for Text-to-Speech</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Nov 18, 2026</time></span>
+</div>
+        <div class="byline-authors">David Lindevelt, Suzan Verberne, Joost Broekens</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2611.24094" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2611.24094" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2611-24094-50797b">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Diffusion">Diffusion</a>
+        <a class="mini-tag" href="../feed.html?tag=Neural%20Codec">Neural Codec</a>
+        <a class="mini-tag" href="../feed.html?tag=Streaming">Streaming</a>
+        <a class="mini-tag" href="../feed.html?tag=On-Device%20/%20Edge">On-Device / Edge</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=LibriTTS">LibriTTS</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=Common%20Voice">Common Voice</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=NISQA%20/%20DNSMOS">NISQA / DNSMOS</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2611-24094-50797b" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2611-24094-50797b" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2611-24094-50797b" data-compare-title="21Codec: Decoder-side Speaker Control for Text-to-Speech" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2611-24094-50797b">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{lindevelt202621codec,\n  title={{21Codec: Decoder-side Speaker Control for Text-to-Speech}},\n  author={David Lindevelt and Suzan Verberne and Joost Broekens},\n  year={2026},\n  eprint={2611.24094},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2611.24094}\n}", "brief": "**21Codec: Decoder-side Speaker Control for Text-to-Speech** (`TTS`, 50.0/100, 2026-W48)\n\u003e 21Codec l\u00e0 m\u1ed9t streaming neural audio codec t\u1ed1c \u0111\u1ed9 0.80 kbps (50 Hz) lo\u1ea1i b\u1ecf th\u00f4ng tin speaker identity kh\u1ecfi chu\u1ed7i token r\u1eddi r\u1ea1c v\u00e0 c\u1ea5p l\u1ea1i t\u1ea1i decoder th\u00f4ng qua external speaker embedding. C\u01a1 ch\u1ebf n\u00e0y gi\u1ea3i quy\u1ebft hi\u1ec7n t\u01b0\u1ee3ng speaker drift khi gi\u1ea3i m\u00e3 theo chunk ng\u1eafn trong streaming TTS v\u00e0 cho ph\u00e9p re-voicing ho\u1eb7c \u0111\u1ed5i gi\u1ecdng gi\u1eefa lu\u1ed3ng m\u00e0 kh\u00f4ng t\u0103ng bitrate, d\u00f9 \u0111\u00e1nh \u0111\u1ed5i b\u1eb1ng s\u1ef1 gia t\u0103ng WER \u0111\u00e1ng k\u1ec3.\n- Gi\u1ea3i quy\u1ebft speaker drift khi streaming kh\u00f4ng c\u1ea7n cache\n- Hi\u1ec7u su\u1ea5t codebook FSQ g\u1ea7n t\u1ed1i \u0111a (97.9% entropy)\n- \u0110\u1ed9 tr\u1ec5 th\u1ef1c thi th\u1ea5p tr\u00ean CPU/GPU (ONNX)\n[Source](https://arxiv.org/abs/2611.24094) \u00b7 [PDF](https://arxiv.org/pdf/2611.24094) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2611-24094-50797b.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 50.0 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">50.0</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p><strong>21Codec</strong> là một streaming neural audio codec tốc độ 0.80 kbps (50 Hz) loại bỏ thông tin speaker identity khỏi chuỗi token rời rạc và cấp lại tại decoder thông qua external speaker embedding. Cơ chế này giải quyết hiện tượng speaker drift khi giải mã theo chunk ngắn trong streaming TTS và cho phép re-voicing hoặc đổi giọng giữa luồng mà không tăng bitrate, dù đánh đổi bằng sự gia tăng WER đáng kể.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>We propose 21Codec, a streaming codec model with reduced recoverable speaker information from the token stream and decoder-side speaker control. Existing codec models infer speaker identity from token stream. Making them streamable is not sufficiently robust to speaker drift, because each chunk re-infers the identity from the local chunk context alone. Our adversarial speaker classifier and NANSY-style formant-shift data augmentation pushes the model to rely on the provided speaker embedding while reducing the recoverable speaker information from the token stream. We show that 21Codec can control speaker identity through the conditioning vector, and that the speaker identity is maintained across chunks during streaming. With the ability to control speaker identity even in mid-stream, 21Codec is a promising candidate for streaming TTS systems for better controllability of speaker identity.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Nov 23, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Các neural codec hiện tại (như NeuCodec, WavTokenizer) mã hóa speaker identity ngay trong chuỗi token và để decoder suy luận từ ngữ cảnh toàn cục. Khi đưa vào hệ thống streaming TTS phải giải mã trên từng chunk ngắn, mỗi chunk suy luận lại speaker identity từ ngữ cảnh cục bộ, gây hiện tượng lệch giọng (speaker drift) ngay trong cùng một câu. Ngoài ra, trong controllable TTS, speaker identity và style control cạnh tranh dung lượng ở các lớp đầu nếu cùng tồn tại trong token stream.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>21Codec xử lý âm thanh 24 kHz mono với kiến trúc encoder phi nhân quả (non-causal) và decoder nhân quả theo chunk (chunk-causal): <strong>Encoder &amp; Quantizer</strong>: Acoustic encoder dạng CNN (residual blocks + SnakeBeta) giảm mẫu 24 kHz xuống 50 Hz, sau đó ghép nối và hợp nhất với đầu ra semantic encoder từ <strong>Wav2Vec2</strong> đóng băng (qua bộ resample 16 kHz). Biểu diễn hợp nhất được lượng tử hóa bằng <strong>FSQ</strong> (8 chiều <span class="math inline">\times</span> 4 mức, <span class="math inline">\log_2 4^8=16</span> bits/frame, đạt 0.80 kbps) để tránh codebook collapse; đo trên 582 giờ LibriTTS cho thấy dùng hết 65,536 mã ẩn, entropy đạt 15.66/16 bits (97.9% mức tối đa) và total correlation giữa các chiều chỉ 0.18 bits.</p>
+<p><strong>Loại bỏ speaker identity</strong>: Áp dụng hai cơ chế kết hợp: (1) Tăng cường dữ liệu <strong>NANSY-style formant-shift</strong> bẻ cong đường bao phổ theo trục tần số với hệ số ngẫu nhiên trong <span class="math inline">[1.14, 1.33]</span> nhưng giữ nguyên cấu trúc hài (F0, ngữ điệu); (2) Huấn luyện xen kẽ bộ phân loại speaker probe <span class="math inline">\phi</span> (<strong>ECAPA-TDNN-Lite</strong>, chỉ dùng khi train) trên mã lượng tử hóa <span class="math inline">q</span> đóng băng bằng additive-angular-margin softmax với nhãn gốc để tạo tính bất biến với formant-shift. Codec encoder bị phạt bởi confusion loss không cần nhãn trên cosine logits không margin: <span class="math inline">\mathcal{L}_{\text{conf}}=D_{\text{KL}}(\mathcal{U}\parallel p_\phi(s\mid q))</span>. Hàm mất mát generator đầy đủ là <span class="math inline">\mathcal{L}_G=45\mathcal{L}_{\text{mel}}+\mathcal{L}_{\text{energy}}+3\mathcal{L}_{\text{adv}}+6\mathcal{L}_{\text{feat}}+\lambda_{\text{spk}}\mathcal{L}_{\text{conf}}</span> với <span class="math inline">\lambda_{\text{spk}}=1</span>.</p>
+<p><strong>Decoder</strong>: Gồm Transformer backbone và ISTFT head (kiểu Vocos/ISTFTNet), dùng mask tự chú ý chỉ chặn các chunk tương lai và huấn luyện với kích thước chunk ngẫu nhiên (1, 4, 8, 16 frames). Speaker embedding trích xuất từ <strong>ECAPA-TDNN</strong> điều biến mọi frame qua cơ chế adaptive modulation kiểu <strong>DiT</strong>, giúp giữ ổn định giọng nói qua các chunk và đổi speaker giữa luồng.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p><strong>Baselines</strong>: 21Codec (0.80 kbps), 21Codec-U (cùng kiến trúc, không điều kiện hóa speaker và không dùng adversarial/formant-shift), NeuCodec (0.80 kbps), WavTokenizer (0.90 kbps).</p>
+<p><strong>Dữ liệu</strong>: Hỗn hợp 7 bộ dữ liệu gồm 9,907.36 giờ, 54 ngôn ngữ, 41,481 speakers (lấy mẫu theo trọng số cố định: In-house audiobooks .30, LibriTTS-R .18, Common Voice 23.0 .15, MLS .15, In-house acted dialogue .15, HUI .05, Expresso .02); lọc đoạn 4–30 s, chuẩn hóa EBU R128 (−22 LUFS).</p>
+<p><strong>Huấn luyện</strong>: 4 GPU NVIDIA H100, 560k bước (dừng sau 5 ngày do ngân sách), lát cắt 6 s, effective batch size 128, AdamW (LR <span class="math inline">4\times 10^{-4}</span> / <span class="math inline">2\times 10^{-4}</span> / <span class="math inline">1\times 10^{-3}</span>), zclip.</p>
+<p><strong>Đánh giá</strong>: EN-80 (80 unseen LibriTTS-R speakers), 5 ngôn ngữ cho SMOS (20 người) và drift test, MOS (22 người), ECAPA-TDNN cosine similarity, Whisper turbo WER/CER, DNSMOS, NISQA, RTF trên ONNX Runtime (i9-13900K, RTX 4090).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>Khả năng re-voicing (EN-80)</strong>: Giải mã token nguồn với embedding của unseen speaker khác đạt speaker similarity tới reference là <code>.763</code> (so với <code>.869</code> khi dùng câu khác cùng người nói), trong khi similarity tới nguồn giảm xuống <code>.283</code> (gần mức khác người nói thật là <code>.191</code>).</li>
+<li><strong>Đánh giá chủ quan SMOS (20 người, 5 ngôn ngữ)</strong>: Mẫu re-voiced đạt <code>3.58</code> [3.33, 3.83] (cùng ngôn ngữ) và <code>3.25</code> [2.99, 3.51] (chéo ngôn ngữ), tiệm cận cặp cùng người nói thật <code>3.89</code> [3.63, 4.15]; độ giống với nguồn giảm còn <code>2.05</code> và <code>1.38</code> (so với khác người nói <code>1.50</code>; ANOVA <span class="math inline">F(1,19)=78.7, p&lt;.001, \eta_p^2=.81</span>).</li>
+<li><strong>Giảm thông tin speaker trong token</strong>: Top-1 accuracy của standalone speaker probe (41,481 lớp, mức ngẫu nhiên <code>0.002%</code>) giảm 30% tương đối từ <code>7.36%</code> (21Codec-U) xuống <code>5.14%</code> (21Codec), <span class="math inline">p&lt;10^{-7}</span> (McNemar); trên tập held-out (n=355) giảm từ <code>15.8%</code> xuống <code>11.0%</code>.</li>
+<li><strong>Streaming &amp; ổn định giọng nói</strong>: Giải mã chunk-causal khớp với non-causal xuống tới chunk 500 ms (25 frames: Spk. sim <code>.881</code> vs <code>.881</code>, WER/CER <code>.087/.051</code> vs <code>.104/.069</code>). Tại chunk 160 ms, RTF đạt <code>.129</code> trên CPU và <code>.035</code> trên GPU (độ trễ <code>16.8–20.6 ms</code> CPU, <code>5.3–5.5 ms</code> GPU). Khi giải mã không cache, 21Codec giữ vững giọng trong khi 21Codec-U, WavTokenizer và NeuCodec đều bị drift.</li>
+<li><strong>Đánh đổi độ rõ lời &amp; độ tự nhiên (EN-80)</strong>: So với 21Codec-U, 21Codec tăng Sim. src từ <code>.818</code> lên <code>.903</code> nhưng tăng WER/CER từ <code>.047/.025</code> lên <code>.095/.052</code> (cao hơn nhiều so với NeuCodec <code>.027/.013</code> và WavTokenizer <code>.037/.019</code>). MOS (22 người) của 21Codec (<code>3.30</code>) tương đương 21Codec-U (<code>3.19</code>) nhưng xếp thứ 4, sau WavTokenizer (<code>3.98</code>) và âm thanh gốc (<code>3.92</code>).</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Loại bỏ thông tin speaker khỏi token gây suy giảm độ rõ lời đáng kể: WER tăng gấp đôi so với bản không điều kiện (<code>.095</code> vs <code>.047</code>) và lên tới <code>.140</code> (<code>.158</code> khác giới) khi re-voicing; độ tự nhiên (MOS <code>3.30</code>) cũng kém WavTokenizer (<code>3.98</code>). Quá trình huấn luyện bị dừng sớm sau 5 ngày chưa hội tụ hoàn toàn. Tài liệu thiếu ablation tách bạch tác động của formant-shift và adversarial loss, chưa đánh giá định lượng tính năng đổi giọng giữa luồng hay tích hợp TTS thực tế, và mã nguồn mới ở mức hứa hẹn công bố.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Với các kỹ sư xây dựng streaming TTS dùng discrete codec, kết quả chỉ ra speaker drift là vấn đề biểu diễn ở token stream chứ không chỉ ở decoder: việc tách speaker identity sang nhánh điều kiện hóa tại decoder (kết hợp chunk-causal Transformer) giải quyết triệt để drift với chi phí tính toán thấp (RTF <code>.035</code> GPU). Tuy nhiên, cần giải quyết bài toán đánh đổi WER/MOS trước khi dùng thay thế các codec như NeuCodec hay WavTokenizer trong sản phẩm.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2611-24094-50797b">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W48</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">45.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-24125-da9399.html">Location Matters: Layer-wise Prompt Conditioning for Voice--Style Disentanglement in Text-to-Speech</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: David Lindevelt +2</span>
+              <span class="reason-pill">LibriTTS</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-24125-da9399" data-compare-title="Location Matters: Layer-wise Prompt Conditioning for Voice--Style Disentanglement in Text-to-Speech" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W45</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-37024-6ba99d.html">StreamSE: Neural Audio Codec-based Streaming Speech Enhancement for On-device Inference</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">Neural Codec</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-37024-6ba99d" data-compare-title="StreamSE: Neural Audio Codec-based Streaming Speech Enhancement for On-device Inference" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W50</span>
+<span class="rank-inline num">TOP =2</span><span class="topic-label topic-fg-speech-understanding">Speech Understanding</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-05293-3f1d1e.html">Listen, Then Resynthesize: Streaming Target Speaker Extraction with Target-Aware Semantic Conditioning</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-05293-3f1d1e" data-compare-title="Listen, Then Resynthesize: Streaming Target Speaker Extraction with Target-Aware Semantic Conditioning" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W48</span>
+<span class="rank-inline num">TOP 2</span><span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">85.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-22628-67e4d3.html">Back to Mel: Learning to Bridge Fidelity and Perception in Generative Speech Enhancement</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-22628-67e4d3" data-compare-title="Back to Mel: Learning to Bridge Fidelity and Perception in Generative Speech Enhancement" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W47</span>
+<span class="rank-inline num">TOP =4</span><span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">71.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-12527-a2295a.html">WaveGen: Truly End-to-End Waveform Generation via Internal Spectral Trajectory Learning</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">NISQA / DNSMOS</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-12527-a2295a" data-compare-title="WaveGen: Truly End-to-End Waveform Generation via Internal Spectral Trajectory Learning" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W48">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/arxiv-2611-20436-94c764.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W48</span>
+            <span class="pager-title">Learning from Distribution: Rethinking One-Hot Supervision for ASR and QA in Speech Language Models</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/gh-cyber-xiaoya-cyber-xiaoya-live-3d5966.html">
+            <span class="pager-dir">Next in 2026-W48<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">cyber-xiaoya/cyber-xiaoya-live</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">50.0</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="212.5" cy="120.94" r="3.5"/><circle class="radar-dot" cx="192.45" cy="182.66" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Kết hợp các kỹ thuật đã biết từ voice conversion (adversarial speaker probe, NANSY formant-shift, DiT conditioning) vào một discrete streaming codec 0.80 kbps dùng FSQ để xử lý bài toán speaker drift trong streaming TTS.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 3/5: Thiết kế hệ thống mạch lạc (FSQ entropy cao, chunk-causal Transformer + ISTFT, probe bất biến dịch formant, đo RTF ONNX), nhưng thiếu ablation giữa formant-shift và adversarial loss cũng như mô hình chưa hội tụ hoàn toàn.</title>Technical <tspan class="radar-value">3</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 3/5: Có đánh giá toàn diện gồm SMOS/MOS trên người thật, kiểm định thống kê (ANOVA, McNemar) và đối chiếu NeuCodec/WavTokenizer, nhưng thiếu đánh giá định lượng cho tính năng đổi giọng giữa luồng và thiếu nghiên cứu ablation.</title>Evidence <tspan class="radar-value">3</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Ý tưởng hữu ích cho streaming TTS và có benchmark tốc độ thực tế trên ONNX, nhưng bị giới hạn do chưa phát hành code/weights, chưa có demo/tích hợp TTS và WER/MOS còn kém các codec SOTA.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Bản tiền ấn phẩm arXiv từ nhóm nghiên cứu đại học (LIACS, Leiden University), chưa qua bình duyệt nhưng trình bày minh bạch cả hạn chế về WER, MOS và việc dừng huấn luyện sớm.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Kết hợp các kỹ thuật đã biết từ voice conversion (adversarial speaker probe, NANSY formant-shift, DiT conditioning) vào một discrete streaming codec 0.80 kbps dùng FSQ để xử lý bài toán speaker drift trong streaming TTS.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Bản tiền ấn phẩm arXiv từ nhóm nghiên cứu đại học (LIACS, Leiden University), chưa qua bình duyệt nhưng trình bày minh bạch cả hạn chế về WER, MOS và việc dừng huấn luyện sớm.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Thiết kế hệ thống mạch lạc (FSQ entropy cao, chunk-causal Transformer + ISTFT, probe bất biến dịch formant, đo RTF ONNX), nhưng thiếu ablation giữa formant-shift và adversarial loss cũng như mô hình chưa hội tụ hoàn toàn.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Ý tưởng hữu ích cho streaming TTS và có benchmark tốc độ thực tế trên ONNX, nhưng bị giới hạn do chưa phát hành code/weights, chưa có demo/tích hợp TTS và WER/MOS còn kém các codec SOTA.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Có đánh giá toàn diện gồm SMOS/MOS trên người thật, kiểm định thống kê (ANOVA, McNemar) và đối chiếu NeuCodec/WavTokenizer, nhưng thiếu đánh giá định lượng cho tính năng đổi giọng giữa luồng và thiếu nghiên cứu ablation.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Giải quyết speaker drift khi streaming không cần cache</li><li>Hiệu suất codebook FSQ gần tối đa (97.9% entropy) </li><li>Độ trễ thực thi thấp trên CPU/GPU (ONNX) </li><li>Đánh giá trung thực cả mặt đánh đổi WER/MOS</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>WER cao gấp 2–3.5 lần các baseline mạnh</li><li>MOS tụt hậu rõ rệt so với WavTokenizer</li><li>Huấn luyện dừng sớm chưa hội tụ, thiếu ablation</li><li>Chưa phát hành code/weights và chưa thử trên TTS</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">David Lindevelt, Suzan Verberne và Joost Broekens (LIACS, Leiden University, Hà Lan); bản tiền ấn phẩm arXiv:2611.24094v1 (18/11/2026), dự kiến công bố mã nguồn tại github.com/dcze4/21Codec.</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

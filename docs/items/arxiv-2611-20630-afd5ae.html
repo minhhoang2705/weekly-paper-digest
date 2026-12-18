@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="7b441304">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Progressive Layer-wise Supervision: Deep-to-Shallow Supervision Annealing for Efficient and Robust Speech Deepfake Detection · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W51</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · MON 08:17 GMT+7</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">390</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">12</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W51</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">390</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">12</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-speech-understanding" href="../feed.html?topic=Speech%20Understanding">Speech Understanding</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-speech-understanding">Speech Understanding</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">Progressive Layer-wise Supervision: Deep-to-Shallow Supervision Annealing for Efficient and Robust Speech Deepfake Detection</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Nov 16, 2026</time></span>
+</div>
+        <div class="byline-authors">Hoan My Tran, Xin Wang, Xuechen Liu</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2611.20630" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2611.20630" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2611-20630-afd5ae">
+    <div class="article-tags">
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=VCTK">VCTK</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2611-20630-afd5ae" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2611-20630-afd5ae" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2611-20630-afd5ae" data-compare-title="Progressive Layer-wise Supervision: Deep-to-Shallow Supervision Annealing for Efficient and Robust Speech Deepfake Detection" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2611-20630-afd5ae">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{tran2026progressive,\n  title={{Progressive Layer-wise Supervision: Deep-to-Shallow Supervision Annealing for Efficient and Robust Speech Deepfake Detection}},\n  author={Hoan My Tran and Xin Wang and Xuechen Liu},\n  year={2026},\n  eprint={2611.20630},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2611.20630}\n}", "brief": "**Progressive Layer-wise Supervision: Deep-to-Shallow Supervision Annealing for Efficient and Robust Speech Deepfake Detection** (`Speech Understanding`, 63.7/100, 2026-W48)\n\u003e B\u00e0i b\u00e1o \u0111\u1ec1 xu\u1ea5t Progressive Layer-wise Supervision (PLS), khung hu\u1ea5n luy\u1ec7n cho speech foundation models (SFMs) nh\u1eb1m kh\u1eafc ph\u1ee5c hi\u1ec7n t\u01b0\u1ee3ng *shallow-layer dormancy* trong ph\u00e1t hi\u1ec7n speech deepfake. B\u1eb1ng c\u00e1ch d\u00f9ng m\u1ed9t linear classifier chung cho m\u1ecdi l\u1edbp transformer k\u1ebft h\u1ee3p tr\u1ecdng s\u1ed1 m\u1ea5t m\u00e1t gi\u1ea3m d\u1ea7n theo h\u00e0m m\u0169 t\u1eeb l\u1edbp s\u00e2u ra l\u1edbp n\u00f4ng, PLS \u0111\u1ea1t SOTA m\u1edbi 6.03% Avg. EER tr\u00ean 8 t\u1eadp d\u1eef li\u1ec7u v\u1edbi 239M tham s\u1ed1 v\u00e0 h\u1ed7 tr\u1ee3 early-exit t\u1ea1i l\u1edbp 7 (101M tham s\u1ed1, gi\u1ea3m 70%).\n- Nh\u1eadn di\u1ec7n r\u00f5 hi\u1ec7n t\u01b0\u1ee3ng shallow-layer dormancy\n- C\u00f4ng th\u1ee9c PLS g\u1ecdn, d\u1ec5 tri\u1ec3n khai, kh\u00f4ng c\u1ea7n distillation\n- V\u01b0\u1ee3t SOTA v\u1edbi linear head v\u00e0 \u00edt tham s\u1ed1 h\u01a1n\n[Source](https://arxiv.org/abs/2611.20630) \u00b7 [PDF](https://arxiv.org/pdf/2611.20630) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2611-20630-afd5ae.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 63.7 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">63.7</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>Bài báo đề xuất <strong>Progressive Layer-wise Supervision (PLS)</strong>, khung huấn luyện cho speech foundation models (SFMs) nhằm khắc phục hiện tượng <em>shallow-layer dormancy</em> trong phát hiện speech deepfake. Bằng cách dùng một linear classifier chung cho mọi lớp transformer kết hợp trọng số mất mát giảm dần theo hàm mũ từ lớp sâu ra lớp nông, PLS đạt SOTA mới <strong>6.03%</strong> Avg. EER trên 8 tập dữ liệu với 239M tham số và hỗ trợ early-exit tại lớp 7 (101M tham số, giảm 70%).</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Speech foundation models pretrained via self-supervised learning provide powerful representations for deepfake detection, yet we find that standard fine-tuning exploits only the deepest transformer layers-leaving the majority of the network's capacity discriminatively inert. Layer-wise probing of XLS-R-128 reveals that the top two-thirds of the transformer stack contribute negligibly to anti-spoofing performance after standard fine-tuning, a phenomenon we term shallow-layer dormancy. We connect this observation to the representational redundancy of pretrained transformers: adjacent layers encode highly similar information, and fine-tuning without explicit intermediate supervision reinforces rather than breaks this redundancy. To address this, we propose Progressive Layer-wise Supervision (PLS), a training framework that attaches a shared linear classifier to every transformer layer and schedules layer-wise loss contributions via an exponentially annealed power weighting. Early training concentrates supervision on deep layers to preserve the pretrained representational hierarchy; later training progressively redistributes supervision to shallower layers, converting dormant earlier representations into discriminative ones. Competitive detection (&lt;9.25% average EER) is achievable on XLS-R-128 at layer 7, which reduces the parameter count from 315M to 101M and exemplifies an early exit mechanism. Experiments across twelve benchmarks spanning in-domain, and out-of-domain deepfake scenarios show PLS achieves a new state-of-the-art with 239M parameters, outperforming prior methods with larger and more complex architectures.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Nov 23, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Các SFM tiền huấn luyện bằng SSL (như <code>XLS-R-128 300M</code>) sau standard fine-tuning thường khái quát hóa kém sang miền ngoài (OOD). Probing từng lớp cho thấy hiện tượng <em>shallow-layer dormancy</em>: 15/24 lớp đầu (&gt;200M tham số) có Avg. EER vượt 20% (lớp 0–7 vượt 40%) do dư thừa biểu diễn giữa các lớp kề nhau và suy giảm gradient từ lớp cuối. Ngược lại, giám sát đồng đều mọi lớp ngay từ epoch đầu lại phá vỡ cấu trúc phân cấp tiền huấn luyện, làm EER lớp cuối xấu đi 1.2–3.5% (2.2% trong Fig. 2).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Xét SFM gồm bộ trích xuất CNN <span class="math inline">f:\mathcal{X}\to\mathcal{Z}</span> tạo ra <span class="math inline">\mathbf{Z}=\{\mathbf{z}_1,\dots,\mathbf{z}_T\}</span> và <span class="math inline">L</span> lớp transformer cho các trạng thái ẩn <span class="math inline">\mathbf{H}^{(l)}=\{\mathbf{h}_1^{(l)},\dots,\mathbf{h}_T^{(l)}\}</span> với <span class="math inline">l\in\{0,\dots,L\}</span> (<span class="math inline">l=0</span> là đầu ra CNN). Thay vì dùng backend phức tạp (AASIST, Mamba, KAN), PLS áp dụng global average pooling lên từng <span class="math inline">\mathbf{H}^{(l)}</span> và đưa qua một <strong>shared linear classifier</strong> <span class="math inline">c</span> duy nhất để sinh logits <span class="math inline">\hat{\mathbf{y}}^{(l)}</span> với hàm mất mát weighted binary cross-entropy <span class="math inline">\mathcal{L}_l</span>. Tại epoch <span class="math inline">e</span>, tổng mất mát đa lớp là <span class="math block">\mathcal{L}_{\text{total}}(e)=\sum_{l=0}^{L}w_l(e)\mathcal{L}_l</span> với trọng số lũy thừa giảm dần theo epoch: <span class="math block">w_l(e)=\frac{(l+1)^{\rho(e)}}{\sum_{j=0}^{L}(j+1)^{\rho(e)}},\quad \rho(e)=M\cdot\exp(-ke)</span> trong đó <span class="math inline">M&gt;0</span> điều khiển mức ưu tiên ban đầu cho lớp sâu (tối ưu <span class="math inline">M=1.5</span>) và <span class="math inline">k&gt;0</span> là tốc độ suy giảm (tối ưu <span class="math inline">k=0.05</span>). Lịch trình này tạo hai pha tự nhiên: (1) <em>Stabilization phase</em> (<span class="math inline">\rho</span> lớn ở các epoch đầu) tập trung vào <span class="math inline">l\approx L</span> để lớp sâu thích nghi trước; (2) <em>Activation phase</em> (<span class="math inline">\rho\to 0</span> ở các epoch sau) hội tụ về <span class="math inline">w_l\to\frac{1}{L+1}</span>, đánh thức dần các lớp trung gian và lớp nông theo thứ tự sâu-đến-nông. Để tránh trôi mục tiêu chính, PLS kế thừa chiến lược xen kẽ epoch: epoch chẵn chỉ giám sát lớp cuối (<span class="math inline">\mathcal{L}_{\text{total}}(e)=\mathcal{L}_L</span>), epoch lẻ dùng đầy đủ <span class="math inline">\mathcal{L}_{\text{total}}(e)</span>. Nhờ classifier dùng chung, mô hình có thể early-exit và cắt bỏ các lớp phía sau ngay sau khi huấn luyện.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p><strong>Dữ liệu huấn luyện:</strong> Huấn luyện độc quyền trên tập train <code>ASVspoof 2019 LA</code> (<code>19LA</code>: giọng thật VCTK + 6 hệ thống TTS/VC), chọn mô hình trên <code>19LA</code> dev; áp dụng weighted cross-entropy, tăng cường dữ liệu RawBoost và dynamic padding. Ngoài ra có thử nghiệm huấn luyện riêng trên <code>ASVspoof 5</code>, <code>SpoofCeleb</code> và <code>SpeechFake</code>.</p>
+<p><strong>Backbone:</strong> <code>XLS-R-128 300M</code> (chính), cùng <code>Wav2Vec2 base</code>, <code>mHuBERT-147</code>, <code>MMS 300M</code>, <code>XLS-R-128 1B</code>.</p>
+<p><strong>Đánh giá (12 tập):</strong> In-domain (<code>19LA</code>, <code>21LA</code>, <code>21DF</code>) và OOD (<code>LSV</code>, <code>ITW</code>, <code>FoR</code>, <code>SC</code>, <code>DFADD</code>, <code>DIFSSD</code>, <code>MLAAD-EN</code>, <code>DECRO-EN</code>, <code>25DF</code>).</p>
+<p><strong>Baselines:</strong> <code>SLS</code>, <code>Conformer</code>, <code>MultiConv</code>, <code>KAN</code>, <code>Mamba</code>, <code>Nes2NetX</code>, <code>AASIST</code>, <code>Baseline - FT</code>, <code>Aligned FT</code> (<span class="math inline">\rho=1</span>), <code>Equal Weighting</code>.</p>
+<p><strong>Thước đo:</strong> EER (%), Avg. EER và Pooled EER.</p>
+<p><strong>Compute &amp; siêu tham số:</strong> Không được nêu chi tiết trong tài liệu (chỉ ghi dùng HPC/AI của IDRIS/GENCI và GPU tại IRISA; chi tiết bị tham chiếu đến <code>Appendix ??</code> không có trong PDF).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>SOTA trên 8 tập (Table 4):</strong> <code>PLS - Layer 17</code> (239M tham số) đạt <strong>6.03%</strong> Avg. EER, giảm tương đối 20.8% so với <code>Baseline - FT</code> (315M, <strong>7.61%</strong>) và vượt các backend phức tạp hơn như <code>Mamba</code> (317M, <strong>6.30%</strong>), <code>MultiConv</code> (317M, <strong>6.37%</strong>), <code>KAN</code> (317M, <strong>7.81%</strong>), <code>SLS</code> (340M, <strong>8.16%</strong>) và <code>AASIST</code> (317M, <strong>10.15%</strong>), dẫn đầu trên <code>21DF</code> (1.28%), <code>25DF</code> (12.99%), <code>ITW</code> (4.16%) và <code>SC</code> (17.68%).</li>
+<li><strong>Nén sâu hiệu quả (Table 4):</strong> <code>PLS - Layer 11</code> với chỉ <strong>152M</strong> tham số đạt <strong>6.28%</strong> Avg. EER (đứng thứ hai toàn bảng, vẫn vượt <code>Mamba</code> 6.30%) và đạt EER thấp nhất trên <code>LSV</code> (<strong>1.06%</strong>).</li>
+<li><strong>Early-exit trên 12 tập (Table 1 &amp; 3):</strong> Trên <code>XLS-R-128 300M</code>, PLS đạt <strong>9.25%</strong> Avg. EER ngay tại <strong>layer 7</strong> (101.30M tham số, giảm ~70% so với 315.44M), sớm hơn 9 lớp so với <code>Standard FT</code> (cần layer 16 mới đạt <strong>11.23%</strong>, layer 7 là <strong>55.13%</strong>) và tốt hơn <code>Aligned FT</code> tại layer 7 (<strong>9.56%</strong>).</li>
+<li><strong>Độ ổn định và tối ưu theo lớp (Table 3):</strong> PLS duy trì Avg. EER ổn định <strong>6.46–7.45%</strong> từ layer 8 đến 24 (tốt nhất tại layer 19: <strong>6.46%</strong>), trong khi <code>Standard FT</code> dao động mạnh <strong>5.80–31.84%</strong> ở cùng dải lớp (layer 24 đạt <strong>7.33%</strong>).</li>
+<li><strong>Ablation &amp; mở rộng mô hình (Table 2, Sec 5.1–5.3):</strong> Với <span class="math inline">\rho</span> tĩnh, <span class="math inline">\rho=1.5</span> cho cân bằng tốt nhất (<strong>6.40%</strong> tại layer 19 vs. <strong>7.36%</strong> với <span class="math inline">\rho=1</span> và <strong>6.47%</strong> với <span class="math inline">\rho=2</span>); với PLS (<span class="math inline">M=1.5</span>), <span class="math inline">k=0.05</span> tối ưu hơn <span class="math inline">k\in\{0.01,0.03,0.07,0.1\}</span>. Mở rộng SFM đa ngôn ngữ dưới standard FT giảm Avg. EER từ <strong>9.46%</strong> (<code>mHuBERT-147</code>) xuống <strong>5.80%</strong> (<code>XLS-R-128</code> large) và <strong>5.36%</strong> (<code>XLS-R-128</code> XL); aligned FT đưa lớp tối ưu của <code>XLS-R-128 XL</code> từ lớp 48 về lớp 36 với <strong>5.23%</strong> Avg. EER.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Lợi ích rõ nhất trên các SFM đa ngôn ngữ cỡ lớn; backbone nhỏ thiếu dung lượng để hấp thụ giám sát trung gian mà không đánh đổi hiệu năng. PLS chỉ tối ưu suy luận chứ chưa giảm chi phí huấn luyện vì vẫn phải train toàn bộ mạng tới khi hội tụ trước khi cắt tỉa. Bài báo không báo cáo error bars hay kiểm định thống kê, bản PDF thiếu toàn bộ Appendix (nhiều lỗi tham chiếu <code>Appendix ??</code>), và chưa phát hành mã nguồn/weights. Ngoài ra, trên trung bình 12 tập (Table 1 vs. Table 3), lớp 21 của <code>Standard FT</code> thực tế đạt 5.80% Avg. EER, thấp hơn mức tốt nhất 6.46% của PLS.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Các kỹ sư anti-spoofing có thể thay thế các backend nặng (AASIST, Mamba, KAN) bằng một linear head dùng chung kết hợp lịch huấn luyện PLS đơn giản để cải thiện đáng kể khái quát hóa OOD và linh hoạt cắt tỉa độ sâu mô hình sau huấn luyện (101M–239M tham số) mà không cần knowledge distillation hay mô hình teacher. Ưu tiên dùng SFM đa ngôn ngữ cỡ lớn kết hợp tập huấn luyện đa dạng (như SpeechFake) vẫn là yếu tố then chốt để tăng độ bền vững.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2611-20630-afd5ae">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W48</span>
+<span class="rank-inline num">TOP 2</span><span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">85.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-22628-67e4d3.html">Back to Mel: Learning to Bridge Fidelity and Perception in Generative Speech Enhancement</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">VCTK</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-22628-67e4d3" data-compare-title="Back to Mel: Learning to Bridge Fidelity and Perception in Generative Speech Enhancement" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W43</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">58.8</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-18469-6dc835.html">PhonoVoxtLM: Exploring Single-Codebook Phonological Tokens for Speech Understanding and Generation</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">VCTK</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-18469-6dc835" data-compare-title="PhonoVoxtLM: Exploring Single-Codebook Phonological Tokens for Speech Understanding and Generation" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W48</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">53.8</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-22620-1564c0.html">Personalized Causal Low-Bitrate Coded Speech Restoration with Speaker Embeddings</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">VCTK</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-22620-1564c0" data-compare-title="Personalized Causal Low-Bitrate Coded Speech Restoration with Speaker Embeddings" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W51</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">61.3</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-10275-3bcecd.html">One Voice, Unlimited Singing: Zero-Shot Speech-Based Singing Voice Cloning</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">VCTK</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-10275-3bcecd" data-compare-title="One Voice, Unlimited Singing: Zero-Shot Speech-Based Singing Voice Cloning" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W50</span>
+<span class="rank-inline num">TOP =7</span><span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">70.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-04940-24025c.html">2D Learned Speech Compression with Content-Adaptive Time-Frequency Modeling</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">VCTK</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-04940-24025c" data-compare-title="2D Learned Speech Compression with Content-Adaptive Time-Frequency Modeling" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W48">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/hf-model-naklecha-caramel-1-db593e.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W48</span>
+            <span class="pager-title">naklecha/caramel-1</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2611-25569-d60f03.html">
+            <span class="pager-dir">Next in 2026-W48<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">UMelCodec: An Ultra-Low-Bitrate and Lightweight Mel-Domain Neural Speech Codec</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">63.7</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 203.26,197.54 127.55,182.66 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Khái niệm hóa rõ ràng shallow-layer dormancy và đề xuất lịch annealing lũy thừa sâu-đến-nông hiệu quả cho SFM deepfake detection, nhưng cơ chế shared classifier và xen kẽ epoch chẵn/lẻ kế thừa trực tiếp từ Jiang et al. [24].</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Phân tích probing chặt chẽ, thiết kế hàm mất mát PLS sạch sẽ và có cơ sở động lực học huấn luyện rõ ràng kèm ablation cho ρ, k và kích thước mô hình, chỉ thiếu chi tiết siêu tham số và thuật toán do khuyết Appendix.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Thực nghiệm phong phú trên 12 benchmark (in-domain và OOD) đối chiếu với 7 SOTA dùng checkpoint chính thức và nhiều ablation, nhưng thiếu error bars/kiểm định thống kê và chưa giải thích chênh lệch giữa Standard FT lớp 21 (5.80%) với PLS (6.46%) trên 12 tập.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Tiềm năng ứng dụng cao nhờ giảm 70% tham số suy luận mà vẫn vượt SOTA bằng linear head, nhưng bị giới hạn tối đa ở mức 3 do chưa phát hành mã nguồn, checkpoints hay bằng chứng triển khai thực tế.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Nhóm tác giả có uy tín cao trong cộng đồng anti-spoofing (IRISA, NII, XJTLU; đồng tác giả ASVspoof và Speech DF Arena), song tài liệu hiện là bản preprint thiếu toàn bộ Appendix với nhiều tham chiếu lỗi.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Khái niệm hóa rõ ràng shallow-layer dormancy và đề xuất lịch annealing lũy thừa sâu-đến-nông hiệu quả cho SFM deepfake detection, nhưng cơ chế shared classifier và xen kẽ epoch chẵn/lẻ kế thừa trực tiếp từ Jiang et al. [24].</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Nhóm tác giả có uy tín cao trong cộng đồng anti-spoofing (IRISA, NII, XJTLU; đồng tác giả ASVspoof và Speech DF Arena), song tài liệu hiện là bản preprint thiếu toàn bộ Appendix với nhiều tham chiếu lỗi.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Phân tích probing chặt chẽ, thiết kế hàm mất mát PLS sạch sẽ và có cơ sở động lực học huấn luyện rõ ràng kèm ablation cho <span class="math inline">\rho</span>, <span class="math inline">k</span> và kích thước mô hình, chỉ thiếu chi tiết siêu tham số và thuật toán do khuyết Appendix.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Tiềm năng ứng dụng cao nhờ giảm 70% tham số suy luận mà vẫn vượt SOTA bằng linear head, nhưng bị giới hạn tối đa ở mức 3 do chưa phát hành mã nguồn, checkpoints hay bằng chứng triển khai thực tế.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thực nghiệm phong phú trên 12 benchmark (in-domain và OOD) đối chiếu với 7 SOTA dùng checkpoint chính thức và nhiều ablation, nhưng thiếu error bars/kiểm định thống kê và chưa giải thích chênh lệch giữa Standard FT lớp 21 (5.80%) với PLS (6.46%) trên 12 tập.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Nhận diện rõ hiện tượng shallow-layer dormancy</li><li>Công thức PLS gọn, dễ triển khai, không cần distillation</li><li>Vượt SOTA với linear head và ít tham số hơn</li><li>Hỗ trợ early-exit giảm tới 70% tham số suy luận</li><li>Đánh giá rộng trên 12 benchmark in-domain và OOD</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Chưa phát hành mã nguồn và trọng số mô hình</li><li>Bản PDF thiếu Appendix và chi tiết siêu tham số</li><li>Không giảm chi phí huấn luyện toàn mô hình</li><li>Thiếu error bars và kiểm định ý nghĩa thống kê</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Hoan My Tran (Université de Rennes, CNRS, IRISA), Xin Wang (National Institute of Informatics), Xuechen Liu (Xi'an Jiaotong-Liverpool University); preprint arXiv:2611.20630v1 (định dạng NeurIPS 2026).</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

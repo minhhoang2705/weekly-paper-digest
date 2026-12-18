@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2611.25521",
+ "topic": "Speech LLM",
+ "promise": 3,
+ "scores": {
+  "novelty": 2,
+  "credibility": 2,
+  "technical": 3,
+  "impact": 2,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Hệ thống chủ yếu lắp ghép các mô hình nền tảng họ Qwen3/3.5 kèm connector tích chập giãn nở nhẹ, linear head và heuristic quản lý KV cache, không đề xuất mô hình hóa hay cơ chế mới đột phá.",
+  "credibility": "Là arXiv preprint đơn tác giả từ doanh nghiệp ít tên tuổi (Yujie Intelligence), chưa bình duyệt và chưa công khai trọng số/mã nguồn, dù cách trình bày rất thận trọng và trung thực về các hạn chế.",
+  "technical": "Kiến trúc đóng gói safetensors có kiểm soát độ chính xác FP32, tách biệt giao diện rõ ràng và cơ chế growth-aware KV admission được thiết kế chặt chẽ, nhưng huấn luyện cục bộ rất mỏng và thiếu thí nghiệm đối chứng.",
+  "impact": "Chưa có mã nguồn, trọng số, demo công khai hay bằng chứng triển khai thực tế, đồng thời thiếu đánh giá chất lượng giọng nói nên tác động thực tiễn hiện tại còn hạn chế.",
+  "evidence": "Dù ghi nhận chi tiết điểm text/vision và throughput trên GB10, bài báo hoàn toàn thiếu số liệu thực nghiệm về ASR (WER), chất lượng TTS (MOS/SIM), ablation cho speech connector, chỉ đo latency đơn mẫu N=1 và không chạy lại baseline cùng giao thức."
+ },
+ "summary": {
+  "tldr": "DRVEXO-4B-Unified là hệ thống trợ lý đa phương thức dạng mô-đun (văn bản, ảnh, giọng nói và chấm điểm ứng viên hành động) đóng gói trong một checkpoint duy nhất (~6.97B phần tử tensor) xoay quanh backbone Qwen3.5-4B, hướng tới giao diện hội thoại cho khung xương trợ lực (assistive exoskeleton). Bài báo trình bày kiến trúc ghép nối thành phần, chính sách điều phối KV cache theo tăng trưởng ngữ cảnh và đánh giá trên các benchmark text/vision/tool-use, nhưng chưa đánh giá chất lượng ASR/TTS hay công bố mã nguồn và trọng số.",
+  "problem": "Các trợ lý cho thiết bị vật lý cần kết nối hội thoại đa phương thức với không gian hành động bị ràng buộc, nơi nhận thức, sinh ngôn ngữ, tổng hợp giọng nói và xếp hạng hành động có giao diện và yêu cầu kiểm chứng khác nhau. Thay vì huấn luyện tiền huấn luyện đầu-cuối (end-to-end) tốn kém, nhóm tác giả ghép nối các mô hình nền tảng sẵn có và đặt câu hỏi: năng lực nào thực sự được bảo toàn, đo lường dưới giao thức nào, và làm sao đảm bảo sinh chuỗi dài đồng thời không bị tràn KV cache.",
+  "method": "Hệ thống đóng gói 8 thành phần (2,131 tensor, 16 shard safetensors, tổng 6,970.568M phần tử lưu trữ dạng BF16 kèm khôi phục 48 tham số FP32 gốc của backbone) mà không tiền huấn luyện lại toàn cục: (1) **Visual-language backbone** kế thừa Qwen3.5-4B (32 lớp lai gồm 24 linear-attention + 8 full-attention, hidden 2,560, 16 heads/4 KV heads; vision encoder 24 lớp, patch 16). (2) **Temporal speech connector** (14.580M phần tử) nhận đặc trưng $H \\in \\mathbb{R}^{T \\times 2048}$ từ audio encoder Qwen3-ASR (24 lớp, 128 mel bins), nén qua bottleneck 256 chiều $U_0 = \\text{GELU}(\\text{LN}(H)W_{\\text{down}} + b_{\\text{down}})$, đi qua 2 lớp depthwise temporal conv (kernel 5, dilation 1 và 2) có kết nối dư, chiếu lại 2,048 chiều $\\widetilde{H} = H + U_2 W_{\\text{up}} + b_{\\text{up}}$ (khởi tạo 0 nhánh dư) rồi qua LN+MLP sang không gian 2,560 chiều. Connector huấn luyện 2,048 bước (batch 4, AdamW, đóng băng LLM) với hàm mất mát $\\mathcal{L}_{\\text{speech}} = -\\sum_{t \\in \\mathcal{A}} \\log p_\\theta(y_t \\mid y_{<t}, \\widetilde{H}) + 0.1\\mathcal{L}_{\\text{CTC}}$ (nhánh CTC chỉ dùng khi huấn luyện). (3) **Streaming TTS & custom voice** kế thừa Qwen3-TTS-12Hz-1.7B-Base (28 lớp, 16 speech-code groups) và codec, điều kiện hóa trực tiếp trên văn bản sinh ra (tách đoạn theo dấu câu hoặc tối đa 48 ký tự) cùng x-vector trích từ audio tham chiếu 1–30 giây. (4) **Structured outputs**: 3 linear head (`choice`, `noul`, `score`) tính điểm $z_i = w_t^\\top h_i + b_t$ cho 2–151 ứng viên (huấn luyện cross-entropy) song song với generative tool calling/JSON Schema; quyền thực thi hành động nằm ngoài mô hình. (5) **Growth-aware admission**: ước lượng nhu cầu KV $\\widehat{B} = A + C + F + G$ (pool $B=2,048$ block, 36 GiB KV; cấp trước $F=1,024$ token/request, $G=32$ block, tạm dừng nhận mới ở 75% KV).",
+  "setup": "Đánh giá thực thi trên **NVIDIA GB10** với **vLLM 0.33** (BF16, khôi phục 48 tensor FP32). Hai giao thức sinh: *Restricted* (greedy, context 8,192, budget 1,024–4,096 token) và *Long-thinking* (context 131,072, tối đa 32,768 token, temp 1.0, top-p 0.95, top-k 20, presence penalty 1.5). Tập dữ liệu: MMLU-Pro (12,032 restricted; 3,000 phân tầng long-thinking), IFEval (541), MATH-500 (500, chấm bằng Math-Verify 0.9.0), MMMU (900 val), ChartQA (1,920 val), JevBench (231 public + 3,202 head-val), BFCL (3,641 single-turn, 13 nhóm). Đối chiếu bằng số liệu công bố (không chạy lại) của Qwen3.5-4B, Qwen3-4B, Qwen3-VL-4B, Gemma 3 4B IT, InternVL3.5-4B, MiniCPM-V 4.0, Phi-4-mini-reasoning. Độ trễ giọng nói lấy từ log HTTP cục bộ đơn lẻ (N=1) trên GB10.",
+  "results": [
+   "**MMMU (900 val)**: đạt **74.22%** (668/900) ở chế độ long-thinking (tăng +15.89 điểm so với 58.33% restricted), vượt Gemma 3 4B IT (48.8% val), InternVL3.5-4B (66.6% val) và Qwen3-VL-4B-Thinking (70.8%), nhưng thấp hơn Qwen3.5-4B gốc (77.6%). **ChartQA (1,920 val)** đạt **81.61%** (75.00% câu hỏi người viết vs 88.23% máy sinh).",
+   "**IFEval & MATH-500 (restricted)**: IFEval strict prompt đạt **82.26%** (445/541; strict instruction 87.53%), nhỉnh hơn Qwen3-4B non-thinking (81.2%) và thinking (81.9%); MATH-500 đạt **89.40%** (447/500), cao hơn Qwen3-4B non-thinking (84.8%) nhưng thấp hơn Qwen3-4B thinking (97.0%) và Phi-4-mini-reasoning (94.6%).",
+   "**MMLU-Pro**: đạt **59.13%** (7,115/12,032) ở restricted và **77.93%** (2,338/3,000, chờ rescore độc lập) ở long-thinking, so với Qwen3.5-4B (79.1%) và Qwen3-4B thinking (70.4%).",
+   "**Structured outputs**: JevBench public đạt **63.20%** (146/231); historical head-val (3,202 mẫu) đạt **73.58%** (`noul` 84.05%, `choice` 72.43%, `score` 55.07%). BFCL single-turn đạt **78.85%** (2,871/3,641, chờ rescore chuẩn hóa).",
+   "**Streaming speech delivery (GB10, 1 lần đo/cấu hình)**: TTS văn bản cố định trạng thái warm trên checkpoint ghép đạt first-PCM **390 ms** (0.390 s), hoàn tất 1.305 s cho 2.48 s audio (**RTF 0.53**). Trên runtime tham chiếu trước khi ghép: phản hồi từ text đạt first-PCM **1.160 s** (RTF 0.84); audio tổng hợp + ảnh đạt first-PCM **4.544 s** (RTF 0.99).",
+   "**Throughput suy luận (GB10, vLLM 0.33)**: chính sách growth-aware hoàn tất batch 128 câu MMLU-Pro (834,117 token) ở tốc độ **594.41 output tokens/s**, **0 preemptions**, peak KV 66.63%; trái ngược với chạy cố định 256 request bị **675 preemptions** ở mức 99.62% KV."
+  ],
+  "limitations": "Lỗ hổng lớn nhất là hoàn toàn thiếu đánh giá chất lượng giọng nói: không có WER cho ASR, không có MOS/UTMOS hay đánh giá người nghe cho TTS, không có chỉ số speaker similarity, và không có ablation có kiểm soát cho temporal speech connector. Các phép đo độ trễ giọng nói chỉ là đơn mẫu (N=1) trên HTTP cục bộ, phần hội thoại dài lại đo trên runtime trước khi ghép checkpoint. Các baseline không được chạy lại cùng giao thức, MMLU-Pro long-thinking và BFCL vẫn chờ chấm lại độc lập, và mã nguồn/trọng số hiện mới ở mức kế hoạch phát hành (chưa có repo công khai).",
+  "takeaways": "Với kỹ sư hệ thống speech/multimodal, thiết kế tách bạch biên giới văn bản giữa LLM và TTS cùng việc tách riêng scoring head khỏi quyền thực thi là mẫu kiến trúc thực dụng, dễ kiểm toán an toàn cho ứng dụng thiết bị vật lý. Chính sách cấp phát KV cache theo dự báo tăng trưởng ($\\widehat{B} = A + C + F + G$) là kinh nghiệm hữu ích khi phục vụ chuỗi suy luận dài trên vLLM. Tuy nhiên, chưa nên coi DRVEXO-4B-Unified là giải pháp speech LLM đã kiểm chứng cho tới khi có benchmark ASR/TTS thực tế và mã nguồn công khai.",
+  "strengths": [
+   "Minh bạch cao về giới hạn và điều kiện đo",
+   "Chính sách điều phối KV chống preemption rõ ràng",
+   "Tách biệt rạch ròi giao diện sinh và cấp quyền",
+   "Đóng gói 8 thành phần kèm khôi phục FP32 chuẩn"
+  ],
+  "weaknesses": [
+   "Không có bất kỳ benchmark ASR/TTS nào",
+   "Thiếu ablation kiểm chứng temporal speech connector",
+   "Đo độ trễ giọng nói đơn mẫu N=1",
+   "Chưa phát hành mã nguồn, trọng số hay demo"
+  ],
+  "context": "Zeyuan Li (Yujie Intelligence, Hàng Châu, Trung Quốc); arXiv preprint (arXiv:2611.25521v1, 19/11/2026), chưa qua bình duyệt và chưa có repo công khai."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

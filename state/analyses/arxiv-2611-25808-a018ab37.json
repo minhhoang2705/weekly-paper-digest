@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.25808",
+ "topic": "Speech Understanding",
+ "promise": 3,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Bài báo mang lại phát hiện mới mẻ và sắc nét khi chứng minh khoảng cách giữa biểu diễn ẩn và khả năng báo cáo qua prompt của cả text LLM lẫn speech-text LLM trong bài toán prosodic prominence, đồng thời thiết lập cận lý thuyết cho trần văn bản.",
+  "credibility": "Tác giả đến từ các đại học và viện nghiên cứu uy tín về ngôn ngữ/tiếng nói (kế thừa trực tiếp bộ dữ liệu năm 2019 của chính tác giả đầu), tuy nhiên tài liệu hiện mới là bản preprint trên arXiv chưa qua bình duyệt.",
+  "technical": "Thiết kế thực nghiệm rất bài bản với đầy đủ đối chứng (random word vectors, embedding-layer probe, ECHO cho decoder, constrained decoding tới 500-shot, recalibration, contextual AUC và phân tích cặp người đọc cùng văn bản).",
+  "impact": "Cung cấp cảnh báo thực tiễn quan trọng cho cộng đồng TTS và speech-LLM về việc lạm dụng prompting để dự đoán nhấn âm, kèm kho mã nguồn và lệnh tái lập công khai trên GitHub.",
+  "evidence": "Bằng chứng thực nghiệm rất mạnh trên hơn 20 mô hình với kiểm định thống kê đầy đủ và nhiều phân tích bổ trợ, chỉ bị giới hạn ở việc dựa hoàn toàn vào nhãn âm học tự động trên sách nói tiếng Anh thay vì nhãn cảm nhận của con người."
+ },
+ "summary": {
+  "tldr": "Bài báo đánh giá mức độ các mô hình ngôn ngữ (text models), LLM được prompt và mô hình giọng nói nắm bắt prosodic prominence trên tập LibriTTS. Kết quả cho thấy mọi mô hình văn bản hội tụ quanh một trần chung (~68.8% 3-way), LLM được prompt thậm chí không vượt qua word-majority baseline dù hidden states của chúng mã hóa nhiều thông tin ngữ cảnh hơn, trong khi mô hình giọng nói vượt trội tới +16.5 điểm nhờ theo sát cách đọc thực tế của người nói.",
+  "problem": "Prosodic prominence (độ nhấn mạnh từng từ khi đọc) phụ thuộc một phần vào cấu trúc văn bản và một phần vào ý định diễn đạt của người đọc. Hiện nay, LLM ngày càng được prompt trực tiếp để đánh dấu từ nhấn mạnh cho TTS hoặc gán nhãn trước dữ liệu giọng nói. Tuy nhiên, chưa rõ LLM thực sự học được bao nhiêu thông tin nhấn âm từ văn bản, liệu việc prompting có khai thác được thông tin đó không, và tín hiệu âm thanh đóng góp thêm phần nào mà văn bản không thể dự đoán.",
+  "method": "Tác giả so sánh trực diện các nhóm mô hình trên cùng hệ nhãn prominence 3 mức (0: không nổi bật, 1: nổi bật, 2: rất nổi bật; bài toán 2-way gộp 1 và 2) được tạo tự động bởi Wavelet Prosody Toolkit (kết hợp $F_0$, năng lượng và thời lượng từ qua continuous wavelet transform, cắt ngưỡng cố định tại 0.4 và 1.2). **Text models**: fine-tune 4 encoder (BERT-base theo recipe 2019: Adam, lr $5\\cdot 10^{-5}$, 2 epochs; BERT-large, ModernBERT-large, XLM-R large với lr $2\\cdot 10^{-5}$) và probe 7 frozen encoders cùng 8 frozen decoder LLMs (0.8B–30B tham số). Để khắc phục ngữ cảnh một chiều của decoder, nhóm dùng kỹ thuật **ECHO** (đưa câu vào 2 lần, trích xuất token ở bản sao thứ hai). Linear discriminant probe chọn tầng tối ưu trên dev, sau đó huấn luyện logistic regression, MLP và BiLSTM; đối chứng bằng BiLSTM trên random word vectors và linear probe trên embedding layer (không ngữ cảnh). **Prompting**: đánh giá 4 LLM thương mại (0–10 shot) và Qwen3.8 27B (0–500 shot, tới 146k tokens) bằng constrained decoding từng từ; kiểm tra thêm recalibration (logistic map trên 3 log-probabilities), contextual ROC AUC trong cùng word type (948 types xuất hiện $\\ge 10$ lần), hỏi thuộc tính âm học và so sánh cặp. **Speech models & cận lý thuyết**: probe mọi tầng của WavLM-large, HuBERT-large, Whisper large-v3 encoder và Qwen2-Audio 7B (cả encoder và LM, lấy trung bình frame theo MFA forced alignments), đối chiếu với bộ phân loại chỉ dùng timing và tái tạo quy trình gán nhãn làm trần trên. Dựa trên độ đồng thuận giữa hai người đọc ($\\sum_l p_l^2$), tác giả thiết lập cận lý thuyết cho độ chính xác tối đa từ văn bản: $\\sum_l p_l^2 \\le \\max_l p_l \\le (\\sum_l p_l^2)^{1/2}$ (63.8%–79.9% ở 3-way).",
+  "setup": "**Dữ liệu**: Nhãn prominence trên LibriTTS (2,265,552 từ, không trùng người nói giữa các tập): `train_360` (116,263 câu; 2,076,289 từ) cho text models; `train_100` (33,042 câu; 570,592 từ) cho speech models và matched text models; `dev` (5,727 câu; 99,200 từ); `test` (4,822 câu; 90,063 từ; so sánh text–speech trên 89,935 từ trong cửa sổ 30s đầu). **Mô hình**: 7 encoders (BERT, ModernBERT, XLM-R), 8 decoder LLMs (Qwen3.5 0.8B–9B, Qwen3.8 27B, OLMo 3 7B/32B, Muse Glimmer 30B), 4 LLM thương mại (GPT-4o, DeepSeek-V4-Pro, Mistral Large 3, GPT-5.5), 5 mô hình speech (WavLM-large, HuBERT-large, Whisper large-v3, Qwen2-Audio 7B/Instruct). **Baselines & Metrics**: Majority class (52.0%/48.0%), word-majority (80.7%/62.0%), duration-only (83.2%/65.0%), labelling reproduction (94.9%/91.4%); đánh giá bằng word-level accuracy (2-way/3-way), macro-F1, recall từng lớp, McNemar test và bootstrap 95% CI. **Compute**: Single NVIDIA GH200 (bfloat16), tổng 58.5 GPU hours (lâu nhất 8.1 giờ cho Qwen3.8 27B 500-shot); code và kết quả công khai trên GitHub.",
+  "results": [
+   "**Trần chung cho mọi text model**: ModernBERT-large và XLM-R large fine-tuned đạt cao nhất **68.8%** (3-way; 2-way **83.2%** và **83.3%**), chỉ hơn BERT-base (**68.5%**) 0.3 điểm; linear probe tốt nhất (Muse Glimmer 30B, echo) đạt **66.9%**. BiLSTM trên random word vectors đã đạt **66.6%**, và 42 hệ thống text chia sẻ tới **45.2%** số lỗi 2-way (**18.7%** ở 3-way).",
+   "**Probing vượt xa Prompting trên cùng LLM**: Trên Qwen3.8 27B, linear probe ở tầng tốt nhất đạt **66.7%** (3-way), cao hơn embedding layer (**62.9%**); nhưng khi prompt, mô hình chỉ đạt **58.6%** (0-shot) và **62.0%** (500-shot), không vượt word-majority baseline (**62.0%** 3-way, **80.7%** 2-way). Các LLM thương mại cũng thấp hơn baseline: DeepSeek-V4-Pro **60.5%**, Mistral Large 3 **59.7%**, GPT-4o **59.4%**.",
+   "**Prompting mất thông tin ngữ cảnh và thiên vị vị trí cuối câu**: Recalibration chỉ tăng Qwen3.8 27B 500-shot từ **62.0%** lên **62.3%**. Macro-F1 của prompt (**55.9%**) kém BiLSTM trên cùng model (**63.8%**) 7.8 điểm; contextual AUC trong cùng word type của prompt là **0.63** so với **0.69** của probe (embedding floor **0.52**). GPT-4o và DeepSeek-V4-Pro gán mức 2 cho từ cuối câu tới **81.4%** và **77.1%** (gold: **31.9%**).",
+   "**Speech models vượt trội +16.5 điểm và bám sát người đọc**: Trên 89,935 từ chung, Whisper large-v3 encoder + BiLSTM đạt **84.6%** (3-way, toàn tập **84.7%**) và **90.9%** (2-way), vượt text model tốt nhất (**68.1%** / **83.1%**) **+16.5 điểm** (3-way), nhưng vẫn dưới trần tái tạo nhãn (**91.5%**) **6.9 điểm**. Mức tăng lớn nhất ở content words (**+22.9**) và từ cuối câu (**+23.4**), sửa đúng **58.9%** từ mà mọi text model đều sai. Khi hai người đọc cùng văn bản, Whisper/WavLM đồng thuận **80.3%**/**81.3%** với người đang nghe so với **65.8%**/**65.5%** với người kia (hai người đọc đồng thuận **64.2%**).",
+   "**Speech-text LLM suy giảm tín hiệu ngữ điệu và thất bại khi prompt**: BiLSTM trên audio encoder của Qwen2-Audio 7B đạt **84.2%** (3-way), giảm còn **76.5%** ở phần LM (đỉnh tầng 3/32, giảm 7.7 điểm). Khi prompt Qwen2-Audio 7B Instruct có audio, độ chính xác tụt xuống **39.2%** (thấp hơn cả text-only **43.1%** và majority class **48.0%**)."
+  ],
+  "limitations": "Nhãn prominence được tạo tự động từ tín hiệu âm học chứ chưa được kiểm chứng bằng nhãn cảm nhận con người (perceptual labels) trên LibriTTS, nên speech model đang dự đoán một hàm của chính đầu vào của nó. Dữ liệu chỉ gồm sách nói tiếng Anh xuất bản trước 1923 (read speech), khác với văn phong hiện đại, hội thoại tự nhiên và các ngôn ngữ có quy tắc ngữ điệu gắn chặt với trật tự từ/hình thái. Ngoài ra, không gian prompt và định dạng đánh giá trên các LLM thương mại vẫn còn giới hạn.",
+  "takeaways": "Kỹ sư TTS và xử lý tiếng nói không nên prompt LLM trực tiếp để đánh dấu từ nhấn mạnh hay pre-annotate dữ liệu ngữ điệu: cách này tốn kém, kém hơn cả word-majority lookup và lạm dụng quy tắc nhấn cuối câu. Thay vào đó, một encoder nhỏ hoặc bộ phân loại nhẹ trên hidden states đã tiệm cận trần văn bản với chi phí rất thấp. Để mô phỏng chính xác phong cách nhấn nhá của một người nói cụ thể, hệ thống bắt buộc phải khai thác tín hiệu âm thanh của chính người đó và cần giải pháp giữ nguyên tín hiệu prosody trong kiến trúc speech-text LLM.",
+  "strengths": [
+   "So sánh trực diện text, LLM, speech cùng nhãn",
+   "Thiết kế đối chứng chặt chẽ, nhiều kiểm định",
+   "Chứng minh cận lý thuyết bằng bất đẳng thức Jensen",
+   "Phân tích sâu lỗi, word-type và đa người đọc",
+   "Công khai toàn bộ mã nguồn và kết quả"
+  ],
+  "weaknesses": [
+   "Nhãn âm học tự động, thiếu perceptual labels",
+   "Chỉ đánh giá trên sách nói tiếng Anh cổ",
+   "Chưa thử fine-tuning speech-text LLM báo cáo ngữ điệu"
+  ],
+  "context": "Aarne Talman (University of Helsinki) và Stergios Chatzikyriakidis (University of Turku; Athena Research Center, Greece); preprint trên arXiv:2611.25808v2 (11/2026), mã nguồn mở trên GitHub."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

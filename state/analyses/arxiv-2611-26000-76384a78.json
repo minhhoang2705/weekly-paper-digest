@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.26000",
+ "topic": "Speech Understanding",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Mở rộng kỹ thuật hợp lý từ khung cross-auditing CO-REFINE trước đó bằng progressive mining quy mô lớn và full-corpus ensemble breath screening để bắt lỗi bỏ sót chung, thay vì đề xuất kiến trúc hay mô hình hóa mới.",
+  "credibility": "Đến từ nhóm nghiên cứu Xingchen AGI Lab (China Telecom AI) có nền tảng trực tiếp từ NVVSpeech Challenge (ISCSLP 2026), quy trình minh bạch kèm phát hành trọng số và benchmark, dù hiện mới là bản arXiv preprint.",
+  "technical": "Pipeline dữ liệu và huấn luyện được thiết kế bài bản từ tách giọng, lọc đa tầng, kiểm tra chéo hai mô hình không đồng nhất, dò tiếng thở kết hợp ASR–PANNs, bảo vệ nhãn gold đến weighted loss và resampling, chỉ thiếu ablation chi tiết từng thành phần.",
+  "impact": "Cung cấp mô hình open-weight 1.7B gọn nhẹ vượt nhiều API thương mại hàng đầu cùng 4 benchmark có nhãn người (bao gồm WESR-400-Relabeled) và bộ quy tắc gán nhãn hữu ích trực tiếp cho cộng đồng NVV-aware ASR.",
+  "evidence": "Đánh giá rộng trên 4 benchmark song ngữ trước 8 baseline mạnh (cả mở lẫn API) kèm bảng phân tích từng lớp và thí nghiệm kiểm chứng WESR relabeling rất thuyết phục, nhưng thiếu ablation theo từng vòng tinh chỉnh và phần lớn tập test do chính tác giả gán nhãn."
+ },
+ "summary": {
+  "tldr": "**Xing-Audio-NVVASR** là mô hình ASR 1.7B tham số (fine-tune từ Qwen3-ASR-1.7B) nhận diện đồng thời lời nói và inline tags cho 6 lớp non-verbal vocalizations (NVVs). Nhờ kết hợp progressive data mining từ 500,000 giờ audio nội bộ với 5 vòng tinh chỉnh nhãn (cross-auditing và full-corpus breath screening), mô hình đạt mean composite score **64.46** trên 4 benchmark, vượt mọi mô hình mở và API thương mại lớn, đồng thời mở mã nguồn, trọng số và dữ liệu đánh giá.",
+  "problem": "Bài toán NVV-aware ASR bị cản trở bởi hai nút thắt: các bộ dữ liệu công khai thiếu sự kiện NVV tự phát cũng như điều kiện thu âm đa dạng, trong khi nhãn tự động chứa nhiều lỗi nhầm lớp và bỏ sót hệ thống (đặc biệt là tiếng thở). Ngay cả cơ chế cross-auditing cũng không phát hiện được lỗi bỏ sót chung (shared omissions) khi cả nhãn hiện tại và mô hình kiểm tra đều bỏ qua sự kiện; ngoài ra teacher như Qwen3.5-Omni-Plus rất bảo thủ với tiếng thở (recall chỉ 9.44–11.07% trên dữ liệu thực tế).",
+  "method": "Mô hình xuất chuỗi từ vựng kèm 6 inline tags không có timestamp thuộc $\\mathcal{C}=\\{\\text{breath, laugh, cry, cough, throat clearing, sigh}\\}$, bảo toàn thứ tự và số lần xuất hiện. Quy trình gồm 4 cấu phần: **(1) Progressive Data Mining**: từ 500,000 giờ audio nội bộ (chủ yếu tiếng Trung), tách giọng bằng Demucs v4, cắt đoạn $\\le 30$ giây bằng Silero VAD và pyannote speaker-diarization-3.1, lọc thô bằng Step-Audio-R1.1 (còn 80,000 giờ), lọc tinh bằng NVVASR sau vòng 1 (30,000 giờ), lọc chất lượng văn bản bằng Qwen3.6-27B (26,000 giờ), rồi lấy mẫu cân bằng lớp chọn 630,000 utterances (~1,400 giờ) ghép với 170,000 utterances seed công khai (Emilia-NV/NVSpeech-170k, NonVerbalSpeech-38K, SynParaSpeech). **(2) Unified Acoustic Criteria**: thống nhất ranh giới 6 lớp xuyên suốt pipeline, áp dụng quy tắc nhạy cho tiếng thở (gán nhãn mọi hơi thở nghe nhận diện được, không áp ngưỡng cường độ/thời lượng). **(3) Iterative Refinement (5 vòng)**: chia dữ liệu tự động thành 2 phân vùng rời nhau $\\mathcal{D}_A^{(t)},\\mathcal{D}_B^{(t)}$ cùng tập gold chung $\\mathcal{G}^{(t)}$ để huấn luyện 2 mô hình không đồng nhất $M_A^{(t)}=\\text{Train}(\\text{Qwen3-ASR},\\mathcal{D}_A^{(t)}\\cup\\mathcal{G}^{(t)})$ và $M_B^{(t)}=\\text{Train}(\\text{Qwen3-Omni},\\mathcal{D}_B^{(t)}\\cup\\mathcal{G}^{(t)})$ kiểm tra chéo lẫn nhau; mẫu bất đồng được teacher Qwen3.5-Omni-Plus gán lại làm silver labels. Tiếp theo, toàn bộ corpus (kể cả mẫu đồng thuận) được quét bỏ sót tiếng thở bằng ensemble Multilingual-NVASR $\\cup$ PANNs CNN14 để chọn mẫu cho con người hiệu đính (~30,000 lượt qua 5 vòng), tích lũy vào tập gold bảo vệ $\\mathcal{G}^{(t+1)}=\\mathcal{G}^{(t)}\\cup\\mathcal{H}^{(t)}$. **(4) Final Training**: full fine-tune Qwen3-ASR-1.7B trên ~800,000 utterances với hàm mất mát gán trọng số token $\\mathcal{L}(\\theta)=-\\frac{\\sum_{(i,j)\\in\\mathcal{V}}w_{ij}\\log p_\\theta(y_{ij}\\mid x_i,y_{i,<j})}{\\sum_{(i,j)\\in\\mathcal{V}}w_{ij}}$ ($w_{ij}=2$ cho NVV tokens, $w_{ij}=1$ cho token khác) và distribution-guided resampling (20,000 exposures/cycle: 4,000 breath, 2,000 laugh, 1,500 mỗi lớp còn lại, 8,000 speech-only).",
+  "setup": "**Huấn luyện & suy luận**: 8x NVIDIA A800 80GB, global batch size 64, lr `0.00002`, 500 warmup steps, cosine decay, BF16, tối đa 50 cycles, early stopping sau 10 lần đánh giá (mỗi 500 steps), seed 42, input 16 kHz. Suy luận qua `qwen-asr` (Transformers backend, BF16, greedy decoding, giới hạn 256 tokens). **Benchmarks (3,306 bản ghi, ~8.47 giờ, song ngữ Trung–Anh)**: WESR-400 (427 bản ghi gốc), WESR-400-Relabeled (427 bản ghi gán lại theo quy tắc audible-breath, tăng từ 583 lên 1,005 sự kiện), NVVSpeech-500 (542 bản ghi), XMLY-600 (569 bản ghi Ximalaya, tiếng Trung), XYZ-1800 (1,768 bản ghi podcast Xiaoyuzhou). **Baselines**: 4 mô hình mở (Multilingual-NVASR, MOSS-Audio-8B-Instruct, Qwen3-Omni-30B-A3B-Instruct, Step-Audio-R1.1) và 4 API (Qwen3.5-Omni-Plus, StepAudio 3 Chat Preview, Doubao-Seed-2.1-Lite, Gemini 3.1 Pro Preview). **Metrics**: scorer 6 lớp từ NVVSpeech Track 1 với composite score $S_\\ell=100[0.70F_{1,\\ell}^{\\text{micro}}+0.20(1-\\text{mNTD}_\\ell)+0.10(1-\\min(\\text{Err}_\\ell,1))]$, Macro-F1, Micro-F1, mNTD và tagged WER/CER.",
+  "results": [
+   "**Tổng thể (Mean Composite Score trên 4 benchmark chính)**: Xing-Audio-NVVASR xếp hạng 1/9 trên cả 4 tập về composite score và 6-class Macro-F1, đạt trung bình **64.46**, vượt mô hình đối chứng mạnh nhất StepAudio 3 Chat Preview (**58.43**, +6.03 điểm), vượt teacher Qwen3.5-Omni-Plus (**57.57**, +6.88 điểm) và vượt mô hình mở mạnh nhất Multilingual-NVASR (**43.73**, +20.73 điểm).",
+   "**Theo từng benchmark (Composite Score / 6-class Macro-F1)**: WESR-400-Relabeled đạt **66.40 / 63.91** (vs Gemini 3.1 Pro Preview 61.36 / 60.67); NVVSpeech-500 đạt **68.58 / 69.20** (vs Qwen3.5-Omni-Plus 65.08 / 63.43); XMLY-600 đạt **58.15 / 65.24** (vs Gemini 3.1 Pro Preview 56.37 / 61.39); XYZ-1800 đạt **64.69 / 71.73** (vs Qwen3.5-Omni-Plus 62.26 / 64.86).",
+   "**Nhận diện tiếng thở (Breathing F1)**: vượt teacher Qwen3.5-Omni-Plus từ **14.40 đến 31.57 điểm phần trăm** trên cả 4 tập (WESR-R: **57.34%** vs 25.77%; NVVSpeech-500: **44.95%** vs 28.14%; XMLY-600: **37.59%** vs 17.13%; XYZ-1800: **33.95%** vs 19.55%), nhờ tăng recall 10.90–33.53 điểm phần trăm. Tuy nhiên, Gemini 3.1 Pro Preview vẫn cao hơn về Breathing F1 trên XMLY-600 (47.18%) và XYZ-1800 (43.31%) do recall cao hơn ở precision thấp hơn.",
+   "**Hiệu ứng gán lại nhãn WESR (thêm 24,000 mẫu human-annotated)**: trên nhãn gốc WESR-400, composite score giảm từ 72.69 xuống **65.10** (-7.59) và Breath F1 giảm từ 57.23% xuống **47.94%** (-9.29); sau khi gán lại (WESR-400-Relabeled, số nhãn thở tăng từ 172 lên 510), composite score tăng từ 60.43 lên **66.40** (+5.97) và Breath F1 tăng từ 36.50% lên **57.34%** (+20.84).",
+   "**Chất lượng từng lớp và transcript**: vượt teacher rõ rệt ở crying F1 (+18.15 điểm trên XMLY-600) và sighing F1 (+15.36 điểm trên XYZ-1800), giảm mNTD trên cả 4 tập, nhưng tagged-transcript error trên XYZ-1800 tăng nhẹ từ **5.13%** (teacher) lên **6.10%**, và một số lớp như coughing/throat clearing trên NVVSpeech-500 hoặc crying/sighing trên WESR-R vẫn thấp hơn teacher."
+  ],
+  "limitations": "Tập huấn luyện 800,000 utterances vẫn còn nhiều sự kiện bị bỏ sót; recall tiếng thở trên dữ liệu thực tế vẫn thấp (25.04% trên XMLY-600 và 21.97% trên XYZ-1800). Nhóm tác giả chưa đánh giá giá trị từng mẫu (data valuation) nên tập huấn luyện có thể chứa dữ liệu dư thừa hoặc gây nhiễu. Phạm vi chỉ giới hạn ở 6 lớp NVV rời rạc phổ biến, chưa bao gồm các lớp đuôi dài hiếm gặp hay sự kiện liên tục chồng lấn với lời nói (như vừa cười/khóc vừa nói). Kho 500,000 giờ audio khai thác là dữ liệu nội bộ chủ yếu tiếng Trung và thiếu ablation tách biệt từng vòng/thành phần.",
+  "takeaways": "Kỹ sư ASR có thể học hỏi ba bài học thực tiễn: (1) một mô hình chuyên biệt nhỏ gọn (1.7B) huấn luyện trên dữ liệu được tinh chỉnh kỹ có thể vượt xa các mô hình đa phương thức khổng lồ dạng API; (2) cross-auditing đơn thuần không phát hiện được shared omissions, cần kết hợp thêm bộ dò âm học độc lập (như PANNs) và tập gold bảo vệ; (3) bộ test thiếu nhãn (đặc biệt là tiếng thở) có thể làm đảo ngược hoàn toàn kết luận đánh giá khi cải thiện mô hình, đòi hỏi quy tắc gán nhãn rõ ràng và đồng nhất giữa train và test.",
+  "strengths": [
+   "Mô hình 1.7B vượt API lớn trên 4 benchmark",
+   "Xử lý hiệu quả lỗi bỏ sót chung bằng ensemble",
+   "Phát hiện thuyết phục về lỗi thiếu nhãn ở WESR",
+   "Mở trọng số, mã nguồn và 4 benchmark đánh giá"
+  ],
+  "weaknesses": [
+   "Thiếu ablation cho từng vòng và thành phần",
+   "Chỉ hỗ trợ 6 lớp NVV rời rạc phổ biến",
+   "Recall tiếng thở thực tế còn thấp (22–25%)",
+   "Kho 500k giờ audio khai thác là nội bộ"
+  ],
+  "context": "Pengyu Xu, Gang Liu, Genliang Zhao, Hongjie Chen, Jian Kang, Jie Lian, Jie Li, Yongxiang Li (Xingchen AGI Lab, China Telecom AI); arXiv preprint (arXiv:2611.26000v2, 10 Dec 2026), phát hành trọng số, 4 benchmark và mã nguồn trên GitHub."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

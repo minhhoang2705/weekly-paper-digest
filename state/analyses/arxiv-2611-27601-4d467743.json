@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2611.27601",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đề xuất pipeline tự động khai thác audiobook đa diễn viên với căn chỉnh hai giai đoạn mở rộng ngữ cảnh và trích xuất đồng thời người nói cùng mô tả mở từ sách gốc là hướng đi mới mẻ và thiết thực, dù phần mô hình chủ yếu là post-training trên SoulX-Podcast.",
+  "credibility": "Nghiên cứu từ BUPT và BIGAI (có thông báo bản quyền AAAI 2027), công bố mã nguồn, demo, metadata dữ liệu và phân tích thẳng thắn các điểm suy giảm ngoài miền cũng như giới hạn bản quyền.",
+  "technical": "Kỹ thuật xử lý dữ liệu chặt chẽ (suffix array neo đơn điệu, mở rộng biên theo LCS, tinh chỉnh biên thời gian, kiểm định người nói kết hợp CAM++ và LLM) cùng thiết kế huấn luyện và ablation rõ ràng.",
+  "impact": "Mở mã nguồn PromptTTSD, demo và tập PromptDialog-v1 (8.503 giờ) giúp tái lập nghiên cứu tổng hợp hội thoại điều khiển mở, nhưng tác động bị giới hạn phần nào do không kèm audio gốc (chỉ link YouTube học thuật) và rất ít dữ liệu tiếng Anh.",
+  "evidence": "Thực nghiệm đa chiều từ chất lượng căn chỉnh, gán người nói, độ đa dạng ngữ nghĩa đến đánh giá con người (Style-CMOS, Q-MOS, CA-MOS) so với các baseline mạnh (CosyVoice3, Eleven-v3, MiMo-v2.5-TTS, SoulX-Podcast), nhưng quy mô test phong cách còn nhỏ (50 câu, 5 người nghe) và thiếu đánh giá phong cách tiếng Anh."
+ },
+ "summary": {
+  "tldr": "PromptTTSD là mô hình tổng hợp hội thoại đa người nói mã nguồn mở hỗ trợ cả zero-shot voice cloning và điều khiển phong cách bằng mô tả ngôn ngữ tự nhiên mở (open-ended). Nhóm tác giả đề xuất pipeline trích xuất hội thoại từ audiobook đa diễn viên lồng tiếng để xây dựng tập dữ liệu PromptDialog (8.503 giờ) và tinh chỉnh mô hình SoulX-Podcast, đạt khả năng kiểm soát phong cách cạnh tranh với Eleven-v3 và cải thiện rõ rệt độ phù hợp ngữ cảnh hội thoại.",
+  "problem": "Các hệ thống spoken dialogue synthesis hiện có đã tạo được hội thoại dài và nhất quán giọng nói nhưng thiếu khả năng điều khiển phong cách tinh vi theo ngữ cảnh. Trong khi đó, các tập dữ liệu prompt-based TTS hiện tại chủ yếu cho đơn người nói và dựa trên tập nhãn đóng (predefined tags) được LLM diễn đạt lại, nên không thể mô tả các sắc thái mở như biểu cảm khuôn mặt, hành động vật lý hay cảm xúc phức hợp. Ngoài ra, việc căn chỉnh audiobook dài với sách gốc bằng LibriHeavy thường bị đứt đoạn ranh giới câu, làm gãy mạch hội thoại.",
+  "method": "**1. Pipeline xây dựng PromptDialog:** Thu thập 107 audiobook tiếng Trung (8.383 giờ) và 20 audiobook tiếng Anh (120 giờ) dạng đa diễn viên từ YouTube kèm sách gốc. Sau bước ASR (Paraformer-zh cho tiếng Trung kèm chuẩn hóa FunASR sang Pinyin bỏ dấu; Whisper-large-v3 cho tiếng Anh), nhóm đề xuất thuật toán căn chỉnh hai giai đoạn: **Giai đoạn 1 (Anchor-based alignment)** dùng suffix array trên toàn bộ bản chép ASR $T$ để tìm khớp các câu thoại $Q_{i:j}$ theo thứ tự độ dài giảm dần, duy trì các neo đơn điệu để thu hẹp khoảng tìm kiếm và chạy song song trên CPU; ứng viên được chấp nhận khi khoảng cách Levenshtein $d_{\\text{lev}}(Q_{i:j}, T_{m:n}) \\le \\tau(\\ell)$ với $\\ell=\\max(|Q_{i:j}|,|T_{m:n}|)$, $\\tau(\\ell)=0$ nếu $\\ell \\le 9$ và $\\lfloor\\ell/5\\rfloor$ nếu $\\ell > 9$. **Giai đoạn 2 (Context-based alignment)** tính LCS và tỷ lệ độ dài $\\rho=\\frac{\\min(|C_Q|,|C_T|)}{\\max(|C_Q|,|C_T|)}$; nếu biên chưa khớp hoặc $\\rho \\le 0.7$, mở rộng cửa sổ ngữ cảnh trái/phải $w_L=2\\delta_L, w_R=2\\delta_R$ để phục hồi biên câu bị ASR bỏ sót (như tiếng cười, thở dài), sau đó tinh chỉnh mốc thời gian về trung điểm khoảng lặng giới hạn $\\Delta_{\\max}=1.0$ giây. Các câu thoại cách nhau $\\le 2$ dòng được gom thành nhóm hội thoại; **MiMo-v2.5** được gọi một lần để đồng thời gán `speaker` và trích xuất `description` giữ nguyên văn sách gốc. Nhãn người nói được tinh chỉnh thêm bằng embedding **CAM++** (gán nhãn `unknown` nếu cosine $\\ge 0.4$; kiểm tra chéo với **Qwen3.8-27B** khi độ tương đồng $<0.3$ và có ứng viên $\\ge 0.5$). **2. Mô hình PromptTTSD:** Khởi tạo từ **SoulX-Podcast** (backbone LLM **Qwen3-1.7B**), đóng băng flow-matching và vocoder, chỉ tinh chỉnh LLM. Chuỗi token xen kẽ thay token phương ngữ bằng prompt mô tả đặt trước văn bản: `⟨SPEAKER1⟩⟨Prompt⟩⟨Text⟩⟨Audio⟩...`. Hàm mục tiêu bổ sung loss dự đoán văn bản phụ trợ: $\\mathcal{L}_{\\text{total}}=\\mathcal{L}_{\\text{speech}}+\\lambda\\mathcal{L}_{\\text{text}}$ với $\\lambda=0.01$.",
+  "setup": "**Huấn luyện:** Tinh chỉnh LLM backbone trên 15 GPU PPU-ZW810E trong 6 epoch (36k bước), dynamic batching, AdamW, peak LR $5\\times 10^{-5}$, 2.500 bước warmup + cosine decay. **Đánh giá dữ liệu:** Kiểm tra căn chỉnh trên 10 giờ audiobook so với LibriHeavy; thẩm định thủ công chất lượng mô tả trên 500 câu; phân tích độ đa dạng nhãn mở bằng Qwen3.8-27B so với SpeechCraft (1.083.438 mẫu/tập); đo lỗi gán người nói trên 100 đoạn hội thoại so với pyannoteAI Precision-2. **Đánh giá mô hình (chủ yếu tiếng Trung):** (1) *Open-ended style control* trên 50 mô tả tự tạo, 5 người nghe bản ngữ chấm Style-CMOS (-2 đến +2, PromptTTSD=0.00), Q-MOS cùng UTMOS, SIM, CER (Seed-TTS-eval) so với CosyVoice3, MiMo-v2.5-TTS và Eleven-v3; (2) *Dialogue synthesis* trên TTSD-ZH (và TTSD-eval ZH/EN) đo CER/WER, ACC, SIM, và CA-MOS (dùng GPT-5 sinh mô tả cho PromptTTSD Desc.) so với MOSS-TTSD, SoulX-Podcast; (3) *Style accuracy* trên 50 hội thoại (300 câu) do Gemini Flash 3.8 chấm.",
+  "results": [
+   "**Chất lượng dữ liệu PromptDialog:** Thuật toán căn chỉnh nâng Sentence Match từ 71.39% (LibriHeavy) lên **94.13%** và Word Match từ 89.12% lên **94.38%**. Gán người nói bằng LLM đạt lỗi **0.50%** với MiMo-v2.5 (GPT-5: **0.29%**) so với **8.70%** của pyannoteAI Precision-2. Tập dữ liệu phủ **4.624** loại thẻ ngữ nghĩa so với **2.688** của SpeechCraft (+72.0%), với **62%** trong 500 mẫu kiểm tra thủ công có mô tả hợp lệ.",
+   "**Điều khiển phong cách mở (giọng Seed-TTS):** PromptTTSD vượt CosyVoice3 (Style-CMOS **-0.273 ± 1.326**, Q-MOS **4.173 ± 0.947**, UTMOS **3.164**) và MiMo-v2.5-TTS (Style-CMOS **-0.993 ± 1.114**, Q-MOS **3.760 ± 0.939**, UTMOS **3.179**), đạt Q-MOS **4.520 ± 0.631**, UTMOS **3.436**, SIM **0.626** và CER **5.039** (so với 4.897 và 3.973).",
+   "**Điều khiển phong cách mở (giọng ElevenLabs):** PromptTTSD bám sát Eleven-v3 về tuân thủ phong cách (Style-CMOS **0.007 ± 1.298** nghiêng nhẹ về Eleven-v3) nhưng vượt trội về Q-MOS (**4.750 ± 0.591** vs **4.600 ± 0.733**), UTMOS (**3.390** vs **3.247**), SIM (**0.662** vs **0.421**) và giảm mạnh CER (**5.515** vs **8.555**).",
+   "**Tổng hợp hội thoại (TTSD-ZH):** Không dùng mô tả, PromptTTSD đạt CER thấp nhất **3.76** (SoulX-Podcast **4.29**, MOSS-TTSD **4.85**), ACC **0.969**, SIM **0.805**, CA-MOS **3.06 ± 1.07** (vs **2.93 ± 0.87** và **2.86 ± 0.85**). Khi thêm mô tả từ GPT-5, PromptTTSD (Desc.) tăng vọt CA-MOS lên **3.52 ± 0.95** (CER **4.30**, ACC **0.968**, SIM **0.803**).",
+   "**Ngữ cảnh hội thoại, tiếng Anh & Ablation:** Giữ lịch sử hội thoại kèm hướng dẫn đạt độ chính xác phong cách **85.7%** (Gemini Flash 3.8 chấm) so với **83.3%** (sinh độc lập từng lượt), **76.3%** (không hướng dẫn) và **55.7%** (SoulX-Podcast). Trên TTSD-eval EN, PromptTTSD giảm nhẹ so với SoulX-Podcast (WER **7.55%** vs **7.22%**, SIM **0.7276** vs **0.7487**). Ablation xác nhận $\\lambda=0.01$ cho speech loss thấp nhất (**2.7654**) và đặt prompt trước text tốt hơn sau text (CER **3.046%** vs **3.394%**)."
+  ],
+  "limitations": "PromptDialog mất cân bằng ngôn ngữ nặng (8.383 giờ tiếng Trung so với chỉ 120 giờ tiếng Anh); nhóm chưa đánh giá điều khiển phong cách tiếng Anh và kết quả hội thoại tiếng Anh hơi suy giảm so với SoulX-Podcast. Tinh chỉnh trên miền audiobook đồng nhất cũng làm giảm nhẹ SIM và ACC trên dữ liệu hội thoại ngoài miền (TTSD-eval ZH). Ngoài ra, đánh giá style control có quy mô nhỏ (50 mẫu, 5 người nghe), 38% mẫu dữ liệu kiểm định có mô tả thiếu hoặc chung chung, và bộ dữ liệu chỉ phát hành link YouTube kèm file phân đoạn (chỉ dùng học thuật).",
+  "takeaways": "Kỹ sư speech có thể tận dụng audiobook đa diễn viên kết hợp căn chỉnh mở rộng ngữ cảnh và LLM gán nhãn từ văn bản gốc để tạo dữ liệu hội thoại giàu biểu cảm với độ chính xác người nói vượt xa diarization thuần âm học. Việc chèn mô tả ngôn ngữ tự nhiên trước văn bản trong chuỗi interleaved kèm auxiliary text loss nhỏ ($\\lambda=0.01$) là công thức post-training gọn nhẹ, dễ tái lập để nâng cấp các mô hình dialogue TTS hiện có sang điều khiển phong cách mở.",
+  "strengths": [
+   "Pipeline trích xuất dữ liệu audiobook mở rộng tốt",
+   "Gán người nói bằng LLM vượt xa diarization",
+   "Công bố mã nguồn, demo và metadata dữ liệu",
+   "Điều khiển phong cách mở ngang ngửa Eleven-v3"
+  ],
+  "weaknesses": [
+   "Dữ liệu tiếng Anh quá ít (120 giờ)",
+   "Đánh giá con người quy mô nhỏ (50 mẫu)",
+   "Không phân phối trực tiếp tệp âm thanh gốc"
+  ],
+  "context": "Sulong Yang, Zhi Zeng, Xiupeng Wu, Juewen Hu, Pring Wong, Shuwu Zhang, Shuo Chen (BUPT & BIGAI); arXiv:2611.27601v1 (20/11/2026), bản quyền AAAI 2027, có mã nguồn, demo và tập metadata PromptDialog-v1."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

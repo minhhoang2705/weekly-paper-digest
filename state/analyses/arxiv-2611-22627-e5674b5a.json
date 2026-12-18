@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2611.22627",
+ "topic": "Speech LLM",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kết hợp tiền tố CoT đếm người nói với GRPO và bộ phần thưởng MCAR 5 chiều (gồm PI-WER $N!$, burst penalty và ràng buộc logic/thời gian) cho SpeechLLM đa người nói là hướng tiếp cận mới mẻ, vượt khỏi giới hạn SFT thuần.",
+  "credibility": "Nhóm tác giả từ CUHK và Tsinghua SIGS có bề dày nghiên cứu uy tín về multi-talker ASR, phương pháp trình bày minh bạch kèm đường dẫn mã nguồn GitHub dù hiện mới là bản preprint trên arXiv.",
+  "technical": "Thiết kế kỹ thuật chặt chẽ từ universal LoRA, permutation-invariant prompting đến công thức GRPO và phân rã 5 thành phần reward rõ ràng, chỉ còn thiếu chi tiết hệ số phạt của $R_{logic}$ và chi phí huấn luyện.",
+  "impact": "Công bố mã nguồn mở trên nền Qwen2.5-Omni-7B với mức cải thiện lớn (35–54% cpWER tương đối) chỉ từ 10k mẫu GRPO có tính ứng dụng cao, nhưng chưa đạt mức 5 vì chưa kiểm chứng trên hội thoại thực tế dài hoặc streaming.",
+  "evidence": "Thực nghiệm thuyết phục với bảng tiến hóa 4 giai đoạn, đối chiếu nhiều baseline SOTA và ablation đầy đủ cả 5 thành phần MCAR, dù còn hạn chế ở dữ liệu tổng hợp LibriMix 2–3 người nói và độ lệch độ đo WDER/DER."
+ },
+ "summary": {
+  "tldr": "Bài báo đề xuất khung huấn luyện hai giai đoạn (CoT-augmented SFT + GRPO) giúp SpeechLLM giải quyết đồng thời multi-talker ASR và speaker diarization khi không biết trước số người nói. Nhờ bộ phần thưởng đa chiều MCAR tối ưu trực tiếp cpWER, đếm người nói, timestamp và phạt hallucination, mô hình trên Qwen2.5-Omni-7B giảm tương đối 35%/54% cpWER so với SFT+CoT trên Libri3Mix và Dynamic-Mix (2+3).",
+  "problem": "Các SpeechLLM hiện có suy giảm mạnh trên giọng nói chồng lấp do nhiễu âm học dày đặc. Dù có thể ghép front-end tách giọng hoặc dùng Supervised Fine-Tuning (SFT) trực tiếp, hướng SFT thuần gặp exposure bias nghiêm trọng khi số người nói biến thiên: mô hình dễ bị burst hallucination (sụp đổ tự hồi quy), sinh mốc thời gian phi logic và lệch thẻ người nói. Vì teacher forcing không huấn luyện trên lỗi do chính mô hình sinh ra và các mục tiêu như cpWER hay ràng buộc cấu trúc không khả vi, cần chuyển sang học tăng cường on-policy.",
+  "method": "Khung đề xuất xây dựng trên `Qwen2.5-Omni-7B` (gồm audio encoder $\\mathcal{E}_\\theta$, modality projector $\\mathcal{P}_\\phi$, và LLM $\\mathcal{M}_\\psi$) với chiến lược **universal LoRA** áp dụng lên toàn bộ các lớp chiếu tuyến tính ở cả 3 thành phần nhằm tách rối âm học ở front-end mà không gây catastrophic forgetting. Đầu ra được định dạng có cấu trúc gồm tiền tố Chain-of-Thought $\\mathbf{C}$ dự đoán số người nói $N$ trước khi giải mã: $\\mathbf{Y}=\\mathbf{C}\\oplus\\bigoplus_{i=1}^{N}[\\langle\\text{spk}_i\\rangle,t_s^{(i)},t_e^{(i)},\\mathbf{W}^{(i)},\\langle/\\text{spk}_i\\rangle]$. **Giai đoạn 1 (Constraint-Aware SFT)** tối ưu negative log-likelihood $\\mathcal{L}_{SFT}$ kết hợp *Permutation-Invariant Prompting* (xáo trộn ngẫu nhiên các đoạn trong $N!$ hoán vị) để học định dạng XML và logic CoT mà không bị thiên lệch thứ tự. **Giai đoạn 2 (GRPO)** lấy mẫu $G=8$ rollout độc lập $\\{y_1,\\dots,y_G\\}$ cho mỗi truy vấn $q$, loại bỏ value model bằng group-relative advantage $\\hat{A}_i=(R_i-\\text{mean}(R))/\\text{std}(R)$ và tối ưu: $\\mathcal{J}(\\theta)=\\mathbb{E}_{q,y_i}[\\sum_{i=1}^{G}\\min(r_i(\\theta)\\hat{A}_i,c_i(\\theta)\\hat{A}_i)-\\beta\\mathbb{D}_{KL}(\\pi_\\theta||\\pi_{ref})]$ với $c_i(\\theta)=\\text{clip}(r_i(\\theta),1-\\epsilon,1+\\epsilon)$. Điểm cốt lõi là bộ phần thưởng **MCAR** (tổng trọng số bằng nhau của 5 thành phần, đánh giá qua tìm kiếm vét cạn $N!$ hoán vị): (1) $R_{cot}$ thưởng $+1.0$ nếu $N_{pred}=N_{true}$; (2) $R_{sem}=\\exp(-\\gamma\\cdot\\text{PI-WER}_{N!}(y_i,Y_{ref}))$; (3) $R_{time}=\\exp(-\\max(0,\\text{TE}-\\tau))$ với ngưỡng dung sai $\\tau=0.2\\text{s}$; (4) $R_{burst}=-\\lambda_b\\cdot\\max(0,L_{burst}-\\tau_b)$ phạt mạnh chuỗi lỗi chèn/thay thế liên tiếp $L_{burst}$ vượt $\\tau_b=2$ token để chặn hallucination lan truyền; (5) $R_{logic}$ phạt thiếu thẻ XML, lời thừa ngoài thẻ, đảo ngược thời gian ($t_s\\ge t_e$) và lệch giữa $N_{pred}$ với số thẻ người nói sinh ra.",
+  "setup": "Đánh giá trên `Libri2Mix`, `Libri3Mix` (LibriSpeech + nhiễu WHAM!) và tập `Dynamic-Mix (2+3)` (lấy mẫu đều và xáo trộn từ tập test của Libri2Mix và Libri3Mix để kiểm tra khả năng suy luận số người nói ẩn). Giai đoạn GRPO tối ưu trên tập con tinh tuyển 10,000 mẫu chồng lấp cao trích từ tập train chính thức (quy mô tập SFT và chi phí GPU/compute: Không được nêu trong tài liệu). Triển khai `Qwen2.5-Omni-7B` bằng `MS-Swift`; LoRA có $r=16$, $\\alpha=32$, dropout $p=0.05$. SFT: 5 epoch, global batch size 128, lr $2\\times 10^{-5}$. GRPO: lr $1\\times 10^{-6}$, $\\beta=0.04$, $G=8$, $\\epsilon=0.2$, $\\gamma=1.0$, $\\tau=0.2\\text{s}$, $\\tau_b=2$, $\\lambda_b=1.0$. Độ đo: `cpWER` (%), `WDER` (%), `TE` (s), `CoT-Acc` (%). So sánh với `Qwen2.5-Omni-7B` (zero-shot/SFT/SFT+CoT), mô hình chuyên biệt (`Whisper-Sidecar`, `UME`, `GEncSep`, `TS-ASR-AD`) và hybrid SpeechLLM (`SOT-LLM`, `CMT-LLM`, `SOP-LLM`).",
+  "results": [
+   "**Tiến hóa trên Dynamic-Mix (2+3)**: từ Zero-shot `Qwen2.5-Omni-7B` -> `+SFT` -> `+SFT+CoT` -> `+SFT+CoT+GRPO`, `cpWER` giảm từ 69.3% -> 24.78% -> 20.17% -> **9.24%** (giảm tương đối 54% so với SFT+CoT); `WDER` giảm 18.52% -> 4.81% -> 3.73% -> **1.12%**; `TE` giảm từ N/A -> 0.20s -> 0.15s -> **0.08s**; `CoT-Acc` tăng 32.25% -> 76.80% -> 90.06% -> **99.72%**.",
+   "**Tiến hóa trên Libri3Mix**: `cpWER` giảm từ 81.82% (Zero-shot) -> 23.92% (`+SFT`) -> 22.45% (`+SFT+CoT`) -> **14.52%** (`+GRPO`, giảm tương đối 35% so với SFT+CoT); `WDER` giảm 25.62% -> 4.03% -> **1.95%**; `TE` giảm 0.18s -> **0.10s**.",
+   "**Tiến hóa trên Libri2Mix**: `cpWER` giảm từ 58.25% -> 6.12% -> 5.83% -> **4.45%**; `WDER` giảm 8.84% -> 0.85% -> 0.67% -> **0.48%**; `TE` giảm 2.14s -> 0.07s -> 0.05s -> **0.04s**.",
+   "**So sánh SOTA (Libri2Mix / Libri3Mix)**: Đạt **4.45% / 14.52%** `cpWER` và **0.48% / 1.95%** `WDER`, vượt `Whisper-Sidecar` (4.66% / 16.79%), `UME` (6.4% / 15.9% cpWER; 1.37% / 2.29% DER), `TS-ASR-AD` (6.61% / 14.81% cpWER; 1.23% / 2.66% DER), `SOT-LLM` (9.0% / -), `CMT-LLM` (7.3% / -); chỉ thấp hơn `SOP-LLM` ở Libri2Mix (3.6% vs 4.45%, nhưng tốt hơn ở Libri3Mix: 14.52% vs 16.5%) và `GEncSep` ở Libri3Mix (13.1% vs 14.52%).",
+   "**Ablation MCAR trên Dynamic-Mix (9.24% cpWER gốc)**: Bỏ `CoT Counting Reward` gây suy giảm nặng nhất (18.02% cpWER, 3.13% WDER, 91.67% CoT-Acc); bỏ `Dynamic N! Eval` tăng cpWER lên 16.56% (2.84% WDER); bỏ `Fine-Grained Burst Penalty` tăng lên 11.84% cpWER; bỏ `Structural Logic` (9.85%) và `Time-Aligned Acc` (9.66%) gây suy giảm nhẹ nhưng ổn định."
+  ],
+  "limitations": "Đánh giá mới chỉ giới hạn trên các đoạn ngắn tổng hợp có độ chồng lấp cao (Libri2Mix, Libri3Mix, Dynamic-Mix) với tối đa 2–3 người nói, chưa thử nghiệm trên hội thoại dài thực tế như AMI hay AliMeeting. Thuật toán vét cạn $N!$ hoán vị trong MCAR khó mở rộng khi số người nói lớn. Diarization chỉ đánh giá qua WDER mức từ, không hoàn toàn tương đương trực tiếp với frame-level DER của một số baseline trong Bảng 2. Tài liệu không nêu rõ kích thước tập SFT, trọng số phạt cụ thể của $R_{logic}$, chi phí tính toán và độ trễ suy luận.",
+  "takeaways": "Kỹ sư SpeechLLM có thể áp dụng công thức hậu huấn luyện nhẹ (10,000 mẫu GRPO + universal LoRA trên cả audio encoder/projector/LLM) thay vì ghép thêm module VAD hay tách giọng bên ngoài. Đặc biệt, hai thành phần thiết kế rất đáng tái sử dụng trong thực tế là: (1) ép mô hình suy luận cảnh âm học toàn cục (đếm người nói qua CoT) trước khi giải mã, và (2) dùng burst penalty phạt chuỗi lỗi liên tiếp để chặn đứng hiện tượng lặp/hallucination đặc trưng của SpeechLLM khi gặp nhiễu chồng lấp.",
+  "strengths": [
+   "Thống nhất ASR và diarization không cần VAD",
+   "Thiết kế reward MCAR 5 chiều rất thực dụng",
+   "Giảm mạnh 35-54% cpWER nhờ 10k mẫu GRPO",
+   "Ablation đầy đủ từng thành phần reward",
+   "Có công bố mã nguồn trên GitHub"
+  ],
+  "weaknesses": [
+   "Chỉ đánh giá trên LibriMix tổng hợp ngắn",
+   "Tìm kiếm N! hoán vị khó mở rộng",
+   "Thiếu thông tin compute và độ trễ suy luận",
+   "So sánh WDER và DER chưa đồng nhất"
+  ],
+  "context": "Yunrui Cai, Dingdong Wang, Lingwei Meng, Xixin Wu, Zhiyong Wu, Helen Meng (CUHK & Tsinghua SIGS); arXiv preprint (arXiv:2611.22627v1, 17 Nov 2026), mã nguồn công bố tại github.com/caiyunrui/MT-GRPO."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

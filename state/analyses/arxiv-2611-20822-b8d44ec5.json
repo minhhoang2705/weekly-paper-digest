@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.20822",
+ "topic": "TTS",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Nghiên cứu mở rộng đánh giá thiên kiến sang zero-shot TTS hiện đại và chỉ ra điểm mù trong pipeline đánh giá tự động (AMOS, speaker embeddings) trên giọng Gender-Expansive, nhưng chưa đề xuất mô hình, metric hay tập dữ liệu mới.",
+  "credibility": "Bài báo được chấp nhận tại hội nghị hàng đầu Interspeech 2026 bởi các tác giả có uy tín trong lĩnh vực tổng hợp giọng nói từ KTH Royal Institute of Technology và UC Berkeley.",
+  "technical": "Thiết kế thực nghiệm bài bản kết hợp MUSHRA-like, 3 speaker embedding models, 2 AMOS predictors, Whisper WER và kiểm định ICC/effect size trên 6 hệ thống TTS, song dừng ở mức kiểm định thống kê mô tả mà thiếu phân tích âm học sâu.",
+  "impact": "Cung cấp cảnh báo thực tiễn quan trọng cho cộng đồng đánh giá TTS về độ tin cậy của metric tự động trên nhóm thiểu số, nhưng không phát hành mã nguồn, bộ dữ liệu hay demo công khai nên bị giới hạn mức tối đa 3.",
+  "evidence": "Số liệu định lượng chi tiết với kiểm định ý nghĩa thống kê trên 6 mô hình mạnh, nhưng độ tin cậy ngoại suy bị hạn chế bởi cỡ mẫu nhỏ (14 speaker/nhóm, 8 speaker và 16 người nghe trong thử nghiệm chủ quan) và thiếu mã nguồn tái lập."
+ },
+ "summary": {
+  "tldr": "Bài báo đánh giá thiên kiến (bias) của 6 hệ thống zero-shot TTS và các bộ đánh giá tự động trên giọng nói Gender-Expansive (GE, người không phải cisgender) so với Non Gender-Expansive (N-GE). Kết quả cho thấy hiệu năng cloning giữa hai nhóm biến động mạnh theo từng model (2 model kém hơn rõ rệt trên GE, 3 model tốt hơn), đồng thời các metric tự động như speaker similarity và AMOS mâu thuẫn nghiêm trọng với nhau và với đánh giá của con người.",
+  "problem": "Các tập dữ liệu huấn luyện giọng nói hiện nay thiếu đại diện nghiêm trọng cho cộng đồng queer và transgender (ví dụ Common Voice có tỷ lệ tham gia gần 0%). Điều này khiến các hệ thống zero-shot TTS có nguy cơ xóa bỏ đặc trưng nhận dạng giọng nói của người dùng thiểu số—đặc biệt nghiêm trọng với người dùng thiết bị hỗ trợ phát âm (speech generating devices). Ngoài ra, chưa rõ các công cụ đánh giá tự động (speaker embeddings, automated MOS) có mang thiên kiến tương tự và che khuất sai lệch thực tế hay không.",
+  "method": "Nghiên cứu thực hiện kiểm định thực nghiệm theo hai trục: (1) **Voice Cloning Bias** trên 6 model zero-shot TTS đại diện cho các quy mô và tập dữ liệu khác nhau (CosyVoice2, E2TTS, F5TTS, XTTS, ZONOS, LinaSpeech), và (2) **Comparative Bias Analysis** đối chiếu đánh giá chủ quan của người nghe với các metric tự động. Quy trình tổng hợp tạo audio tham chiếu dài xấp xỉ 10 giây bằng cách ghép các file ghi âm của từng speaker (14 speaker GE từ MAGES, 14 speaker N-GE từ GLOBE), sau đó tổng hợp 15 câu Harvard sentences cho mỗi speaker trên mỗi model; toàn bộ audio được chuẩn hóa về 16 kHz và -20 dB. Đánh giá chủ quan áp dụng mô hình **MUSHRA-like**: mỗi trial trình chiếu đồng thời mẫu tham chiếu (trích 3-4 giây) và 6 mẫu tổng hợp từ 6 model theo thứ tự ngẫu nhiên để người nghe chấm độ tương đồng (similarity) trên thang 0-100. Đánh giá tự động đo ba khía cạnh: (a) **Speaker similarity** bằng cosine similarity giữa embedding tham chiếu và embedding tổng hợp trích xuất từ 3 mô hình độc lập (ECAPA-TDNN, TitaNet-L, ReDimNet-M cấu hình `vb2+vox2+cnc-ft-mix`); (b) **Automated MOS (AMOS)** dùng UTMOS và một mô hình wav2vec2 tinh chỉnh (`FT-Wav2Vec2`, Cooper et al. 2022); và (c) **WER** tính từ bản phiên âm ASR bằng Whisper so với câu gốc. Nhóm tác giả dùng kiểm định $t$-test, effect size Cohen's $d$ để so sánh GE và N-GE trên từng metric, đồng thời tính **Intraclass Correlation Coefficient (ICC)** giữa các mô hình speaker similarity và giữa các mô hình AMOS nhằm đo mức độ nhất quán nội tại của hệ thống chấm điểm tự động.",
+  "setup": "**Dữ liệu**: Nhóm GE dùng toàn bộ 14 speaker tự định danh từ tập **MAGES** (Mid-Atlantic Gender Expansive Speech); nhóm N-GE chọn 14 speaker (chia đều male/female, accent United States English) từ tập **GLOBE**. **Baselines/Models**: 6 zero-shot TTS gồm F5TTS, E2TTS, CosyVoice2, XTTS (huấn luyện đa ngôn ngữ quy mô lớn), ZONOS (model công nghiệp), và LinaSpeech (model cỡ nhỏ). **Đánh giá người dùng**: 16 người tham gia đánh giá 8 speaker (4 GE, 4 N-GE), 3 trial/speaker, tổng cộng 24 trial và 144 lượt chấm. **Metrics**: Human similarity (0-100), cosine speaker similarity (ECAPA-TDNN, TitaNet-L, ReDimNet-M), AMOS (UTMOS, FT-Wav2Vec2), Whisper WER, ICC. **Compute và phát hành mã nguồn**: Không được nêu trong tài liệu.",
+  "results": [
+   "**Human similarity (0-100, Table 1)**: 3 model đạt điểm GE cao hơn N-GE có ý nghĩa là F5TTS (74.70 vs 67.80, $d=-.311$, $p<.005$), E2TTS (72.13 vs 65.19, $d=-.283$, $p<.005$) và CosyVoice2 (62.57 vs 56.06, $d=-.226$, $p<.05$); ngược lại 2 model kém hơn rõ rệt trên GE với effect size lớn hơn nhiều là LinaSpeech (39.92 vs 58.90, $d=.704$, $p<.001$) và XTTS (42.85 vs 55.01, $d=.419$, $p<.001$); ZONOS không khác biệt có ý nghĩa (46.78 vs 50.07).",
+   "**Speaker similarity mâu thuẫn giữa các embedding (Table 2)**: ZONOS cho kết quả trái ngược hoàn toàn trên cả 3 model—ECAPA-TDNN chấm GE tốt hơn (.644 vs .624, $p<.005$), TitaNet-L chấm GE kém hơn (.680 vs .698, $p<.005$), còn ReDimNet-M không thấy khác biệt (.659 vs .669). Với XTTS, ReDimNet-M lại chấm GE cao hơn (.609 vs .596, $p<.05$), trái ngược đánh giá người nghe.",
+   "**Speaker similarity nhất quán ở hai thái cực (Table 2)**: LinaSpeech kém hơn trên GE ở cả 3 embedding (ECAPA-TDNN .384 vs .457, $d=.676$; TitaNet-L .428 vs .533, $d=1.019$; ReDimNet-M .392 vs .472, $d=.922$; đều $p<.001$), trong khi E2TTS tốt hơn trên GE ở cả 3 embedding ($d$ từ $-.429$ đến $-.742$, đều $p<.001$).",
+   "**Automated MOS trái chiều nghiêm trọng (Table 3)**: UTMOS chấm N-GE cao hơn có ý nghĩa trên toàn bộ 6 model ($d=.251$ đến $.398$, ví dụ F5TTS GE 4.192 vs N-GE 4.284, $p<.001$), trong khi FT-Wav2Vec2 chỉ thấy khác biệt có ý nghĩa trên CosyVoice2 (4.691 vs 4.586, $p<.001$) và LinaSpeech (4.484 vs 4.415, $p<.05$) nhưng theo chiều GE cao hơn. ICC giữa hai AMOS rất thấp ở F5TTS (.237/.125) và CosyVoice2 (.261/.244).",
+   "**Word Error Rate (Table 4)**: Chỉ LinaSpeech có sự khác biệt có ý nghĩa thống kê với WER của GE gần gấp đôi N-GE (.141 vs .072, $t=-3.600$, $d=-.342$, $p<.001$); F5TTS tiệm cận mức ý nghĩa ($p=.051$, GE .038 vs N-GE .022)."
+  ],
+  "limitations": "Quy mô mẫu nhỏ do khan hiếm dữ liệu queer công khai (chỉ 14 speaker/nhóm cho đánh giá tự động và 4 speaker/nhóm với 16 người nghe cho MUSHRA-like). Nhãn giới tính của tập đối chứng GLOBE được suy đoán bằng classifier khi thiếu metadata, có thể gây gán nhãn sai với giọng trung tính. Nghiên cứu chưa báo cáo thông tin nhân khẩu học của người nghe, chưa tính trực tiếp hệ số tương quan giữa điểm người nghe và điểm tự động, và chưa công bố mã nguồn hay mẫu âm thanh.",
+  "takeaways": "Kỹ sư speech không nên tin tưởng tuyệt đối vào một metric tự động đơn lẻ (như UTMOS hay một speaker encoder duy nhất) khi đánh giá độ công bằng của zero-shot TTS trên các nhóm giọng thiểu số, vì chúng có thể mâu thuẫn trực tiếp với cảm nhận người nghe. Ngoài ra, dữ liệu huấn luyện spontaneous \"in-the-wild\" (như EMILIA của F5TTS/E2TTS) có vẻ giúp tổng quát hóa tốt hơn read speech (XTTS/LinaSpeech) trên giọng đa dạng; tuy nhiên việc thu thập dữ liệu queer cần tuân thủ chặt chẽ quyền riêng tư, kiểm soát truy cập và nguyên tắc \"Nothing about us without us\".",
+  "strengths": [
+   "So sánh 6 zero-shot TTS hiện đại",
+   "Kết hợp MUSHRA người nghe và nhiều metric",
+   "Phát hiện mâu thuẫn nghiêm trọng ở AMOS/embeddings",
+   "Phân tích đạo đức dữ liệu sâu sắc"
+  ],
+  "weaknesses": [
+   "Số speaker và người nghe còn nhỏ",
+   "Nhãn N-GE từ GLOBE có nguy cơ sai",
+   "Thiếu tương quan trực tiếp người-máy",
+   "Không công bố code hay mẫu audio"
+  ],
+  "context": "Juliana Francis, Joakim Gustafson, Éva Székely (KTH Royal Institute of Technology, Sweden) và Robin Netzorg (UC Berkeley, USA); Proceedings of Interspeech 2026 (arXiv:2611.20822v1)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

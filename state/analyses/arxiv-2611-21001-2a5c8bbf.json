@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.21001",
+ "topic": "Voice Agent",
+ "promise": 3,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Lần đầu đánh giá có hệ thống phát hiện thất vọng audio vs transcript trên cuộc gọi lâm sàng thực tế đã triển khai, phát hiện rõ bẫy độ dài lượt nói, lỗi loại trừ im lặng và sự phụ thuộc vào prompt/phiên bản mô hình.",
+  "credibility": "Nhóm tác giả từ Ufonia Limited (đơn vị vận hành clinical voice agent thực tế) hợp tác cùng King’s College London và Newcastle University, báo cáo minh bạch cả kết quả âm tính và hạn chế, dù hiện mới là preprint trên arXiv.",
+  "technical": "Thiết kế thực nghiệm chặt chẽ với tập đối chứng khớp độ dài, kiểm chứng kênh điện thoại 8 kHz, kiểm soát prompt đồng nhất, quét ngữ cảnh, đo độ tin cậy eGeMAPS, WavLM probes và bootstrap 10,000 lần theo cuộc gọi.",
+  "impact": "Rất thiết thực cho thiết kế triage và đánh giá voice agent y tế, nhưng bị giới hạn điểm ở mức 3 do không công bố mã nguồn, trọng số hay tập dữ liệu và chưa cung cấp bộ phát hiện sẵn sàng triển khai.",
+  "evidence": "Bằng chứng thực nghiệm vững chắc trên 30 cuộc gọi thực tế (714 lượt), 5 audio LLM, WavLM probes và nhiều ablation kèm khoảng tin cậy bootstrap, chỉ hơi hạn chế bởi 24 cuộc gọi mở rộng chỉ có 1 người gán nhãn và khoảng tin cậy còn rộng ở một số chênh lệch."
+ },
+ "summary": {
+  "tldr": "Bài báo đánh giá phát hiện sự thất vọng (frustration) theo từng lượt nói trên cuộc gọi thực tế từ clinical voice agent đã triển khai, so sánh trực tiếp audio với transcript. Kết quả cho thấy ~59% lượt bệnh nhân chỉ dài 1–2 từ, nơi hệ thống chỉ đọc transcript sụp đổ về mức ngẫu nhiên và âm thầm bỏ qua nhiều ca thất vọng. Audio chỉ cải thiện ở một số frontier model khi có prompt yêu cầu nghe ngữ điệu, không tự động vượt trội trên mọi mô hình hay probe huấn luyện.",
+  "problem": "Các clinical voice agent dạng cascaded (ASR $\\rightarrow$ LLM $\\rightarrow$ TTS) thường phân loại tự động (triage) dựa trên transcript, làm mất tín hiệu cận ngôn ngữ (paralinguistic cues) như ngập ngừng hay căng thẳng giọng. Trong khi benchmark diễn xuất như IEMOCAP chỉ có 13% lượt dài 1–2 từ, cuộc gọi lâm sàng thực tế có tới ~59% lượt 1–2 từ. Do đó, đánh giá trên dữ liệu diễn xuất che khuất nguy cơ bỏ sót thất vọng ở các câu trả lời ngắn ngoài thực tế.",
+  "method": "Nhóm tác giả xây dựng khung đánh giá phân loại nhị phân theo lượt (`FRUSTRATED` vs `NOT_FRUSTRATED`, loại bỏ `INCONCLUSIVE`) trên dữ liệu thực tế băng tần điện thoại 8 kHz từ một ophthalmology voice agent. Giai đoạn 1 dùng 150 lượt cân bằng (75/75) từ 6 cuộc gọi (3 người gán nhãn độc lập, đồng thuận 78.5%, Cohen's $\\kappa$ từ 0.67–0.78) kèm tập đối chứng 150 lượt IEMOCAP được khớp phân phối độ dài (76/74, $\\kappa$ 0.72–0.78) để tách hiệu ứng độ dài khỏi hiệu ứng miền dữ liệu. Giai đoạn 2 mở rộng lên 30 cuộc gọi (714 lượt, thêm 24 cuộc gọi giữ tỷ lệ tự nhiên 11.5% thất vọng). Mỗi lượt được chạy 3 lần độc lập ở temperature 1.0 (lấy đa số) với 2 điều kiện đầu vào (direct audio vs transcript) và 2 chế độ prompt: input-specific (chỉ dẫn audio chú ý tone/pacing/pauses/pitch, text chú ý từ ngữ) và identical prompt (câu lệnh giống hệt nhau). Nghiên cứu bổ sung các kiểm chứng: suy giảm kênh điện thoại (8 kHz, 300–3400 Hz, $\\mu$-law), quét ngữ cảnh (0–6 lượt bệnh nhân trước và lượt agent liền trước), độ tin cậy của 88 đặc trưng eGeMAPS ở cửa sổ 0.5 s qua ICC(1), baseline chỉ dùng số từ (logistic regression), và các probe âm học trên frozen WavLM Base+ (lớp 6–9, pooling mean/max/mean+std, bộ phân loại LR hoặc RBF SVM) huấn luyện trên IEMOCAP hoặc 5-fold theo bệnh nhân trên 30 cuộc gọi. Ngoài balanced accuracy, tác giả đo rủi ro an toàn qua tỷ lệ \"silent failures\": tỷ lệ lượt thực sự thất vọng trong số các lượt bị cặp frontier model tự tin loại trừ (0/6 phiếu thất vọng, ngưỡng $\\tau=0$).",
+  "setup": "**Dữ liệu**: 30 cuộc gọi hậu phẫu nhãn khoa ẩn danh (8 kHz, 714 lượt: 6 cuộc gọi cân bằng 150 lượt gán nhãn bởi 3 người + 24 cuộc gọi 564 lượt gán nhãn bởi 1 người với transcript Whisper large-v3); tập đối chứng IEMOCAP khớp độ dài (150 lượt từ 45 hội thoại; 1,810 lượt huấn luyện probe). Dữ liệu thực tế và mã nguồn không được công bố. **Mô hình**: 5 audio LLM zero-shot (temperature 1.0): Gemini 2.5 Flash, Gemini 2.5 Pro, Gemini 3.8 Flash (Vertex AI), Qwen2.5-Omni 7B (llama.cpp, Q8_0), Voxtral Mini 3B (Transformers, bf16); baseline gồm WavLM Base+ probes và word-count LR. **Thước đo**: Balanced accuracy (ngẫu nhiên 50%), recall trên lượt 1 từ, tỷ lệ silent failures ở ngưỡng $\\tau$, khoảng tin cậy 95% Wilson và bootstrap 10,000 lần (theo lượt hoặc theo cuộc gọi). **Compute**: Không được nêu trong tài liệu.",
+  "results": [
+   "**Khoảng cách dữ liệu thực tế vs diễn xuất**: ~59% lượt bệnh nhân trong 2,073 cuộc gọi thực tế dài 1–2 từ (so với 13% ở IEMOCAP). Sau khi khớp độ dài, điểm trên dữ liệu lâm sàng vẫn thấp hơn tập diễn xuất −8.1 pp (−15.6 đến −0.8 pp; cặp frontier −8.7 pp), và suy giảm kênh điện thoại 8 kHz $\\mu$-law không phải nguyên nhân (chênh −1.1 pp và +3.3 pp).",
+   "**Transcript sụp đổ trên lượt 1 từ**: Trên 30 cuộc gọi, cả 5 mô hình chỉ đọc transcript đều chỉ bắt được 3 hoặc 4 trên 39 lượt 1 từ thất vọng (trùng nhau 3 lượt); balanced accuracy 1 từ chỉ đạt 49.9%–53.8% (không loại trừ mức ngẫu nhiên 50%), thua cả baseline chỉ đếm số từ đạt 57.3% (58.0% trên 6 cuộc gọi).",
+   "**Rủi ro an toàn (silent failures)**: Trên 30 cuộc gọi (input-specific prompt), trong các lượt được cặp Gemini 2.5 tự tin loại trừ ($\\tau=0$), có 13.0% (75/578) thực sự thất vọng ở transcript so với 6.9% (23/333) ở audio, chênh 6.1 pp (2.2 đến 10.4 pp). Trên 6 cuộc gọi tỷ lệ này là 37.9% vs 17.8%, với 57.6% lỗi im lặng rơi vào lượt 1–2 từ; thêm ngữ cảnh (tới 6 lượt trước hoặc lượt agent) không cứu được transcript.",
+   "**Lợi ích của audio phụ thuộc mô hình và prompt**: Với input-specific prompt trên 30 cuộc gọi, audio giúp cặp Gemini 2.5 tăng +3.0 pp (−1.0 đến 7.5 pp), nhưng làm giảm điểm ở Gemini 3.8 Flash (−3.5 pp), Qwen2.5-Omni 7B (−8.6 pp) và Voxtral Mini 3B (−10.6 pp). Dùng identical prompt xóa sạch lợi thế audio ở mọi mô hình (Gemini 2.5 Pro giảm từ 23 xuống 4/39 lượt 1 từ; silent failures hội tụ về 12.0% vs 13.2%).",
+   "**Hạn chế của probe âm học & đặc trưng truyền thống**: WavLM Base+ SVM huấn luyện trên 30 cuộc gọi đạt balanced accuracy 71.6% (LR 70.3%), ngang Gemini 2.5 Flash audio (70.2%), nhưng không bắt được lượt nào trong 18 lượt 1 từ thất vọng ở 24 cuộc gọi mở rộng (0/18). Đo 88 tham số eGeMAPS ở cửa sổ 0.5 s không đáng tin cậy (không tham số nào đạt ICC 0.70; F2/F3 variability chỉ 0.17)."
+  ],
+  "limitations": "Dữ liệu chỉ từ một voice agent trên một chuyên khoa (nhãn khoa), một ngôn ngữ và hệ thống y tế, chỉ xét một trạng thái cảm xúc nhị phân và có sàng lọc ban đầu theo độ hài lòng thấp nên tỷ lệ tuyệt đối không phản ánh toàn quần thể. 24 cuộc gọi mở rộng chỉ do 1 người gán nhãn (không có chỉ số đồng thuận) và dùng transcript Whisper chưa hiệu đính. Các thí nghiệm đối chứng diễn xuất, ngữ cảnh, điện thoại chỉ chạy trên 6 cuộc gọi và 3 mô hình đầu; 5 mô hình chỉ chạy zero-shot (3 từ cùng nhà cung cấp Google, trong đó Gemini 2.5 sắp ngừng hỗ trợ) và không fine-tune end-to-end audio encoder.",
+  "takeaways": "Kỹ sư xây dựng voice agent không nên tự tin loại trừ (clear) các lượt trả lời 1–2 từ chỉ dựa trên transcript, mà cần định tuyến chúng sang mô hình audio hoặc người giám sát tùy tải vận hành. Khi đánh giá hệ thống nhận diện cảm xúc/triage, bắt buộc báo cáo phân phối độ dài lượt nói và kèm baseline chỉ đếm số từ. Không mặc định audio hay phiên bản mô hình mới hơn sẽ nghe tốt hơn: cần kiểm định lại đúng phân phối mục tiêu và đúng prompt hướng dẫn chú ý ngữ điệu mỗi khi nâng cấp mô hình.",
+  "strengths": [
+   "Dữ liệu cuộc gọi lâm sàng thực tế đã triển khai",
+   "Kiểm soát chặt yếu tố nhiễu độ dài và kênh truyền",
+   "Định nghĩa thước đo an toàn silent failures thực tiễn",
+   "Phát hiện suy giảm khả năng nghe ở model thế hệ mới"
+  ],
+  "weaknesses": [
+   "Không công bố dữ liệu, mã nguồn hay trọng số",
+   "24 cuộc gọi mở rộng chỉ có một người gán nhãn",
+   "Phạm vi hẹp: một chuyên khoa, một ngôn ngữ, nhãn nhị phân",
+   "Chưa fine-tune end-to-end các mô hình audio"
+  ],
+  "context": "Annika Michael, Zachary Ellis, Yuxiang Zhou, Yajie Vera He, Jared Joselowitz (Ufonia Limited), Samuel Thio (King’s College London), Spencer Hazel (Newcastle University); arXiv:2611.21001v2 [cs.CL], 17 Nov 2026."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

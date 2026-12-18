@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2611.20771",
+ "topic": "Voice Agent",
+ "promise": 3,
+ "scores": {
+  "novelty": 3,
+  "credibility": 5,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kết hợp các thành phần đã biết (Gemma-4-E4B-it, RLVR/RLHF, imatrix Q4_K_M, DFlash) với đóng góp chính nằm ở công thức pure-RL không SFT, tỷ lệ 2:1 non-reasoning/reasoning kèm kiểm soát độ dài chu kỳ và chat template ưu tiên lời nói trước tool call.",
+  "credibility": "Báo cáo kỹ thuật chính thức từ NVIDIA kèm trọng số mở, NVIDIA NIM, dữ liệu huấn luyện công khai và báo cáo minh bạch cả các điểm suy giảm (Vision, MMLU-ProX, giới hạn audio 30s).",
+  "technical": "Kỹ thuật hậu huấn luyện và hệ thống suy luận end-to-end chặt chẽ (RL đa môi trường, hiệu chuẩn imatrix bằng RL rollout, DFlash 360M NVFP4, tích hợp vLLM/NIM), dù thiếu chi tiết compute và bảng ablation định lượng cho các bước RL.",
+  "impact": "Giá trị thực tiễn cao cho voice agent và nhân vật tương tác cục bộ (~4 GB VRAM, >270 tok/s trên RTX 5070, cải thiện VoiceBench/AudioMC) kèm phát hành mở đầy đủ trọng số và NIM, dù chưa có số liệu adoption thực tế.",
+  "evidence": "Thực nghiệm rất rộng trên 21 benchmark văn bản (cả reasoning/non-reasoning, BF16/Q4_K_M), đa ngôn ngữ, audio, vision và benchmark tốc độ serving với lặp nhiều lần, nhưng bị hạn chế nhẹ bởi hai benchmark nội bộ chưa công khai và thiếu ablation cho RL."
+ },
+ "summary": {
+  "tldr": "**Nemotron 3.5 Bolt E4B 4GB** là small language model (SLM) mã nguồn mở do NVIDIA post-train hoàn toàn bằng RL từ `Gemma-4-E4B-it`, tối ưu cho voice/conversational agents chạy cục bộ (~4 GB VRAM). Mô hình đạt độ chính xác trung bình cao nhất trên 21 benchmark với số output token ít nhất ở cả hai chế độ reasoning và non-reasoning, cải thiện cả benchmark giọng nói (VoiceBench, AudioMC) và đạt tốc độ decode tới 2.74×–3.56× nhờ drafter DFlash.",
+  "problem": "Các tác nhân hội thoại (voice agents, nhân vật tương tác, giao diện robot/IoT) chạy cục bộ cần SLM vừa gọn trong giới hạn bộ nhớ (~4 GB), phản hồi nhanh, ngắn gọn phù hợp giao tiếp nói, vừa duy trì hội thoại tự nhiên nhiều lượt, gọi công cụ (multi-turn tool calling), tuân thủ phân cấp chỉ thị và bám sát trạng thái/ngữ cảnh. Các mô hình nhỏ trước đây thường sinh quá dài (đặc biệt khi bật reasoning) hoặc đánh đổi chất lượng hội thoại khi tối ưu năng lực agent.",
+  "method": "**Khởi tạo & Pure RL Post-Training:** Xuất phát từ `Gemma-4-E4B-it`, nhóm tác giả bỏ qua giai đoạn SFT (thử nghiệm SFT + RLVR giúp tăng trần tool-calling nhanh hơn nhưng làm giảm độ tự nhiên hội thoại và tăng độ dài câu trả lời của Gemma). Mô hình được hậu huấn luyện thuần bằng **RLVR và RLHF** đa môi trường qua `NeMo-RL` và `NeMo-Gym` trên 7 môi trường (Tool-Calling, Tool-call schema, Instruction Following, Instruction Hierarchy, Structured Outputs, Free-form formatting, GenRM), global batch size 256, 8 rollouts/prompt, độ dài tối đa 4096 token (reasoning) và 1024 token (non-reasoning). **Tối ưu Non-Reasoning & Kiểm soát độ dài:** Mọi mẫu huấn luyện đều dùng ở cả hai chế độ `enable_thinking=true/false` với reward profiling độc lập và tỷ lệ batch cố định `2 : 1` (non-reasoning : reasoning). Để chống hiện tượng RL làm tăng độ dài, nhóm tăng group-relative length penalty trong GenRM, tắt overlong filtering ở các môi trường khác và điều chỉnh đóng/mở theo chu kỳ trong quá trình train. **Chat Template cho Voice Agent:** Mở rộng template của Gemma để văn bản luôn xuất hiện trước tool call và kết quả tool (cho phép trợ lý xác nhận/giải thích bằng lời trước khi gọi công cụ), bổ sung cờ `conversational_mode` tự động chèn system prompt yêu cầu trả lời ngắn gọn, ít định dạng văn bản. **Quantization & Speculative Decoding:** Lượng tử hóa BF16 sang `Q4_K_M` qua `llama.cpp` với hiệu chuẩn `imatrix` bằng ~1M token RL rollout. Phát hành kèm **DFlash parallel drafter** (Transformer 5 lớp, 360M tham số không tính embedding/LM head dùng chung, draft 7 token/bước, attention 2 chiều với sliding window 1,024 token, điều kiện hóa trên 5 tầng ẩn của target), chưng cất trong `ModelOpt` trên 3.79M hội thoại ($T=1.0$) và lượng tử hóa NVFP4 bằng GPTQ (`W4A16` mặc định, `W4A4` tùy chọn), giảm bộ nhớ đọc mỗi bước từ 2.06 GB xuống 0.58 GB (~3.6×).",
+  "setup": "**Benchmark:** Đánh giá qua `NeMo-Gym` (lặp nhiều lần để giới hạn sai số 1–2 điểm phần trăm) trên 21 benchmark văn bản thuộc 5 nhóm: Conversational Proficiency (MultiChallenge, RoleBench Custom, RoleMRC, EQ-Bench v3, Brevity Benchmark nội bộ), Multi-Turn Tool Use (BFCL-v3, When2Call-MT, ToolSandbox, $\\tau^2$-Bench), Instruction Following (IHEval, AgentIF, StructEval-T, IFBench, InverseIFEval), Context Robustness (RULER 64K, LongMemEval, LongBench v2 48K, SysBench) và Grounding (GaRAGe, RAGTruth, RelyToolBench). Đánh giá thêm đa ngôn ngữ (WMT24++ 36 ngôn ngữ, MMLU-ProX 12 ngôn ngữ), Audio (VoiceBench, AudioMC, CoVoST, FLEUR, OpenASR) và Vision (4 benchmark). **Baselines:** `Gemma4-E4B-it`, `Qwen3.5-4B`, `Nemotron-3-Nano-4B` (BF16 & Q4_K_M); Gemma + MTP cho throughput. **Triển khai & Compute:** Phát hành BF16/GGUF/DFlash trên HF và NVIDIA NIM (vLLM 0.30.0, context 65,536, text/image/audio), đo trên RTX PRO 6000, DGX Spark, RTX 5090/5070, RTX Spark N1X. Chi phí compute huấn luyện: Không được nêu trong tài liệu.",
+  "results": [
+   "**Hiệu năng tổng thể 21 benchmark (BF16):** Chế độ reasoning đạt trung bình **63.9%** với **672** output token (thắng 15/21 benchmark), vượt `Gemma4-E4B-it` (58.1%, 782 token), `Qwen3.5-4B` (57.8%, 3,604 token) và `Nemotron-3-Nano-4B` (44.8%, 760 token); chế độ non-reasoning đạt **57.3%** với **210** token (thắng 14/21), vượt Gemma (51.4%, 269 token) và Qwen (50.9%, 405 token).",
+   "**Điểm nổi bật về Instruction Following & Grounding (BF16, reasoning):** Tăng mạnh so với `Gemma4-E4B-it` trên IHEval (**84.79** vs 67.04), IFBench (**63.79** vs 42.84), MultiChallenge (**53.10** vs 42.08), $\\tau^2$-Bench (**55.10** vs 38.50, nhưng thấp hơn Qwen3.5-4B 75.06) và GaRAGe (**42.61** vs 34.73).",
+   "**Lượng tử hóa Q4_K_M imatrix:** Bảo toàn tốt chất lượng (IHEval 82.40, RoleMRC 79.12, Brevity 82.84, RelyToolBench 69.29), vượt Q4_K_M không imatrix, IQ4_XS và IQ4_NL; trên tổ hợp 6 benchmark (RTX 5090) đạt **70.2** so với Gemma4-E4B-it (63.2) và Qwen3.5-4B (59.1).",
+   "**Audio & Đa phương thức/Đa ngôn ngữ:** Dù chỉ RL trên văn bản tiếng Anh, vẫn cải thiện mạnh trên **Audio MultiChallenge** (25.22 vs 19.03 reasoning; 19.25 vs 17.04 non-reasoning), **VoiceBench** (80.30 vs 78.20; 72.60 vs 71.70) và OpenASR WER (**9.28** vs 9.53); giữ nguyên dịch máy WMT24++ (xCOMET 74.4 `+0.20` En$\\rightarrow$X), giảm nhẹ MMLU-ProX (-1.52/-1.22) và Vision (MMMU-Pro Vision 42.02 vs 47.63).",
+   "**Tốc độ Speculative Decoding (DFlash):** Trong BF16 NIM trên SPEED-Bench (reasoning bật, concurrency 1), đạt **341.2 tok/s** (**2.74×**, latency 2.0s vs 5.3s) trên RTX PRO 6000 và **71.6 tok/s** (**3.56×**, latency 9.1s vs 31.7s) trên DGX Spark (AL 3.8; MT-Bench AL 4.01 ở $T=0$). Bản Q4_K_M + BF16 DFlash trên SPEED-Bench coding (batch 1) đạt **272.6 tok/s** trên RTX 5070 (**1.21×** so với Gemma4-E4B-it + MTP 225.9 tok/s) và **124.4 tok/s** trên RTX Spark N1X (**1.05×**)."
+  ],
+  "limitations": "Hậu huấn luyện thuần văn bản tiếng Anh gây suy giảm nhất quán ở tác vụ Vision (MMMU-Pro Vision giảm 5.61–7.10 điểm, OmniDocBench 1.5 tăng lỗi +0.21/+0.23; huấn luyện lại riêng vision encoder không khắc phục được) và giảm nhẹ MMLU-ProX. Mô hình vẫn thua `Qwen3.5-4B` ở một số bài toán long-context (RULER 64K 86.99 vs 95.15, LongBench v2 50.50 vs 59.93) và $\\tau^2$-Bench. Đầu vào giọng nói giới hạn 30 giây (23.36% lượt trong AudioMC vượt ngưỡng này). Hai benchmark nội bộ (Brevity, When2Call-MT) chưa công khai và thiếu bảng ablation định lượng cho các thiết kế RL.",
+  "takeaways": "Với kỹ sư xây dựng voice agent chạy edge/local, bài báo cho thấy công thức rất thực dụng: dùng **pure RL** (tránh SFT đa teacher để không hỏng văn phong hội thoại), ép tỷ lệ **2:1 non-reasoning/reasoning** kèm kiểm soát độ dài theo chu kỳ để cắt giảm mạnh số token sinh ra (210 token ở non-reasoning), đặt văn bản trước tool call trong chat template để hỗ trợ phản hồi nói tự nhiên, và ghép **DFlash** để đẩy tốc độ vượt 270 tok/s ở mức 4 GB VRAM mà vẫn cải thiện khả năng hiểu giọng nói đa lượt.",
+  "strengths": [
+   "Đạt độ chính xác cao nhất với ít token nhất",
+   "Pure RL giữ trọn chất lượng hội thoại tự nhiên",
+   "Cải thiện cả VoiceBench và Audio MultiChallenge",
+   "DFlash tăng tốc decode 2.74×–3.56×, sẵn sàng triển khai",
+   "Phát hành mở đầy đủ BF16, GGUF, DFlash, NIM"
+  ],
+  "weaknesses": [
+   "Suy giảm rõ rệt trên các benchmark Vision",
+   "Thua Qwen3.5-4B ở long-context và Tau2-Bench",
+   "Giới hạn audio 30 giây và thiếu bảng ablation RL",
+   "Hai benchmark nội bộ chưa được phát hành công khai"
+  ],
+  "context": "Báo cáo kỹ thuật của nhóm tác giả NVIDIA (arXiv:2611.20771v1, 16/11/2026), phát hành mở trọng số trên Hugging Face và NVIDIA NIM."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

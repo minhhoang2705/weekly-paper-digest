@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="7b441304">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xing-Audio-NVVASR: Scaling and Refining Supervision for Joint Recognition of Speech and Non-Verbal Vocalizations · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W51</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · MON 08:17 GMT+7</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">390</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">12</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W51</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">390</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">12</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-speech-understanding" href="../feed.html?topic=Speech%20Understanding">Speech Understanding</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-speech-understanding">Speech Understanding</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">Xing-Audio-NVVASR: Scaling and Refining Supervision for Joint Recognition of Speech and Non-Verbal Vocalizations</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Nov 19, 2026</time></span>
+</div>
+        <div class="byline-authors">Pengyu Xu, Gang Liu, Genliang Zhao, Hongjie Chen, Jian Kang, Jie Lian, Jie Li, Yongxiang Li</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2611.26000" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2611.26000" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2611-26000-76384a">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Expressive%20/%20Emotion">Expressive / Emotion</a>
+        <a class="mini-tag" href="../feed.html?tag=Multilingual">Multilingual</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=Emilia">Emilia</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2611-26000-76384a" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2611-26000-76384a" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2611-26000-76384a" data-compare-title="Xing-Audio-NVVASR: Scaling and Refining Supervision for Joint Recognition of Speech and Non-Verbal Vocalizations" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2611-26000-76384a">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{xu2026xing,\n  title={{Xing-Audio-NVVASR: Scaling and Refining Supervision for Joint Recognition of Speech and Non-Verbal Vocalizations}},\n  author={Pengyu Xu and Gang Liu and Genliang Zhao and Hongjie Chen and Jian Kang and Jie Lian and Jie Li and Yongxiang Li},\n  year={2026},\n  eprint={2611.26000},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2611.26000}\n}", "brief": "**Xing-Audio-NVVASR: Scaling and Refining Supervision for Joint Recognition of Speech and Non-Verbal Vocalizations** (`Speech Understanding`, 68.8/100, 2026-W48)\n\u003e Xing-Audio-NVVASR l\u00e0 m\u00f4 h\u00ecnh ASR 1.7B tham s\u1ed1 (fine-tune t\u1eeb Qwen3-ASR-1.7B) nh\u1eadn di\u1ec7n \u0111\u1ed3ng th\u1eddi l\u1eddi n\u00f3i v\u00e0 inline tags cho 6 l\u1edbp non-verbal vocalizations (NVVs). Nh\u1edd k\u1ebft h\u1ee3p progressive data mining t\u1eeb 500,000 gi\u1edd audio n\u1ed9i b\u1ed9 v\u1edbi 5 v\u00f2ng tinh ch\u1ec9nh nh\u00e3n (cross-auditing v\u00e0 full-corpus breath screening), m\u00f4 h\u00ecnh \u0111\u1ea1t mean composite score 64.46 tr\u00ean 4 benchmark, v\u01b0\u1ee3t m\u1ecdi m\u00f4 h\u00ecnh m\u1edf v\u00e0 API th\u01b0\u01a1ng m\u1ea1i l\u1edbn, \u0111\u1ed3ng th\u1eddi m\u1edf m\u00e3 ngu\u1ed3n, tr\u1ecdng s\u1ed1 v\u00e0 d\u1eef li\u1ec7u \u0111\u00e1nh gi\u00e1.\n- M\u00f4 h\u00ecnh 1.7B v\u01b0\u1ee3t API l\u1edbn tr\u00ean 4 benchmark\n- X\u1eed l\u00fd hi\u1ec7u qu\u1ea3 l\u1ed7i b\u1ecf s\u00f3t chung b\u1eb1ng ensemble\n- Ph\u00e1t hi\u1ec7n thuy\u1ebft ph\u1ee5c v\u1ec1 l\u1ed7i thi\u1ebfu nh\u00e3n \u1edf WESR\n[Source](https://arxiv.org/abs/2611.26000) \u00b7 [PDF](https://arxiv.org/pdf/2611.26000) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2611-26000-76384a.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 68.8 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">68.8</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p><strong>Xing-Audio-NVVASR</strong> là mô hình ASR 1.7B tham số (fine-tune từ Qwen3-ASR-1.7B) nhận diện đồng thời lời nói và inline tags cho 6 lớp non-verbal vocalizations (NVVs). Nhờ kết hợp progressive data mining từ 500,000 giờ audio nội bộ với 5 vòng tinh chỉnh nhãn (cross-auditing và full-corpus breath screening), mô hình đạt mean composite score <strong>64.46</strong> trên 4 benchmark, vượt mọi mô hình mở và API thương mại lớn, đồng thời mở mã nguồn, trọng số và dữ liệu đánh giá.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Joint recognition of speech and non-verbal vocalizations (NVVs) is hindered by scarce event-rich training data and inaccurate or missing event labels. We present Xing-Audio-NVVASR, an end-to-end recognizer trained through progressive data mining and iterative supervision refinement. Guided by unified acoustic criteria, two heterogeneous models cross-audit annotations, flagging disagreements for teacher reannotation. To uncover shared omissions that model agreement may conceal, complementary breath detectors screen the entire corpus for human review. Human-confirmed labels accumulate across rounds and are preserved during subsequent refinement. Over five rounds, we refine annotations for 170,000 utterances from public corpora and incorporate 630,000 mined utterances. The resulting corpus of approximately 800,000 utterances is used to train a single 1.7B-parameter model that transcribes speech with inline tags for six NVV classes. Across four human-annotated benchmarks, Xing-Audio-NVVASR ranks first among nine models in both composite score and six-class Macro-F1. It achieves a mean composite score of 64.46, surpassing the strongest comparison model, StepAudio 3 Chat Preview, by 6.03 points, and exceeds the annotation teacher's breathing F1 by 14.40 to 31.57 percentage points. We release the model weights, benchmark data, and code for inference and evaluation.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Nov 23, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Bài toán NVV-aware ASR bị cản trở bởi hai nút thắt: các bộ dữ liệu công khai thiếu sự kiện NVV tự phát cũng như điều kiện thu âm đa dạng, trong khi nhãn tự động chứa nhiều lỗi nhầm lớp và bỏ sót hệ thống (đặc biệt là tiếng thở). Ngay cả cơ chế cross-auditing cũng không phát hiện được lỗi bỏ sót chung (shared omissions) khi cả nhãn hiện tại và mô hình kiểm tra đều bỏ qua sự kiện; ngoài ra teacher như Qwen3.5-Omni-Plus rất bảo thủ với tiếng thở (recall chỉ 9.44–11.07% trên dữ liệu thực tế).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Mô hình xuất chuỗi từ vựng kèm 6 inline tags không có timestamp thuộc <span class="math inline">\mathcal{C}=\{\text{breath, laugh, cry, cough, throat clearing, sigh}\}</span>, bảo toàn thứ tự và số lần xuất hiện. Quy trình gồm 4 cấu phần: <strong>(1) Progressive Data Mining</strong>: từ 500,000 giờ audio nội bộ (chủ yếu tiếng Trung), tách giọng bằng Demucs v4, cắt đoạn <span class="math inline">\le 30</span> giây bằng Silero VAD và pyannote speaker-diarization-3.1, lọc thô bằng Step-Audio-R1.1 (còn 80,000 giờ), lọc tinh bằng NVVASR sau vòng 1 (30,000 giờ), lọc chất lượng văn bản bằng Qwen3.6-27B (26,000 giờ), rồi lấy mẫu cân bằng lớp chọn 630,000 utterances (~1,400 giờ) ghép với 170,000 utterances seed công khai (Emilia-NV/NVSpeech-170k, NonVerbalSpeech-38K, SynParaSpeech).</p>
+<p><strong>(2) Unified Acoustic Criteria</strong>: thống nhất ranh giới 6 lớp xuyên suốt pipeline, áp dụng quy tắc nhạy cho tiếng thở (gán nhãn mọi hơi thở nghe nhận diện được, không áp ngưỡng cường độ/thời lượng).</p>
+<p><strong>(3) Iterative Refinement (5 vòng)</strong>: chia dữ liệu tự động thành 2 phân vùng rời nhau <span class="math inline">\mathcal{D}_A^{(t)},\mathcal{D}_B^{(t)}</span> cùng tập gold chung <span class="math inline">\mathcal{G}^{(t)}</span> để huấn luyện 2 mô hình không đồng nhất <span class="math inline">M_A^{(t)}=\text{Train}(\text{Qwen3-ASR},\mathcal{D}_A^{(t)}\cup\mathcal{G}^{(t)})</span> và <span class="math inline">M_B^{(t)}=\text{Train}(\text{Qwen3-Omni},\mathcal{D}_B^{(t)}\cup\mathcal{G}^{(t)})</span> kiểm tra chéo lẫn nhau; mẫu bất đồng được teacher Qwen3.5-Omni-Plus gán lại làm silver labels. Tiếp theo, toàn bộ corpus (kể cả mẫu đồng thuận) được quét bỏ sót tiếng thở bằng ensemble Multilingual-NVASR <span class="math inline">\cup</span> PANNs CNN14 để chọn mẫu cho con người hiệu đính (~30,000 lượt qua 5 vòng), tích lũy vào tập gold bảo vệ <span class="math inline">\mathcal{G}^{(t+1)}=\mathcal{G}^{(t)}\cup\mathcal{H}^{(t)}</span>.</p>
+<p><strong>(4) Final Training</strong>: full fine-tune Qwen3-ASR-1.7B trên ~800,000 utterances với hàm mất mát gán trọng số token <span class="math inline">\mathcal{L}(\theta)=-\frac{\sum_{(i,j)\in\mathcal{V}}w_{ij}\log p_\theta(y_{ij}\mid x_i,y_{i,&lt;j})}{\sum_{(i,j)\in\mathcal{V}}w_{ij}}</span> (<span class="math inline">w_{ij}=2</span> cho NVV tokens, <span class="math inline">w_{ij}=1</span> cho token khác) và distribution-guided resampling (20,000 exposures/cycle: 4,000 breath, 2,000 laugh, 1,500 mỗi lớp còn lại, 8,000 speech-only).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p><strong>Huấn luyện &amp; suy luận</strong>: 8x NVIDIA A800 80GB, global batch size 64, lr <code>0.00002</code>, 500 warmup steps, cosine decay, BF16, tối đa 50 cycles, early stopping sau 10 lần đánh giá (mỗi 500 steps), seed 42, input 16 kHz. Suy luận qua <code>qwen-asr</code> (Transformers backend, BF16, greedy decoding, giới hạn 256 tokens).</p>
+<p><strong>Benchmarks (3,306 bản ghi, ~8.47 giờ, song ngữ Trung–Anh)</strong>: WESR-400 (427 bản ghi gốc), WESR-400-Relabeled (427 bản ghi gán lại theo quy tắc audible-breath, tăng từ 583 lên 1,005 sự kiện), NVVSpeech-500 (542 bản ghi), XMLY-600 (569 bản ghi Ximalaya, tiếng Trung), XYZ-1800 (1,768 bản ghi podcast Xiaoyuzhou).</p>
+<p><strong>Baselines</strong>: 4 mô hình mở (Multilingual-NVASR, MOSS-Audio-8B-Instruct, Qwen3-Omni-30B-A3B-Instruct, Step-Audio-R1.1) và 4 API (Qwen3.5-Omni-Plus, StepAudio 3 Chat Preview, Doubao-Seed-2.1-Lite, Gemini 3.1 Pro Preview).</p>
+<p><strong>Metrics</strong>: scorer 6 lớp từ NVVSpeech Track 1 với composite score <span class="math inline">S_\ell=100[0.70F_{1,\ell}^{\text{micro}}+0.20(1-\text{mNTD}_\ell)+0.10(1-\min(\text{Err}_\ell,1))]</span>, Macro-F1, Micro-F1, mNTD và tagged WER/CER.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>Tổng thể (Mean Composite Score trên 4 benchmark chính)</strong>: Xing-Audio-NVVASR xếp hạng 1/9 trên cả 4 tập về composite score và 6-class Macro-F1, đạt trung bình <strong>64.46</strong>, vượt mô hình đối chứng mạnh nhất StepAudio 3 Chat Preview (<strong>58.43</strong>, +6.03 điểm), vượt teacher Qwen3.5-Omni-Plus (<strong>57.57</strong>, +6.88 điểm) và vượt mô hình mở mạnh nhất Multilingual-NVASR (<strong>43.73</strong>, +20.73 điểm).</li>
+<li><strong>Theo từng benchmark (Composite Score / 6-class Macro-F1)</strong>: WESR-400-Relabeled đạt <strong>66.40 / 63.91</strong> (vs Gemini 3.1 Pro Preview 61.36 / 60.67); NVVSpeech-500 đạt <strong>68.58 / 69.20</strong> (vs Qwen3.5-Omni-Plus 65.08 / 63.43); XMLY-600 đạt <strong>58.15 / 65.24</strong> (vs Gemini 3.1 Pro Preview 56.37 / 61.39); XYZ-1800 đạt <strong>64.69 / 71.73</strong> (vs Qwen3.5-Omni-Plus 62.26 / 64.86).</li>
+<li><strong>Nhận diện tiếng thở (Breathing F1)</strong>: vượt teacher Qwen3.5-Omni-Plus từ <strong>14.40 đến 31.57 điểm phần trăm</strong> trên cả 4 tập (WESR-R: <strong>57.34%</strong> vs 25.77%; NVVSpeech-500: <strong>44.95%</strong> vs 28.14%; XMLY-600: <strong>37.59%</strong> vs 17.13%; XYZ-1800: <strong>33.95%</strong> vs 19.55%), nhờ tăng recall 10.90–33.53 điểm phần trăm. Tuy nhiên, Gemini 3.1 Pro Preview vẫn cao hơn về Breathing F1 trên XMLY-600 (47.18%) và XYZ-1800 (43.31%) do recall cao hơn ở precision thấp hơn.</li>
+<li><strong>Hiệu ứng gán lại nhãn WESR (thêm 24,000 mẫu human-annotated)</strong>: trên nhãn gốc WESR-400, composite score giảm từ 72.69 xuống <strong>65.10</strong> (-7.59) và Breath F1 giảm từ 57.23% xuống <strong>47.94%</strong> (-9.29); sau khi gán lại (WESR-400-Relabeled, số nhãn thở tăng từ 172 lên 510), composite score tăng từ 60.43 lên <strong>66.40</strong> (+5.97) và Breath F1 tăng từ 36.50% lên <strong>57.34%</strong> (+20.84).</li>
+<li><strong>Chất lượng từng lớp và transcript</strong>: vượt teacher rõ rệt ở crying F1 (+18.15 điểm trên XMLY-600) và sighing F1 (+15.36 điểm trên XYZ-1800), giảm mNTD trên cả 4 tập, nhưng tagged-transcript error trên XYZ-1800 tăng nhẹ từ <strong>5.13%</strong> (teacher) lên <strong>6.10%</strong>, và một số lớp như coughing/throat clearing trên NVVSpeech-500 hoặc crying/sighing trên WESR-R vẫn thấp hơn teacher.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Tập huấn luyện 800,000 utterances vẫn còn nhiều sự kiện bị bỏ sót; recall tiếng thở trên dữ liệu thực tế vẫn thấp (25.04% trên XMLY-600 và 21.97% trên XYZ-1800). Nhóm tác giả chưa đánh giá giá trị từng mẫu (data valuation) nên tập huấn luyện có thể chứa dữ liệu dư thừa hoặc gây nhiễu. Phạm vi chỉ giới hạn ở 6 lớp NVV rời rạc phổ biến, chưa bao gồm các lớp đuôi dài hiếm gặp hay sự kiện liên tục chồng lấn với lời nói (như vừa cười/khóc vừa nói). Kho 500,000 giờ audio khai thác là dữ liệu nội bộ chủ yếu tiếng Trung và thiếu ablation tách biệt từng vòng/thành phần.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Kỹ sư ASR có thể học hỏi ba bài học thực tiễn: (1) một mô hình chuyên biệt nhỏ gọn (1.7B) huấn luyện trên dữ liệu được tinh chỉnh kỹ có thể vượt xa các mô hình đa phương thức khổng lồ dạng API; (2) cross-auditing đơn thuần không phát hiện được shared omissions, cần kết hợp thêm bộ dò âm học độc lập (như PANNs) và tập gold bảo vệ; (3) bộ test thiếu nhãn (đặc biệt là tiếng thở) có thể làm đảo ngược hoàn toàn kết luận đánh giá khi cải thiện mô hình, đòi hỏi quy tắc gán nhãn rõ ràng và đồng nhất giữa train và test.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2611-26000-76384a">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W48</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">50.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-20436-94c764.html">Learning from Distribution: Rethinking One-Hot Supervision for ASR and QA in Speech Language Models</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Hongjie Chen +3</span>
+              <span class="reason-pill">Emilia</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-20436-94c764" data-compare-title="Learning from Distribution: Rethinking One-Hot Supervision for ASR and QA in Speech Language Models" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W44</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">60.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-29164-2d7d24.html">XingChen-UniFE: A Unified Generative Speech Front-End via Complementary Acoustic-Semantic Modeling</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Jian Kang +2</span>
+              <span class="reason-pill">Emilia</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-29164-2d7d24" data-compare-title="XingChen-UniFE: A Unified Generative Speech Front-End via Complementary Acoustic-Semantic Modeling" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W44</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-25942-a5da26.html">Speech LLMs That Breathe: Modeling Non-Verbal Vocalizations in Dialogue</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Emilia</span>
+              <span class="reason-pill">Expressive / Emotion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-25942-a5da26" data-compare-title="Speech LLMs That Breathe: Modeling Non-Verbal Vocalizations in Dialogue" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W47</span>
+<span class="rank-inline num">TOP 1</span><span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">85.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-13614-741712.html">Emilia2: A Large-Scale Dataset for Controllable Long-Form Speech Generation</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Emilia</span>
+              <span class="reason-pill">Expressive / Emotion</span>
+              <span class="reason-pill">Multilingual</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-13614-741712" data-compare-title="Emilia2: A Large-Scale Dataset for Controllable Long-Form Speech Generation" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W41</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">70.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-01695-7285d2.html">Teaching LLMs to Hear Who Spoke What: Metadata-Supervised Pretraining for Encoder-Free Speech-LLMs</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Emilia</span>
+              <span class="reason-pill">Expressive / Emotion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-01695-7285d2" data-compare-title="Teaching LLMs to Hear Who Spoke What: Metadata-Supervised Pretraining for Encoder-Free Speech-LLMs" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W48">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/gh-voxdance-lab-voxmel-643708.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W48</span>
+            <span class="pager-title">VoxDance-Lab/VoxMel</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2611-25503-2aea3f.html">
+            <span class="pager-dir">Next in 2026-W48<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">Joint Language Modeling for In-the-Wild Speech-Scene Generation with Distinct Token Representations</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">68.8</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Mở rộng kỹ thuật hợp lý từ khung cross-auditing CO-REFINE trước đó bằng progressive mining quy mô lớn và full-corpus ensemble breath screening để bắt lỗi bỏ sót chung, thay vì đề xuất kiến trúc hay mô hình hóa mới.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Pipeline dữ liệu và huấn luyện được thiết kế bài bản từ tách giọng, lọc đa tầng, kiểm tra chéo hai mô hình không đồng nhất, dò tiếng thở kết hợp ASR–PANNs, bảo vệ nhãn gold đến weighted loss và resampling, chỉ thiếu ablation chi tiết từng thành phần.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Đánh giá rộng trên 4 benchmark song ngữ trước 8 baseline mạnh (cả mở lẫn API) kèm bảng phân tích từng lớp và thí nghiệm kiểm chứng WESR relabeling rất thuyết phục, nhưng thiếu ablation theo từng vòng tinh chỉnh và phần lớn tập test do chính tác giả gán nhãn.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Cung cấp mô hình open-weight 1.7B gọn nhẹ vượt nhiều API thương mại hàng đầu cùng 4 benchmark có nhãn người (bao gồm WESR-400-Relabeled) và bộ quy tắc gán nhãn hữu ích trực tiếp cho cộng đồng NVV-aware ASR.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Đến từ nhóm nghiên cứu Xingchen AGI Lab (China Telecom AI) có nền tảng trực tiếp từ NVVSpeech Challenge (ISCSLP 2026), quy trình minh bạch kèm phát hành trọng số và benchmark, dù hiện mới là bản arXiv preprint.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Mở rộng kỹ thuật hợp lý từ khung cross-auditing CO-REFINE trước đó bằng progressive mining quy mô lớn và full-corpus ensemble breath screening để bắt lỗi bỏ sót chung, thay vì đề xuất kiến trúc hay mô hình hóa mới.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Đến từ nhóm nghiên cứu Xingchen AGI Lab (China Telecom AI) có nền tảng trực tiếp từ NVVSpeech Challenge (ISCSLP 2026), quy trình minh bạch kèm phát hành trọng số và benchmark, dù hiện mới là bản arXiv preprint.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Pipeline dữ liệu và huấn luyện được thiết kế bài bản từ tách giọng, lọc đa tầng, kiểm tra chéo hai mô hình không đồng nhất, dò tiếng thở kết hợp ASR–PANNs, bảo vệ nhãn gold đến weighted loss và resampling, chỉ thiếu ablation chi tiết từng thành phần.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Cung cấp mô hình open-weight 1.7B gọn nhẹ vượt nhiều API thương mại hàng đầu cùng 4 benchmark có nhãn người (bao gồm WESR-400-Relabeled) và bộ quy tắc gán nhãn hữu ích trực tiếp cho cộng đồng NVV-aware ASR.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Đánh giá rộng trên 4 benchmark song ngữ trước 8 baseline mạnh (cả mở lẫn API) kèm bảng phân tích từng lớp và thí nghiệm kiểm chứng WESR relabeling rất thuyết phục, nhưng thiếu ablation theo từng vòng tinh chỉnh và phần lớn tập test do chính tác giả gán nhãn.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Mô hình 1.7B vượt API lớn trên 4 benchmark</li><li>Xử lý hiệu quả lỗi bỏ sót chung bằng ensemble</li><li>Phát hiện thuyết phục về lỗi thiếu nhãn ở WESR</li><li>Mở trọng số, mã nguồn và 4 benchmark đánh giá</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Thiếu ablation cho từng vòng và thành phần</li><li>Chỉ hỗ trợ 6 lớp NVV rời rạc phổ biến</li><li>Recall tiếng thở thực tế còn thấp (22–25%)</li><li>Kho 500k giờ audio khai thác là nội bộ</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Pengyu Xu, Gang Liu, Genliang Zhao, Hongjie Chen, Jian Kang, Jie Lian, Jie Li, Yongxiang Li (Xingchen AGI Lab, China Telecom AI); arXiv preprint (arXiv:2611.26000v2, 10 Dec 2026), phát hành trọng số, 4 benchmark và mã nguồn trên GitHub.</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

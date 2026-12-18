@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.24086",
+ "topic": "Voice Agent",
+ "promise": 3,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Bài toán hóa voice-line scheduling thành NTP kết hợp duration countdown và dùng full-duplex LLM làm NLL scorer có kiểm soát 3-pass là hướng tiếp cận mới mẻ, giải quyết trực diện bài toán ghép thoại rời rạc.",
+  "credibility": "Tác giả đến từ University of Toronto và JALI Research với kinh nghiệm sản xuất thoại game thực tế, công trình được chấp nhận tại hội nghị peer-reviewed ACM SIGGRAPH MIG '26.",
+  "technical": "Kiến trúc và hàm mất mát được thiết kế chặt chẽ (channel embeddings, frame-aligned RoPE, duration head chống inertia bias, tìm kiếm 3-pass), dù còn thiếu thông số compute và tốc độ suy luận.",
+  "impact": "Có giá trị ứng dụng cao cho sản xuất thoại game/animation lẫn tổng hợp dữ liệu huấn luyện voice LLM full-duplex, đồng thời tác giả có công bố kho mã nguồn thực thi.",
+  "evidence": "Thử nghiệm bài bản gồm ablations cho cả hai mô-đun, benchmark chuẩn trên Fisher và Full-Duplex Bench cùng user study có khoảng tin cậy, chỉ hạn chế nhẹ ở quy mô người nghe (n=20) và thiếu đo lường latency."
+ },
+ "summary": {
+  "tldr": "Bài báo đề xuất pipeline neural hai giai đoạn đầu tiên giúp ghép hai kênh voice-line thu âm hoặc tổng hợp TTS độc lập thành hội thoại hai người tự nhiên với back-channeling và turn-taking có thể kiểm soát. Bằng cách tách biệt timing khỏi content, hệ thống dùng Back-channel Predictor đa phương thức và Neural Scheduler dựa trên GLM-4-Voice để chấm điểm NLL theo thuật toán tìm kiếm 3-pass, giúp điều chỉnh độ chồng lấn, khoảng nghỉ và tần suất back-channel mà không cần huấn luyện lại.",
+  "problem": "Trong sản xuất game AAA (như Cyberpunk 2077), khoảng 95% lời thoại được diễn viên thu âm đơn lẻ trong phòng thu hoặc tổng hợp bằng TTS rời rạc. Việc ghép nối đơn thuần tạo ra hội thoại máy móc, thiếu khoảng nghỉ tự nhiên, nói chồng (overlap) và các từ đệm lắng nghe (back-channel như \"uh-huh\", \"wow\"), trong khi chỉnh sửa thủ công không thể mở rộng quy mô. Ngoài ra, sự khan hiếm dữ liệu hội thoại hai kênh giàu back-channel cũng là rào cản lớn khi huấn luyện các voice LLM full-duplex.",
+  "method": "Pipeline gồm hai thành phần hoạt động trên chuỗi voice-clip theo thứ tự kịch bản: **(1) Back-channel Predictor**: dự đoán theo từng clip (thay vì VAP liên tục) với 3 lớp theo mức độ nổi bật cảm xúc: `No-back-channel`, `Acknowledgment` (ví dụ: *uh-huh*, *yeah*), và `Reactive` (ví dụ: *wow*, *really?*). Đầu vào gồm cửa sổ văn bản $\\pm k$ clip ($k=5$) gắn thẻ vai trò tương đối (`A`/`B`), phân tách bởi `</s>`, chèn `<bc_slot>` tại clip đích và phản hồi nhãn BC trước đó, kết hợp waveform mục tiêu (tối đa 15 s). Kiến trúc late-fusion nối `RoBERTa-base` (fine-tuned) và `HuBERT-base` đóng băng (tổng có trọng số 13 hidden states theo SUPERB, stride-4 conv xuống 12.5 Hz), qua token CLS hợp nhất, modality embeddings, 2-layer Transformer và linear head; huấn luyện bằng cross-entropy có trọng số nghịch đảo căn bậc hai. Audio BC sau đó được lấy từ pool hoặc TTS theo từ vựng định sẵn. **(2) Neural Scheduler**: bài toán hóa lịch phát thoại thành next-token prediction trên `GLM-4-Voice` với vùng đầu vào phi xen kẽ $\\mathbf{x}_{\\text{in}}$ (token WhisperVQ + Silero VAD nén khoảng lặng thành một token `sil`, bọc bởi `[sT_n]`/`[eT_n]`) và vùng đầu ra xen kẽ hai kênh $\\mathbf{x}_{\\text{out}}$ ở 12.5 Hz. Mô hình bổ sung channel embeddings $\\mathbf{e}_c \\in \\mathbb{R}^d$ ($c \\in \\{0,1,2\\}$) vào Q/K, RoPE đồng bộ khung hình $|\\mathbf{x}_{\\text{in}}|+\\lfloor \\delta/2 \\rfloor$, và duration head 2-layer MLP dự đoán số khung im lặng còn lại $d_t^{(s)} \\in \\{0,\\dots,31\\}$ (bước 80 ms, lớp 31 là $\\ge 2.48$ s) nhằm chống *inertia bias*. Hàm mất mát tổng hợp là $\\mathcal{L} = \\mathcal{L}_{\\text{NTP}} + \\lambda_{\\text{dur}}\\mathcal{L}_{\\text{dur}}$ với $\\lambda_{\\text{dur}} = 0.5$ và $\\mathcal{L}_{\\text{NTP}} = -\\frac{1}{2T}\\sum_{t=1}^T\\sum_{s\\in\\{A,B\\}}\\log p_\\theta(a_t^{(s)}\\mid\\mathbf{x}_{\\text{in}},a_{<t}^{(A)},a_{<t}^{(B)})$. **Suy luận tìm kiếm 3-pass**: dùng scheduler đóng băng làm hàm chấm điểm NLL theo cửa sổ (tất định, không làm lệch nội dung): Pass 1 xếp lượt chính quanh `end + g` ($\\pm W$, bước $\\sigma$); Pass 2 chèn BC tối thiểu hóa $\\Delta\\text{NLL}$ trong đoạn chủ đến $h_{\\text{end}}-\\lceil r d \\rceil$ kèm chọn tách câu chủ (không nghỉ, $\\lfloor d/2 \\rfloor$ hoặc $d$); Pass 3 tinh chỉnh điểm nối lại sau BC và dịch cứng các lượt sau.",
+  "setup": "**Dữ liệu huấn luyện**: tập natural split của Seamless Interaction (audio hai kênh). Với BC Predictor, lọc theo luật (<1.0 s hoặc $\\le 3$ từ, im lặng $\\ge 0.3$ s hai bên, người kia nói trước trong 2 s) rồi dùng Qwen LLM (ngữ cảnh $\\pm 10$ s) gán nhãn 5 loại và gộp thành 3 lớp: 33,977 Reactive, 137,808 Acknowledgment, 703,140 No-back-channel (tỷ lệ âm/dương 5:1, chia 96/2/2). Với Scheduler, mã hóa bằng WhisperVQ + Silero VAD (cửa sổ tối đa 1,024 token, ~40 s); loại bỏ hoàn toàn Fisher corpus khỏi huấn luyện để đánh giá công bằng. **Baselines & Metrics**: BC Predictor so với Wang et al. và Lin et al. (huấn luyện lại nhị phân, khắc phục rò rỉ nhãn của Lin et al.) trên F1, P, R, AUC, EER cùng 4 ablations. Scheduler so với Naive Cascade, dGSLM, LSLM, NTPP, Moshi (temp 0.8–1.0) trên Fisher (prompt 10 s; đo $|\\Delta|$ s/phút cho IPU, Pause, Gap, Overlap). Toàn pipeline đánh giá trên Full-Duplex Bench (TOR, Freq, JSD) và user study bắt buộc chọn ($n=20$; TTS ChatterBox và thoại phim/TV). **Compute**: Không được nêu trong tài liệu. Mã nguồn công bố tại `https://github.com/EvanSamaa/NeuralSchedularRelease`.",
+  "results": [
+   "**Phân loại Back-channel nhị phân (Table 1)**: Mô hình đầy đủ đạt F1 = 0.51, P = 0.53, R = 0.49, AUC = 0.80 (0.798 trong bài), EER = 0.28; vượt Wang et al. (F1 = 0.43, AUC = 0.73, EER = 0.33) và Lin et al. (F1 = 0.42, AUC = 0.69, EER = 0.36). Bỏ audio làm Recall tụt mạnh từ 0.49 xuống 0.25.",
+   "**Phân loại 3 lớp BC (Table 2)**: `No-back-channel` đạt F1 = 0.89 (0.888, AUC 0.80, support 8,891) và `Acknowledgment` đạt F1 = 0.44 (AUC 0.79, support 1,709), nhưng `Reactive` còn yếu với F1 = 0.23 (0.229, AUC 0.76, support 400).",
+   "**Turn-taking trên Fisher corpus (Table 3, $|\\Delta|$ s/phút, thấp hơn là tốt hơn)**: Neural Scheduler đạt $|\\Delta\\text{IPU}| = 0.1$, $|\\Delta\\text{Pause}| = 0.1$, $|\\Delta\\text{Gap}| = 0.6$, $|\\Delta\\text{Overlap}| = 0.4$; vượt trội Naive Cascade (4.3 / 5.5 / 0.9 / 3.6), NTPP (3.3 / 2.8 / 1.4 / 1.9), dGSLM (4.6 / 3.6 / 1.8 / 1.9) và tốt hơn Moshi$_{1.0}$ (0.3 / 0.6 / 0.3 / 0.8) ở 3/4 chỉ số mà không suy giảm độ rõ lời.",
+   "**Full-Duplex Bench end-to-end (Table 4)**: Đạt kết quả tốt nhất trên cả 3 chỉ số: TOR = 0.000 (hiển nhiên do kiến trúc chỉ chèn BC), Freq = 0.062/s và JSD = 0.644; so với PersonaPlex (TOR 0.327, Freq 0.025, JSD 0.649), Gemini (0.091 / 0.012 / 0.896) và Moshi (1.000 / 0.001 / 0.957).",
+   "**Đánh giá cảm nhận người dùng ($n=20$)**: Vượt trội rõ rệt PersonaPlex về back-channeling (67.5%, 95% CI [60.7%, 73.6%], $p < 0.001$). Với turn scheduling so với mốc nghỉ cố định 200 ms, tương đương ở hội thoại casual (53.0%, 95% CI [43.3%, 62.5%], $p = 0.617$) nhưng vượt trội có ý nghĩa ở thoại kịch tính từ phim/TV (64.3%, 95% CI [52.6%, 74.5%], $p = 0.022$)."
+  ],
+  "limitations": "Hệ thống không tự sinh nội dung back-channel phù hợp ngữ nghĩa mà phải chọn từ danh sách/pool do animator chuẩn bị sẵn, đòi hỏi can thiệp thủ công. Do xử lý các voice-line cố định, mô hình không thể chèn hiện tượng ngập ngừng hay nói lắp (disfluencies). Khả năng phân biệt lớp `Reactive` còn thấp (F1 = 0.23), lợi ích cảm nhận trên hội thoại casual đơn giản chưa rõ rệt ($p = 0.617$), và bài báo không đánh giá độ trễ hay chi phí tính toán của quá trình tìm kiếm 3-pass.",
+  "takeaways": "Kỹ sư speech có thể áp dụng trực tiếp tư duy tách timing khỏi content: dùng full-duplex LLM kết hợp auxiliary duration countdown head làm NLL scorer thay vì sinh token tự hồi quy, giúp bảo toàn 100% chất lượng thoại gốc và mở khóa điều khiển tham số trực tiếp. Đây là công cụ thực tiễn cho pipeline hậu kỳ thoại game/animation và tạo dữ liệu huấn luyện tổng hợp hai kênh giàu back-channel từ TTS cho thế hệ voice agent full-duplex tiếp theo.",
+  "strengths": [
+   "Tách biệt timing khỏi content, không suy giảm độ rõ lời",
+   "Duration head xử lý triệt để inertia bias",
+   "Tìm kiếm NLL 3-pass tất định, kiểm soát 4 trục không cần retrain",
+   "Đánh giá toàn diện từ thành phần đến end-to-end"
+  ],
+  "weaknesses": [
+   "Không sinh từ ngữ back-channel theo ngữ cảnh tự động",
+   "Lớp Reactive dự đoán yếu (F1 = 0.23)",
+   "Không báo cáo chi phí compute và độ trễ tìm kiếm",
+   "Thiếu hỗ trợ disfluencies và suy luận thời gian thực"
+  ],
+  "context": "Yifang Pan, Karan Singh (University of Toronto) và Chris Landreth (JALI Research); đăng tại ACM SIGGRAPH MIG '26 (arXiv:2611.24086)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

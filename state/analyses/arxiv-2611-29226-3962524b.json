@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2611.29226",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Mở rộng thành công mô hình huấn luyện end-to-end và phản hồi khả vi từ discrete sang continuous AR TTS nhờ Gaussian bottleneck có cận dung lượng Shannon đóng và ước lượng flow-matching 1 bước không cần straight-through estimator.",
+  "credibility": "Báo cáo đến từ nhóm nghiên cứu uy tín tại Tencent Yuanbao và Tencent Ethereal Audio Lab kèm trang demo công khai, nhưng mới là arXiv preprint chưa qua bình duyệt và không mở mã nguồn.",
+  "technical": "Thiết kế kiến trúc, công thức kiểm soát dung lượng, feedback loss khả vi, DiffusionNFT cho AR speech và quy trình lọc 1.65M giờ dữ liệu đều chặt chẽ, dù thiếu chi tiết hyperparameter, compute và ablation tách loss Stage 2.",
+  "impact": "Phương pháp giải quyết trực diện bài toán cốt lõi của continuous AR TTS với kết quả rất mạnh và có demo công khai, nhưng bị giới hạn điểm ảnh hưởng ở mức 3 do không phát hành mã nguồn/trọng số và chưa có bằng chứng triển khai thực tế hay adoption.",
+  "evidence": "Thực nghiệm toàn diện trên Seed-TTS-eval, CV3-Subject và CommonVoice với 18 baseline mạnh, phân tích trade-off dung lượng, SFT, Pearson r và CFG/routing, nhưng bị trừ điểm vì thiếu human evaluation (MOS), thiếu ablation loss và dùng số liệu baseline từ báo cáo gốc."
+ },
+ "summary": {
+  "tldr": "**Tenlai-TTS 2.0** là hệ thống LLM-based TTS sử dụng continuous speech representations được huấn luyện end-to-end thay vì đóng băng VAE trước khi học mô hình ngôn ngữ. Nhờ kết hợp Gaussian bottleneck kiểm soát dung lượng thông tin, tối ưu phản hồi khả vi (feedback-based optimization) qua flow-matching decoder và recognition model, cùng reinforcement learning (DiffusionNFT), mô hình đạt SOTA về `test-en` WER (1.08%) và `test-zh` SIM (0.811) trên Seed-TTS-eval.",
+  "problem": "Các hệ thống autoregressive TTS dùng continuous latents tránh được mất mát thông tin do quantization, nhưng thường huấn luyện riêng lẻ và đóng băng latent space (như VAE) trước khi huấn luyện LLM. Cách tiếp cận tách giai đoạn này gây mâu thuẫn giữa hai mục tiêu: latent cần giàu chi tiết âm học để tái tạo trung thực, nhưng phải đủ có cấu trúc để LLM dự đoán ổn định theo từng bước. Khi không gian biểu diễn bị cố định, LLM không thể định hình đặc trưng cần thiết, còn loss regression/diffusion thuần túy không phản ánh tác động của lỗi dự đoán lên nội dung và người nói sau giải mã.",
+  "method": "Tenlai-TTS 2.0 gồm 4 module huấn luyện đồng thời: (1) **Speech Encoder** ánh xạ audio 24 kHz sang chuỗi $D=384$ chiều ở 25 Hz ($\\tilde{\\mu}_t$) qua **capacity-controlled Gaussian bottleneck**: $\\mu_t=\\tilde{\\mu}_t/\\text{RMS}(\\tilde{\\mu})$ và $z_t=\\mu_t+\\sigma\\epsilon_t$ ($\\epsilon_t\\sim\\mathcal{N}(0,I)$). Theo Shannon capacity, cận trên tốc độ thông tin mỗi khung là $C=\\frac{D}{2}\\log_2(1+\\frac{1}{\\sigma^2})$ bits, tương ứng **11.1 kbps** ở $\\sigma=0.5$ (gấp ~5 lần RVQ của Qwen3-TTS-12Hz và 30–56 lần single-codebook FSQ/VQ) và **22.6 kbps** ở $\\sigma=0.2$. (2) **Multi-head RM** (Conformer backbone) giám sát CTC ASR và speaker embedding (CAM++ đóng băng) ở bản base; bản SFT mở rộng thêm các đầu nhận diện emotion, language/dialect, gender, age, quality, speech rate, pitch và audio events (PANNs). (3) **FM Decoder** (theo CosyVoice 3) sinh mel spectrogram từ latent kèm speaker embedding và prompt, nối với HiFT vocoder. (4) **LLM** (từ Qwen3-1.7B-Base) gộp 3 khung latent thành 1 patch (~8.3 Hz) với **AR-DiT head** sinh patch $z_n$ bằng conditional flow matching: $\\mathcal{L}_{\\text{DiT}}=\\mathbb{E}\\|\\hat{v}_n(x_t,t|y_{\\le n},z_{<n},s)-(z_n-x_0)\\|_2^2$ và loss kết thúc $\\mathcal{L}_{\\text{eos}}$. Quy trình huấn luyện gồm: **Stage 1 (Joint)** tối ưu $\\mathcal{L}_{\\text{DiT}}+\\mathcal{L}_{\\text{eos}}+\\mathcal{L}_{\\text{FM}}(z)+\\mathcal{L}_{\\text{RM}}(z)$ (stop-grad ở target $z_n$ để tránh collapse); **Stage 2 (Feedback)** đóng băng RM, dùng ước lượng 1 bước khả vi $\\hat{z}_n=x_t+(1-t)\\hat{v}_n$ tạo chuỗi $\\hat{z}$ để cộng thêm $\\mathcal{L}_{\\text{fb}}=\\lambda_{\\text{FM}}\\mathcal{L}_{\\text{FM}}(\\hat{z})+\\lambda_{\\text{RM}}\\mathcal{L}_{\\text{RM}}(\\hat{z})$ mà không cần straight-through estimator; **RL (DiffusionNFT)** cập nhật LLM+AR-DiT với nhánh dương/âm $v_\\theta^+=v_\\theta$, $v_\\theta^-=2v_b-v_\\theta$ theo reward mức câu. Hệ thống còn hỗ trợ Target-Speaker SFT 2 bước và điều khiển inference qua CFG cùng 3 công tắc prompt routing độc lập tới LLM, AR-DiT và FM.",
+  "setup": "**Dữ liệu**: 1.6 triệu giờ tiếng Trung và tiếng Anh (gồm phương ngữ Cantonese, Teochew, Shanghainese, Sichuan, Northeastern, Henan; đa miền như giáo dục, audiobook, podcast, phim, họp, thì thầm) cộng 50,000 giờ mẫu khó (tốc độ cực nhanh/chậm, câu dài, trẻ em/người già). Lọc bỏ multi-speaker, giữ độ dài 0.05–199.8 s sau cắt im lặng biên (150 ms đầu, 200 ms cuối), loại mẫu dao động âm lượng >15 dB, resample 24 kHz (và 16 kHz). **Đánh giá**: Zero-shot trên Seed-TTS-eval (`test-zh`, `test-en`, `test-hard`) và 198 câu từ `CV3-Subject`; nhận diện RM trên CommonVoice zh/en. **Metrics**: Chinese CER (Paraformer), English WER (Whisper-large-v3), SIM (cosine similarity), và Pearson $r$ cho speech rate, $\\log F_0$ (pYIN), volume (dBFS). **Baselines**: 18 hệ thống (Seed-TTS, CosyVoice3-1.5B, Qwen3-TTS-1.7B-Base, Dots.TTS, FireRedTTS3-Base, JoyAI-Voice2.0-Base, VoxCPM2...) và FSQ $3^8$/$3^{10}$. **Compute**: Không được nêu trong tài liệu (chỉ nêu 1,000 RL updates).",
+  "results": [
+   "**Zero-shot Seed-TTS-eval (Table 5 & 7)**: Bản RL ($\\sigma=0.5$) đạt **0.77%** `test-zh` CER, **0.811** `test-zh` SIM (cao nhất bảng, vượt Dots.TTS 0.810 và FireRedTTS3-Base 0.809), **1.08%** `test-en` WER (thấp nhất bảng, vượt Qwen3-TTS-1.7B-Base 1.23% và JoyAI-Voice2.0-Base 1.27%), **0.766** `test-en` SIM (sau FireRedTTS3-Base 0.772) và **6.29%** CER / **0.784** SIM trên `test-hard`.",
+   "**Tác động của Stage 2 và RL (Table 7)**: So với Stage 1 (`test-zh` 0.82% / 0.787 SIM, `test-en` 1.32% / 0.745 SIM, `test-hard` 8.32% / 0.757 SIM), Stage 2 feedback giảm lỗi xuống **0.74%** / **1.27%** / **7.08%** (SIM gần như giữ nguyên: 0.782 / 0.744 / 0.752); RL tiếp tục giảm `test-en` WER 15.0% tương đối và `test-hard` CER 11.2% đồng thời nâng SIM trên cả 3 tập.",
+   "**Đánh đổi dung lượng bottleneck (Table 4 & 5)**: Giảm $\\sigma$ từ 0.5 xuống 0.2 (11.1 $\\to$ 22.6 kbps) cải thiện FM reconstruction trên `Seed-TTS zh` (SIM 0.939 $\\to$ 0.952, vượt FSQ $3^{10}$ 0.826) và `CV3-Subject` (WER 7.70% $\\to$ 7.38%), nhưng làm giảm chất lượng zero-shot TTS ở Stage 1 (`test-zh` CER 0.82% $\\to$ 0.92%, `test-en` WER 1.32% $\\to$ 1.63%, `test-en` SIM 0.745 $\\to$ 0.697).",
+   "**Acoustic-detail following (Table 6)**: Trên Pearson $r$, Tenlai-TTS 2.0 đứng đầu về speech rate trên `Seed-TTS zh` (**0.760** vs FireRedTTS3 0.669, CosyVoice3-0.5B 0.599), volume trên `Seed-TTS en` (**0.927**), và pitch/volume trên `CV3-sub` (**0.961** / **0.948** vs Dots.TTS 0.927 / 0.901).",
+   "**Target-Speaker SFT & Inference Control (Fig. 4 & Table 8)**: SFT trên 3 người nói giảm `test-en` WER từ 1.27% xuống **0.80–0.95%** và `test-hard` CER từ 7.08% xuống **4.70–5.06%**. Khi inference (route `111`), tăng CFG từ 0.0 lên 2.0 giảm WER từ 11.55% xuống **5.46%** nhưng hạ speech-rate $r$ từ 0.864 (đỉnh 0.866 tại CFG 0.5) xuống 0.715; đổi routing `111` $\\to$ `011` $\\to$ `001` (CFG 1.0) giảm WER từ 6.01% xuống **3.59%** và **2.99%** với $r$ ổn định (0.832/0.829/0.827)."
+  ],
+  "limitations": "Tài liệu hoàn toàn thiếu đánh giá chủ quan của con người (MOS/SMOS) và không công bố mã nguồn, trọng số mô hình, chi phí huấn luyện hay độ trễ suy luận/khả năng streaming. Thực nghiệm chỉ khảo sát 2 mức $\\sigma$ (0.5 và 0.2), thiếu ablation tách riêng đóng góp của $\\mathcal{L}_{\\text{FM}}(\\hat{z})$ và $\\mathcal{L}_{\\text{RM}}(\\hat{z})$ trong Stage 2, chưa đánh giá định lượng điều khiển bằng instruction, và các baseline ở Table 5 lấy theo số liệu tác giả gốc.",
+  "takeaways": "Với kỹ sư xây dựng continuous AR TTS, không nên tối đa hóa dung lượng tái tạo của encoder một cách tách biệt mà cần giới hạn information rate (như Gaussian bottleneck 11.1 kbps) đồng tối ưu với khả năng dự đoán của LLM. Kết hợp phản hồi khả vi 1 bước qua FM/RM cùng RL (DiffusionNFT) giúp bổ trợ rõ rệt giữa độ chính xác nội dung và độ tương đồng giọng nói, trong khi tách prompt routing (`011`/`001`) kết hợp CFG là cơ chế thực dụng để cân bằng độ rõ lời và bám sát âm học lúc suy luận.",
+  "strengths": [
+   "Huấn luyện end-to-end continuous latent không cần đóng băng",
+   "Gaussian bottleneck có cận trên Shannon capacity tường minh",
+   "Phản hồi khả vi 1 bước không cần straight-through estimator",
+   "Kết quả SOTA trên Seed-TTS-eval và bám chi tiết âm học",
+   "Điều khiển linh hoạt lúc inference qua CFG và prompt routing"
+  ],
+  "weaknesses": [
+   "Không công bố mã nguồn, weights và chi phí tính toán",
+   "Thiếu đánh giá chủ quan (MOS) và thông số độ trễ",
+   "Chưa có ablation tách riêng loss FM và RM ở Stage 2",
+   "Chỉ khảo sát hai mức dung lượng và hai ngôn ngữ"
+  ],
+  "context": "Changfeng Gao, Yong Ren, Jun Yuan, Zhengkun Tian, Ye Bai, Zhao You, Shidong Shang (Tencent Yuanbao, Tencent Ethereal Audio Lab); arXiv preprint (arXiv:2611.29226v1, 22 Nov 2026) kèm trang demo công khai."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

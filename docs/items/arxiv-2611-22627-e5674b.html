@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="7b441304">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beyond Mimicry: Constrained Exploration with GRPO for Joint Multi-Talker ASR and Diarization under Unknown Speaker Counts · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W51</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · MON 08:17 GMT+7</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">390</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">12</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W51</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">390</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">12</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-speech-llm" href="../feed.html?topic=Speech%20LLM">Speech LLM</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="kicker-accent num">RANK #4 TIED · 2026-W48</span><span class="topic-label topic-fg-speech-llm">Speech LLM</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">Beyond Mimicry: Constrained Exploration with GRPO for Joint Multi-Talker ASR and Diarization under Unknown Speaker Counts</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Nov 17, 2026</time></span>
+</div>
+        <div class="byline-authors">Yunrui Cai, Dingdong Wang, Lingwei Meng, Xixin Wu, Zhiyong Wu, Helen Meng</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2611.22627" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2611.22627" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2611-22627-e5674b">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Zero-Shot%20/%20Cloning">Zero-Shot / Cloning</a>
+        <a class="mini-tag" href="../feed.html?tag=RL%20/%20Preference%20Opt">RL / Preference Opt</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=LibriSpeech">LibriSpeech</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2611-22627-e5674b" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2611-22627-e5674b" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2611-22627-e5674b" data-compare-title="Beyond Mimicry: Constrained Exploration with GRPO for Joint Multi-Talker ASR and Diarization under Unknown Speaker Counts" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2611-22627-e5674b">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{cai2026beyond,\n  title={{Beyond Mimicry: Constrained Exploration with GRPO for Joint Multi-Talker ASR and Diarization under Unknown Speaker Counts}},\n  author={Yunrui Cai and Dingdong Wang and Lingwei Meng and Xixin Wu and Zhiyong Wu and Helen Meng},\n  year={2026},\n  eprint={2611.22627},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2611.22627}\n}", "brief": "**Beyond Mimicry: Constrained Exploration with GRPO for Joint Multi-Talker ASR and Diarization under Unknown Speaker Counts** (`Speech LLM`, 75.0/100, 2026-W48)\n\u003e B\u00e0i b\u00e1o \u0111\u1ec1 xu\u1ea5t khung hu\u1ea5n luy\u1ec7n hai giai \u0111o\u1ea1n (CoT-augmented SFT + GRPO) gi\u00fap SpeechLLM gi\u1ea3i quy\u1ebft \u0111\u1ed3ng th\u1eddi multi-talker ASR v\u00e0 speaker diarization khi kh\u00f4ng bi\u1ebft tr\u01b0\u1edbc s\u1ed1 ng\u01b0\u1eddi n\u00f3i. Nh\u1edd b\u1ed9 ph\u1ea7n th\u01b0\u1edfng \u0111a chi\u1ec1u MCAR t\u1ed1i \u01b0u tr\u1ef1c ti\u1ebfp cpWER, \u0111\u1ebfm ng\u01b0\u1eddi n\u00f3i, timestamp v\u00e0 ph\u1ea1t hallucination, m\u00f4 h\u00ecnh tr\u00ean Qwen2.5-Omni-7B gi\u1ea3m t\u01b0\u01a1ng \u0111\u1ed1i 35%/54% cpWER so v\u1edbi SFT+CoT tr\u00ean Libri3Mix v\u00e0 Dynamic-Mix (2+3).\n- Th\u1ed1ng nh\u1ea5t ASR v\u00e0 diarization kh\u00f4ng c\u1ea7n VAD\n- Thi\u1ebft k\u1ebf reward MCAR 5 chi\u1ec1u r\u1ea5t th\u1ef1c d\u1ee5ng\n- Gi\u1ea3m m\u1ea1nh 35-54% cpWER nh\u1edd 10k m\u1eabu GRPO\n[Source](https://arxiv.org/abs/2611.22627) \u00b7 [PDF](https://arxiv.org/pdf/2611.22627) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2611-22627-e5674b.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 75.0 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">75.0</span>
+      <span class="mss-max num">/100</span>
+    </div>
+      <span class="mss-rank num">#4 TIED</span>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>Bài báo đề xuất khung huấn luyện hai giai đoạn (CoT-augmented SFT + GRPO) giúp SpeechLLM giải quyết đồng thời multi-talker ASR và speaker diarization khi không biết trước số người nói. Nhờ bộ phần thưởng đa chiều MCAR tối ưu trực tiếp cpWER, đếm người nói, timestamp và phạt hallucination, mô hình trên Qwen2.5-Omni-7B giảm tương đối 35%/54% cpWER so với SFT+CoT trên Libri3Mix và Dynamic-Mix (2+3).</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Joint multi-talker ASR with speaker attribution and timestamps is particularly challenging when the speaker count is unknown and the output must follow a strict structure. We observe that Supervised Fine-Tuning (SFT)-only alignment of SpeechLLMs is brittle under dense overlaps, often leading to burst hallucinations and malformed speaker/timestamp tags. We propose a unified two-stage generative framework: (i) CoT-augmented SFT that infers the global speaker count before transcription, and (ii) GRPO-based constrained exploration guided by a Multi-dimensional Constraint-Aware Reward (MCAR) that directly optimizes permutation-invariant accuracy while enforcing counting, temporal, and structural constraints. On Libri3Mix and a Dynamic-Mix (2+3) set (speaker count unknown at test time), our model achieves 14.52%/9.24% cpWER and 1.95%/1.12% WDER, respectively, with GRPO yielding a 35%/54% relative cpWER reduction over SFT+CoT.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Nov 23, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Các SpeechLLM hiện có suy giảm mạnh trên giọng nói chồng lấp do nhiễu âm học dày đặc. Dù có thể ghép front-end tách giọng hoặc dùng Supervised Fine-Tuning (SFT) trực tiếp, hướng SFT thuần gặp exposure bias nghiêm trọng khi số người nói biến thiên: mô hình dễ bị burst hallucination (sụp đổ tự hồi quy), sinh mốc thời gian phi logic và lệch thẻ người nói. Vì teacher forcing không huấn luyện trên lỗi do chính mô hình sinh ra và các mục tiêu như cpWER hay ràng buộc cấu trúc không khả vi, cần chuyển sang học tăng cường on-policy.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Khung đề xuất xây dựng trên <code>Qwen2.5-Omni-7B</code> (gồm audio encoder <span class="math inline">\mathcal{E}_\theta</span>, modality projector <span class="math inline">\mathcal{P}_\phi</span>, và LLM <span class="math inline">\mathcal{M}_\psi</span>) với chiến lược <strong>universal LoRA</strong> áp dụng lên toàn bộ các lớp chiếu tuyến tính ở cả 3 thành phần nhằm tách rối âm học ở front-end mà không gây catastrophic forgetting. Đầu ra được định dạng có cấu trúc gồm tiền tố Chain-of-Thought <span class="math inline">\mathbf{C}</span> dự đoán số người nói <span class="math inline">N</span> trước khi giải mã: <span class="math inline">\mathbf{Y}=\mathbf{C}\oplus\bigoplus_{i=1}^{N}[\langle\text{spk}_i\rangle,t_s^{(i)},t_e^{(i)},\mathbf{W}^{(i)},\langle/\text{spk}_i\rangle]</span>. <strong>Giai đoạn 1 (Constraint-Aware SFT)</strong> tối ưu negative log-likelihood <span class="math inline">\mathcal{L}_{SFT}</span> kết hợp <em>Permutation-Invariant Prompting</em> (xáo trộn ngẫu nhiên các đoạn trong <span class="math inline">N!</span> hoán vị) để học định dạng XML và logic CoT mà không bị thiên lệch thứ tự. <strong>Giai đoạn 2 (GRPO)</strong> lấy mẫu <span class="math inline">G=8</span> rollout độc lập <span class="math inline">\{y_1,\dots,y_G\}</span> cho mỗi truy vấn <span class="math inline">q</span>, loại bỏ value model bằng group-relative advantage <span class="math inline">\hat{A}_i=(R_i-\text{mean}(R))/\text{std}(R)</span> và tối ưu: <span class="math inline">\mathcal{J}(\theta)=\mathbb{E}_{q,y_i}[\sum_{i=1}^{G}\min(r_i(\theta)\hat{A}_i,c_i(\theta)\hat{A}_i)-\beta\mathbb{D}_{KL}(\pi_\theta||\pi_{ref})]</span> với <span class="math inline">c_i(\theta)=\text{clip}(r_i(\theta),1-\epsilon,1+\epsilon)</span>. Điểm cốt lõi là bộ phần thưởng <strong>MCAR</strong> (tổng trọng số bằng nhau của 5 thành phần, đánh giá qua tìm kiếm vét cạn <span class="math inline">N!</span> hoán vị): (1) <span class="math inline">R_{cot}</span> thưởng <span class="math inline">+1.0</span> nếu <span class="math inline">N_{pred}=N_{true}</span>; (2) <span class="math inline">R_{sem}=\exp(-\gamma\cdot\text{PI-WER}_{N!}(y_i,Y_{ref}))</span>; (3) <span class="math inline">R_{time}=\exp(-\max(0,\text{TE}-\tau))</span> với ngưỡng dung sai <span class="math inline">\tau=0.2\text{s}</span>; (4) <span class="math inline">R_{burst}=-\lambda_b\cdot\max(0,L_{burst}-\tau_b)</span> phạt mạnh chuỗi lỗi chèn/thay thế liên tiếp <span class="math inline">L_{burst}</span> vượt <span class="math inline">\tau_b=2</span> token để chặn hallucination lan truyền; (5) <span class="math inline">R_{logic}</span> phạt thiếu thẻ XML, lời thừa ngoài thẻ, đảo ngược thời gian (<span class="math inline">t_s\ge t_e</span>) và lệch giữa <span class="math inline">N_{pred}</span> với số thẻ người nói sinh ra.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Đánh giá trên <code>Libri2Mix</code>, <code>Libri3Mix</code> (LibriSpeech + nhiễu WHAM!) và tập <code>Dynamic-Mix (2+3)</code> (lấy mẫu đều và xáo trộn từ tập test của Libri2Mix và Libri3Mix để kiểm tra khả năng suy luận số người nói ẩn). Giai đoạn GRPO tối ưu trên tập con tinh tuyển 10,000 mẫu chồng lấp cao trích từ tập train chính thức (quy mô tập SFT và chi phí GPU/compute: Không được nêu trong tài liệu). Triển khai <code>Qwen2.5-Omni-7B</code> bằng <code>MS-Swift</code>; LoRA có <span class="math inline">r=16</span>, <span class="math inline">\alpha=32</span>, dropout <span class="math inline">p=0.05</span>. SFT: 5 epoch, global batch size 128, lr <span class="math inline">2\times 10^{-5}</span>. GRPO: lr <span class="math inline">1\times 10^{-6}</span>, <span class="math inline">\beta=0.04</span>, <span class="math inline">G=8</span>, <span class="math inline">\epsilon=0.2</span>, <span class="math inline">\gamma=1.0</span>, <span class="math inline">\tau=0.2\text{s}</span>, <span class="math inline">\tau_b=2</span>, <span class="math inline">\lambda_b=1.0</span>. Độ đo: <code>cpWER</code> (%), <code>WDER</code> (%), <code>TE</code> (s), <code>CoT-Acc</code> (%). So sánh với <code>Qwen2.5-Omni-7B</code> (zero-shot/SFT/SFT+CoT), mô hình chuyên biệt (<code>Whisper-Sidecar</code>, <code>UME</code>, <code>GEncSep</code>, <code>TS-ASR-AD</code>) và hybrid SpeechLLM (<code>SOT-LLM</code>, <code>CMT-LLM</code>, <code>SOP-LLM</code>).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>Tiến hóa trên Dynamic-Mix (2+3)</strong>: từ Zero-shot <code>Qwen2.5-Omni-7B</code> -&gt; <code>+SFT</code> -&gt; <code>+SFT+CoT</code> -&gt; <code>+SFT+CoT+GRPO</code>, <code>cpWER</code> giảm từ 69.3% -&gt; 24.78% -&gt; 20.17% -&gt; <strong>9.24%</strong> (giảm tương đối 54% so với SFT+CoT); <code>WDER</code> giảm 18.52% -&gt; 4.81% -&gt; 3.73% -&gt; <strong>1.12%</strong>; <code>TE</code> giảm từ N/A -&gt; 0.20s -&gt; 0.15s -&gt; <strong>0.08s</strong>; <code>CoT-Acc</code> tăng 32.25% -&gt; 76.80% -&gt; 90.06% -&gt; <strong>99.72%</strong>.</li>
+<li><strong>Tiến hóa trên Libri3Mix</strong>: <code>cpWER</code> giảm từ 81.82% (Zero-shot) -&gt; 23.92% (<code>+SFT</code>) -&gt; 22.45% (<code>+SFT+CoT</code>) -&gt; <strong>14.52%</strong> (<code>+GRPO</code>, giảm tương đối 35% so với SFT+CoT); <code>WDER</code> giảm 25.62% -&gt; 4.03% -&gt; <strong>1.95%</strong>; <code>TE</code> giảm 0.18s -&gt; <strong>0.10s</strong>.</li>
+<li><strong>Tiến hóa trên Libri2Mix</strong>: <code>cpWER</code> giảm từ 58.25% -&gt; 6.12% -&gt; 5.83% -&gt; <strong>4.45%</strong>; <code>WDER</code> giảm 8.84% -&gt; 0.85% -&gt; 0.67% -&gt; <strong>0.48%</strong>; <code>TE</code> giảm 2.14s -&gt; 0.07s -&gt; 0.05s -&gt; <strong>0.04s</strong>.</li>
+<li><strong>So sánh SOTA (Libri2Mix / Libri3Mix)</strong>: Đạt <strong>4.45% / 14.52%</strong> <code>cpWER</code> và <strong>0.48% / 1.95%</strong> <code>WDER</code>, vượt <code>Whisper-Sidecar</code> (4.66% / 16.79%), <code>UME</code> (6.4% / 15.9% cpWER; 1.37% / 2.29% DER), <code>TS-ASR-AD</code> (6.61% / 14.81% cpWER; 1.23% / 2.66% DER), <code>SOT-LLM</code> (9.0% / -), <code>CMT-LLM</code> (7.3% / -); chỉ thấp hơn <code>SOP-LLM</code> ở Libri2Mix (3.6% vs 4.45%, nhưng tốt hơn ở Libri3Mix: 14.52% vs 16.5%) và <code>GEncSep</code> ở Libri3Mix (13.1% vs 14.52%).</li>
+<li><strong>Ablation MCAR trên Dynamic-Mix (9.24% cpWER gốc)</strong>: Bỏ <code>CoT Counting Reward</code> gây suy giảm nặng nhất (18.02% cpWER, 3.13% WDER, 91.67% CoT-Acc); bỏ <code>Dynamic N! Eval</code> tăng cpWER lên 16.56% (2.84% WDER); bỏ <code>Fine-Grained Burst Penalty</code> tăng lên 11.84% cpWER; bỏ <code>Structural Logic</code> (9.85%) và <code>Time-Aligned Acc</code> (9.66%) gây suy giảm nhẹ nhưng ổn định.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Đánh giá mới chỉ giới hạn trên các đoạn ngắn tổng hợp có độ chồng lấp cao (Libri2Mix, Libri3Mix, Dynamic-Mix) với tối đa 2–3 người nói, chưa thử nghiệm trên hội thoại dài thực tế như AMI hay AliMeeting. Thuật toán vét cạn <span class="math inline">N!</span> hoán vị trong MCAR khó mở rộng khi số người nói lớn. Diarization chỉ đánh giá qua WDER mức từ, không hoàn toàn tương đương trực tiếp với frame-level DER của một số baseline trong Bảng 2. Tài liệu không nêu rõ kích thước tập SFT, trọng số phạt cụ thể của <span class="math inline">R_{logic}</span>, chi phí tính toán và độ trễ suy luận.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Kỹ sư SpeechLLM có thể áp dụng công thức hậu huấn luyện nhẹ (10,000 mẫu GRPO + universal LoRA trên cả audio encoder/projector/LLM) thay vì ghép thêm module VAD hay tách giọng bên ngoài. Đặc biệt, hai thành phần thiết kế rất đáng tái sử dụng trong thực tế là: (1) ép mô hình suy luận cảnh âm học toàn cục (đếm người nói qua CoT) trước khi giải mã, và (2) dùng burst penalty phạt chuỗi lỗi liên tiếp để chặn đứng hiện tượng lặp/hallucination đặc trưng của SpeechLLM khi gặp nhiễu chồng lấp.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2611-22627-e5674b">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W50</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">50.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-01443-c7e3a6.html">Depth-Wise Reasoning Trajectory Alignment for Extending Large Language Models to Speech</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Helen Meng +1</span>
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">Zero-Shot / Cloning</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-01443-c7e3a6" data-compare-title="Depth-Wise Reasoning Trajectory Alignment for Extending Large Language Models to Speech" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W51</span>
+<span class="topic-label topic-fg-speech-llm">Speech LLM</span>            <span class="related-score num">63.7</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-06721-c6e4d2.html">Rethinking Text-First Pretraining for Audio Language Models</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">Zero-Shot / Cloning</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-06721-c6e4d2" data-compare-title="Rethinking Text-First Pretraining for Audio Language Models" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W48</span>
+<span class="rank-inline num">TOP 3</span><span class="topic-label topic-fg-speech-llm">Speech LLM</span><span class="code-tag">CODE</span>            <span class="related-score num">80.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-26409-1e0457.html">WeMM-Video: Pushing the Frontiers of Open-Source Omni-Modal Video Understanding</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">RL / Preference Opt</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-26409-1e0457" data-compare-title="WeMM-Video: Pushing the Frontiers of Open-Source Omni-Modal Video Understanding" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W49</span>
+<span class="rank-inline num">TOP 3</span><span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">80.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-30241-5d24f1.html">SonicRender: Structured and Time-Grounded Rendering of Multi-Event Audio Scene Generation</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Yunrui Cai +4</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-30241-5d24f1" data-compare-title="SonicRender: Structured and Time-Grounded Rendering of Multi-Event Audio Scene Generation" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W50</span>
+<span class="rank-inline num">TOP =7</span><span class="topic-label topic-fg-speech-understanding">Speech Understanding</span>            <span class="related-score num">70.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-01740-c88995.html">Query-Oriented and Reasoning-Aware Perception for Versatile Speech Understanding</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Xixin Wu</span>
+              <span class="reason-pill">RL / Preference Opt</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-01740-c88995" data-compare-title="Query-Oriented and Reasoning-Aware Perception for Versatile Speech Understanding" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W48">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/arxiv-2611-22593-78ff97.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W48 · #=4</span>
+            <span class="pager-title">High-Fidelity Binarized Neural Vocoder</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2611-23348-93e673.html">
+            <span class="pager-dir">Next in 2026-W48 · #=4<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">SIGMA: speaker-isolated, symptom-structured multimodal estimation of depression severity from clinical interviews</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">75.0</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+            <span class="dossier-rank num">#4 TIED IN 2026-W48</span>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Kết hợp tiền tố CoT đếm người nói với GRPO và bộ phần thưởng MCAR 5 chiều (gồm PI-WER N!, burst penalty và ràng buộc logic/thời gian) cho SpeechLLM đa người nói là hướng tiếp cận mới mẻ, vượt khỏi giới hạn SFT thuần.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kỹ thuật chặt chẽ từ universal LoRA, permutation-invariant prompting đến công thức GRPO và phân rã 5 thành phần reward rõ ràng, chỉ còn thiếu chi tiết hệ số phạt của R_logic và chi phí huấn luyện.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Thực nghiệm thuyết phục với bảng tiến hóa 4 giai đoạn, đối chiếu nhiều baseline SOTA và ablation đầy đủ cả 5 thành phần MCAR, dù còn hạn chế ở dữ liệu tổng hợp LibriMix 2–3 người nói và độ lệch độ đo WDER/DER.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Công bố mã nguồn mở trên nền Qwen2.5-Omni-7B với mức cải thiện lớn (35–54% cpWER tương đối) chỉ từ 10k mẫu GRPO có tính ứng dụng cao, nhưng chưa đạt mức 5 vì chưa kiểm chứng trên hội thoại thực tế dài hoặc streaming.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Nhóm tác giả từ CUHK và Tsinghua SIGS có bề dày nghiên cứu uy tín về multi-talker ASR, phương pháp trình bày minh bạch kèm đường dẫn mã nguồn GitHub dù hiện mới là bản preprint trên arXiv.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Kết hợp tiền tố CoT đếm người nói với GRPO và bộ phần thưởng MCAR 5 chiều (gồm PI-WER <span class="math inline">N!</span>, burst penalty và ràng buộc logic/thời gian) cho SpeechLLM đa người nói là hướng tiếp cận mới mẻ, vượt khỏi giới hạn SFT thuần.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Nhóm tác giả từ CUHK và Tsinghua SIGS có bề dày nghiên cứu uy tín về multi-talker ASR, phương pháp trình bày minh bạch kèm đường dẫn mã nguồn GitHub dù hiện mới là bản preprint trên arXiv.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thiết kế kỹ thuật chặt chẽ từ universal LoRA, permutation-invariant prompting đến công thức GRPO và phân rã 5 thành phần reward rõ ràng, chỉ còn thiếu chi tiết hệ số phạt của <span class="math inline">R_{logic}</span> và chi phí huấn luyện.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Công bố mã nguồn mở trên nền Qwen2.5-Omni-7B với mức cải thiện lớn (35–54% cpWER tương đối) chỉ từ 10k mẫu GRPO có tính ứng dụng cao, nhưng chưa đạt mức 5 vì chưa kiểm chứng trên hội thoại thực tế dài hoặc streaming.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thực nghiệm thuyết phục với bảng tiến hóa 4 giai đoạn, đối chiếu nhiều baseline SOTA và ablation đầy đủ cả 5 thành phần MCAR, dù còn hạn chế ở dữ liệu tổng hợp LibriMix 2–3 người nói và độ lệch độ đo WDER/DER.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Thống nhất ASR và diarization không cần VAD</li><li>Thiết kế reward MCAR 5 chiều rất thực dụng</li><li>Giảm mạnh 35-54% cpWER nhờ 10k mẫu GRPO</li><li>Ablation đầy đủ từng thành phần reward</li><li>Có công bố mã nguồn trên GitHub</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Chỉ đánh giá trên LibriMix tổng hợp ngắn</li><li>Tìm kiếm N! hoán vị khó mở rộng</li><li>Thiếu thông tin compute và độ trễ suy luận</li><li>So sánh WDER và DER chưa đồng nhất</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Yunrui Cai, Dingdong Wang, Lingwei Meng, Xixin Wu, Zhiyong Wu, Helen Meng (CUHK &amp; Tsinghua SIGS); arXiv preprint (arXiv:2611.22627v1, 17 Nov 2026), mã nguồn công bố tại github.com/caiyunrui/MT-GRPO.</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

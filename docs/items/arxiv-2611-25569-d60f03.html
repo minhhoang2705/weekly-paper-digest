@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="7b441304">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UMelCodec: An Ultra-Low-Bitrate and Lightweight Mel-Domain Neural Speech Codec · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W51</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · MON 08:17 GMT+7</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">390</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">12</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W51</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">390</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">12</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-tts" href="../feed.html?topic=TTS">TTS</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-tts">TTS</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">UMelCodec: An Ultra-Low-Bitrate and Lightweight Mel-Domain Neural Speech Codec</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Nov 19, 2026</time></span>
+</div>
+        <div class="byline-authors">Hui-Peng Du, Yang Ai, Zhen-Hua Ling</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2611.25569" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2611.25569" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2611-25569-d60f03">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Flow%20Matching">Flow Matching</a>
+        <a class="mini-tag" href="../feed.html?tag=Neural%20Codec">Neural Codec</a>
+        <a class="mini-tag" href="../feed.html?tag=Streaming">Streaming</a>
+        <a class="mini-tag" href="../feed.html?tag=On-Device%20/%20Edge">On-Device / Edge</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=LibriTTS">LibriTTS</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2611-25569-d60f03" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2611-25569-d60f03" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2611-25569-d60f03" data-compare-title="UMelCodec: An Ultra-Low-Bitrate and Lightweight Mel-Domain Neural Speech Codec" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2611-25569-d60f03">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{du2026umelcodec,\n  title={{UMelCodec: An Ultra-Low-Bitrate and Lightweight Mel-Domain Neural Speech Codec}},\n  author={Hui-Peng Du and Yang Ai and Zhen-Hua Ling},\n  year={2026},\n  eprint={2611.25569},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2611.25569}\n}", "brief": "**UMelCodec: An Ultra-Low-Bitrate and Lightweight Mel-Domain Neural Speech Codec** (`TTS`, 63.7/100, 2026-W48)\n\u003e UMelCodec l\u00e0 m\u1ed9t neural speech codec thu\u1ea7n acoustic ho\u1ea1t \u0111\u1ed9ng trong mi\u1ec1n mel-spectrogram \u1edf ultra-low bitrate 325 bps v\u1edbi ki\u1ebfn tr\u00fac si\u00eau nh\u1eb9 (19.67 M tham s\u1ed1, 1.93 G MACs). K\u1ebft h\u1ee3p m\u00e3 h\u00f3a mel theo c\u1ea5u tr\u00fac harmonic (alias-free Snake-ConvNeXt), factorized single-codebook VQ v\u00e0 MDCT neural vocoder nh\u1eb9, m\u00f4 h\u00ecnh v\u01b0\u1ee3t tr\u1ed9i c\u00e1c baseline \u1edf h\u1ea7u h\u1ebft ch\u1ec9 s\u1ed1 kh\u00e1ch quan tr\u00ean LibriTTS v\u00e0 ch\u1ea1y real-time tr\u00ean c\u1ea3 GPU (156.37\u00d7) l\u1eabn CPU (8.36\u00d7).\n- Bitrate c\u1ef1c th\u1ea5p 325 bps thu\u1ea7n acoustic\n- Si\u00eau nh\u1eb9 19.67 M tham s\u1ed1, 1.93 G MACs\n- Ch\u1ea1y 8.36\u00d7 real-time tr\u00ean CPU, 156.37\u00d7 tr\u00ean GPU\n[Source](https://arxiv.org/abs/2611.25569) \u00b7 [PDF](https://arxiv.org/pdf/2611.25569) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2611-25569-d60f03.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 63.7 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">63.7</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p><strong>UMelCodec</strong> là một neural speech codec thuần acoustic hoạt động trong miền mel-spectrogram ở ultra-low bitrate <strong>325 bps</strong> với kiến trúc siêu nhẹ (<strong>19.67 M</strong> tham số, <strong>1.93 G</strong> MACs). Kết hợp mã hóa mel theo cấu trúc harmonic (alias-free Snake-ConvNeXt), factorized single-codebook VQ và MDCT neural vocoder nhẹ, mô hình vượt trội các baseline ở hầu hết chỉ số khách quan trên LibriTTS và chạy real-time trên cả GPU (<strong>156.37×</strong>) lẫn CPU (<strong>8.36×</strong>).</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Ultra-low-bitrate speech coding is crucial for bandwidth-constrained communication and compact storage, but preserving intelligibility, naturalness, and fine-grained acoustic details at bitrates of only a few hundred bps remains challenging. Existing purely acoustic codecs generally operate at relatively high bitrates, whereas incorporating semantic representations can reduce the bitrate, but at the cost of increased complexity. Therefore, we propose UMelCodec, a purely acoustic neural speech codec operating in the mel domain at an ultra-low bitrate of 325 bps with a lightweight architecture. UMelCodec consists of two stages. In the first mel-domain coding stage, alias-free Snake-ConvNeXt (AF-SC) encoder-decoder backbones model temporal and harmonic structures, a factorized single-codebook vector quantizer (VQ) enables ultra-low-bitrate quantization, and a multi-scale mel-spectrogram discriminator (MSMD) improves mel-spectrogram reconstruction. In the second waveform synthesis stage, a lightweight modified discrete cosine transform (MDCT)-based neural vocoder predicts the MDCT spectrum from the reconstructed mel spectrogram and recovers the waveform through inverse MDCT. Experiments on LibriTTS dataset demonstrate that UMelCodec outperforms strong baselines across most objective reconstruction metrics while maintaining competitive subjective naturalness. In terms of model complexity and inference efficiency, UMelCodec has only 19.67 M parameters, requires 1.93 G MACs, and supports real-time inference on both GPU and CPU platforms.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Nov 23, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Mã hóa tiếng nói ở mức vài trăm bps gặp đánh đổi khó khăn giữa chất lượng acoustic và chi phí tính toán. Các codec thuần acoustic (waveform hoặc spectral) thường cần bitrate cao hoặc mạng sâu tốn compute; các mel-codec dùng flow matching (FlowMAC, FMelCodec) phải tinh chỉnh lặp nhiều bước gây chậm; còn các codec hỗ trợ ngữ nghĩa (SemantiCodec, FocalCodec) phụ thuộc vào pretrained model lớn, làm phình kích thước và có thể đánh mất chi tiết acoustic tinh tế.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p><strong>UMelCodec</strong> gồm hai giai đoạn được huấn luyện tách biệt.</p>
+<p><strong>Giai đoạn 1 (Discrete Mel-Domain Coding):</strong> trích xuất mel-spectrogram <span class="math inline">M\in\mathbb{R}^{N\times D}</span> (<span class="math inline">f_s=16</span> kHz, FFT 1024, cửa sổ 640, hop <span class="math inline">H=160</span>, <span class="math inline">D=80</span> mel bins). <strong>Mel-Analysis Encoder</strong> dùng Input Conv1d (chiều 256), 8 khối <strong>AF-SC (Alias-Free Snake-ConvNeXt)</strong> (chiều ẩn 512), Strided Conv1d giảm tốc độ khung <span class="math inline">r=4</span> (còn 25 Hz) và Latent Conv1d tạo <span class="math inline">Z\in\mathbb{R}^{N'\times C}</span> (<span class="math inline">C=32</span>). Mỗi khối AF-SC gồm Depthwise Conv1d kernel lớn, LayerNorm, Pointwise Conv1d, hàm kích hoạt <strong>AF-SnakeBeta</strong>, Pointwise Conv1d, Layer Scale và kết nối residual, trong đó <span class="math inline">\text{AF-SnakeBeta}(\mathbf{f})=\mathcal{D}_a(\mathbf{w}_{\text{down}}*\text{SnakeBeta}(\mathbf{w}_{\text{up}}*\mathcal{U}_a(\mathbf{f})))</span> với hệ số <span class="math inline">a=2</span> và hai bộ lọc thông thấp Kaiser-windowed sinc cố định <span class="math inline">\mathbf{w}_{\text{up}},\mathbf{w}_{\text{down}}</span> để triệt tiêu aliasing. <strong>Factorized Single-Codebook VQ</strong> chiếu <span class="math inline">C=32\rightarrow C_q=8</span>, lượng tử hóa bằng 1 codebook <span class="math inline">K=8192</span> rồi chiếu ngược <span class="math inline">8\rightarrow 32</span>, đạt bitrate <span class="math inline">R=\frac{f_s}{Hr}\log_2 K=325</span> bps. <strong>Mel-Synthesis Decoder</strong> đối xứng gồm Latent Conv1d, Transposed Conv1d (<span class="math inline">r=4</span>), 8 khối AF-SC và Output Conv1d tái tạo <span class="math inline">\hat{M}</span>. Hàm mất mát: <span class="math inline">\mathcal{L}_G=\lambda_{\text{rec}}\mathcal{L}_{\text{rec}}+\lambda_{\text{com}}\mathcal{L}_{\text{com}}+\lambda_{\text{cb}}\mathcal{L}_{\text{cb}}+\lambda_{\text{adv}}\mathcal{L}_{\text{adv}}+\lambda_{\text{fm}}\mathcal{L}_{\text{fm}}</span> (<span class="math inline">\ell_1+\ell_2</span> đồng trọng số, VQ-VAE losses, và adversarial/feature-matching từ <strong>MSMD</strong> 3 phân giải thời gian; trọng số lần lượt 45, 2.5, 10, 0.1, 0.1).</p>
+<p><strong>Giai đoạn 2 (Waveform Synthesis):</strong> MDCT vocoder ước lượng phổ biên độ từ <span class="math inline">\hat{M}</span> qua pseudo-inverse của mel filter-bank, đưa qua 8 khối <strong>ConvNeXt v2</strong> (chiều 513/1536) để dự đoán phổ MDCT (cửa sổ cosine 320, hop 160, 160 bins) rồi dùng inverse MDCT tạo <span class="math inline">\hat{x}</span>; huấn luyện với multi-scale MDCT discriminator (3 nhánh 2D conv) kết hợp loss tái tạo MDCT và mel.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Đánh giá trên <strong>LibriTTS</strong> (downsample về 16 kHz): huấn luyện trên toàn bộ tập train (<code>train-clean-100</code>, <code>train-clean-360</code>, <code>train-other-500</code>), kiểm thử trên <code>test-clean</code> và <code>test-other</code>. Huấn luyện bằng AdamW (<span class="math inline">\text{lr}=2\times 10^{-4}</span>, <span class="math inline">\beta_1=0.8</span>, <span class="math inline">\beta_2=0.99</span>, decay 0.999). Baseline tại 325 bps gồm <strong>DAC</strong>, <strong>BigCodec</strong>, <strong>FMelCodec</strong> (huấn luyện lại cùng dữ liệu ở 25 Hz, 1 codebook 8192) và <strong>SemantiCodec</strong>, <strong>FocalCodec</strong> (checkpoint chính thức 325 bps). Chỉ số khách quan: ViSQOL, LSD, MCD, STOI; chủ quan: MOS trên Amazon Mechanical Turk (20 câu/batch, <span class="math inline">\ge 25</span> người bản ngữ Anh, thang 5 bước 0.5, khoảng tin cậy 95%). Độ phức tạp đo trên <code>test-other</code>: Param., MACs (audio 1 giây), GPU RTF (RTX 3090) và CPU RTF (Intel Xeon E5-2680 v3).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>LibriTTS <code>test-clean</code> (325 bps):</strong> UMelCodec đứng đầu mọi chỉ số khách quan với ViSQOL <strong>3.80</strong>, LSD <strong>0.96 dB</strong>, MCD <strong>3.13 dB</strong>, STOI <strong>0.86</strong> (nhì: FMelCodec ViSQOL 3.56, BigCodec LSD 1.00 / MCD 3.47, BigCodec &amp; FocalCodec STOI 0.83); MOS đạt <strong>3.59 (±0.08)</strong>, trùng khoảng tin cậy 95% với FocalCodec <strong>3.63 (±0.08)</strong> và cao hơn BigCodec (3.53), DAC (3.40), FMelCodec (3.33), SemantiCodec (3.10).</li>
+<li><strong>LibriTTS <code>test-other</code> (325 bps):</strong> UMelCodec tiếp tục dẫn đầu chỉ số khách quan với ViSQOL <strong>3.56</strong>, LSD <strong>1.06 dB</strong> (đồng hạng nhất với FMelCodec), MCD <strong>3.85 dB</strong>, STOI <strong>0.81</strong>; MOS đạt <strong>3.30 (±0.08)</strong>, xếp thứ hai sau FocalCodec <strong>3.64 (±0.07)</strong> (được giải thích do FocalCodec triệt nhiễu nền nhờ đặc trưng ngữ nghĩa thay vì bảo toàn môi trường gốc) và cao hơn BigCodec (3.21), DAC (2.86), SemantiCodec (2.79), FMelCodec (2.51).</li>
+<li><strong>Độ phức tạp &amp; tốc độ:</strong> Nhỏ và nhanh nhất trong các codec được so sánh với <strong>19.67 M</strong> tham số, <strong>1.93 G</strong> MACs, GPU RTF <strong>0.006 (156.37×)</strong> và CPU RTF <strong>0.120 (8.36×)</strong> — so với FMelCodec (30.62 M, 18.76 G, CPU 1.40×), FocalCodec (144.22 M, 8.51 G, CPU 2.82×) hay DAC (76.71 M, 47.80 G, CPU 0.65×).</li>
+<li><strong>Ablation trên <code>test-clean</code>:</strong> Bỏ <strong>VQ factorization</strong> giảm mạnh nhất (ViSQOL 3.80<span class="math inline">\rightarrow</span>3.68, MCD 3.13<span class="math inline">\rightarrow</span>3.49, STOI 0.86<span class="math inline">\rightarrow</span>0.84); bỏ <strong>MSMD</strong> giảm ViSQOL xuống 3.75, MCD tăng 3.33; bỏ <strong>AF filtering</strong> giảm nhẹ cả 4 chỉ số (ViSQOL 3.76, STOI 0.85).</li>
+<li><strong>Kích thước codebook:</strong> Tại <span class="math inline">K=8192</span>, ViSQOL đạt đỉnh (3.80) với <strong>100%</strong> codebook utilization; tăng lên <span class="math inline">K=16384</span> làm utilization rơi xuống ~70% (số mục thực dùng chỉ tăng ~40%) và làm giảm nhẹ ViSQOL.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Thực nghiệm chỉ giới hạn trên tiếng Anh đọc sách nói (LibriTTS 16 kHz), chưa đánh giá trên tiếng nói đa ngôn ngữ, nhiễu thực tế hay âm thanh tổng quát. Tài liệu không báo cáo WER, độ tương đồng người nói (speaker similarity) hay hiệu năng cho các tác vụ downstream (TTS/Speech LM), cũng không đánh giá độ trễ streaming/causal. Trên <code>test-other</code>, MOS (3.30) vẫn thấp hơn đáng kể so với FocalCodec (3.64). Mã nguồn và trọng số mô hình chưa được công bố (chỉ có trang demo âm thanh).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>UMelCodec cho thấy một codec thuần acoustic không cần semantic pretrained model hay flow-matching lặp vẫn có thể đạt chất lượng tái tạo rất tốt ở 325 bps và chạy nhanh 8.36× real-time trên CPU. Thiết kế factorized single-codebook VQ (<span class="math inline">32\rightarrow 8\rightarrow 32</span>, <span class="math inline">K=8192</span> đạt 100% utilization) cùng AF-SnakeBeta và MDCT vocoder là công thức thực dụng, dễ tái tạo cho các hệ thống truyền thông băng thông cực thấp và thiết bị biên.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2611-25569-d60f03">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W48</span>
+<span class="rank-inline num">TOP 2</span><span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">85.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-22628-67e4d3.html">Back to Mel: Learning to Bridge Fidelity and Perception in Generative Speech Enhancement</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">Flow Matching</span>
+              <span class="reason-pill">Neural Codec</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-22628-67e4d3" data-compare-title="Back to Mel: Learning to Bridge Fidelity and Perception in Generative Speech Enhancement" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W47</span>
+<span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">60.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/hf-model-conwayresearch-underdog-woof-dac947.html">ConwayResearch/Underdog-Woof</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">Neural Codec</span>
+              <span class="reason-pill">On-Device / Edge</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="hf-model-conwayresearch-underdog-woof-dac947" data-compare-title="ConwayResearch/Underdog-Woof" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W48</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">50.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-24094-50797b.html">21Codec: Decoder-side Speaker Control for Text-to-Speech</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">Neural Codec</span>
+              <span class="reason-pill">On-Device / Edge</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-24094-50797b" data-compare-title="21Codec: Decoder-side Speaker Control for Text-to-Speech" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W45</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-37024-6ba99d.html">StreamSE: Neural Audio Codec-based Streaming Speech Enhancement for On-device Inference</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">Neural Codec</span>
+              <span class="reason-pill">On-Device / Edge</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-37024-6ba99d" data-compare-title="StreamSE: Neural Audio Codec-based Streaming Speech Enhancement for On-device Inference" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W51</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">55.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-12071-f5ea59.html">Beyond Mel-Spectrograms: Continuous Codec Latents as Acoustic Targets for Alignment-Free Flow-Matching TTS</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">Flow Matching</span>
+              <span class="reason-pill">Neural Codec</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-12071-f5ea59" data-compare-title="Beyond Mel-Spectrograms: Continuous Codec Latents as Acoustic Targets for Alignment-Free Flow-Matching TTS" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W48">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/arxiv-2611-20630-afd5ae.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W48</span>
+            <span class="pager-title">Progressive Layer-wise Supervision: Deep-to-Shallow Supervision Annealing for Efficient and Robust Speech Deepfake Detection</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2611-18330-2028ed.html">
+            <span class="pager-dir">Next in 2026-W48<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">Marimba: A System One Model for Speech</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W48.html">Issue 2026-W48</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">63.7</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 203.26,197.54 127.55,182.66 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Bài báo kết hợp hiệu quả các thành phần đã biết (ConvNeXt/ConvNeXt v2, alias-free SnakeBeta, factorized single-codebook VQ, MDCT vocoder) thành một codec miền mel 325 bps siêu nhẹ, mang tính tích hợp kỹ thuật khéo léo hơn là một paradigm hoàn toàn mới.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Thiết kế kiến trúc và xử lý tín hiệu chặt chẽ (AF-SnakeBeta với bộ lọc Kaiser sinc chống aliasing, VQ factorization đạt 100% utilization, MDCT vocoder nhẹ), cung cấp đầy đủ siêu tham số cùng ablation và phân tích kích thước codebook rõ ràng.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Thực nghiệm vững chắc với 5 baseline 325 bps (huấn luyện lại công bằng 3 baseline), đánh giá cả khách quan lẫn MOS trên AMT có khoảng tin cậy 95%, đo RTF GPU/CPU và ablation đầy đủ, chỉ thiếu đánh giá đa miền/WER/speaker similarity và mã nguồn mở.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Hồ sơ chi phí 19.67 M tham số, 1.93 G MACs và tốc độ 8.36× real-time trên CPU ở 325 bps rất có giá trị thực tiễn, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn/trọng số và chưa có bằng chứng triển khai hay adoption thực tế.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Nhóm tác giả từ USTC (Yang Ai, Zhen-Hua Ling) có uy tín cao với nhiều công trình neural spectral codec đã đăng tải (APCodec, MDCTCodec, FMelCodec), tuy bản hiện tại là arXiv preprint chưa qua bình duyệt và mới chỉ có trang demo.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Bài báo kết hợp hiệu quả các thành phần đã biết (ConvNeXt/ConvNeXt v2, alias-free SnakeBeta, factorized single-codebook VQ, MDCT vocoder) thành một codec miền mel 325 bps siêu nhẹ, mang tính tích hợp kỹ thuật khéo léo hơn là một paradigm hoàn toàn mới.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Nhóm tác giả từ USTC (Yang Ai, Zhen-Hua Ling) có uy tín cao với nhiều công trình neural spectral codec đã đăng tải (APCodec, MDCTCodec, FMelCodec), tuy bản hiện tại là arXiv preprint chưa qua bình duyệt và mới chỉ có trang demo.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thiết kế kiến trúc và xử lý tín hiệu chặt chẽ (AF-SnakeBeta với bộ lọc Kaiser sinc chống aliasing, VQ factorization đạt 100% utilization, MDCT vocoder nhẹ), cung cấp đầy đủ siêu tham số cùng ablation và phân tích kích thước codebook rõ ràng.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Hồ sơ chi phí 19.67 M tham số, 1.93 G MACs và tốc độ 8.36× real-time trên CPU ở 325 bps rất có giá trị thực tiễn, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn/trọng số và chưa có bằng chứng triển khai hay adoption thực tế.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thực nghiệm vững chắc với 5 baseline 325 bps (huấn luyện lại công bằng 3 baseline), đánh giá cả khách quan lẫn MOS trên AMT có khoảng tin cậy 95%, đo RTF GPU/CPU và ablation đầy đủ, chỉ thiếu đánh giá đa miền/WER/speaker similarity và mã nguồn mở.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Bitrate cực thấp 325 bps thuần acoustic</li><li>Siêu nhẹ 19.67 M tham số, 1.93 G MACs</li><li>Chạy 8.36× real-time trên CPU, 156.37× trên GPU</li><li>Vượt trội mọi baseline về chỉ số khách quan</li><li>Codebook utilization đạt 100% ở K=8192</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Chưa công bố mã nguồn và trọng số</li><li>Chỉ thử nghiệm trên LibriTTS 16 kHz tiếng Anh</li><li>Chưa đánh giá WER, speaker similarity và streaming</li><li>MOS trên test-other còn thua FocalCodec</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Hui-Peng Du, Yang Ai, Zhen-Hua Ling (NERC-SLIP, University of Science and Technology of China - USTC); arXiv preprint (<code>arXiv:2611.25569v1</code>), có trang demo âm thanh.</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

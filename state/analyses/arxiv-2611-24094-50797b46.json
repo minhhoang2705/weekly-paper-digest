@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2611.24094",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Kết hợp các kỹ thuật đã biết từ voice conversion (adversarial speaker probe, NANSY formant-shift, DiT conditioning) vào một discrete streaming codec 0.80 kbps dùng FSQ để xử lý bài toán speaker drift trong streaming TTS.",
+  "credibility": "Bản tiền ấn phẩm arXiv từ nhóm nghiên cứu đại học (LIACS, Leiden University), chưa qua bình duyệt nhưng trình bày minh bạch cả hạn chế về WER, MOS và việc dừng huấn luyện sớm.",
+  "technical": "Thiết kế hệ thống mạch lạc (FSQ entropy cao, chunk-causal Transformer + ISTFT, probe bất biến dịch formant, đo RTF ONNX), nhưng thiếu ablation giữa formant-shift và adversarial loss cũng như mô hình chưa hội tụ hoàn toàn.",
+  "impact": "Ý tưởng hữu ích cho streaming TTS và có benchmark tốc độ thực tế trên ONNX, nhưng bị giới hạn do chưa phát hành code/weights, chưa có demo/tích hợp TTS và WER/MOS còn kém các codec SOTA.",
+  "evidence": "Có đánh giá toàn diện gồm SMOS/MOS trên người thật, kiểm định thống kê (ANOVA, McNemar) và đối chiếu NeuCodec/WavTokenizer, nhưng thiếu đánh giá định lượng cho tính năng đổi giọng giữa luồng và thiếu nghiên cứu ablation."
+ },
+ "summary": {
+  "tldr": "**21Codec** là một streaming neural audio codec tốc độ 0.80 kbps (50 Hz) loại bỏ thông tin speaker identity khỏi chuỗi token rời rạc và cấp lại tại decoder thông qua external speaker embedding. Cơ chế này giải quyết hiện tượng speaker drift khi giải mã theo chunk ngắn trong streaming TTS và cho phép re-voicing hoặc đổi giọng giữa luồng mà không tăng bitrate, dù đánh đổi bằng sự gia tăng WER đáng kể.",
+  "problem": "Các neural codec hiện tại (như NeuCodec, WavTokenizer) mã hóa speaker identity ngay trong chuỗi token và để decoder suy luận từ ngữ cảnh toàn cục. Khi đưa vào hệ thống streaming TTS phải giải mã trên từng chunk ngắn, mỗi chunk suy luận lại speaker identity từ ngữ cảnh cục bộ, gây hiện tượng lệch giọng (speaker drift) ngay trong cùng một câu. Ngoài ra, trong controllable TTS, speaker identity và style control cạnh tranh dung lượng ở các lớp đầu nếu cùng tồn tại trong token stream.",
+  "method": "21Codec xử lý âm thanh 24 kHz mono với kiến trúc encoder phi nhân quả (non-causal) và decoder nhân quả theo chunk (chunk-causal): **Encoder & Quantizer**: Acoustic encoder dạng CNN (residual blocks + SnakeBeta) giảm mẫu 24 kHz xuống 50 Hz, sau đó ghép nối và hợp nhất với đầu ra semantic encoder từ **Wav2Vec2** đóng băng (qua bộ resample 16 kHz). Biểu diễn hợp nhất được lượng tử hóa bằng **FSQ** (8 chiều $\\times$ 4 mức, $\\log_2 4^8=16$ bits/frame, đạt 0.80 kbps) để tránh codebook collapse; đo trên 582 giờ LibriTTS cho thấy dùng hết 65,536 mã ẩn, entropy đạt 15.66/16 bits (97.9% mức tối đa) và total correlation giữa các chiều chỉ 0.18 bits. **Loại bỏ speaker identity**: Áp dụng hai cơ chế kết hợp: (1) Tăng cường dữ liệu **NANSY-style formant-shift** bẻ cong đường bao phổ theo trục tần số với hệ số ngẫu nhiên trong $[1.14, 1.33]$ nhưng giữ nguyên cấu trúc hài (F0, ngữ điệu); (2) Huấn luyện xen kẽ bộ phân loại speaker probe $\\phi$ (**ECAPA-TDNN-Lite**, chỉ dùng khi train) trên mã lượng tử hóa $q$ đóng băng bằng additive-angular-margin softmax với nhãn gốc để tạo tính bất biến với formant-shift. Codec encoder bị phạt bởi confusion loss không cần nhãn trên cosine logits không margin: $\\mathcal{L}_{\\text{conf}}=D_{\\text{KL}}(\\mathcal{U}\\parallel p_\\phi(s\\mid q))$. Hàm mất mát generator đầy đủ là $\\mathcal{L}_G=45\\mathcal{L}_{\\text{mel}}+\\mathcal{L}_{\\text{energy}}+3\\mathcal{L}_{\\text{adv}}+6\\mathcal{L}_{\\text{feat}}+\\lambda_{\\text{spk}}\\mathcal{L}_{\\text{conf}}$ với $\\lambda_{\\text{spk}}=1$. **Decoder**: Gồm Transformer backbone và ISTFT head (kiểu Vocos/ISTFTNet), dùng mask tự chú ý chỉ chặn các chunk tương lai và huấn luyện với kích thước chunk ngẫu nhiên (1, 4, 8, 16 frames). Speaker embedding trích xuất từ **ECAPA-TDNN** điều biến mọi frame qua cơ chế adaptive modulation kiểu **DiT**, giúp giữ ổn định giọng nói qua các chunk và đổi speaker giữa luồng.",
+  "setup": "**Baselines**: 21Codec (0.80 kbps), 21Codec-U (cùng kiến trúc, không điều kiện hóa speaker và không dùng adversarial/formant-shift), NeuCodec (0.80 kbps), WavTokenizer (0.90 kbps). **Dữ liệu**: Hỗn hợp 7 bộ dữ liệu gồm 9,907.36 giờ, 54 ngôn ngữ, 41,481 speakers (lấy mẫu theo trọng số cố định: In-house audiobooks .30, LibriTTS-R .18, Common Voice 23.0 .15, MLS .15, In-house acted dialogue .15, HUI .05, Expresso .02); lọc đoạn 4–30 s, chuẩn hóa EBU R128 (−22 LUFS). **Huấn luyện**: 4 GPU NVIDIA H100, 560k bước (dừng sau 5 ngày do ngân sách), lát cắt 6 s, effective batch size 128, AdamW (LR $4\\times 10^{-4}$ / $2\\times 10^{-4}$ / $1\\times 10^{-3}$), zclip. **Đánh giá**: EN-80 (80 unseen LibriTTS-R speakers), 5 ngôn ngữ cho SMOS (20 người) và drift test, MOS (22 người), ECAPA-TDNN cosine similarity, Whisper turbo WER/CER, DNSMOS, NISQA, RTF trên ONNX Runtime (i9-13900K, RTX 4090).",
+  "results": [
+   "**Khả năng re-voicing (EN-80)**: Giải mã token nguồn với embedding của unseen speaker khác đạt speaker similarity tới reference là `.763` (so với `.869` khi dùng câu khác cùng người nói), trong khi similarity tới nguồn giảm xuống `.283` (gần mức khác người nói thật là `.191`).",
+   "**Đánh giá chủ quan SMOS (20 người, 5 ngôn ngữ)**: Mẫu re-voiced đạt `3.58` [3.33, 3.83] (cùng ngôn ngữ) và `3.25` [2.99, 3.51] (chéo ngôn ngữ), tiệm cận cặp cùng người nói thật `3.89` [3.63, 4.15]; độ giống với nguồn giảm còn `2.05` và `1.38` (so với khác người nói `1.50`; ANOVA $F(1,19)=78.7, p<.001, \\eta_p^2=.81$).",
+   "**Giảm thông tin speaker trong token**: Top-1 accuracy của standalone speaker probe (41,481 lớp, mức ngẫu nhiên `0.002%`) giảm 30% tương đối từ `7.36%` (21Codec-U) xuống `5.14%` (21Codec), $p<10^{-7}$ (McNemar); trên tập held-out (n=355) giảm từ `15.8%` xuống `11.0%`.",
+   "**Streaming & ổn định giọng nói**: Giải mã chunk-causal khớp với non-causal xuống tới chunk 500 ms (25 frames: Spk. sim `.881` vs `.881`, WER/CER `.087/.051` vs `.104/.069`). Tại chunk 160 ms, RTF đạt `.129` trên CPU và `.035` trên GPU (độ trễ `16.8–20.6 ms` CPU, `5.3–5.5 ms` GPU). Khi giải mã không cache, 21Codec giữ vững giọng trong khi 21Codec-U, WavTokenizer và NeuCodec đều bị drift.",
+   "**Đánh đổi độ rõ lời & độ tự nhiên (EN-80)**: So với 21Codec-U, 21Codec tăng Sim. src từ `.818` lên `.903` nhưng tăng WER/CER từ `.047/.025` lên `.095/.052` (cao hơn nhiều so với NeuCodec `.027/.013` và WavTokenizer `.037/.019`). MOS (22 người) của 21Codec (`3.30`) tương đương 21Codec-U (`3.19`) nhưng xếp thứ 4, sau WavTokenizer (`3.98`) và âm thanh gốc (`3.92`)."
+  ],
+  "limitations": "Loại bỏ thông tin speaker khỏi token gây suy giảm độ rõ lời đáng kể: WER tăng gấp đôi so với bản không điều kiện (`.095` vs `.047`) và lên tới `.140` (`.158` khác giới) khi re-voicing; độ tự nhiên (MOS `3.30`) cũng kém WavTokenizer (`3.98`). Quá trình huấn luyện bị dừng sớm sau 5 ngày chưa hội tụ hoàn toàn. Tài liệu thiếu ablation tách bạch tác động của formant-shift và adversarial loss, chưa đánh giá định lượng tính năng đổi giọng giữa luồng hay tích hợp TTS thực tế, và mã nguồn mới ở mức hứa hẹn công bố.",
+  "takeaways": "Với các kỹ sư xây dựng streaming TTS dùng discrete codec, kết quả chỉ ra speaker drift là vấn đề biểu diễn ở token stream chứ không chỉ ở decoder: việc tách speaker identity sang nhánh điều kiện hóa tại decoder (kết hợp chunk-causal Transformer) giải quyết triệt để drift với chi phí tính toán thấp (RTF `.035` GPU). Tuy nhiên, cần giải quyết bài toán đánh đổi WER/MOS trước khi dùng thay thế các codec như NeuCodec hay WavTokenizer trong sản phẩm.",
+  "strengths": [
+   "Giải quyết speaker drift khi streaming không cần cache",
+   "Hiệu suất codebook FSQ gần tối đa (97.9% entropy) ",
+   "Độ trễ thực thi thấp trên CPU/GPU (ONNX) ",
+   "Đánh giá trung thực cả mặt đánh đổi WER/MOS"
+  ],
+  "weaknesses": [
+   "WER cao gấp 2–3.5 lần các baseline mạnh",
+   "MOS tụt hậu rõ rệt so với WavTokenizer",
+   "Huấn luyện dừng sớm chưa hội tụ, thiếu ablation",
+   "Chưa phát hành code/weights và chưa thử trên TTS"
+  ],
+  "context": "David Lindevelt, Suzan Verberne và Joost Broekens (LIACS, Leiden University, Hà Lan); bản tiền ấn phẩm arXiv:2611.24094v1 (18/11/2026), dự kiến công bố mã nguồn tại github.com/dcze4/21Codec."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}

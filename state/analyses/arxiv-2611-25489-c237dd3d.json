@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2611.25489",
+ "topic": "Voice Agent",
+ "promise": 3,
+ "scores": {
+  "novelty": 2,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Bài báo chủ yếu thực hiện nghiên cứu thực nghiệm và late fusion tiêu chuẩn (LR/GB) cho mô hình TurnTurk-GPT và bộ dữ liệu Real-TurnTurk đã công bố trước đó, không đề xuất kiến trúc hay thuật toán mới.",
+  "credibility": "Nghiên cứu từ nhóm R&D doanh nghiệp (Ata Technology Platforms) phát hành dưới dạng arXiv preprint chưa qua phản biện ngang hàng, nhưng phương pháp minh bạch, báo cáo trung thực sự suy giảm trên speaker-disjoint và dùng kiểm định bootstrap bài bản.",
+  "technical": "Thiết kế đánh giá chặt chẽ (recording/speaker-disjoint, calibration, mô phỏng độ trễ, thử nghiệm Whisper), song phần mô hình hóa đơn giản, thiếu đặc trưng âm học, chuẩn hóa hình ảnh toàn bản ghi và chưa đo độ trễ suy luận thực tế.",
+  "impact": "Cung cấp công thức triển khai gọn nhẹ cho voice agent tiếng Thổ Nhĩ Kỳ với mô hình và dữ liệu gốc đã mở trên Hugging Face, nhưng phạm vi hẹp, mức giảm độ trễ khiêm tốn (~0.09 s) và chưa có bằng chứng triển khai hay mã nguồn tái lập cho bài báo này.",
+  "evidence": "Có so sánh với baseline thực tế (LiveKit, zero-shot GPT-2), phân tích ablation pre-train tổng hợp và kiểm định paired cluster bootstrap, nhưng quy mô dữ liệu rất nhỏ (6 cuộc gọi, 1.94 giờ) và thiếu baseline audio liên tục (VAP) cũng như đánh giá streaming."
+ },
+ "summary": {
+  "tldr": "Nghiên cứu này đánh giá bài toán phát hiện kết thúc lượt nói (end-of-turn detection) cho voice agent tiếng Thổ Nhĩ Kỳ tại đúng thời điểm bắt đầu khoảng lặng (silence onset) trên 1.211 điểm quyết định của tập Real-TurnTurk. Kết quả cho thấy mô hình TurnTurk-GPT (124M) được fine-tune cho điểm AP và calibration tốt hơn baseline zero-shot cùng LiveKit đa ngôn ngữ, giảm độ trễ phản hồi ~0.09 s và đạt hiệu quả cao nhất khi kết hợp với 4 đặc trưng thời gian từ VAD.",
+  "problem": "Các voice agent dùng ngưỡng im lặng cố định (silence timeout) luôn gặp đánh đổi: ngưỡng ngắn gây ngắt lời khi người dùng ngập ngừng giữa câu, còn ngưỡng dài làm trễ mọi phản hồi. Dù đa số mô hình turn-taking được đánh giá ở từng từ hoặc từng khung hình, quyết định thực tế của agent lại diễn ra tại thời điểm bắt đầu im lặng (silence onset) để phân biệt kết thúc lượt (turn end) với khoảng dừng nội bộ (turn-internal pause). Với tiếng Thổ Nhĩ Kỳ—ngôn ngữ chắp dính (agglutinative) và động từ đứng cuối (verb-final)—dấu hiệu hoàn tất câu tập trung ở hậu tố từ cuối, trong khi tài nguyên hội thoại nói còn hạn chế và TurnTurk-GPT trước đây mới chỉ được kiểm thử trên văn bản chuẩn ở mức từ.",
+  "method": "Hệ thống đưa ra quyết định nhân quả (chỉ dùng thông tin trước thời điểm $t$ khi bắt đầu im lặng) bằng cách kết hợp 3 nguồn tín hiệu qua late fusion. **(1) Text scorers:** TurnTurk-GPT mở rộng Turkish GPT-2 (124M tham số) với 1 turn-shift token và 2 speaker token, pre-train trên hội thoại tổng hợp Syn-TurnTurk rồi fine-tune trên Real-TurnTurk theo mục tiêu causal language modelling (input viết thường, không dấu câu; điểm số là xác suất turn-shift token sau từ cuối, lấy trung bình qua 3 seed). Hai baseline là Zero-shot LM (cùng GPT-2 không fine-tune, dùng xác suất ký tự xuống dòng) và LiveKit turn detector đa ngôn ngữ (v0.4.1-intl). **(2) Timing features (4 đặc trưng từ VAD của riêng người đang nói tại $t$):** thời lượng đoạn nói gần nhất, tổng thời gian giữ lượt trong lượt hiện tại, số đoạn nói trong lượt và thời gian kể từ lần cuối đối phương giữ lượt. **(3) Visual features (19 đặc trưng từ 9 tín hiệu MediaPipe của người nói):** hướng nhìn ngang, head yaw/pitch, độ mở miệng/hàm, chớp mắt, nhìn xuống, cười và nhướn mày trong; mỗi tín hiệu được chuẩn hóa z-normalisation theo từng người trên toàn bản ghi, sau đó tính trung bình trong $[t-1,t]$, độ thay đổi trong 0.25 s cuối và độ biến thiên chuyển động đầu. **(4) Late fusion & chính sách phản hồi:** Ghép logit điểm văn bản với đặc trưng thời gian/hình ảnh bằng Logistic Regression (LR) và Gradient Boosting (GB, độ sâu 3, 200 vòng lặp). Trong mô phỏng độ trễ, sau $X\\in\\{0.1,\\dots,0.6\\}$ s im lặng agent truy vấn mô hình và phản hồi ngay nếu vượt ngưỡng, ngược lại chờ tối đa $Y\\in[0.3,3]$ s; agent ngắt lời tại khoảng dừng dài $d$ nếu ($d>X$ và vượt ngưỡng) hoặc $d>Y$.",
+  "setup": "Đánh giá trên tập con công khai của **Real-TurnTurk** gồm 6 cuộc gọi video song thoại tự nhiên giữa 6 người nói tiếng Thổ Nhĩ Kỳ (tổng 1.94 giờ, kênh âm thanh tách biệt, Silero VAD và MediaPipe Face Landmarker trên lưới 62.5 ms), tạo ra 578 lượt nói, 15.522 từ và 1.211 silence onsets (578 turn ends, 633 turn-internal pauses có trung vị 0.50 s, 297 pause > 0.5 s; random AP = 0.477). Thử nghiệm ASR dùng **Whisper large-v3** (WER = 19.4%, cho 664 turn ends, 546 pauses, 15.008 từ). So sánh TurnTurk-GPT với Zero-shot LM, LiveKit detector và mô hình chỉ train trên dữ liệu thật, trên hai chế độ chia fold: **recording-disjoint** và **speaker-disjoint**. Thước đo gồm AP, AUC, Brier score, Log-loss, ECE và Mean $p$, kèm khoảng tin cậy 95% từ 2.000 mẫu paired cluster bootstrap theo 6 bản ghi (1.000 mẫu cho mô phỏng độ trễ). Chi phí tính toán và độ trễ suy luận thực tế: Không được nêu trong tài liệu.",
+  "results": [
+   "**Text-only tại 1.211 silence onsets (random AP = 0.477):** Trên recording-disjoint, TurnTurk-GPT đạt AP 0.625 [0.551, 0.667] (AUC 0.638), vượt có ý nghĩa Zero-shot LM (AP 0.590, $\\Delta\\text{AP}=-0.035^*$) và LiveKit (AP 0.530, $\\Delta\\text{AP}=-0.095^*$). Trên speaker-disjoint, TurnTurk-GPT đạt AP 0.579 (AUC 0.594), vẫn vượt LiveKit ($\\Delta\\text{AP}=-0.049^*$) nhưng không khác biệt có ý nghĩa so với Zero-shot LM (0.590).",
+   "**Calibration trên 15.522 từ (tỷ lệ turn-end thực tế 0.037):** TurnTurk-GPT recording-disjoint đạt Brier score thấp nhất 0.0346 (ECE 0.019, Mean $p$ = 0.028), tốt hơn Zero-shot LM (0.0352*) và LiveKit (0.0488*, Mean $p$ = 0.079 cao gấp ~2 lần thực tế). Bỏ pre-train tổng hợp (chỉ train dữ liệu thật) khiến Mean $p$ sụp về 0.000 và Log-loss tăng lên 0.553.",
+   "**Đánh đổi độ trễ – ngắt lời (latency simulation):** Với ngưỡng cố định, giữ tỷ lệ ngắt lời $\\le 10\\%$ cần trễ 1.38 s. Thêm TurnTurk-GPT (recording-disjoint) giảm độ trễ trung bình 0.097 s, 0.089 s và 0.094 s tại các mức ngắt lời 10%, 15% và 20%; vượt LiveKit 0.074 s (15%) và 0.054 s (20%), vượt Zero-shot 0.040 s (20%). Trên speaker-disjoint, TurnTurk-GPT cũng cho độ trễ ngắn nhất: 1.29 s, 1.06 s và 0.87 s.",
+   "**Late fusion (Table 3):** Riêng 4 đặc trưng timing đạt AP 0.644 (LR) / 0.652 (GB) trên recording-disjoint và 0.622 / 0.615 trên speaker-disjoint. Ghép Timing + TurnTurk-GPT tăng AP có ý nghĩa thêm 0.029 (LR: 0.673) và 0.030 (GB: 0.682) trên recording-disjoint, đạt cao nhất với GB trên speaker-disjoint (0.630). Thêm đặc trưng khuôn mặt (Timing + visual + text) nâng GB recording-disjoint lên 0.698 (TurnTurk-GPT) và 0.700 (LiveKit), nhưng không cải thiện trên speaker-disjoint (0.631 LR / 0.613 GB).",
+   "**Bản chép tự động Whisper large-v3 (WER 19.4%):** Ở mức toàn bộ từ (recording-disjoint), lỗi ASR làm AUC của TurnTurk-GPT giảm 0.035 (từ 0.783 xuống 0.748) nhưng AP giữ nguyên 0.148*, vẫn vượt Zero-shot LM (0.136, $+0.012$ AP [0.004, 0.030]). Tại silence onsets (random AP = 0.549), TurnTurk-GPT đạt AP 0.748 so với Zero-shot 0.736 và LiveKit 0.688 (vượt LiveKit 0.060 có ý nghĩa)."
+  ],
+  "limitations": "Tập dữ liệu rất nhỏ (chỉ 6 cuộc gọi, 6 người nói, 1.94 giờ), dẫn đến lợi thế của fine-tuning và đặc trưng khuôn mặt suy giảm rõ rệt trên người nói chưa từng thấy (speaker-disjoint). Nghiên cứu chưa khai thác đặc trưng âm học/ngữ điệu (prosody, intonation) hay so sánh với mô hình audio liên tục như Voice Activity Projection (VAP). Ngoài ra, chuẩn hóa z-normalisation cho đặc trưng hình ảnh được tính trên toàn bộ bản ghi nên chưa thuần túy online, và thí nghiệm ASR chỉ chạy Whisper ngoại tuyến chứ chưa kiểm thử streaming ASR hay tương tác thời gian thực.",
+  "takeaways": "Với kỹ sư xây dựng voice agent tiếng Thổ Nhĩ Kỳ (hoặc ngôn ngữ ít tài nguyên), cấu hình thực dụng nhất là giữ silence timeout làm fallback, cập nhật điểm từ một LM nhân quả nhỏ đã pre-train trên hội thoại tổng hợp (giúp xác suất được calibrate tốt cho ngưỡng cố định) và kết hợp thêm 4 đặc trưng thời gian miễn phí từ VAD tại thời điểm silence onset. Không nên vội phụ thuộc vào đặc trưng khuôn mặt khi triển khai cho người dùng mới, đồng thời nên cân nhắc cá nhân hóa (adaptation) theo người dùng vì lợi ích fine-tuning lớn nhất khi có dữ liệu của chính người nói.",
+  "strengths": [
+   "Đánh giá sát thực tế tại silence onset",
+   "Phân tích kỹ calibration và độ trễ–ngắt lời",
+   "Kiểm định thống kê chặt bằng cluster bootstrap",
+   "Có thực nghiệm với ASR Whisper thực tế",
+   "Chỉ dùng tín hiệu nhân quả của người nói"
+  ],
+  "weaknesses": [
+   "Tập dữ liệu quá nhỏ (6 người, 1.94 giờ).",
+   "Lợi thế fine-tuning giảm mạnh trên unseen speakers",
+   "Thiếu đặc trưng âm học và baseline VAP",
+   "Chưa kiểm thử streaming ASR và độ trễ suy luận"
+  ],
+  "context": "Ahmet Tuğrul Bayrak, Fatma Nur Korkmaz, Mustafa Sertaç Türkel và Nur Yağmur Tuncer (Data Science and Innovation, Ata Technology Platforms, Istanbul, Turkey); bản tiền ấn phẩm arXiv (2026) mở rộng đánh giá cho mô hình TurnTurk-GPT và tập Real-TurnTurk đã công bố trên Hugging Face."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W48"
+}
