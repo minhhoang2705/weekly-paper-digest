@@ -91,7 +91,7 @@ def fetch(ctx: SourceContext) -> list[Item]:
             page = data.get("next_page")
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
         # ValueError: body is not JSON or a date is malformed; the rest: an unexpected response shape.
-        if page == 1:
+        if fetched == 0:  # no page succeeded yet, so there is nothing to keep
             raise
         raise PartialFailure(items, [f"{type(exc).__name__} tại trang {page}"]) from exc
     return items
