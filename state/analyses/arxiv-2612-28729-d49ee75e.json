@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.28729",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Kế thừa khung nhịp 80 ms/EPAD của Moshi, đồng bộ text của SyncLLM và pipeline tổng hợp của Sun et al., nhưng có đóng góp thiết kế mới gọn gàng ở factored head đóng băng LM head, huấn luyện hai vai self-play và registry 397 ca kèm collisions.",
+  "credibility": "Báo cáo kỹ thuật độc lập trên arXiv chưa qua bình duyệt và không nêu tổ chức nghiên cứu, nhưng được bù đắp bởi việc công bố đầy đủ trọng số, script suy luận, dữ liệu và phân tích lỗi trung thực.",
+  "technical": "Thiết kế kiến trúc sắc sảo (factored type/vocab head, bảng embedding riêng $U$, luật EPAD) và quy trình tạo dữ liệu rất chặt chẽ (đo timing từ Switchboard-1, ép tính nhân quả, kiểm định đa tầng bằng TTS/ASR/forced alignment).",
+  "impact": "Phát hành mở trọng số (Apache 2.0), mã suy luận và hai bộ dữ liệu timeline/frame (CC BY 4.0) tương thích trực tiếp với nhịp 12.5 Hz để cộng đồng xây dựng hệ thống full-duplex S2S, dù chưa có tín hiệu áp dụng thực tế hay tích hợp audio.",
+  "evidence": "Toàn bộ thực nghiệm chỉ dừng ở đánh giá tổng hợp (teacher-forcing, opener probe và self-play) so với một bản ablation nội bộ, thiếu đánh giá con người, thiếu baseline ngoài và chưa đo lường việc bảo toàn tri thức của LLM gốc."
+ },
+ "summary": {
+  "tldr": "**Duplex-Qwen3-4B** là mô hình ngôn ngữ full-duplex xây dựng trên `Qwen3-4B-Instruct-2507`, vận hành theo nhịp khung 80 ms (12.5 Hz) để vừa nghe vừa nói đồng thời ở mức text. Mô hình tách biệt quyết định *khi nào nói* và *nói gì* bằng factored output head giữ đóng băng LM head gốc, được huấn luyện hai vai trên 65.8 h hội thoại tổng hợp để làm lõi (backbone) mở cho hệ thống speech-to-speech full-duplex.",
+  "problem": "Các trợ lý giọng nói turn-based (VAD-ASR-LLM-TTS) không thể hành động khi người dùng đang nói nên thiếu các hành vi hội thoại tự nhiên như ngắt lời, backchannel (\"mm-hmm\"), chờ qua khoảng lặng chưa dứt câu hay dàn xếp nói chồng. Các mô hình full-duplex gần đây (như Moshi, dGSLM, LSLM) mô hình hóa trực tiếp audio, gộp chung hai bài toán khó là *when to speak* (turn-taking) và *how to sound* (acoustics/prosody). Báo cáo tách riêng bài toán timing ở mức token để tận dụng tri thức của instruction-tuned LLM và kiểm thử khép kín qua self-play.",
+  "method": "Kiến trúc chia hội thoại thành các khung 80 ms (12.5 Hz, khớp Mimi codec của Moshi). Tại mỗi khung $t$, mô hình đọc 1 token $x_t$ từ người nói kia (xuất hiện sau khi từ kết thúc cộng trễ 40–200 ms, khung rỗng dùng `user_pad`) và xuất 1 token $y_t \\in \\{\\text{PAD},\\text{EPAD}\\} \\cup \\mathcal{V}$ ($|\\mathcal{V}|=151,936$). Đầu vào cộng hai kênh embedding: $\\mathbf{e}_t = U[x_t] + A[y_{t-1}]$, với $A[y]=E[y]$ nếu $y \\in \\mathcal{V}$ ($E$ đóng băng), $A[y]=\\mathbf{s}_y$ cho $\\{\\text{PAD},\\text{EPAD},\\text{START}\\}$, còn $U$ là bản sao trainable của $E$ (389.0 M tham số) để phân biệt vai và làm cổng nối speech encoder sau này. Ở đầu ra, **factored output head** tách từ hidden state $\\mathbf{h}_t$ một `type head` tuyến tính $\\boldsymbol{\\pi}_t = \\text{softmax}(W\\mathbf{h}_t + \\mathbf{b})$ dự đoán PAD/EPAD/WORD và giữ LM head gốc đóng băng (chỉ tính trên word frames, tránh 86% khung im lặng làm hỏng LM head): $P(y_t=w)=\\pi_t^{\\text{WORD}}\\cdot\\text{softmax}(E\\mathbf{h}_t)_w$. Hàm mất mát là NLL trung bình theo khung: $\\mathcal{L}=\\frac{1}{T}\\sum_{t=1}^{T}[-\\log\\pi_t^{\\tau(y_t)}-\\mathbf{1}[y_t\\in\\mathcal{V}]\\log\\text{softmax}(E\\mathbf{h}_t)_{y_t}]$. Luật `EPAD` (như Moshi) báo trước 1 khung (80 ms) trước từ sau khoảng lặng; khi suy luận, timing sample ở temperature 1 còn từ chọn greedy (temperature 0). Tổng cộng 521 M tham số (13% base 4.0 B) được huấn luyện (LoRA $r=64, \\alpha=128$ ở 7 projections: 132.1 M, $U$: 389.0 M, các vector/head mới: ~18 K). Pipeline dữ liệu gồm registry 397 ca turn-taking (25 họ, 23 twists), viết kịch bản bằng Claude Haiku 5.5, duyệt bằng code + GPT-6.1 Terra, đọc bằng `Qwen3-TTS-12Hz-1.7B-Base` (clone giọng LibriSpeech), kiểm tra bằng `Qwen3-ASR-1.7B` và căn chỉnh từ bằng `Qwen3-ForcedAligner-0.6B` (xóa audio sau alignment). Phân phối timing người dùng lấy từ Switchboard-1 (258 h), ép luật nhân quả \"only the past\", bỏ dấu câu ở 50.5% câu user, thêm 1,000 synthetic collisions và xuất cả 2 vai (kèm opener line ở 85% ca mở đầu rõ) để 1 checkpoint chạy self-play.",
+  "setup": "**Dữ liệu**: `duplex-conversations` gồm 4,237 hội thoại tiếng Anh (65.8 h, median 48.8 s, 1,787 barge-ins, 1,941 backchannels) + 1,000 synthetic collisions (bắt đầu lệch $\\le 0.24$ s, median overlap 0.56 s); xuất ra `duplex-frames` gồm 10,456 bản ghi hai vai (train 10,247 / val 209 từ 88 scripts; 80.6 h assistant / 80.7 h user). **Huấn luyện**: 2 epochs (790 steps), batch 26 hội thoại (2×13), tối đa 3,000 frames (240 s), LR LoRA $10^{-4}$, thành phần mới $3\\times 10^{-4}$, $U$ $2\\times 10^{-5}$, weight decay 0, mất $\\approx 48$ phút trên 1×H200. **Đánh giá & Baseline**: So với Step 0 và một bản ablation huấn luyện trên 3,313 hội thoại không có opener lines và collisions; đo bằng teacher-forcing (Loss, Content ppl, Word-piece acc., EPAD/PAD/Word recall), opener probe (88 prompt assistant, 87 prompt user với 8 s im lặng) và self-play (80 hội thoại held-out, 2 phút/lượt, trễ 160 ms). Không có đánh giá con người hay benchmark speech.",
+  "results": [
+   "**Teacher-forcing validation (209 bản ghi)**: Loss giảm từ 1.190 (Step 0) xuống **0.384** (assistant 0.348, user 0.420); Content perplexity giảm từ 33.0 xuống **4.30** (assistant 3.84, user 4.74); Word-piece acc. đạt **62.8%** (vs 40.7% ở Step 0); PAD acc. **97.4%**, Word-frame recall **94.9%**, EPAD recall **43.8%** (51.8% assistant, 37.4% user).",
+   "**Opener probe — lệnh `speak first` (nói trong 1 s đầu)**: Duplex-Qwen3-4B đạt **100%** ở vai assistant (88 prompts, median từ đầu 0.24 s) và **98.9%** ở vai user (87 prompts, median 0.24 s), vượt xa bản ablation chỉ đạt **27.3%** (median 2.24 s) và **66.7%** (median 0.32 s).",
+   "**Opener probe — lệnh `wait` (nói trong 1 s đầu)**: Duplex-Qwen3-4B đạt **0%** ở cả hai vai (chỉ nói muộn với median 4.80 s ở assistant và 3.52 s ở user), trong khi bản ablation vẫn nói sớm ở **23.9%** (assistant) và **60.9%** (user), chỉ tuân thủ 49/80 mở đầu held-out.",
+   "**Self-play openings (80 hội thoại held-out)**: Khi cả hai bản sao nhận opener line, **80/80** mở đầu đúng lệnh và chỉ có 1 va chạm. Khi không có opener line, xảy ra 14 va chạm, trong đó **12/14** dàn xếp về một người nói và **9/14** dùng câu nhường lời (spoken backoff) với median overlap **0.48 s** (gần mức 0.56 s của dữ liệu train).",
+   "**Hành vi backoff (~70 phút self-play)**: Ghi nhận 60 câu backoff (36 trong vòng 3 s sau overlap, 14 đáp lại backoff gồm 13 trong một politeness loop, 7 có nguyên nhân rõ khác, chỉ 3 không rõ nguyên nhân); ~14% overlap dẫn tới backoff (vs 1–3% trong dữ liệu train), còn bản ablation nói **0** câu backoff trong 10 phút self-play với 53 overlap."
+  ],
+  "limitations": "Dữ liệu hoàn toàn tổng hợp (kịch bản LLM, giọng TTS clone từ sách đọc LibriSpeech) nên thiếu tự nhiên so với hội thoại thật. Đánh giá chỉ dựa trên prompt held-out và self-play cùng checkpoint, không có human evaluation, không có baseline ngoài và chưa chạy benchmark speech (như Full-Duplex-Bench). Chưa kiểm thử tri thức và instruction-following tổng quát sau khi gắn LoRA. Do chỉ nhận từ hoàn chỉnh (+ trễ 40–200 ms), mô hình mù prosody/hơi thở và không phản ứng được với âm tiết đầu. Còn các lỗi hành vi: không dừng sau lời chào tạm biệt, vòng lặp lịch sự (30 s ở 1/14 self-play dài), rối từ khi chồng lời, khái quát quá mức luật \"no tools\", chỉ hỗ trợ tiếng Anh, 1 cỡ 4B, 1 seed và tối đa 4 phút.",
+  "takeaways": "Công trình cho thấy bài toán turn-taking full-duplex có thể giải quyết gọn nhẹ ở mức text (~48 phút trên 1×H200) bằng factored head giữ nguyên LM head đóng băng. Nhịp 80 ms (12.5 Hz), cổng $U[x_t]$ và stream đầu ra kiểu EPAD cho phép kỹ sư ghép ngay streaming ASR/TTS (cascade) hoặc gắn speech encoder vào $U$ và audio decoder phía sau (native S2S). Trọng số Apache 2.0 cùng hai bộ dữ liệu timeline/frame CC BY 4.0 là nền tảng mở thiết thực để tái tổng hợp audio hai kênh hoặc mở rộng dữ liệu qua self-play.",
+  "strengths": [
+   "Factored head giữ đóng băng LM head gọn nhẹ",
+   "Pipeline dữ liệu 397 ca chặt chẽ, ép luật nhân quả",
+   "Một checkpoint đóng hai vai, kiểm thử self-play",
+   "Mở trọng số Apache 2.0 và hai dataset CC BY 4.0",
+   "Phân tích lỗi hành vi minh bạch, trung thực"
+  ],
+  "weaknesses": [
+   "Đánh giá hoàn toàn tổng hợp, thiếu human eval",
+   "Không so sánh baseline ngoài hay benchmark speech",
+   "Chưa kiểm thử tri thức LLM sau khi fine-tune",
+   "Chỉ xử lý text hoàn chỉnh, mù prosody"
+  ],
+  "context": "Aradhye Agarwal (không nêu đơn vị/lab); báo cáo kỹ thuật trên arXiv (arXiv:2612.28729v1, 17/12/2026), phát hành trọng số và dữ liệu trên Hugging Face Hub."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

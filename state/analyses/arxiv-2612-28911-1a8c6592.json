@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.28911",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 5,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Tuy xây dựng theo mô hình cascade từ các thành phần có sẵn, bài báo mang lại thiết kế hệ thống mới mẻ khi đồng bộ hóa speculative drafting, write commitment, ACP delegation, bộ nhớ 5 kênh CPU với Offline Dreaming và TTS huấn luyện bằng GRPO dưới một epoch-safe controller duy nhất.",
+  "credibility": "Tài liệu là preprint báo cáo kỹ thuật trên arXiv chưa qua bình duyệt và không công bố cơ quan chủ quản của nhóm tác giả, nhưng có độ minh bạch cao kèm mã nguồn công khai, trọng số trên Hugging Face và quy trình kiểm chứng chi tiết.",
+  "technical": "Độ sâu kỹ thuật và thiết kế hệ thống xuất sắc, giải quyết bài bản từ điều phối luồng âm thanh 4 hướng, bảo mật quyền ACP dùng một lần, truy xuất SQLite RRF dưới 30 ms, GRPO 6 phần thưởng với SwitchableLoraLinear đến xác minh lượng tử hóa FP8/NVFP4.",
+  "impact": "Việc phát hành mã nguồn mở Apache-2.0 cho runtime, hỗ trợ nhiều cấu hình GPU và đạt kết quả dẫn đầu trên hàng loạt chuẩn full-duplex/agent tạo giá trị ứng dụng cao, dù trọng số TTS/VoxTurn còn hạn chế phi thương mại và chưa có dữ liệu phổ cập thực tế.",
+  "evidence": "Hệ thống thực nghiệm rất toàn diện trên hơn 15 bộ chuẩn với 36 đối thủ và nhiều ablation tách biệt, chỉ bị trừ điểm vì FDB chính tắt memory/ACP, kết quả $\\tau$-Voice v1 mới chạy 1 trial và thông số GPU tiêu dùng là ngoại suy từ B300."
+ },
+ "summary": {
+  "tldr": "Project Alicization giới thiệu ALICE, một runtime tác nhân giọng nói full-duplex dạng mô-đun kết hợp xử lý ngắt lời dưới 1 giây với suy luận sâu, gọi tool an toàn, bộ nhớ dài hạn trên CPU và TTS đa ngôn ngữ giàu cảm xúc. ALICE tách biệt bước chuẩn bị phỏng đoán (speculative drafting) khỏi cam kết phát/ghi (commitment), đạt điểm số hàng đầu trên Full-Duplex-Bench v1–v3, LoCoMo10 (zero-LLM) và mở mã nguồn runtime theo giấy phép Apache-2.0.",
+  "problem": "Các tác nhân giọng nói full-duplex phải đồng thời xử lý ngắt lời dưới 1 giây, phân biệt backchannel/tiếng ồn nền và thực thi suy luận hoặc tool call kéo dài nhiều giây. Các mô hình end-to-end nhỏ gọn (như Moshi, PersonaPlex) mở lời rất nhanh (0.17–0.27 s) nhưng yếu về suy luận và công cụ (chỉ đạt 4.4–19.1% trên Big-Bench Audio). Ngược lại, các pipeline cascade thông thường giữ được năng lực LLM nhưng dễ bị treo phát lại khi gọi tool, cắt ngang ngập ngừng do timer im lặng cố định và thực thi sai lệnh khi người dùng sửa ý giữa chừng.",
+  "method": "ALICE vận hành như một kiến trúc modular cascade điều phối bởi **epoch-indexed turn-state controller** duy nhất nhằm đồng bộ hóa phát lại, lịch sử hội thoại, tool writes và background agents. **1) Full-duplex speech core:** Client stream PCM 16 kHz (gói 80 ms) chạy song song Silero VAD chống trôi (kết hợp streaming ASR word cues), bộ phát hiện lượt **VoxTurn** (fallback Smart Turn), **Qwen3-ASR-1.7B** và **EarFix** (sửa thực thể bằng lexicon + LLM cục bộ). Sau 200 ms im lặng, hệ thống bắt đầu speculative drafting (**Qwen3.8-27B** cục bộ hoặc hot-swap **DeepSeek API**) và streaming TTS, nhưng giữ khung âm thanh đầu trong pre-buffer 400 ms và hoãn mọi lệnh ghi. Bộ theo dõi chồng lấn dùng zero-shot target-speaker embedding phân loại 4 trạng thái (barge-in, backchannel, aside/noise, hesitation); khi bị ngắt lời, tăng epoch để hủy bản nháp và giữ lại mệnh đề đã có `playback.ack`. **2) Spoken agent & perception:** Tool gate áp dụng 4 mức (`pure`, `eager`, `read_only`, `write` chờ tối đa 4.0 s). Bộ giải `think` nội bộ (tối đa 8 bước, chỉ dùng calculator và calendar) được kích hoạt trong 250 ms và hủy tức thì khi barge-in. Tác vụ dài được ủy thác bất đồng bộ qua **ACP v1** (JSON-RPC 2.0) cho **Claude Code** hoặc **Codex** với cơ chế cấp quyền dùng một lần (`allow_once`/`reject_once`). Nhánh offline **ALICE-Omni** ghép **Qwen3-Omni-30B-A3B-Instruct** để bổ sung mô tả âm học. **3) ALICE Memory:** Lưu sổ cái SQLite append-only theo từng người dùng với Dual-Gate Ingestion, Role Vaults, Priority Pinning và Forget Tombstones. Tầng **Fast** hợp nhất 5 kênh CPU (lexical, multilingual E5, temporal, phonetic, entity graph) bằng RRF không cần gọi LLM (26.5 ms p50); tầng **Deep** thêm $\\le 2$ LLM planning calls; **Offline Dreaming** ($\\le 4$ LLM calls/ngày) tự nhường khi có giọng nói trực tiếp. **4) ALICE TTS:** Dùng nền **Fish Audio S2-Pro** kèm ~336 MB adapter/ngôn ngữ (JA/ZH/EN) và Style Tagger tách rời. Huấn luyện 2 giai đoạn: Stage 1 supervised LoRA (255 MB trên ~100 giờ JA và 35–40 giờ ZH/EN) và Stage 2 huấn luyện adapter 81 MB cho slow transformer bằng **GRPO** với 6 phần thưởng (EmoRuler, BEATs, Qwen3-ASR, WavLM-Large, UTMOS, timing). Phục vụ qua `SwitchableLoraLinear` (FP32 LoRA trên BF16 base, chuyển codec encoder sang CPU) giảm 73.2% VRAM TTS.",
+  "setup": "Thử nghiệm chạy trên máy chủ **NVIDIA B300** (ALICE-Live giữ cố định speech stack) và 1 luồng CPU **Intel Xeon 6776P** (ALICE Memory Fast), đồng thời ngoại suy cấu hình cho 7 mức GPU từ 1×24 GB (3090/4090) đến 2×80 GB. Đánh giá trên các chuẩn: **Full-Duplex-Bench (FDB v1–v3)**, **JA-119**, **Big-Bench Audio (BBA v1.1)**, **$\\tau$-Voice v1** (278 tác vụ, DeepSeek API), **AudioMC**, **MMAU/MMAR/MMSU/MMAU-Pro**, **LoCoMo10** (GPT-4o-mini, GPT-4.1-mini), **LongMemEval-S**, **ProactiveBench**, **ENPMR-Bench**, **CharacterEval**, **ESC-Eval ZH**, **CPsyCounE**, **CV3-Eval** và **Seed-TTS-Eval**. Đối chiếu với 36 hệ thống voice agent (GPT-Realtime, GPT-Live-1, MOSS-Live, Gemini 4 Live, Sophon-Realtime v2, TML-Interaction-Small, Moshi, PersonaPlex), các hệ thống memory (HybridMem, Nemori, LightMem, Mem0, EverMemOS) và TTS (stock Fish Audio S2-Pro, Drama 3, Irodori-TTS v4-Large, IndexTTS-2.5). Mã nguồn runtime phát hành theo Apache-2.0 trên GitHub; trọng số TTS và VoxTurn dùng giấy phép nghiên cứu phi thương mại trên Hugging Face.",
+  "results": [
+   "**Full-Duplex & Voice Agent:** ALICE-Live đạt điểm cao nhất được báo cáo trên FDB v1.5 interruption response (**90.5%** vs. 89.0% GPT-Live-1), FDB v3 tool pass@1 (**72.0%** vs. 68.0% TML-Interaction-Small), và FDB v2 live dialogue (**4.212/5** vs. 4.082 GPT-Realtime trên judge `gemini-2.5-flash`; 4.717 trên `gemini-3.8-flash`), với độ trễ first audio **0.589 s** p50 (0.595 s p90). Bật thinking đạt **96.4%** trên BBA; dùng DeepSeek API đạt **83.4%** macro average trên 278 tác vụ $\\tau$-Voice v1 (1 trial, vs. 75.0% Gemini 4 Live).",
+   "**Auditory Perception (ALICE-Omni, offline):** Bổ sung nhánh Qwen3-Omni-30B-A3B-Instruct nâng điểm trung bình MMAU/MMAR/MMSU lên **74.3%** (+8.8 pp so với 65.5% của ALICE-Live), nâng MMAU-Pro từ 50.0% lên **64.4%** (+14.4 pp) và đạt **52.2%** trên AudioMC (vs. 46.5% ALICE-Live, 22.8% Higgs Realtime 1.5).",
+   "**Long-Term Memory (LoCoMo10):** ALICE Memory Fast (0 LLM call, **26.5 ms** p50 CPU) dẫn đầu nhóm zero-LLM mã nguồn mở với **77.08%** (GPT-4o-mini) và **81.23%** (GPT-4.1-mini) so với 74.40% và 79.40% của Nemori, dùng 2.5–2.8k token (ít hơn 8.5–9.5× so với 23.7k Full-Context). Trên kho 50k lượt, độ trễ là 19.2 ms p50; đạt 0/128 rò rỉ cross-persona và 8/8 cách ly ảo giác.",
+   "**Proactive Companionship:** Trong thử nghiệm live BF16 theo cặp, vượt qua **40/40 (100.0%)** ca proactive (vs. 45.0% ở bản ablation) với 0/20 xâm nhập giả; tổng tỷ lệ đạt 5 track tăng **+13.3 pp** (dev, p=0.0118) và **+16.7 pp** (holdout, p=0.0063); phát hiện 44/44 ca khủng hoảng (8.3% FP).",
+   "**Expressive TTS (JA/ZH/EN):** ALICE TTS tăng độ chính xác `emotion2vec+` từ 5.0–17.9% (stock Fish Audio S2-Pro) lên **68.1–82.1%**, nâng cảm xúc tự nhiên CV3-Eval thêm **+12.7 pp** (ZH) và **+8.7 pp** (EN), giữ untagged speaker similarity lệch trong ngưỡng 0.005 so với stock, đạt TTFA **84 ms** (RTF 0.28) trên B300.",
+   "**Quantization & Serving:** Tối ưu hóa không mất mát hạ VRAM BF16 từ 124.7 xuống **115.4 GiB**; lượng tử hóa FP8 + unified BF16+FP32 LoRA TTS giảm còn **58.2 GiB** (-53.3%); NVFP4 đưa worker 27B xuống **26.8 GiB** với tốc độ **150.6 tokens/s** (+59.5% so với BF16) và đạt 95.3% trên BBA."
+  ],
+  "limitations": "Các lượt chạy FDB chính tắt memory, persona, `think` và ACP; điểm 83.4% trên $\\tau$-Voice v1 chỉ đo trên một trial duy nhất dùng DeepSeek API. ALICE-Omni chỉ hoạt động offline và bị tụt BBA sau TTS từ 98.4% xuống 92.2% do `whisper-1` nhận diện sai các câu trả lời ngắn. Bảng sizing GPU tiêu dùng được ngoại suy từ B300 thay vì đo trực tiếp. Gắn thẻ cảm xúc làm giảm WavLM speaker similarity ở ZH (0.751 xuống 0.560) và EN (0.636 xuống 0.432), còn chế độ proactive làm tăng tỷ lệ ngắt giả (FIR) trên ProactiveBench từ 18.5% lên 29.5%.",
+  "takeaways": "ALICE chứng minh kiến trúc modular cascade kết hợp epoch-safe controller, speculative drafting và turn-gated tools có thể đạt chất lượng tương tác full-duplex ngang ngửa hoặc vượt các hệ thống độc quyền trong khi bảo toàn trọn vẹn năng lực suy luận và gọi công cụ. Bản thiết kế bộ nhớ CPU <30 ms, giao thức ủy thác ACP an toàn và tối ưu hóa FP8/NVFP4 cung cấp nền tảng thực chiến có thể triển khai ngay cho các kỹ sư xây dựng voice agent sản phẩm.",
+  "strengths": [
+   "Kiến trúc epoch-safe tách biệt drafting và commitment",
+   "Đạt đỉnh trên FDB v1.5, v2, v3 và LoCoMo10",
+   "Bộ nhớ CPU 26.5 ms không cần gọi LLM",
+   "TTS 3 ngôn ngữ GRPO kiểm soát cảm xúc mạnh",
+   "Mở mã nguồn Apache-2.0 và tối ưu FP8/NVFP4"
+  ],
+  "weaknesses": [
+   "FDB chính tắt memory, persona, think và ACP",
+   "Trọng số TTS và VoxTurn giới hạn phi thương mại",
+   "ALICE-Omni chạy offline, kích thước GPU chỉ ngoại suy",
+   "Thẻ cảm xúc làm giảm speaker similarity ZH/EN"
+  ],
+  "context": "Project Alicization Team (Xiangxiang Ji, Chang Zeng, Xuan Shi, Junqing Ma, Chuanbo Hua, Xuehao Yang, Jun Liu, Xiaolong Lin; không nêu đơn vị trực thuộc); báo cáo kỹ thuật trên arXiv (12/2026) kèm mã nguồn mở GitHub và trọng số trên Hugging Face."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

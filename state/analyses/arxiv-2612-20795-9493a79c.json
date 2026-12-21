@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.20795",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Mô hình kế thừa mạnh khung ARDM, codec, trọng số khởi tạo tỉa và CFG distillation từ CuteTTS, với đóng góp mới chính là cơ chế Stop-Aware GROW RL để giảm lỗi chèn đuôi và dừng trễ.",
+  "credibility": "Đây là technical report preprint từ HojoAI Team chưa qua phản biện ngang hàng, nhưng có công bố mã nguồn chính thức, trọng số Hugging Face và đánh giá các baseline công khai minh bạch.",
+  "technical": "Quy trình kỹ thuật toàn diện và chặt chẽ từ codec liên tục 12.5 Hz, huấn luyện đồng thời AR-DiT, Stop-Aware RL, chưng cất 1 bước đến triển khai ONNX CPU, dù còn thiếu một số siêu tham số huấn luyện và chi tiết pruning.",
+  "impact": "Việc mở mã nguồn và trọng số kèm hiệu năng streaming real-time trên CPU (latency 105.1 ms, RTF 0.71) và độ trễ 11.9 ms trên GPU mang lại giá trị ứng dụng cao cho triển khai TTS trên thiết bị biên.",
+  "evidence": "Báo cáo có số liệu khách quan tốt trên 4 tập benchmark cùng phép đo latency/RTF trên GPU và CPU, nhưng thiếu hoàn toàn đánh giá chủ quan MOS, thiếu ablation cho Stop-Aware RL và ghi 80M thay vì tổng 157M (LM+DiT) trong bảng so sánh chính."
+ },
+ "summary": {
+  "tldr": "Hojo-TTS-Light V2 là mô hình zero-shot streaming TTS song ngữ Anh-Trung nhỏ gọn dựa trên khung Autoregressive Diffusion Model (ARDM) hoạt động trực tiếp trên continuous VAE latents ở 12.5 Hz. Kết hợp Stop-Aware GROW RL và CFG-guided distillation xuống 1 bước (NFE=1), mô hình đạt WER/CER dẫn đầu nhóm voice-cloning nhẹ (1.85% Seed-EN, 1.19% Seed-ZH) cùng độ trễ 11.9 ms trên RTX 4090 và chạy real-time trên CPU (RTF 0.71).",
+  "problem": "Các hệ thống AR TTS truyền thống dựa trên discrete speech tokens (RVQ, FSQ) bị mất chi tiết âm học do lượng tử hóa và tách rời tối ưu giữa LLM và waveform decoder vì bước lấy mẫu rời rạc chặn gradient. Ngược lại, AR trên continuous features dễ bị exposure bias và trôi biểu diễn tích lũy (cumulative drift). Ngoài ra, các mô hình nhẹ còn thường gặp lỗi chèn âm ở cuối câu (tail insertion) và dừng trễ do năng lực stop head hạn chế.",
+  "method": "Hệ thống gồm 4 thành phần chính: (1) **Frozen Acoustic Codec (Audio-VAE)** kiến trúc DAC (downsampling 3, 5, 8, 16) nén waveform 24 kHz thành continuous latents 64 chiều ở 12.5 Hz, lấy trực tiếp posterior mean $\\mu$ thay vì sampling để ổn định, huấn luyện bằng $\\mathcal{L}_{\\text{codec}}=\\lambda_{\\text{mel}}\\mathcal{L}_{\\text{mel}}+\\lambda_{\\text{adv}}\\mathcal{L}_{\\text{adv}}+\\lambda_{\\text{feat}}\\mathcal{L}_{\\text{feat}}+\\lambda_{\\text{sim}}\\mathcal{L}_{\\text{sim}}+\\lambda_{\\text{sem}}\\mathcal{L}_{\\text{sem}}$ (dùng feature trung gian của Whisper); (2) **Frozen ECAPA Speaker Encoder** trích vector 256 chiều làm speaker token cho LM và điều kiện AdaLN-Zero cho DiT; (3) **Causal LM Backbone** (86.5M params, 7 layers, hidden 1024) tỉa (pruned) từ Qwen3-0.6B khởi tạo bằng trọng số CuteTTS, đi kèm linear stop head 1024 chiều; (4) **Flow-Matching DiT Head** (70.5M params, 4 layers, hidden 1024) dự đoán velocity field theo $h_i$, speaker embedding $s$, frame trước $p_{i-1}$ và timestep $t$. LM và DiT được huấn luyện đồng thời với $\\mathcal{L}_{\\text{total}}=\\lambda_{\\text{LM}}\\mathcal{L}_{\\text{stop}}+\\lambda_{\\text{FM}}\\mathcal{L}_{\\text{FM}}$. Sau SFT, **Stop-Aware GROW RL** tạo $G$ rollout, kết hợp reward chuẩn hóa theo nhóm về WER/CER, speaker similarity và phạt dừng sai $R_{\\text{end}}^{(k)}=-\\lambda_{\\text{ins}}p_{\\text{ins}}^{(k)}-\\lambda_{\\text{miss}}p_{\\text{miss}}^{(k)}-\\lambda_{\\text{over}}p_{\\text{over}}^{(k)}$ (chèn đuôi, bỏ sót do dừng sớm, dư thời lượng) vào hàm mất mát flow-matching có điều chuẩn tham chiếu $\\beta_{\\text{W2}}\\|v_{\\theta,j}^{(k)}-v_{\\theta_{\\text{ref}},j}^{(k)}\\|^2$. Cuối cùng, **CFG-Guided Distillation** chưng cất teacher 10 bước (CFG 1.0) xuống student 1–4 bước (CFG 2.0) bằng cách khớp vận tốc trung bình trên $[t,t+\\Delta t]$ với quỹ đạo tích phân của guided teacher velocity.",
+  "setup": "Toàn bộ huấn luyện chỉ dùng dữ liệu công khai: ~47k giờ đa ngôn ngữ (LEMAS, HiFiTTS-2, LibriTTS-R, FLEUR-R) cho codec; ~131k giờ song ngữ Anh-Trung (Emilia, MLS, LibriTTS-R) cho TTS pre-training; ~25,000 giờ lọc theo WER và speaker similarity cho SFT. Optimizer AdamW ($\\text{lr}=5\\times 10^{-5}$, $\\beta_1=0.9$, $\\beta_2=0.95$, weight decay 0.01, grad clip 1.0, warmup 1%). Đánh giá trên LibriSpeech-PC (LS-PC), Seed-EN, Seed-ZH, Seed-Hard; đo WER/CER bằng Whisper-large-v3 (Seed-EN), Faster-Whisper-large-v3 (LS-PC), Paraformer-zh (Seed-ZH/Hard); đo SIM bằng cosine similarity của WavLM-based ECAPA-TDNN. So sánh với M5-TTS, Pocket TTS, MOSS-TTS-Nano, Audio8-TTS-0.1B, CuteTTS, Kokoro-TTS, F5-TTS, ZipVoice. Benchmark tốc độ (NFE=1) trên RTX 4090 (PyTorch) và Intel Xeon Platinum 8352V 2.10 GHz (ONNX Runtime, 4 threads). Tài nguyên compute huấn luyện: Không được nêu trong tài liệu.",
+  "results": [
+   "**Tiến triển qua các giai đoạn (Pre-training -> SFT -> Stop-Aware RL):** Seed-EN A-WER giảm 4.52% -> 2.25% -> 1.85% (SIM tăng 0.677 -> 0.684 -> 0.711); Seed-ZH A-CER giảm 1.94% -> 1.65% -> 1.19% (SIM tăng 0.716 -> 0.736 -> 0.754); LS-PC A-WER cải thiện 2.31% -> 2.32% -> 1.99% (SIM 0.684 -> 0.689 -> 0.724).",
+   "**Zero-shot Voice Cloning (Table 3):** Đạt WER/CER thấp nhất nhóm voice-cloning trên cả 4 tập: LS-PC 1.96% (vs Audio8-TTS 2.02%, CuteTTS 2.34%), Seed-EN 1.85% (vs Pocket TTS 1.86%, CuteTTS 2.36%), Seed-ZH 1.19% (vs Audio8-TTS 1.21%, CuteTTS 1.49%), Seed-Hard 14.67% (vs Audio8-TTS 15.27%, CuteTTS 17.00%). Tuy nhiên vẫn kém Kokoro-TTS (custom voice) trên Seed-Hard (6.33%).",
+   "**Speaker Similarity (Table 3):** Đứng thứ 2 toàn bảng (LS-PC 0.724, Seed-EN 0.711, Seed-ZH 0.754, Seed-Hard 0.722), chỉ sau CuteTTS lớn hơn (200M params; SIM 0.787 / 0.767 / 0.781 / 0.741).",
+   "**CFG-Guided Distillation (Table 4):** Student 1 bước (NFE=1) giữ vững độ rõ tiếng so với teacher 10 bước (Seed-EN A-WER 1.86% vs 1.85%; Seed-ZH A-CER 1.13% vs 1.19%), nhưng SIM giảm nhẹ từ 0.711 xuống 0.688 (EN) và từ 0.754 xuống 0.725 (ZH).",
+   "**Hiệu năng suy luận (NFE=1, Table 5):** Trên RTX 4090 đạt mean first-audio latency 11.9 ms (P50 11.8 ms, P95 12.3 ms) và RTF 0.032, vượt trội CuteTTS-distill (37.6 ms, RTF 0.109), Pocket TTS (51.0 ms, RTF 0.125) và F5-TTS (628.2 ms, RTF 0.122). Trên CPU Intel Xeon (ONNX Runtime) đạt 105.1 ms latency và RTF 0.71."
+  ],
+  "limitations": "Tác giả thừa nhận chất lượng bị chặn trên bởi năng lực biểu diễn của pre-trained codec đóng băng, có thể gặp khó khăn với câu quá dài hoặc ngữ điệu biến thiên mạnh, và hiện chỉ hỗ trợ tiếng Trung và tiếng Anh. Ngoài ra, báo cáo thiếu đánh giá chủ quan của con người (MOS/SMOS), không có ablation tách riêng phần Stop-Aware khỏi GROW RL gốc, và bỏ qua chi tiết siêu tham số RL cũng như chi phí compute huấn luyện.",
+  "takeaways": "Kỹ sư TTS có thể áp dụng pipeline chỉ dùng dữ liệu công khai (ARDM 12.5 Hz + Stop-Aware RL + 1-step CFG distillation + ONNX Runtime) để triển khai streaming voice cloning real-time ngay trên CPU mà không cần GPU rời. Việc phạt tường minh lỗi chèn đuôi, dừng sớm và dư thời lượng trong RL là kỹ thuật thiết thực giúp ổn định stop predictor cho các mô hình AR nhỏ gọn, dù cần cân nhắc đánh đổi nhẹ về speaker similarity khi chưng cất xuống 1 bước.",
+  "strengths": [
+   "Hiệu năng WER/CER dẫn đầu nhóm nhẹ",
+   "Chạy streaming real-time trên CPU (ONNX)",
+   "Huấn luyện hoàn toàn bằng dữ liệu công khai",
+   "Mã nguồn và trọng số mở trên GitHub/HF"
+  ],
+  "weaknesses": [
+   "Thiếu đánh giá chủ quan MOS từ người nghe",
+   "Chưa có ablation tách riêng Stop-Aware RL",
+   "Cách báo cáo tham số (80M vs 157M) dễ gây nhầm",
+   "Phụ thuộc lớn vào kiến trúc và weights CuteTTS"
+  ],
+  "context": "HojoAI Team (Feipeng Wang, Wanli Sun, Mingjie Jin, Haihai Ren, Guohui Cui, Dan Su); technical report trên arXiv (13/12/2026) kèm mã nguồn GitHub và model trên Hugging Face."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

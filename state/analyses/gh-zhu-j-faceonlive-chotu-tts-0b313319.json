@@ -1,0 +1,49 @@
+{
+ "id": "gh:zhu-j-faceonlive/chotu-tts",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 4,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Bản thân mô hình Chotu-TTS v0.3 với kích thước 0.99 MB và phoneme-level streaming tích hợp FFT vocoder rất ấn tượng, nhưng repo này là bản đóng gói lại trọng số gốc chưa chỉnh sửa của KingNish và không đề xuất thuật toán mới.",
+  "credibility": "Repo công khai đầy đủ trọng số ONNX/PyTorch dưới giấy phép Apache-2.0, có live demo chạy trực tiếp trên trình duyệt và ghi rõ tác giả gốc KingNish, nhưng không có bài báo peer-reviewed hay tài liệu kỹ thuật chi tiết về huấn luyện.",
+  "technical": "Kỹ thuật triển khai gọn nhẹ và thực dụng (1 file ONNX opset 17 chứa cả vocoder, 9 state tensors, lượng tử hóa INT8, OpenAI server và WebAssembly worker), nhưng tài liệu không tiết lộ kiến trúc mạng chi tiết, hàm mục tiêu hay công thức huấn luyện.",
+  "impact": "Có mã nguồn và trọng số Apache-2.0 công khai, live demo offline trên trình duyệt cùng 114 GitHub stars; kích thước dưới 1 MB và độ trễ ~5 ms mang lại giá trị ứng dụng cao cho LLM voice agent, web và edge dù mới chỉ hỗ trợ tiếng Anh.",
+  "evidence": "Chỉ đưa ra điểm UTMOS tự động (4.01–4.46) từ `model/config.json` và benchmark tốc độ trên một CPU desktop cho một câu 6.8 giây; thiếu WER, human MOS, ablation và không đo lại chất lượng so với các baseline."
+ },
+ "summary": {
+  "tldr": "Chotu-TTS (v0.3) là mô hình neural TTS tiếng Anh siêu nhỏ gọn kích thước chỉ 0.99 MB (đã gồm vocoder) trong một file ONNX duy nhất, chạy hoàn toàn offline trên 1 nhân CPU với tốc độ ~100x real time và độ trễ âm thanh đầu tiên ~5 ms. Repo này đóng gói trọng số gốc của KingNish kèm Python wrapper, OpenAI-compatible server, WebAssembly demo trên trình duyệt và 6 hướng dẫn tích hợp cho LLM voice agent và thiết bị edge.",
+  "problem": "Các hệ thống TTS mã nguồn mở phổ biến (như Kokoro-82M ~92 MB, Piper ~63 MB/giọng hay F5-TTS ~1.35 GB) có kích thước lớn và thường phải chờ trọn câu mới bắt đầu phát âm thanh, gây độ trễ cao cho LLM voice agent và khó nhúng vào trình duyệt, ứng dụng di động hoặc firmware. Chotu-TTS giải quyết bài toán tổng hợp giọng nói độ trễ cực thấp, kích thước dưới 1 MB, chạy offline hoàn toàn trên CPU mà không cần GPU hay API từ xa.",
+  "method": "Chotu-TTS v0.3 là mô hình neural TTS khoảng ~0.8M tham số được đóng gói hoàn chỉnh (bao gồm cả vocoder) trong một file ONNX duy nhất (opset 17). Điểm khác biệt cốt lõi so với các hệ thống TTS cấp độ câu là cơ chế **phoneme-level duplex streaming**: thay vì chờ hết câu, mô hình chỉ cần khoảng 8 phonemes lookahead (tương đương 1–2 từ) để bắt đầu xuất âm thanh trong khi văn bản đầu vào vẫn đang tiếp tục được stream từ LLM. Quy trình suy luận gồm 4 bước: (1) chuyển văn bản sang phonemes cục bộ trên thiết bị (bản Python tải mô hình phát âm tiếng Anh 13 MB ở lần chạy đầu; bản WebAssembly dùng `espeak-ng`), (2) đưa từng nhóm nhỏ phonemes kèm lookahead vào **streaming encoder**, (3) xử lý qua **voice-conditioned decoder** kết hợp vector giọng nói kích thước 896-byte (hỗ trợ trộn nhiều giọng bằng trọng số từ điển), và (4) tái tạo trực tiếp dạng sóng 24 kHz float32 mono qua **built-in FFT vocoder** nằm ngay trong cùng file ONNX. Để đảm bảo âm thanh liên tục không bị ngắt quãng giữa các lần gọi, mô hình duy trì **9 state tensors** nhỏ truyền xuyên suốt các bước streaming. Repo cung cấp 4 phiên bản trọng số: `chotu_tts_v0_3_int8_all.onnx` (0.99 MB, lượng tử hóa toàn bộ INT8), `chotu_tts_v0_3_int8_mm.onnx` (1.25 MB, chỉ lượng tử hóa các lớp MatMul), `chotu_tts_v0_3_fp32.onnx` (3.69 MB) và checkpoint PyTorch gốc `chotu_tts_v0_3.pt` (4.40 MB). Chi tiết kiến trúc nội bộ, hàm mất mát, dữ liệu và quy trình huấn luyện: Không được nêu trong tài liệu.",
+  "setup": "**Yêu cầu & triển khai:** Python 3.10+, không cần PyTorch, GPU hay API key; chỉ cần ONNX Runtime (chạy được trên Python, C++, Rust, Swift, Kotlin, Go và WebAssembly trên trình duyệt). Repo cung cấp wrapper đơn file `chotu_tts.py`, server FastAPI tương thích endpoint `POST /v1/audio/speech` của OpenAI, client JS + WebAssembly worker cho trình duyệt và live demo trên Hugging Face Spaces. **Ngôn ngữ & giọng nói:** Chỉ hỗ trợ tiếng Anh (giọng US và UK) với 8 giọng dựng sẵn (6 giọng US, 2 giọng UK; 4 nam, 4 nữ). **Đo lường:** Benchmark tốc độ đo trên CPU Intel Core i7-12700T (1 thread, ONNX Runtime 1.32) với câu dài 6.8 giây; chất lượng báo cáo bằng điểm UTMOS (thang 1–5) lấy từ `model/config.json`. Bảng so sánh với KittenTTS-nano, Piper VITS, Kokoro-82M và F5-TTS lấy từ bản phát hành gốc, không đo lại.",
+  "results": [
+   "Kích thước & tốc độ bản mặc định (`chotu_tts_v0_3_int8_all.onnx`): 0.99 MB (~0.8M tham số), đạt 98x real time trên 1 thread Intel Core i7-12700T (ONNX Runtime 1.32, câu 6.8 giây); độ trễ chunk âm thanh đầu tiên 4–5 ms sau lần gọi đầu tiên.",
+   "Các biến thể độ chính xác khác trên cùng cấu hình: `chotu_tts_v0_3_int8_mm.onnx` (1.25 MB) đạt 93x real time; `chotu_tts_v0_3_fp32.onnx` (3.69 MB) đạt 74x real time; checkpoint gốc `chotu_tts_v0_3.pt` nặng 4.40 MB.",
+   "Điểm tự nhiên tự động UTMOS (thang 1–5, từ `model/config.json`) cho 8 giọng đầu ra thô: cao nhất là `af_heart` (4.46) và `am_fenrir` (4.46), tiếp theo là `am_adam` (4.45), `am_michael` (4.44), `af_bella` (4.38), `bm_lewis` (4.33), `bf_emma` (4.30), thấp nhất là `af_nicole` (4.01).",
+   "So sánh kích thước triển khai & khả năng streaming (số liệu từ bản phát hành gốc): Chotu-TTS v0.3 (0.99 MB, ~0.8M params, phoneme-level streaming) nhỏ hơn nhiều so với KittenTTS-nano v0.8 (~24 MB, ~15M params, chunk/sentence), Piper VITS medium (~63 MB/giọng, ~15–30M params, sentence), Kokoro-82M ONNX (~92 MB, 82M params, sentence) và F5-TTS v1 Base (~1.35 GB, ~335M params, chunked)."
+  ],
+  "limitations": "Mô hình chỉ hỗ trợ tiếng Anh (US/UK) với 8 giọng cố định, không hỗ trợ voice cloning trong v0.3 và không có đầu vào điều khiển tốc độ hay cao độ. Do dung lượng rất nhỏ (~0.8M tham số), mô hình đôi khi phát âm sai tên hiếm và kém biểu cảm hơn các mô hình lớn. Hiệu năng mới chỉ được benchmark trên CPU desktop (i7-12700T) và desktop Chromium; tốc độ trên điện thoại và WebAssembly dự kiến thấp hơn. Ngoài ra, browser worker nhúng `espeak-ng` (GPL-3.0-or-later), tạo lưu ý pháp lý thương mại dù mô hình và mã nguồn chính theo Apache-2.0. Không có đánh giá WER, human MOS hay số liệu huấn luyện.",
+  "takeaways": "Đối với kỹ sư xây dựng LLM voice agent, trợ lý offline trên trình duyệt hoặc thiết bị edge bị giới hạn RAM/băng thông, Chotu-TTS v0.3 là lựa chọn rất đáng thử nghiệm nhờ gói trọn mô hình + vocoder trong 0.99 MB ONNX opset 17, độ trễ đầu tiên 4–5 ms và khả năng stream trực tiếp từ token LLM. Repo cung cấp sẵn hợp đồng tensor ONNX, server chuẩn OpenAI và WebAssembly worker giúp rút ngắn đáng kể thời gian tích hợp vào sản phẩm thực tế, nhưng cần kiểm tra kỹ giấy phép `espeak-ng` khi triển khai web thương mại.",
+  "strengths": [
+   "Kích thước siêu nhỏ 0.99 MB kèm vocoder",
+   "Phoneme-level streaming độ trễ đầu tiên 4–5 ms",
+   "Tốc độ ~98x real time trên một nhân CPU",
+   "Đóng gói đa nền tảng, Apache-2.0, có demo"
+  ],
+  "weaknesses": [
+   "Chỉ hỗ trợ tiếng Anh, không voice cloning",
+   "Thiếu đánh giá WER, human MOS và ablation",
+   "Không công bố chi tiết kiến trúc và huấn luyện",
+   "Browser worker dùng espeak-ng giấy phép GPL-3.0"
+  ],
+  "context": "Mô hình Chotu-TTS v0.3 do KingNish tạo ra; kho mã nguồn này do zhu-j-faceonlive đóng gói (Apache-2.0) kèm Python wrapper, OpenAI-compatible server, WebAssembly demo và 6 hướng dẫn tích hợp (114 GitHub stars)."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

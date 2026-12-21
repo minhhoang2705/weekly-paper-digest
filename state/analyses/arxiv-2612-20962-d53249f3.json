@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.20962",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 2,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Tích hợp kỹ thuật 4 phương thức cho di sản Chữ Nôm trong một checkpoint cùng tối ưu phân rã 2D Kronecker cho Triton TurboQuant trên mô hình lai là đóng góp đáng ghi nhận nhưng chưa tạo ra mô hình nền tảng mới.",
+  "credibility": "Báo cáo là preprint của nhà nghiên cứu độc lập chưa qua bình duyệt, dựa trên các mô hình nền và benchmark tự công bố ít phổ biến, dù tác giả minh bạch lỗi và đính kèm liên kết HF/GitHub/Zenodo.",
+  "technical": "Quy trình huấn luyện 3 giai đoạn (mở rộng từ vựng, prosody F0, `<think>` distillation) và thiết kế kernel Triton $\\le 5$ KB SRAM khá cụ thể, nhưng nhánh Audio-In ASR chưa hoạt động ổn định (WER >120%).",
+  "impact": "Phát hành đầy đủ trọng số BF16/GGUF cho miền Chữ Nôm ít tài nguyên và kernel TurboQuant hữu ích cho mô hình lai, song giấy phép phi thương mại, lỗi ASR v1.0 và chưa có tín hiệu áp dụng giới hạn tầm ảnh hưởng.",
+  "evidence": "Tập kiểm thử rất nhỏ (100 mẫu, 4–12 WAV, $N=24$), thiếu so sánh với các baseline SOTA độc lập (PhoWhisper, VieNeu-TTS, NomNaOCR), không có ablation hay đánh giá MOS từ con người."
+ },
+ "summary": {
+  "tldr": "QVăn-30B (~29B tham số) là mô hình đa phương thức mở tích hợp ASR (PhoWhisper-large), OCR mộc bản dọc, dịch Chữ Nôm ↔ Quốc ngữ và TTS 48 kHz (VieNeu-TTS-v3-Turbo) trong một checkpoint duy nhất. Báo cáo đề xuất kernel 2D Kronecker Fused Triton TurboQuant nén KV cache 5.172× cho kiến trúc lai linear/full-attention, đồng thời công khai lỗi ASR zero-shot v1.0 do padding 30 s.",
+  "problem": "Di sản Chữ Nôm (Hán-Nôm) chưa được các foundation model hỗ trợ tốt: chữ hiếm CJK Extension B–F bị phân mảnh thành nhiều byte UTF-8, ảnh scan mộc bản dọc làm giảm chất lượng OCR chuẩn, còn ASR, TTS và ngữ văn tiếng Việt bị tách thành các pipeline rời rạc. Về hệ thống, cài đặt Triton TurboQuant gốc cho ma trận Hadamard lớn vượt giới hạn 232 KB shared memory của GPU Hopper và chưa bảo toàn trạng thái SSM/linear-attention.",
+  "method": "**Kiến trúc hợp nhất (1 checkpoint: 52 GB BF16, 15–27 GB GGUF, 889 MB `mmproj-bf16.gguf`)**: (1) Backbone `Qwen3.8-27B` (48 lớp Linear Gated-DeltaNet + 16 lớp Full-Attention) mở rộng từ vựng từ 253,952 lên 260,096 token (+6,144 chữ Nôm CJK Ext A–F và 6 structural tag như `<|nom_script|>`, `<|nom_ocr_vertical|>`, `<|audio_start|>`, `<|tone_strict|>`); (2) **Audio-In**: encoder `vinai/PhoWhisper-large` (merge LoRA ở Stage 1) nối `SwiGLUAudioProjector` (1280→5120, stride-2 Conv1d + SwiGLU, 85 MB); (3) **Woodblock Vision**: ViT 27 lớp độ phân giải động tinh chỉnh trên `NomNaOCR`, `Han_Nom_Dataset` và ảnh render font mở (`NomNaTong`, `Minh Nguyen`, `Gothic Nguyen`); (4) **48 kHz Speech-Out**: `ProsodyHiddenProjector` (5120→768, 35 MB) gióng hàng bằng 6-tone F0 và voiced BCE loss trên 140 h speech, điều khiển `VieNeu-TTS-v3-Turbo`. **2D Kronecker Fused Triton TurboQuant**: Tận dụng phân rã $H_{R\\cdot C}=H_R\\otimes H_C$, chuyển $v\\in\\mathbb{R}^{RC}$ thành $M\\in\\mathbb{R}^{R\\times C}$ để tính $\\text{vec}(H_R(MH_C))$ qua Tensor-Core `tl.dot` với $\\le 5$ KB SRAM ($H_{128}=H_{16}\\otimes H_8$ pad $16\\times 16$; $H_{256}=H_{16}\\otimes H_{16}$; $H_{512}=H_{32}\\otimes H_{16}$), kết hợp FWHT + Lloyd-Max + 1-bit QJL; `TurboQuantDynamicCache` chỉ nén KV của lớp full-attention và giữ nguyên trạng thái `LinearAttentionLayer`/SSM. **Huấn luyện 3 giai đoạn**: Stage 1 (1,200 bước, 1×H100) gióng hàng embedding mới, `SwiGLUAudioProjector` và LoRA `PhoWhisper` (loss 1.3639). Offline distillation sinh 12,000 chuỗi `<think>` kiểm định Unicode từ `Qwen4-35B-A3B-FP8` (4,231 dòng) và `Qwen3.5-122B-A10B-FP8` (7,769 dòng; 90.9% đạt verifier) cùng 6,000 dòng self-replay. Stage 2 DDP SFT (4,000 bước, 2×H100, 6.65 h, 73.3 GiB/GPU) dùng LoRA $r=64$ trên cả 64 lớp với 7 nhóm dữ liệu (loss 0.6068, ema 0.8368). Stage 3 (2,000 bước, 1×H100, ~31 phút) huấn luyện `ProsodyHiddenProjector` trên 140 h speech (loss 2.1892→0.24, `f0_loss` 5.83→0.48).",
+  "setup": "**Hạ tầng**: Huấn luyện trên 1 node Brev 2×NVIDIA H100 NVL 94GB (1 TiB RAM, 500 GiB RAMDisk); đánh giá trên H100 NVL (co-host 2 mô hình qua vLLM cho bài kiểm tra multi-agent, `seed=20261210`, $T=0.0$). **Tập đánh giá held-out (zero-leakage)**: độ phân mảnh trên 500 dòng (1,202 chữ Nôm); ASR zero-shot trên `ViMD` và `FLEURS` (mỗi tập 100 mẫu); OCR trên `NomNaOCR` val (100 mẫu); dịch Nôm↔Quốc ngữ trên `nom_parallel_eval` (100 mẫu); TTS trên 4 minimal-pair WAV và 12 hội thoại 48 kHz; Red-Team trên 45 ca empty-system-prompt; kiểm định A/B multi-agent ($N=24$, 72 lượt) giữa `QVăn-30B` và `VME-LTF-Large-1.1`. **Chỉ số**: WER, CER, Char Acc, Exact Match, PhoWhisper RT-WER/CER, SNR (dB), TTFT, tok/s, tỷ lệ nén KV, SymPy Exact, Sycophancy. **Phát hành**: CC-BY-NC-SA-4.0 (phi thương mại), kèm BF16 và GGUF (Q4_K_M 16 GB, IQ4_XS 15 GB, Q8_0 27 GB).",
+  "results": [
+   "**Từ vựng, OCR & Dịch Nôm (Table 1)**: Giảm token fertility Chữ Nôm 1.177× (1.118→0.950 tok/char); đạt 88.32% Char Acc (16.83% CER) trên `NomNaOCR` val; đạt 16.56% CER (29.76% WER) ở Nôm→Quốc ngữ (`enable_thinking=False`) và 31.0% Exact line match (33.34% CER) ở Quốc ngữ→Nôm (không đối chiếu baseline ngoài).",
+   "**48 kHz TTS & Zero-Shot ASR (Table 1, Sec. 4.3)**: Trên 12 file hội thoại 48 kHz, TTS đạt trung bình 37.64 dB SNR và 3.49% PhoWhisper round-trip CER (0.0% CER ở A3–A5); trên 4 minimal-pair WAV đạt 27.01% RT-WER. Trái lại, Audio-In ASR zero-shot thất bại nặng với WER 148.30% (`ViMD`) và 121.72% (`FLEURS`).",
+   "**Fused Triton TurboQuant trên H100 NVL (Table 2)**: Trên `QVăn-30B` ($D=256$, 16 Full / 48 Lin.), kernel tăng tốc 4.51×–4.54×, nén KV 5.172×, tăng tốc độ E2E từ 10.75 lên 16.31 tok/s (1.52×) với độ lệch $\\le 1$ ULP BF16 ($\\max|\\Delta|\\le 0.01562$, cosine 0.968–0.973, 0 CJK leak).",
+   "**Guardrail & Multi-Agent A/B (Table 1, 3)**: Đạt 95.56% (43/45) Red-Team empty-system-prompt (100% sovereignty, 100% identity, 90% injection). Ghép `QVăn-30B` giúp `VME-LTF-Large-1.1` tăng Nôm→Quốc ngữ từ 25.33% lên 82.68% (+57.35 pp), nhưng `QVăn-30B` đơn lẻ đạt 87.09% cùng 100.00% (6/6) Cross-Correction và 0.00% Sycophancy.",
+   "**Lan truyền lỗi & Độ trễ (Table 3)**: Ở Group B (STEM SymPy Exact), `VME-LTF-Large-1.1` đơn lẻ đạt 83.33% (5/6) nhưng giảm còn 50.00% (3/6) khi dùng tóm tắt Audio-In từ `QVăn-30B`. TTFT / độ trễ phiên trung bình của `QVăn-30B` là 1325.7 ms / 60.75 s so với 46.0 ms / 7.19 s của `VME-LTF-1.1`."
+  ],
+  "limitations": "Audio-In ASR zero-shot hỏng nặng ở v1.0 (WER >120%) do zero-padding 30 s của Whisper gây ảo giác qua `SwiGLUAudioProjector`, kéo tụt độ chính xác STEM khi truyền sang agent khác. Tập đánh giá nhỏ (100 mẫu OCR/dịch, 4–12 WAV, $N=24$), thiếu baseline SOTA ngoài (PhoWhisper/VieNeu-TTS/NomNaOCR gốc), thiếu nghiên cứu ablation và không có đánh giá MOS từ người nghe. Còn tồn tại lỗi tách từ láy trong `<think>`, rò rỉ Telex (`\"owr nafnh\"`) và rớt chữ CJK Ext-B khi chuyển tiếp sang mô hình dùng tokenizer Mistral.",
+  "takeaways": "Phân rã 2D Kronecker cho Triton TurboQuant ($\\le 5$ KB SRAM, chỉ nén KV của lớp full-attention) là kỹ thuật tối ưu thực dụng cho các LLM lai Gated-DeltaNet/Mamba-Transformer. Với speech-LLM, lỗi WER >120% cảnh báo không nên đưa trực tiếp khung zero-padding 30 s của Whisper vào projector mà thiếu lọc độ dài thực. Trong hệ multi-agent xử lý chữ hiếm CJK Ext-B, cần định tuyến lượt cuối qua mô hình hỗ trợ bộ chữ này hoặc JSON có cấu trúc để tránh rớt ký tự.",
+  "strengths": [
+   "Tích hợp 4 phương thức trong 1 checkpoint",
+   "Kernel 2D Kronecker TurboQuant tiết kiệm SRAM",
+   "Công khai minh bạch lỗi v1.0 và log",
+   "Phát hành đủ trọng số BF16 và GGUF"
+  ],
+  "weaknesses": [
+   "ASR zero-shot lỗi nặng (WER >120%)",
+   "Tập đánh giá nhỏ, thiếu baseline SOTA ngoài",
+   "Chưa có đánh giá MOS hay nghiên cứu ablation",
+   "Preprint độc lập chưa qua bình duyệt"
+  ],
+  "context": "Van Le (vantbhp), nhà nghiên cứu AI độc lập; báo cáo kỹ thuật v1.0 (arXiv:2612.20962, tháng 12/2026), phát hành trọng số mở theo giấy phép phi thương mại CC-BY-NC-SA-4.0."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="aa0bcef6">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From Diffusion to Real Time: A Character-Agnostic Recipe for Distilling Audio-Driven Talking-Head Video into Small Autoregressive Avatars · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W52</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · MON 08:17 GMT+7</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">420</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">13</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W52</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">420</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">13</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W52.html">Issue 2026-W52</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-tts" href="../feed.html?topic=TTS">TTS</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-tts">TTS</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span>  </div>
+
+  <h1 class="article-title">From Diffusion to Real Time: A Character-Agnostic Recipe for Distilling Audio-Driven Talking-Head Video into Small Autoregressive Avatars</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Dec 11, 2026</time></span>
+</div>
+        <div class="byline-authors">Andrija Petrović, Miloš Milićević, Emilija Stevanović, Vasilije Todorović, Andreja Andrejić</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2612.18661" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2612.18661" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2612-18661-a7cd6d">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Diffusion">Diffusion</a>
+        <a class="mini-tag" href="../feed.html?tag=Streaming">Streaming</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2612-18661-a7cd6d" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2612-18661-a7cd6d" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2612-18661-a7cd6d" data-compare-title="From Diffusion to Real Time: A Character-Agnostic Recipe for Distilling Audio-Driven Talking-Head Video into Small Autoregressive Avatars" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2612-18661-a7cd6d">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{petrovic2026diffusion,\n  title={{From Diffusion to Real Time: A Character-Agnostic Recipe for Distilling Audio-Driven Talking-Head Video into Small Autoregressive Avatars}},\n  author={Andrija Petrovi\u0107 and Milo\u0161 Mili\u0107evi\u0107 and Emilija Stevanovi\u0107 and Vasilije Todorovi\u0107 and Andreja Andreji\u0107},\n  year={2026},\n  eprint={2612.18661},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2612.18661}\n}", "brief": "**From Diffusion to Real Time: A Character-Agnostic Recipe for Distilling Audio-Driven Talking-Head Video into Small Autoregressive Avatars** (`TTS`, 66.2/100, 2026-W52)\n\u003e B\u00e0i b\u00e1o \u0111\u1ec1 xu\u1ea5t m\u1ed9t quy tr\u00ecnh ch\u01b0ng c\u1ea5t (distillation) kh\u00f4ng ph\u1ee5 thu\u1ed9c nh\u00e2n v\u1eadt \u0111\u1ec3 n\u00e9n m\u00f4 h\u00ecnh video diffusion \u0111i\u1ec1u khi\u1ec3n b\u1eb1ng gi\u1ecdng n\u00f3i (InfiniteTalk) th\u00e0nh avatar autoregressive 6.6 M tham s\u1ed1 t\u1ea1o to\u00e0n khung h\u00ecnh 416\u00d7 720 \u1edf 25 fps t\u1eeb audio. C\u00f4ng th\u1ee9c d\u00f9ng chung si\u00eau tham s\u1ed1 cho ng\u01b0\u1eddi th\u1eadt, CGI v\u00e0 anime, kh\u00f4ng c\u1ea7n landmark hay m\u00f4 h\u00ecnh 3D, \u0111\u1ea1t t\u1ed1c \u0111\u1ed9 ~13\u00d7 real-time tr\u00ean PyTorch (RTF 0.074) v\u00e0 ch\u1ea1y \u0111\u01b0\u1ee3c 56 lu\u1ed3ng \u0111\u1ed3ng th\u1eddi tr\u00ean m\u1ed9t H200 sau khi bi\u00ean d\u1ecbch TensorRT.\n- Ch\u1ea9n \u0111o\u00e1n k\u1ef9 thu\u1eadt s\u00e2u, x\u1eed l\u00fd tri\u1ec7t \u0111\u1ec3 l\u1ed7i m\u1edd/drift\n- Hybrid rollout t\u00e1ch bi\u1ec7t \u1ed5n \u0111\u1ecbnh d\u00e0i h\u1ea1n v\u00e0 \u0111\u1ed9 n\u00e9t mi\u1ec7ng\n- Kh\u00f4ng c\u1ea7n landmark hay 3D, ch\u1ea1y t\u1ed1t c\u1ea3 anime\n[Source](https://arxiv.org/abs/2612.18661) \u00b7 [PDF](https://arxiv.org/pdf/2612.18661) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2612-18661-a7cd6d.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 66.2 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">66.2</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (4)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>Bài báo đề xuất một quy trình chưng cất (distillation) không phụ thuộc nhân vật để nén mô hình video diffusion điều khiển bằng giọng nói (InfiniteTalk) thành avatar autoregressive 6.6 M tham số tạo toàn khung hình <span class="math inline">416\times 720</span> ở 25 fps từ audio. Công thức dùng chung siêu tham số cho người thật, CGI và anime, không cần landmark hay mô hình 3D, đạt tốc độ ~13<span class="math inline">\times</span> real-time trên PyTorch (RTF 0.074) và chạy được 56 luồng đồng thời trên một H200 sau khi biên dịch TensorRT.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Audio-driven video diffusion models such as InfiniteTalk produce convincing talking-head video, but they need several GPU-seconds for every second of output and cannot drive an interactive avatar. We present a recipe that distils a few hours of a teacher's renders of one character into a 6.6M-parameter autoregressive step model that generates the full 416x720 frame from speech alone, at about 13x real time on a single GPU and with dozens of concurrent real-time streams per GPU after TensorRT compilation. The recipe is identical for every character and needs no landmarks, no 3D model and no per-character tuning: an autoencoder at 5 latents per second whose encoder sees a five-frame window, head stabilisation, an L1 step model trained free-running, a mouth expert trained with lip-sync and perceptual losses that never re-enters the history, and a reference decoder trained adversarially against discriminators on frozen DINOv3 features. We evaluate on six characters (two studio presenters, two photorealistic synthetic people, a stylised CGI character and an anime character) and compare with open-source lip-sync and talking-head methods. On the four characters trained with the full recipe, lip-sync confidence exceeds the teacher's on every character, and the reference decoder raises facial detail from 0.60 to 0.87 of the teacher's while halving FID. The face-detector-based methods we compare with cannot process the anime character without manual help, whereas the recipe applies unchanged. We also trace uneven motion of the student to dropping teacher frames and encoding keyframes only, and show that a five-frame encoder window at the native 25 fps makes the mouth motion as even as the teacher's. Code and an end-to-end training pipeline accompany the paper.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Dec 21, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Các mô hình video diffusion tạo talking-head như InfiniteTalk cho chất lượng cao nhưng tốn khoảng 7.5 H200-seconds cho mỗi giây video, không thể dùng cho tác nhân hội thoại thời gian thực. Khi chưng cất sang mô hình hồi quy nhỏ cho một nhân vật cố định, các yếu tố không được quyết định bởi giọng nói (vị trí đầu, chuyển động mắt, biểu cảm nhỏ) khiến mất mát L1 trung bình hóa khuôn mặt thành ảnh mờ; hiện tượng mờ này phản hồi ngược qua lịch sử autoregressive gây trôi (drift) chỉ sau một phút, đặc biệt nghiêm trọng trên nhân vật cận cảnh có chuyển động đầu mạnh.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Quy trình gồm các thành phần dùng chung (autoencoder, audio features, SyncNet) và các bước huấn luyện riêng cho từng nhân vật với cùng một bộ siêu tham số: (1) <strong>Định vị vùng tự động (không dùng landmark)</strong>: tính năng lượng sai phân thời gian <span class="math inline">|g_t-g_{t-2}|</span> trên video teacher để tìm hộp miệng (<span class="math inline">10\times 19</span> ô latent), mắt (<span class="math inline">12\times 28</span>) và đầu (<span class="math inline">38\times 44</span>). (2) <strong>Temporal-window Autoencoder (dùng chung)</strong>: encoder kiểu VAE tích chập (stride 8) nhận cửa sổ 5 khung hình <span class="math inline">w_j=(x_{5j-2},\dots,x_{5j+2})</span> xếp theo kênh để mã hóa thành latent <span class="math inline">16\times 90\times 52</span> ở tần số 5 Hz; decoder (0.62 M) nhận <span class="math inline">(z_j,z_{j+1},p)</span> với pha <span class="math inline">p\in\{0..4\}</span> để giải mã đủ 25 fps, tối ưu <span class="math inline">\|\hat{x}-x\|_1+0.5\,\text{LPIPS}+10^{-4}\,\text{KL}</span>. (3) <strong>Head stabilisation</strong>: ước lượng phép biến đổi Euclidean <span class="math inline">(t_x,t_y,\theta)</span> về ảnh tĩnh tham chiếu bằng ECC ở nửa độ phân giải (làm mượt Gaussian <span class="math inline">\sigma=1.5</span> khung) và warp hai chiều bằng nội suy Lanczos (giữ 93% năng lượng Laplacian so với 48% của bilinear); khi suy luận, khung hình đầu ra được warp ngược theo một quỹ đạo đầu thật của nhân vật. (4) <strong>Step model S1 &amp; Hybrid Mouth Expert</strong>: S1 là U-Net 6.6 M (hoặc Transformer 6.5 M) nhận 8 latent lịch sử (1.6 s, thêm nhiễu <span class="math inline">\mathcal{N}(0,0.05^2)</span>) và 40 khung đặc trưng Whisper-tiny (7.7 M, cửa sổ 2 s, look-ahead 0.6 s), huấn luyện free-running qua 4 bước tự dự đoán với L1 (vùng miệng <span class="math inline">\times 4</span>). Mouth expert <span class="math inline">M</span> (bản sao S1 thêm nhiễu AR(1) 64 chiều, <span class="math inline">\rho=0.9</span>) được huấn luyện 3 bước qua decoder đóng băng với L1, LPIPS, PatchGAN và SyncNet (huấn luyện trên dữ liệu teacher). Khi chạy hybrid, S1 cập nhật lịch sử <span class="math inline">h</span>, còn <span class="math inline">M</span> chỉ ghi đè vùng miệng qua mặt nạ làm mờ <span class="math inline">\check{z}_j=\hat{z}_j+m_c\odot(M_c(h)-\hat{z}_j)</span> và không bao giờ đưa ngược vào <span class="math inline">h</span> để tránh tích lũy lỗi. (5) <strong>Reference decoder D</strong>: tinh chỉnh decoder cùng nhánh ảnh tĩnh 20 k tham số khởi tạo 0 (tiêm ở tỷ lệ <span class="math inline">1/4,1/2,1</span>) trên rollout hybrid (25% latent thật) với <span class="math inline">\mathcal{L}_G=\mathcal{L}_{\text{rec}}+30\,\mathcal{L}_{\text{temp}}-0.3\,d^{\text{head}}-0.15\,d^{\text{mouth}}-0.15\,d^{\text{eyes}}</span>, trong đó <span class="math inline">\mathcal{L}_{\text{temp}}=\|(\hat{x}_{t+1}-\hat{x}_t)-(x_{t+1}-x_t)\|_1</span> khử rung kết cấu và các discriminator dùng đặc trưng DINOv3 ViT-B/16 đóng băng (tầng 3, 6, 9, 12) kết hợp DiffAugment.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p><strong>Dữ liệu</strong>: Video 25 fps (<span class="math inline">416\times 720</span>) do InfiniteTalk render cho 6 nhân vật nói tiếng Serbia và tiếng Anh: 2 studio presenter (7.57 h và 7.24 h, huấn luyện bằng phiên bản công thức cũ) và 4 nhân vật mới (~3.82–3.87 h train, 0.15–0.18 h val mỗi nhân vật, tổng ~16 h) gồm Man, Woman (RealVisXL), CGI (SDXL) và Anime (Animagine XL 4), có khuôn mặt lớn hơn <span class="math inline">1.8\times</span> và đầu cử động mạnh hơn <span class="math inline">1.5\text{--}3\times</span>. Mỗi clip thứ 25 được giữ lại làm tập kiểm định.</p>
+<p><strong>Tài nguyên tính toán (NVIDIA H200)</strong>: dùng chung AE 6 h, SyncNet 3 h; riêng từng nhân vật S1 6 h, mouth expert 12 GPU-h (<span class="math inline">3\times 4</span> h), reference decoder 3 h.</p>
+<p><strong>Baseline &amp; Thước đo</strong>: đánh giá qua từng giai đoạn, so sánh kiến trúc (U-Net vs Transformer, PatchGAN vs DINOv3, keyframe vs window AE, bilinear vs Lanczos) và đối chiếu phụ lục với Wav2Lip, MuseTalk 1.5, LatentSync 1.6, Ditto bằng PSNR, SSIM, LPIPS, FID, <span class="math inline">\text{FD}_{\text{DINO}}</span>, <span class="math inline">\text{Sharp}_{f/m}</span>, Keep, Sync (custom), LSE-C/D (public SyncNet), Lip-r, Dyn, Flick., ID và RTF.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>Hiệu quả từng giai đoạn (trung bình 4 nhân vật mới, Bảng 2)</strong>: S1 đạt <span class="math inline">\text{Sharp}_f</span> 0.53, <span class="math inline">\text{Sharp}_m</span> 0.49, FID 18.5, <span class="math inline">\text{FD}_{\text{DINO}}</span> 2.43, Sync 0.622, Keep 0.94; thêm mouth expert tăng Sync lên 0.744 (vượt teacher trên cả 4 nhân vật) và Dyn từ 0.65 lên 0.87; full recipe (+ reference decoder) nâng <span class="math inline">\text{Sharp}_f</span> từ 0.60 lên 0.87, <span class="math inline">\text{Sharp}_m</span> từ 0.72 lên 0.88, giảm nửa FID (16.0 xuống 7.6), giảm <span class="math inline">\text{FD}_{\text{DINO}}</span> (1.82 xuống 0.40) và đạt ID 0.990 (Keep 0.95).</li>
+<li><strong>Tốc độ suy luận và triển khai (Bảng 10)</strong>: Tổng ~21.5 M tham số, chạy nhân quả với look-ahead 0.6 s; PyTorch batch 1 trên H200 đạt RTF 0.074 (so với teacher InfiniteTalk <span class="math inline">\approx 7.5</span>). Sau khi biên dịch TensorRT (INT8 cho S1/M, FP16 cho decoder/Whisper), mỗi latent tốn 3.5–3.9 ms trên H200, hỗ trợ đồng thời 44 luồng thời gian thực trên RTX A6000 và 56 luồng trên H200.</li>
+<li><strong>Độ mượt chuyển động nhờ window encoder (Bảng 5)</strong>: Trên Man ở 25 fps, keyframe encoder gây nhảy bước vào keyframe (bước 5 đạt 1.26) với tốc độ miệng 0.70 so với teacher; window encoder 5 khung giữ 5 bước đều trong khoảng 0.96–1.04 (teacher 0.96–1.06), tăng tốc độ lên 0.82 (0.82–0.89 trên Man/Woman/CGI; 0.80 và bước 5 là 1.39 trên Anime) và nâng PSNR tái tạo AE từ 34.5 lên 42.4 dB.</li>
+<li><strong>Các ablation chính (Bảng 3, 4, 6, 7)</strong>: Huấn luyện riêng từng nhân vật giảm FID từ 71.4 xuống 22.6 (Man) và 119.5 xuống 22.1 (Anime) so với mô hình chung; DINOv3-B discriminator (DB3) giảm FID từ 12.3 (PatchGAN G3U) xuống 6.9, còn cấu hình một giai đoạn REC (4 h) gần tiệm cận DB3 (FID 7.4 vs 6.9); U-Net vượt Transformer cùng kích thước về FID (9.5 vs 20.7), <span class="math inline">\text{Sharp}_m</span> (0.96 vs 0.83) và độ trễ (3.6 vs 4.4 ms/bước).</li>
+<li><strong>So sánh phương pháp mã nguồn mở (Bảng 14, trung bình Man/Woman/CGI)</strong>: Full recipe đạt <span class="math inline">\text{Sharp}_m</span> cao nhất (0.92 vs 0.38–0.50), <span class="math inline">\text{FD}_{\text{DINO}}</span> tốt nhất (0.51 vs 0.60–3.04), nhanh nhất (RTF 0.073 vs Wav2Lip 0.333, Ditto 0.717, MuseTalk 3.015, LatentSync 4.266) và vượt xa Ditto về FID (7.9 vs 25.4). Tuy nhiên trên public SyncNet, LSE-C chỉ đạt 5.88 (76% teacher 7.77), thấp hơn LatentSync (8.94) và Wav2Lip (8.84); riêng Anime, MuseTalk, LatentSync và Ditto đều thất bại do không phát hiện được khuôn mặt.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Mô hình đặc thù theo từng nhân vật, đòi hỏi ~3.8–7.6 h video render từ teacher (rất tốn GPU) và ~21 GPU-h huấn luyện mỗi nhân vật, không tổng quát hóa zero-shot. Suy luận yêu cầu phát lại quỹ đạo đầu thu sẵn (chuyển động đầu không sinh từ giọng nói) và có độ trễ look-ahead cố định 0.6 s. Tài liệu không có đánh giá chủ quan từ con người (MOS/A-B test); các bảng kết quả chính vẫn dùng hộp vùng đặt tay (hộp tự động chỉ chạy kiểm thử đầu-cuối, IoU miệng trên Anime chỉ đạt 0.37). Chỉ số LSE-C (public SyncNet) thấp hơn teacher và các baseline chuyên lip-sync; mã nguồn được nhắc trong abstract nhưng chưa có liên kết công khai trong tài liệu.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Kỹ sư xây dựng avatar hội thoại thời gian thực có thể áp dụng ba mẫu thiết kế hiệu quả cao từ bài báo: (1) tách chuyển động đầu khỏi mục tiêu hồi quy bằng Lanczos head stabilisation để loại bỏ hiện tượng mờ tích lũy, (2) tách nhánh tối ưu cảm nhận/lip-sync (mouth expert) khỏi vòng phản hồi lịch sử autoregressive để giữ ổn định dài hạn, và (3) dùng frozen DINOv3 projected discriminators kèm temporal-consistency loss thay cho PatchGAN vốn dễ bão hòa gradient. Với hệ thống cần thông lượng lớn cho nhân vật cố định (CSKH, dẫn chương trình, nhân vật anime), chưng cất từ video diffusion sang mô hình 2D nhỏ gọn giúp giảm chi phí suy luận ~100<span class="math inline">\times</span>.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2612-18661-a7cd6d">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W52</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">71.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-24460-842ce8.html">Small Enough for One Core: Multilingual Streaming TTS with 4.6M Parameters</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Andrija Petrović +2</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-24460-842ce8" data-compare-title="Small Enough for One Core: Multilingual Streaming TTS with 4.6M Parameters" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W48</span>
+<span class="rank-inline num">TOP =4</span><span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span><span class="code-tag">CODE</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-26540-cd676a.html">AURA: AUdio-dRiven streaming Avatar</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Diffusion</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-26540-cd676a" data-compare-title="AURA: AUdio-dRiven streaming Avatar" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W46</span>
+<span class="rank-inline num">TOP =3</span><span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">80.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-03404-4ed16d.html">VidDub: Replacement-Aware Distillation for Two-Step Video Dubbing</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Diffusion</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-03404-4ed16d" data-compare-title="VidDub: Replacement-Aware Distillation for Two-Step Video Dubbing" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W49</span>
+<span class="rank-inline num">TOP 4</span><span class="topic-label topic-fg-speech-llm">Speech LLM</span><span class="code-tag">CODE</span>            <span class="related-score num">78.8</span>
+          </div>
+          <h3 class="related-title"><a href="../items/gh-kyutai-labs-aura-e24085.html">kyutai-labs/aura</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Diffusion</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="gh-kyutai-labs-aura-e24085" data-compare-title="kyutai-labs/aura" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W52">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/hf-model-google-magenta-realtime-3-e89fa9.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W52</span>
+            <span class="pager-title">google/magenta-realtime-3</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2612-21367-3712b4.html">
+            <span class="pager-dir">Next in 2026-W52<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">EchoSeal: Robust Message-Conditioned Generative Speech Watermarking across Frozen Neural Vocoders</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W52.html">Issue 2026-W52</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">66.2</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 127.55,182.66 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="127.55" cy="182.66" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Kết hợp chặt chẽ head stabilisation dùng Lanczos, hybrid rollout tách mouth expert khỏi lịch sử autoregressive, temporal-window AE 5 khung ở 25 fps và DINOv3 reference decoder tạo nên công thức chưng cất avatar không cần landmark và đồng nhất cho mọi phong cách nhân vật.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Phân tích kỹ thuật rất chặt chẽ và có chiều sâu, chỉ rõ nguyên nhân gốc của mất chi tiết do bilinear warp, bão hòa gradient của PatchGAN, giật chuyển động theo keyframe, kèm đầy đủ thuật toán, siêu tham số và benchmark triển khai TensorRT INT8/FP16.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Thực nghiệm định lượng toàn diện trên 6 nhân vật đa dạng, 2 ngôn ngữ, nhiều ablation rõ ràng và so sánh thẳng thắn với các phương pháp mã nguồn mở (kể cả khi public SyncNet bất lợi), song thiếu đánh giá con người và các bảng chính dùng hộp vùng đặt tay.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 3/5: Có giá trị thực tiễn cao cho hệ thống avatar hội thoại thời gian thực nhờ đạt 44–56 luồng đồng thời trên một GPU, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn/trọng số, chưa có demo công khai hay bằng chứng ứng dụng rộng rãi.</title>Impact <tspan class="radar-value">3</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Bản thảo tiền ấn phẩm trên arXiv từ University of Belgrade và Factory Group chưa qua bình duyệt, đồng thời dù abstract nhắc đến mã nguồn đi kèm nhưng không có liên kết repo hay demo công khai trong tài liệu.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Kết hợp chặt chẽ head stabilisation dùng Lanczos, hybrid rollout tách mouth expert khỏi lịch sử autoregressive, temporal-window AE 5 khung ở 25 fps và DINOv3 reference decoder tạo nên công thức chưng cất avatar không cần landmark và đồng nhất cho mọi phong cách nhân vật.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Bản thảo tiền ấn phẩm trên arXiv từ University of Belgrade và Factory Group chưa qua bình duyệt, đồng thời dù abstract nhắc đến mã nguồn đi kèm nhưng không có liên kết repo hay demo công khai trong tài liệu.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Phân tích kỹ thuật rất chặt chẽ và có chiều sâu, chỉ rõ nguyên nhân gốc của mất chi tiết do bilinear warp, bão hòa gradient của PatchGAN, giật chuyển động theo keyframe, kèm đầy đủ thuật toán, siêu tham số và benchmark triển khai TensorRT INT8/FP16.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Có giá trị thực tiễn cao cho hệ thống avatar hội thoại thời gian thực nhờ đạt 44–56 luồng đồng thời trên một GPU, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn/trọng số, chưa có demo công khai hay bằng chứng ứng dụng rộng rãi.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thực nghiệm định lượng toàn diện trên 6 nhân vật đa dạng, 2 ngôn ngữ, nhiều ablation rõ ràng và so sánh thẳng thắn với các phương pháp mã nguồn mở (kể cả khi public SyncNet bất lợi), song thiếu đánh giá con người và các bảng chính dùng hộp vùng đặt tay.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Chẩn đoán kỹ thuật sâu, xử lý triệt để lỗi mờ/drift</li><li>Hybrid rollout tách biệt ổn định dài hạn và độ nét miệng</li><li>Không cần landmark hay 3D, chạy tốt cả anime</li><li>Hiệu năng triển khai TensorRT ấn tượng (56 luồng/H200)</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Không có đánh giá cảm nhận con người (MOS/A-B test)</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Andrija Petrović, Miloš Milićević, Emilija Stevanović, Vasilije Todorović, Andreja Andrejić (University of Belgrade &amp; Factory Group, Serbia); arXiv preprint (arXiv:2612.18661v2, 15/12/2026).</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

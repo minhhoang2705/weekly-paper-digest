@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.28768",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Cơ chế xen kẽ thích ứng cả thứ tự và độ dài chunk cho suy luận thời gian thực là bước tiến hợp lý so với chunk cố định hay suy luận trước phản hồi, nhưng quy trình huấn luyện dựa trên các kỹ thuật có sẵn (GRPO, dynamic sampler, MOPD) và thiếu đột phá kiến trúc xử lý âm thanh được mô tả rõ.",
+  "credibility": "Là báo cáo kỹ thuật của nhóm Pine AI trên arXiv chưa qua bình duyệt, có kết quả đứng đầu bảng xếp hạng chính thức $\\tau$-voice 1.0 nhưng thiếu công bố mã nguồn, trọng số và bộ dữ liệu kiểm chứng.",
+  "technical": "Thiết kế hệ thống 3 giai đoạn (SFT nén reasoning, GRPO với dynamic sampling và rubric LLM, MOPD) cùng cơ chế loại bỏ token chưa nói khi ngắt lời rất chặt chẽ ở mức tổng quan, nhưng báo cáo lược bỏ quá nhiều chi tiết kỹ thuật cốt lõi như phần xử lý audio, kích thước dữ liệu và công thức hàm thưởng.",
+  "impact": "Hệ thống đã được triển khai thực tế phục vụ hàng triệu cuộc gọi và giải quyết trực tiếp bài toán thương lượng thoại thời gian thực, nhưng việc không mở mã nguồn, trọng số hay benchmark `pine-negotiate` làm hạn chế tác động trực tiếp đến cộng đồng nghiên cứu.",
+  "evidence": "Có so sánh định lượng rộng trên 3 benchmark thoại và 8 benchmark văn bản kèm độ trễ và phân tích filler trước các baseline hàng đầu, nhưng thiếu hoàn toàn ablation study, không công bố quy mô mẫu của `pine-negotiate` và dựa vào LLM chấm điểm trên benchmark tự xây dựng."
+ },
+ "summary": {
+  "tldr": "Báo cáo giới thiệu **Pine Voice 1.0**, một voice agent đã triển khai thực tế dùng mô hình lõi **Pine Live-R1** có khả năng xen kẽ thích ứng (adaptive interleaving) giữa suy luận, phản hồi thoại, gọi công cụ và điều khiển giọng nói. Kết hợp với benchmark thương lượng mới `pine-negotiate`, hệ thống đạt 85.2% độ chính xác (độ trễ trung vị 0.75 s) và 87.3% pass rate trên $\\tau$-voice 1.0, cân bằng hiệu quả giữa năng lực suy luận sâu và tốc độ phản hồi thời gian thực.",
+  "problem": "Các mô hình thoại thời gian thực hiện nay chủ yếu tập trung vào độ trễ thấp và tính tự nhiên (ngắt lời, backchanneling), nhưng gặp khó khăn với các tác vụ phức tạp đòi hỏi chuỗi quyết định trong môi trường động như thương lượng hợp đồng hay giảm hóa đơn. Các cách tiếp cận hiện có thường chia token theo chunk độ dài cố định (ví dụ 200 ms) hoặc ép thứ tự cứng (suy luận xong toàn bộ mới phản hồi), gây đình trệ hội thoại hoặc làm suy giảm chất lượng quyết định khi gặp thông tin mới và ngắt lời.",
+  "method": "**Pine Live-R1** sử dụng kiến trúc causal language model dựa trên backbone **Qwen 3.8-27B**. Đầu vào gồm các chunk lời nói người dùng, kết quả công cụ và đầu ra trước đó; đầu ra là các chunk tự chứa tối thiểu được xen kẽ giữa reasoning, response, tool calls và speech control signals. Điểm mới cốt lõi là **thứ tự và độ dài chunk đều thích ứng** do mô hình tự quyết định: mỗi chunk reasoning chỉ phục vụ quyết định hội thoại kế tiếp thay vì giải quyết toàn bộ tác vụ trước, đồng thời ưu tiên sinh phản hồi trước khi phù hợp để giảm độ trễ. Khi bị ngắt lời, các token phản hồi chưa được nói và tool call chưa thực thi sẽ bị loại bỏ khỏi đầu vào để đồng bộ nhận thức với người dùng. Tool call luôn chạy bất đồng bộ (asynchronous) với định dạng gọn (compact format), cho phép hội thoại tiếp diễn trong lúc chờ kết quả. Dữ liệu huấn luyện gồm 3 nhóm (general-purpose kể cả math/coding, agentic, và negotiation), được gán nhãn chunk xen kẽ, lọc theo chất lượng và phụ thuộc giữa các chunk, rồi chuyển sang định dạng streaming ChatML tùy chỉnh. Quy trình post-training gồm 3 giai đoạn: (1) **SFT** khởi tạo với chunk reasoning ngắn giúp giảm 90% độ dài suy luận nhưng làm giảm mạnh hiệu năng; (2) **RL bằng GRPO** với mẫu gán độ khó 1–5 (upsample mẫu khó, tái sinh rollout theo policy hiện tại), kết hợp dynamic sampler lọc mẫu all-pass/all-fail và 3 trục hàm thưởng (định dạng chunk/tool, tính đúng đắn qua rule-based cho math/coding hoặc rubric LLM cho hội thoại/thương lượng, và độ tự nhiên qua LLM) giúp phục hồi hiệu năng với độ dài reasoning thích ứng; (3) **MOPD** (multi-teacher on-policy distillation) chưng cất từ nhiều mô hình teacher chuyên biệt theo miền có cùng kiến trúc.",
+  "setup": "**Voice benchmarks**: `pine-negotiate` (tổng hợp từ các ca thương lượng thực tế thuộc 9 nhóm tác vụ và 20 lĩnh vực; giọng nói tổng hợp bằng TTS nội bộ có ngập ngừng, ngữ điệu, giọng địa phương và phát thời gian thực; đánh giá tái lập bằng replay lịch sử hội thoại và LLM chấm theo rubric cho transcript cùng tool usage; đo độ trễ từ cuối lời đối phương đến âm thanh đầu tiên), $\\tau$-voice 1.0 (Pass@1), và BIG-Bench Audio (Acc, TTFA). **Voice baselines** (qua streaming API công khai): GPT-Live-1 (Astra Medium), Gemini 3.8 Live (Extended Thinking High), Gemini 4.0 Live (High), Grok Voice 3.0. **Text benchmarks** (8 bộ, đo độ trễ tới token đầu tiên cho người dùng hoặc tool call hoàn chỉnh, bỏ qua reasoning/filler): AIME 2026, BBH, SuperGPQA, GPQA Diamond, DROP, IFEval, IFBench, BFCL v4 so với GPT-6.1 Sol, GPT-6 Luna, Gemini 4 Hydrogen, Gemini 3.8 Flash, DeepSeek 4.1 Flash 1017 và Qwen3.8-27B. Tài nguyên tính toán, kích thước dữ liệu và ngôn ngữ hỗ trợ: Không được nêu trong tài liệu.",
+  "results": [
+   "**`pine-negotiate`**: Pine Voice 1.0 đạt **85.2%** Acc (vượt baseline mạnh nhất Grok Voice 3.0 ở mức 75.6% tới 9.6 điểm phần trăm; GPT-Live-1: 70.4%, Gemini 3.8 Live: 69.2%, Gemini 4.0 Live: 68.0%), độ trễ trung vị **0.75 s** (chậm hơn Grok Voice 3.0: 0.50 s và Gemini 4.0 Live: 0.71 s; nhanh hơn Gemini 3.8 Live: 1.03 s và GPT-Live-1: 1.40 s).",
+   "**$\\tau$-voice 1.0**: Pine Voice 1.0 đứng đầu bảng xếp hạng (tính đến tháng 10/2026) với **87.3%** Pass@1, vượt baseline mạnh nhất Gemini 4.0 Live (75.0%) tới 12.3 điểm phần trăm (GPT-Live-1: 74.5%, Grok Voice 3.0: 71.6%, Gemini 3.8 Live: 68.6%).",
+   "**BIG-Bench Audio**: Pine Voice 1.0 đạt **94.9%** Acc và TTFA **0.73 s**, thấp hơn về độ chính xác so với Grok Voice 3.0 (98.5%, 0.81 s), Gemini 4.0 Live (98.3%, 0.39 s) và Gemini 3.8 Live (97.7%, 1.35 s), nhưng cao hơn GPT-Live-1 (90.1%, 1.34 s).",
+   "**Phân tích opening fillers**: Trên `pine-negotiate`, Pine Voice 1.0 dùng trung bình **1.24** từ filler/phản hồi, chỉ cao hơn Grok Voice 3.0 (0.64) và thấp hơn nhiều so với GPT-Live-1 (1.88), Gemini 4.0 Live (3.58) và Gemini 3.8 Live (4.72). Trên BIG-Bench Audio, 57.6% phản hồi có filler mở đầu và 31.4% trả lời trực tiếp (so với 95% có cụm mở đầu ở Gemini 4 Live).",
+   "**8 text reasoning benchmarks**: Pine Live-R1 đạt độ trễ thấp nhất **0.15 s** (so với 0.18 s của Qwen3.8-27B None và 1.06–82.31 s của các model bật Low reasoning). Trong nhóm subsecond (<1 s), mô hình dẫn đầu 5/8 benchmark: AIME 2026 (90.00), GPQA Diamond (82.32), IFEval (92.42), IFBench (62.00), BFCL v4 (78.19), nhưng kém hơn các model có độ trễ >1 s trên 7/8 benchmark."
+  ],
+  "limitations": "Báo cáo thừa nhận thực nghiệm chưa tách biệt được đóng góp riêng của cơ chế adaptive interleaving khỏi các tối ưu hóa huấn luyện và hạ tầng suy luận (thiếu ablation study). Kiến trúc giao tiếp âm thanh (speech encoder/decoder hay ASR/TTS), kích thước tập dữ liệu, số lượng mẫu của `pine-negotiate` và chi tiết định dạng streaming ChatML đều không được nêu trong tài liệu. Ngoài ra, `pine-negotiate` dùng giọng tổng hợp TTS và chấm điểm bằng LLM-as-a-judge; mã nguồn, trọng số và benchmark không được công khai.",
+  "takeaways": "Thiết kế suy luận ở mức độ quyết định hội thoại kế tiếp (thay vì giải xong toàn bộ bài toán) kết hợp gọi công cụ bất đồng bộ và loại bỏ token chưa nói khi bị ngắt lời là mẫu kiến trúc rất đáng tham khảo cho kỹ sư xây dựng voice agent thực chiến. Chiến lược SFT nén ngắn reasoning (giảm 90% độ dài) rồi dùng GRPO với dynamic sampling để khôi phục độ dài suy luận thích ứng cho thấy cách kiểm soát hiệu quả đánh đổi giữa độ trễ và chất lượng. Bên cạnh đó, kỹ sư cần đo lường mở đầu bằng filler song song với TTFA vì TTFA đơn thuần có thể bị thao túng bởi các câu đệm vô nghĩa.",
+  "strengths": [
+   "Xen kẽ chunk thích ứng cả thứ tự lẫn độ dài",
+   "Xử lý ngắt lời và gọi tool bất đồng bộ mượt mà",
+   "Dẫn đầu rõ rệt trên pine-negotiate và tau-voice 1.0",
+   "Phân tích sâu về opening fillers bên cạnh TTFA"
+  ],
+  "weaknesses": [
+   "Thiếu ablation study tách biệt đóng góp từng thành phần",
+   "Bỏ trống chi tiết kiến trúc xử lý speech và dữ liệu",
+   "Không công bố mã nguồn, trọng số hay benchmark",
+   "pine-negotiate dùng TTS tổng hợp và LLM chấm điểm"
+  ],
+  "context": "Hao Fu, Rui Jin, Arvin Xu, Noah Shi, Vincent Sun, Stanley Wei (Pine AI); Technical Report trên arXiv (arXiv:2612.28768v1, 17/12/2026)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

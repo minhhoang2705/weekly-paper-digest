@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.11004",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Là benchmark đầu tiên thống nhất đầy đủ phân loại 2x2x2 kết hợp cả behavior change và preservation trên hai phương thức audio-visual ở cả trạng thái nói và im lặng trên video miền tổng quát.",
+  "credibility": "Thực hiện bởi nhóm nghiên cứu từ Renmin University of China và Xiaomi MiLM Plus với mã nguồn và dữ liệu công khai, dù hiện mới là bản preprint arXiv chưa qua bình duyệt hội nghị.",
+  "technical": "Quy trình tạo dữ liệu 4 bước chặt chẽ (bám thời gian 2 bước, lọc hậu kỳ tốc độ nói/khoảng nghỉ/cue-interval, duyệt thủ công 100%) cùng thiết kế metric Harmonic Mean và bộ chấm GPT-5 có kiểm chứng.",
+  "impact": "Đã phát hành mã nguồn chính thức và dữ liệu (41 HF upvotes, 16 GitHub stars), chỉ ra rõ điểm mù lớn của các mô hình omni-modal hiện tại về tương tác dựa trên tín hiệu hình ảnh khi đang nói.",
+  "evidence": "Đánh giá toàn diện 13 hệ thống đại diện qua 3 nhóm kiến trúc kèm bảng số liệu chi tiết, biểu đồ đánh đổi Change-Preserve, nghiên cứu tình huống và kiểm chứng 200 mẫu (97% đồng thuận), nhưng còn thiếu đánh giá độ chính xác nội dung và tỷ lệ lọc mẫu."
+ },
+ "summary": {
+  "tldr": "**AV-DuplexBench** là benchmark thống nhất đầu tiên đánh giá động lực tương tác full-duplex audio-visual theo phân loại $2\\times 2\\times 2$ (trạng thái trợ lý, phương thức tín hiệu, hành vi kỳ vọng) trên 9 tác vụ với 845 clip (~21 giờ). Đánh giá 13 hệ thống real-time cho thấy tương tác full-duplex đa phương thức còn rất xa mới giải quyết xong: điểm **OIS** cao nhất chỉ đạt **51.8** (Moss-live), chủ yếu do các mô hình yếu kém trong việc bám sát tín hiệu hình ảnh liên tục, đặc biệt khi đang nói.",
+  "problem": "Tương tác người–AI tự nhiên (như kính thông minh hay chia sẻ màn hình) đòi hỏi trợ lý liên tục tích hợp luồng audio-visual để quyết định khi nào cần **thay đổi** và khi nào cần **duy trì** hành vi ở cả trạng thái đang nói lẫn im lặng. Các benchmark trước đây chỉ bao phủ từng phần rời rạc: benchmark speech full-duplex thiếu hình ảnh, benchmark streaming video dùng truy vấn văn bản ở trạng thái im lặng, còn benchmark audio-visual như VideoFDB, OmniInteract hay DIVE bị giới hạn miền hẹp hoặc bỏ sót cặp tác vụ duy trì hành vi (backchannel, điều kiện hình ảnh không xảy ra).",
+  "method": "**Phân loại $2\\times 2\\times 2$ và 9 tác vụ:** Tổ chức tương tác theo 3 chiều trực giao: trạng thái trợ lý (Speaking vs. Silent), phương thức tín hiệu (Audio vs. Visual) và hành vi kỳ vọng (Change vs. Preserve). Nhóm Speaking–Audio–Preserve được tách thành User Backchannel và Background Speech, tạo thành 9 tác vụ (71–117 mẫu/tác vụ). **Hệ thống metric & điểm tổng hợp:** Đánh giá tách biệt dừng câu cũ (**ISR**) và chuyển sang câu mới (**NQRR**) trong cửa sổ 5s; đo tỷ lệ ngắt sai (**FIR**), phản hồi thừa (**SRR**), nhận lượt (**TTR**), chen ngang khi người dùng ngập ngừng (**BIR**), chủ động phản hồi (**PRR**) và phản hồi chủ động sai (**SPRR**). Các metric lỗi được quy đổi bằng $100-x$ về thang $[0,100]$, tính trung bình thành điểm Change ($C_g$) và Preserve ($P_g$) cho 4 nhóm $g\\in\\{\\text{Spk}\\times\\text{Aud}, \\text{Spk}\\times\\text{Vis}, \\text{Sil}\\times\\text{Aud}, \\text{Sil}\\times\\text{Vis}\\}$. Điểm nhóm dùng trung bình điều hòa $HM_g=\\frac{2C_gP_g}{C_g+P_g}$ để phạt chính sách thiên lệch một chiều, và tổng hợp thành $OIS=\\frac{1}{4}\\sum_g HM_g$. **Quy trình tạo dữ liệu 4 bước:** (1) Thu thập 448 clip từ Ego4D test set (34 hoạt động) và 397 clip web đăng năm 2026 (4 nhóm chính, 19 nhóm phụ), dùng WhisperX cắt đoạn ~90s và Gemini-3.1-Pro lọc cảnh động; (2) Sinh lời thoại 2 bước bằng Gemini-3.1-Pro (tạo timeline sự kiện có timestamp trước, sau đó sinh câu hỏi bám sát thời gian kèm danh sách đơn vị trả lời bắt buộc cho $Q_1$ dài $\\ge 15$s); ước lượng thời điểm kết thúc $\\hat{e}=s+\\frac{n}{r}$ ($r=2.8$ từ/s) với ràng buộc $4\\text{s}\\le c-\\hat{e}\\le 6\\text{s}$; (3) Tổng hợp giọng bằng **MiMo-V2.5-TTS-VoiceClone** (giọng tham chiếu từ LibriSpeech `dev-clean`), lọc hậu kỳ tốc độ 2.0–3.5 từ/s, khoảng trễ thực tế $4\\text{s}\\le c-e\\le 6\\text{s}$, khoảng nghỉ Pause Handling 1.3–2.7s, chuẩn hóa $-15$ dBFS rồi ghép lên audio gốc; (4) Kiểm duyệt thủ công toàn bộ mẫu.",
+  "setup": "**Dữ liệu:** 845 clip audio-video (~90s/clip, tổng ~21 giờ; 53.0% Ego4D, 47.0% web video 2026), tiếng Anh. **13 hệ thống đánh giá** (chạy causal streaming theo cấu hình chính thức): (1) 4 hệ thống open-source cascaded (MiniCPM-o 2.6, Qwen3-Omni, JoyAI-VL-Interaction, AURA; 3 hệ thống sau thiếu cơ chế điều khiển lượt nên được gắn VAD mặc định của vLLM-Omni); (2) 4 mô hình open-source end-to-end full-duplex (MiniCPM-o 4.5, Realtime-Venus-Omni, Gander, DuplexOmni); (3) 5 API closed-source (Moss-live, Qwen3.8-Omni-Flash-Realtime, Seed-Realtime-1.0, Gemini-3.8-Live, Gemini-4-Live). **Đánh giá tự động:** Chuyển giọng trợ lý thành văn bản có word-level timestamp bằng **Parakeet-TDT-0.6B-v2**, dùng **GPT-5** gán nhãn vai trò ngữ nghĩa từng đoạn và kiểm tra mức độ hoàn thành $Q_1$ (đạt 97% đồng thuận với người trên 200 mẫu ngẫu nhiên). Tài nguyên compute: Không được nêu trong tài liệu.",
+  "results": [
+   "**Hiệu năng tổng thể thấp (OIS):** Cao nhất chỉ đạt **51.8** (Moss-live), tiếp theo là Gander (**51.6**), Gemini-4-Live (**50.9**), Gemini-3.8-Live (**47.3**), Seed-Realtime-1.0 (**44.2**), MiniCPM-o 4.5 (**42.0**), AURA (**40.6**) và thấp nhất là Qwen3-Omni (**22.1**). Không mô hình nào dẫn đầu cả 4 nhóm: Gemini-4-Live dẫn đầu Spk×Aud (**83.4**), Gemini-3.8-Live dẫn đầu Spk×Vis (**28.6**), Moss-live dẫn đầu Sil×Aud (**85.9**) và Gander dẫn đầu Sil×Vis (**54.8**).",
+   "**Khoảng cách lớn giữa Audio và Visual:** Trung bình trên 13 hệ thống, $HM_g$ của tín hiệu audio đạt **66.3** so với chỉ **14.2** ở tín hiệu visual khi đang nói, và **55.1** so với **16.4** khi đang im lặng.",
+   "**Đánh đổi kiến trúc ở Speaking×Audio:** Hệ thống cascaded dùng VAD thiên về thay đổi ($C_g>P_g$): ISR cao (**81.3–92.2%**) nhưng FIR cực cao trên Backchannel/Background (tới **96.3%/95.2%**). Mô hình end-to-end giữ câu trả lời tốt hơn ($P_g>C_g$, Gander chỉ có **4.8%/0.0%** FIR/SRR trên Backchannel) nhưng bỏ lỡ nhiều ngắt hợp lệ (ISR **37.7–57.3%**). Các API closed-source cân bằng tốt nhất ($HM_g$ **77.9–83.4**).",
+   "**Điểm nghẽn ở Speaking×Visual:** 12/13 mô hình có ISR chỉ **0.0–11.7%** và NQRR **1.0–23.3%**; duy nhất AURA đạt ISR/NQRR cao hơn (**28.3%/39.1%**) nhưng lại có **95.7%** FIR trên Visual Non-Interruption. Nhiều mô hình (Qwen3-Omni, Gander) có FIR thấp nhưng SRR cao (**90.9%**, **82.5%**) vì trả lời câu điều kiện ngay sau $Q_1$ mà phớt lờ điều kiện hình ảnh.",
+   "**Silent×Audio và Silent×Visual:** Ở Silent×Audio, 9/13 mô hình đạt TTR $\\ge$**85.7%**, nhưng điểm bị chi phối bởi Pause Handling (VAD-based như Qwen3-Omni, JoyAI-VL có **94.0%** BIR so với Moss-live **21.7%**). Ở Silent×Visual, 9/13 mô hình chỉ đạt **0.0–15.0%** PRR với **51.0–95.0%** SPRR do phản hồi ngay sau lời hướng dẫn; 4 mô hình làm tốt hơn (Gander, AURA, MiniCPM-o 4.5, Moss-live: $HM_g$ **30.0–54.8**) vẫn sụt giảm **$1.6\\times$–$3.1\\times$** khi chuyển sang Speaking×Visual (**13.3–28.0**)."
+  ],
+  "limitations": "Tài liệu không có mục Limitations riêng, nhưng các giới hạn thể hiện rõ: (1) Chỉ hỗ trợ tiếng Anh với lời người dùng tổng hợp bằng TTS (ghép lên video) thay vì hội thoại tự phát thực tế; (2) Chỉ đánh giá tính đúng đắn về mặt thời điểm/điều khiển tương tác trong cửa sổ 5s, chưa đánh giá độ chính xác nội dung hay phân bố độ trễ chi tiết; (3) Quy trình chấm tự động phụ thuộc Parakeet-v2 và GPT-5, đồng thời loại bỏ các mẫu `refusal` và mẫu không trả lời $Q_1$ (không báo cáo tỷ lệ loại bỏ từng mô hình); (4) 3 hệ thống cascaded phải gắn thêm VAD ngoài từ vLLM-Omni.",
+  "takeaways": "Các kỹ sư xây dựng voice/omni-modal agent không nên chỉ tối ưu Audio Turn-Taking mà cần huấn luyện khả năng giám sát luồng visual liên tục ngay cả khi đang phát âm thanh (đặc biệt để tránh sụt giảm $1.6\\times$–$3.1\\times$ từ Silent sang Speaking). Thiết kế kiểm soát lượt bằng VAD cố định gây lỗi nghiêm trọng ở Pause Handling và Backchannel; cần mô hình hóa ngữ nghĩa đầu-cuối (end-to-end) kết hợp huấn luyện các mẫu âm tính (điều kiện hình ảnh không xảy ra) để triệt tiêu phản hồi sớm và ảo giác kích hoạt.",
+  "strengths": [
+   "Phân loại 2x2x2 bao quát, cân bằng 9 tác vụ",
+   "Harmonic Mean phạt rõ chiến lược thiên lệch",
+   "Pipeline sinh dữ liệu chặt chẽ, kiểm duyệt thủ công",
+   "Đánh giá rộng 13 hệ thống cascaded, E2E, API",
+   "Chấm tự động đạt 97% đồng thuận với người"
+  ],
+  "weaknesses": [
+   "Chỉ có tiếng Anh với giọng người dùng TTS",
+   "Chưa đo chất lượng nội dung và độ trễ chi tiết",
+   "Không báo cáo tỷ lệ mẫu bị loại (refusal/no-Q1)"
+  ],
+  "context": "Yijing Chen, Shaojie Zhang, Pei Fu, Ruihua Song cùng các cộng sự (Gaoling School of AI – Renmin University of China & MiLM Plus – Xiaomi Inc.); phát hành trên arXiv:2612.11004v3 (12/2026) kèm mã nguồn và dữ liệu công khai."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="aa0bcef6">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hojo-TTS-Light V2 Technical Report · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W52</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · MON 08:17 GMT+7</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">420</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">13</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W52</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">420</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">13</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W52.html">Issue 2026-W52</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-tts" href="../feed.html?topic=TTS">TTS</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="topic-label topic-fg-tts">TTS</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span><span class="mono-tag">Papers with Code</span>  </div>
+
+  <h1 class="article-title">Hojo-TTS-Light V2 Technical Report</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text"><time class="num">Dec 13, 2026</time></span>
+</div>
+        <div class="byline-authors">Feipeng Wang, Wanli Sun, Mingjie Jin, Haihai Ren, Guohui Cui, Dan Su</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2612.20795" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2612.20795" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://github.com/hojoai/hojo-tts-light-v2" target="_blank" rel="noopener">Code <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2612-20795-9493a7">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Flow%20Matching">Flow Matching</a>
+        <a class="mini-tag" href="../feed.html?tag=Diffusion">Diffusion</a>
+        <a class="mini-tag" href="../feed.html?tag=Neural%20Codec">Neural Codec</a>
+        <a class="mini-tag" href="../feed.html?tag=Streaming">Streaming</a>
+        <a class="mini-tag" href="../feed.html?tag=Zero-Shot%20/%20Cloning">Zero-Shot / Cloning</a>
+        <a class="mini-tag" href="../feed.html?tag=RL%20/%20Preference%20Opt">RL / Preference Opt</a>
+        <a class="mini-tag" href="../feed.html?tag=On-Device%20/%20Edge">On-Device / Edge</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=LibriSpeech">LibriSpeech</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=LibriTTS">LibriTTS</a>
+        <a class="mini-tag mini-tag-bench" href="../feed.html?tag=Emilia">Emilia</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2612-20795-9493a7" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2612-20795-9493a7" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2612-20795-9493a7" data-compare-title="Hojo-TTS-Light V2 Technical Report" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2612-20795-9493a7">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{wang2026hojo,\n  title={{Hojo-TTS-Light V2 Technical Report}},\n  author={Feipeng Wang and Wanli Sun and Mingjie Jin and Haihai Ren and Guohui Cui and Dan Su},\n  year={2026},\n  eprint={2612.20795},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2612.20795}\n}", "brief": "**Hojo-TTS-Light V2 Technical Report** (`TTS`, 60.0/100, 2026-W52)\n\u003e Hojo-TTS-Light V2 l\u00e0 m\u00f4 h\u00ecnh zero-shot streaming TTS song ng\u1eef Anh-Trung nh\u1ecf g\u1ecdn d\u1ef1a tr\u00ean khung Autoregressive Diffusion Model (ARDM) ho\u1ea1t \u0111\u1ed9ng tr\u1ef1c ti\u1ebfp tr\u00ean continuous VAE latents \u1edf 12.5 Hz. K\u1ebft h\u1ee3p Stop-Aware GROW RL v\u00e0 CFG-guided distillation xu\u1ed1ng 1 b\u01b0\u1edbc (NFE=1), m\u00f4 h\u00ecnh \u0111\u1ea1t WER/CER d\u1eabn \u0111\u1ea7u nh\u00f3m voice-cloning nh\u1eb9 (1.85% Seed-EN, 1.19% Seed-ZH) c\u00f9ng \u0111\u1ed9 tr\u1ec5 11.9 ms tr\u00ean RTX 4090 v\u00e0 ch\u1ea1y real-time tr\u00ean CPU (RTF 0.71).\n- Hi\u1ec7u n\u0103ng WER/CER d\u1eabn \u0111\u1ea7u nh\u00f3m nh\u1eb9\n- Ch\u1ea1y streaming real-time tr\u00ean CPU (ONNX)\n- Hu\u1ea5n luy\u1ec7n ho\u00e0n to\u00e0n b\u1eb1ng d\u1eef li\u1ec7u c\u00f4ng khai\n[Source](https://arxiv.org/abs/2612.20795) \u00b7 [PDF](https://arxiv.org/pdf/2612.20795) \u00b7 [Code](https://github.com/hojoai/hojo-tts-light-v2) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2612-20795-9493a7.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 60.0 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">60.0</span>
+      <span class="mss-max num">/100</span>
+    </div>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">3/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>Hojo-TTS-Light V2 là mô hình zero-shot streaming TTS song ngữ Anh-Trung nhỏ gọn dựa trên khung Autoregressive Diffusion Model (ARDM) hoạt động trực tiếp trên continuous VAE latents ở 12.5 Hz. Kết hợp Stop-Aware GROW RL và CFG-guided distillation xuống 1 bước (NFE=1), mô hình đạt WER/CER dẫn đầu nhóm voice-cloning nhẹ (1.85% Seed-EN, 1.19% Seed-ZH) cùng độ trễ 11.9 ms trên RTX 4090 và chạy real-time trên CPU (RTF 0.71).</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>We present Hojo-TTS-Light V2, a lightweight streaming zero-shot text-to-speech (TTS) model based on the autoregressive diffusion model (ARDM) framework. Unlike conventional TTS systems that rely on discrete speech tokens, Hojo-TTS-Light V2 directly employs frame-level continuous VAE features as the modeling units of the autoregressive backbone, avoiding discrete quantization and retaining rich acoustic information for high-fidelity speech generation. To further enhance the reconstruction of fine-grained acoustic details, a diffusion-based generative head models the continuous speech latents conditioned on the autoregressive representations. To improve generation stability in this compact autoregressive architecture, we introduce Stop-Aware Reinforcement Learning (RL) as a post-training strategy following supervised fine-tuning. This further improves synthesis quality and mitigates generation instability, particularly in challenging synthesis scenarios. Extensive evaluations show that Hojo-TTS-Light V2 achieves a new performance level among models of approximately 100M parameters, attaining 1.19% CER on Seed-ZH and 1.85% WER on Seed-EN. It also achieves strong speaker similarity, with performance remaining competitive against substantially larger models without parameter-count constraints. Furthermore, we apply few-step distillation with classifier-free guidance (CFG) to substantially reduce the diffusion sampling cost, enabling synthesis with as few as 1~4 function evaluations while largely preserving intelligibility and speaker similarity. These results highlight the potential of Hojo-TTS-Light V2 for efficient on-device deployment. On an NVIDIA GeForce RTX 4090 GPU, the distilled model achieves a mean first-audio latency of 11.9 ms and a real-time factor (RTF) of 0.032, while on an Intel Xeon CPU, it achieves 105.1 ms mean first-audio latency and an RTF of 0.71.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Dec 21, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Các hệ thống AR TTS truyền thống dựa trên discrete speech tokens (RVQ, FSQ) bị mất chi tiết âm học do lượng tử hóa và tách rời tối ưu giữa LLM và waveform decoder vì bước lấy mẫu rời rạc chặn gradient. Ngược lại, AR trên continuous features dễ bị exposure bias và trôi biểu diễn tích lũy (cumulative drift). Ngoài ra, các mô hình nhẹ còn thường gặp lỗi chèn âm ở cuối câu (tail insertion) và dừng trễ do năng lực stop head hạn chế.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>Hệ thống gồm 4 thành phần chính: (1) <strong>Frozen Acoustic Codec (Audio-VAE)</strong> kiến trúc DAC (downsampling 3, 5, 8, 16) nén waveform 24 kHz thành continuous latents 64 chiều ở 12.5 Hz, lấy trực tiếp posterior mean <span class="math inline">\mu</span> thay vì sampling để ổn định, huấn luyện bằng <span class="math inline">\mathcal{L}_{\text{codec}}=\lambda_{\text{mel}}\mathcal{L}_{\text{mel}}+\lambda_{\text{adv}}\mathcal{L}_{\text{adv}}+\lambda_{\text{feat}}\mathcal{L}_{\text{feat}}+\lambda_{\text{sim}}\mathcal{L}_{\text{sim}}+\lambda_{\text{sem}}\mathcal{L}_{\text{sem}}</span> (dùng feature trung gian của Whisper); (2) <strong>Frozen ECAPA Speaker Encoder</strong> trích vector 256 chiều làm speaker token cho LM và điều kiện AdaLN-Zero cho DiT; (3) <strong>Causal LM Backbone</strong> (86.5M params, 7 layers, hidden 1024) tỉa (pruned) từ Qwen3-0.6B khởi tạo bằng trọng số CuteTTS, đi kèm linear stop head 1024 chiều; (4) <strong>Flow-Matching DiT Head</strong> (70.5M params, 4 layers, hidden 1024) dự đoán velocity field theo <span class="math inline">h_i</span>, speaker embedding <span class="math inline">s</span>, frame trước <span class="math inline">p_{i-1}</span> và timestep <span class="math inline">t</span>. LM và DiT được huấn luyện đồng thời với <span class="math inline">\mathcal{L}_{\text{total}}=\lambda_{\text{LM}}\mathcal{L}_{\text{stop}}+\lambda_{\text{FM}}\mathcal{L}_{\text{FM}}</span>. Sau SFT, <strong>Stop-Aware GROW RL</strong> tạo <span class="math inline">G</span> rollout, kết hợp reward chuẩn hóa theo nhóm về WER/CER, speaker similarity và phạt dừng sai <span class="math inline">R_{\text{end}}^{(k)}=-\lambda_{\text{ins}}p_{\text{ins}}^{(k)}-\lambda_{\text{miss}}p_{\text{miss}}^{(k)}-\lambda_{\text{over}}p_{\text{over}}^{(k)}</span> (chèn đuôi, bỏ sót do dừng sớm, dư thời lượng) vào hàm mất mát flow-matching có điều chuẩn tham chiếu <span class="math inline">\beta_{\text{W2}}\|v_{\theta,j}^{(k)}-v_{\theta_{\text{ref}},j}^{(k)}\|^2</span>. Cuối cùng, <strong>CFG-Guided Distillation</strong> chưng cất teacher 10 bước (CFG 1.0) xuống student 1–4 bước (CFG 2.0) bằng cách khớp vận tốc trung bình trên <span class="math inline">[t,t+\Delta t]</span> với quỹ đạo tích phân của guided teacher velocity.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Toàn bộ huấn luyện chỉ dùng dữ liệu công khai: ~47k giờ đa ngôn ngữ (LEMAS, HiFiTTS-2, LibriTTS-R, FLEUR-R) cho codec; ~131k giờ song ngữ Anh-Trung (Emilia, MLS, LibriTTS-R) cho TTS pre-training; ~25,000 giờ lọc theo WER và speaker similarity cho SFT. Optimizer AdamW (<span class="math inline">\text{lr}=5\times 10^{-5}</span>, <span class="math inline">\beta_1=0.9</span>, <span class="math inline">\beta_2=0.95</span>, weight decay 0.01, grad clip 1.0, warmup 1%). Đánh giá trên LibriSpeech-PC (LS-PC), Seed-EN, Seed-ZH, Seed-Hard; đo WER/CER bằng Whisper-large-v3 (Seed-EN), Faster-Whisper-large-v3 (LS-PC), Paraformer-zh (Seed-ZH/Hard); đo SIM bằng cosine similarity của WavLM-based ECAPA-TDNN. So sánh với M5-TTS, Pocket TTS, MOSS-TTS-Nano, Audio8-TTS-0.1B, CuteTTS, Kokoro-TTS, F5-TTS, ZipVoice. Benchmark tốc độ (NFE=1) trên RTX 4090 (PyTorch) và Intel Xeon Platinum 8352V 2.10 GHz (ONNX Runtime, 4 threads). Tài nguyên compute huấn luyện: Không được nêu trong tài liệu.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>Tiến triển qua các giai đoạn (Pre-training -&gt; SFT -&gt; Stop-Aware RL):</strong> Seed-EN A-WER giảm 4.52% -&gt; 2.25% -&gt; 1.85% (SIM tăng 0.677 -&gt; 0.684 -&gt; 0.711); Seed-ZH A-CER giảm 1.94% -&gt; 1.65% -&gt; 1.19% (SIM tăng 0.716 -&gt; 0.736 -&gt; 0.754); LS-PC A-WER cải thiện 2.31% -&gt; 2.32% -&gt; 1.99% (SIM 0.684 -&gt; 0.689 -&gt; 0.724).</li>
+<li><strong>Zero-shot Voice Cloning (Table 3):</strong> Đạt WER/CER thấp nhất nhóm voice-cloning trên cả 4 tập: LS-PC 1.96% (vs Audio8-TTS 2.02%, CuteTTS 2.34%), Seed-EN 1.85% (vs Pocket TTS 1.86%, CuteTTS 2.36%), Seed-ZH 1.19% (vs Audio8-TTS 1.21%, CuteTTS 1.49%), Seed-Hard 14.67% (vs Audio8-TTS 15.27%, CuteTTS 17.00%). Tuy nhiên vẫn kém Kokoro-TTS (custom voice) trên Seed-Hard (6.33%).</li>
+<li><strong>Speaker Similarity (Table 3):</strong> Đứng thứ 2 toàn bảng (LS-PC 0.724, Seed-EN 0.711, Seed-ZH 0.754, Seed-Hard 0.722), chỉ sau CuteTTS lớn hơn (200M params; SIM 0.787 / 0.767 / 0.781 / 0.741).</li>
+<li><strong>CFG-Guided Distillation (Table 4):</strong> Student 1 bước (NFE=1) giữ vững độ rõ tiếng so với teacher 10 bước (Seed-EN A-WER 1.86% vs 1.85%; Seed-ZH A-CER 1.13% vs 1.19%), nhưng SIM giảm nhẹ từ 0.711 xuống 0.688 (EN) và từ 0.754 xuống 0.725 (ZH).</li>
+<li><strong>Hiệu năng suy luận (NFE=1, Table 5):</strong> Trên RTX 4090 đạt mean first-audio latency 11.9 ms (P50 11.8 ms, P95 12.3 ms) và RTF 0.032, vượt trội CuteTTS-distill (37.6 ms, RTF 0.109), Pocket TTS (51.0 ms, RTF 0.125) và F5-TTS (628.2 ms, RTF 0.122). Trên CPU Intel Xeon (ONNX Runtime) đạt 105.1 ms latency và RTF 0.71.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Tác giả thừa nhận chất lượng bị chặn trên bởi năng lực biểu diễn của pre-trained codec đóng băng, có thể gặp khó khăn với câu quá dài hoặc ngữ điệu biến thiên mạnh, và hiện chỉ hỗ trợ tiếng Trung và tiếng Anh. Ngoài ra, báo cáo thiếu đánh giá chủ quan của con người (MOS/SMOS), không có ablation tách riêng phần Stop-Aware khỏi GROW RL gốc, và bỏ qua chi tiết siêu tham số RL cũng như chi phí compute huấn luyện.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Kỹ sư TTS có thể áp dụng pipeline chỉ dùng dữ liệu công khai (ARDM 12.5 Hz + Stop-Aware RL + 1-step CFG distillation + ONNX Runtime) để triển khai streaming voice cloning real-time ngay trên CPU mà không cần GPU rời. Việc phạt tường minh lỗi chèn đuôi, dừng sớm và dư thời lượng trong RL là kỹ thuật thiết thực giúp ổn định stop predictor cho các mô hình AR nhỏ gọn, dù cần cân nhắc đánh đổi nhẹ về speaker similarity khi chưng cất xuống 1 bước.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2612-20795-9493a7">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W48</span>
+<span class="rank-inline num">TOP =4</span><span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-20254-cd9145.html">VoxMel TTS Technical Report</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Emilia</span>
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">Flow Matching</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-20254-cd9145" data-compare-title="VoxMel TTS Technical Report" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W47</span>
+<span class="rank-inline num">TOP =4</span><span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">71.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2611-12527-a2295a.html">WaveGen: Truly End-to-End Waveform Generation via Internal Spectral Trajectory Learning</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Emilia</span>
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2611-12527-a2295a" data-compare-title="WaveGen: Truly End-to-End Waveform Generation via Internal Spectral Trajectory Learning" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W51</span>
+<span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">55.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-12071-f5ea59.html">Beyond Mel-Spectrograms: Continuous Codec Latents as Acoustic Targets for Alignment-Free Flow-Matching TTS</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-12071-f5ea59" data-compare-title="Beyond Mel-Spectrograms: Continuous Codec Latents as Acoustic Targets for Alignment-Free Flow-Matching TTS" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W44</span>
+<span class="rank-inline num">TOP =4</span><span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span><span class="code-tag">CODE</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-28940-abeb53.html">StyleStream 2.0: Fast and Controllable Streaming Voice Style Conversion</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Emilia</span>
+              <span class="reason-pill">LibriTTS</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-28940-abeb53" data-compare-title="StyleStream 2.0: Fast and Controllable Streaming Voice Style Conversion" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W45</span>
+<span class="rank-inline num">TOP =7</span><span class="topic-label topic-fg-tts">TTS</span>            <span class="related-score num">70.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-34807-a429ac.html">ImageTTS: Repurposing Pretrained Image Diffusion Transformers for Speech Synthesis</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Emilia</span>
+              <span class="reason-pill">LibriSpeech</span>
+              <span class="reason-pill">Diffusion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-34807-a429ac" data-compare-title="ImageTTS: Repurposing Pretrained Image Diffusion Transformers for Speech Synthesis" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W52">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/arxiv-2612-20156-e9def6.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W52</span>
+            <span class="pager-title">Irodori-TTS v5 Technical Report</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2612-23750-c1d640.html">
+            <span class="pager-dir">Next in 2026-W52<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">RealTimeTurn: An Inspectable Real-Time System for Multiparty Turn-Taking via Causal Floor Awareness and Action Selection</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W52.html">Issue 2026-W52</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">60.0</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,82.8 230.0,115.26 192.45,182.66 116.74,197.54 107.5,120.94"/><circle class="radar-dot" cx="160.0" cy="82.8" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="192.45" cy="182.66" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="107.5" cy="120.94" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 3/5: Mô hình kế thừa mạnh khung ARDM, codec, trọng số khởi tạo tỉa và CFG distillation từ CuteTTS, với đóng góp mới chính là cơ chế Stop-Aware GROW RL để giảm lỗi chèn đuôi và dừng trễ.</title>Novelty <tspan class="radar-value">3</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Quy trình kỹ thuật toàn diện và chặt chẽ từ codec liên tục 12.5 Hz, huấn luyện đồng thời AR-DiT, Stop-Aware RL, chưng cất 1 bước đến triển khai ONNX CPU, dù còn thiếu một số siêu tham số huấn luyện và chi tiết pruning.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 3/5: Báo cáo có số liệu khách quan tốt trên 4 tập benchmark cùng phép đo latency/RTF trên GPU và CPU, nhưng thiếu hoàn toàn đánh giá chủ quan MOS, thiếu ablation cho Stop-Aware RL và ghi 80M thay vì tổng 157M (LM+DiT) trong bảng so sánh chính.</title>Evidence <tspan class="radar-value">3</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Việc mở mã nguồn và trọng số kèm hiệu năng streaming real-time trên CPU (latency 105.1 ms, RTF 0.71) và độ trễ 11.9 ms trên GPU mang lại giá trị ứng dụng cao cho triển khai TTS trên thiết bị biên.</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 3/5: Đây là technical report preprint từ HojoAI Team chưa qua phản biện ngang hàng, nhưng có công bố mã nguồn chính thức, trọng số Hugging Face và đánh giá các baseline công khai minh bạch.</title>Credibility <tspan class="radar-value">3</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Mô hình kế thừa mạnh khung ARDM, codec, trọng số khởi tạo tỉa và CFG distillation từ CuteTTS, với đóng góp mới chính là cơ chế Stop-Aware GROW RL để giảm lỗi chèn đuôi và dừng trễ.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Đây là technical report preprint từ HojoAI Team chưa qua phản biện ngang hàng, nhưng có công bố mã nguồn chính thức, trọng số Hugging Face và đánh giá các baseline công khai minh bạch.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Quy trình kỹ thuật toàn diện và chặt chẽ từ codec liên tục 12.5 Hz, huấn luyện đồng thời AR-DiT, Stop-Aware RL, chưng cất 1 bước đến triển khai ONNX CPU, dù còn thiếu một số siêu tham số huấn luyện và chi tiết pruning.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Việc mở mã nguồn và trọng số kèm hiệu năng streaming real-time trên CPU (latency 105.1 ms, RTF 0.71) và độ trễ 11.9 ms trên GPU mang lại giá trị ứng dụng cao cho triển khai TTS trên thiết bị biên.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">3/5</span>
+              </dt>
+              <dd>Báo cáo có số liệu khách quan tốt trên 4 tập benchmark cùng phép đo latency/RTF trên GPU và CPU, nhưng thiếu hoàn toàn đánh giá chủ quan MOS, thiếu ablation cho Stop-Aware RL và ghi 80M thay vì tổng 157M (LM+DiT) trong bảng so sánh chính.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Hiệu năng WER/CER dẫn đầu nhóm nhẹ</li><li>Chạy streaming real-time trên CPU (ONNX)</li><li>Huấn luyện hoàn toàn bằng dữ liệu công khai</li><li>Mã nguồn và trọng số mở trên GitHub/HF</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Thiếu đánh giá chủ quan MOS từ người nghe</li><li>Chưa có ablation tách riêng Stop-Aware RL</li><li>Cách báo cáo tham số (80M vs 157M) dễ gây nhầm</li><li>Phụ thuộc lớn vào kiến trúc và weights CuteTTS</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">HojoAI Team (Feipeng Wang, Wanli Sun, Mingjie Jin, Haihai Ren, Guohui Cui, Dan Su); technical report trên arXiv (13/12/2026) kèm mã nguồn GitHub và model trên Hugging Face.</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

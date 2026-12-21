@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.18832",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kiến trúc chấm điểm trên HuBERT và Bradley–Terry loss là hướng quen thuộc, nhưng việc xây dựng bộ dữ liệu 90,667 cặp 9 chiều tách biệt rõ naturalness với expressiveness và phân tích inter/intra mang lại đóng góp thực tiễn tốt.",
+  "credibility": "Nghiên cứu đến từ phòng lab ASLP@NPU uy tín cùng Đại học Nam Kinh và đối tác công nghiệp, trình bày minh bạch cả điểm yếu within-system và giới hạn thí nghiệm dù mới là bản preprint arXiv.",
+  "technical": "Quy trình thu thập dữ liệu, sàng lọc 50 rater, trọng tài 3 người, các bài kiểm tra đảo thứ tự/cảm xúc và ứng dụng trên cả DPO, Flow-DPO lẫn online GRPO được thiết kế chặt chẽ, chỉ còn hạn chế về tách tập và thiếu điều kiện văn bản.",
+  "impact": "Mô hình gọn nhẹ và hữu ích cho đánh giá/RL trên TTS tiếng Trung kèm trang demo và kế hoạch mở mã nguồn, nhưng chưa xác nhận phát hành trọng số chính thức, giới hạn ở tiếng Trung và khả năng phân biệt within-system còn sát mốc baseline.",
+  "evidence": "Thực nghiệm dày dặn gồm 9 tập test nội bộ, đối chiếu 7 audio LLM mạnh trên tập ngoài, các probe âm học/cảm xúc, hậu huấn luyện 3 mô hình TTS và bài nghe A/B (10 người, 150 prompt), dù tập ngoài (158 cặp) và test chuyên biệt còn nhỏ."
+ },
+ "summary": {
+  "tldr": "**VoiceJudge** là họ reward model chỉ dùng audio cho 9 chiều cảm nhận của giọng nói tổng hợp tiếng Trung, huấn luyện trên 90,667 cặp audio có nhãn ưu tiên từ con người. Nhờ chấm điểm độc lập từng câu, mô hình đạt độ nhất quán đảo thứ tự 100%, vượt SpeechJudge-GRM trên tập ngoài (59.49% so với 57.59%) và giúp Qwen3-TTS đạt tỷ lệ thắng 59.2% trong bài nghe A/B sau hậu huấn luyện GRPO.",
+  "problem": "Các hệ thống TTS hiện đại có thể đạt CER rất thấp và speaker similarity (SIM) cao nhưng vẫn nghe thiếu tự nhiên do ngắt nghỉ sai chỗ, nhấn trọng âm lệch hoặc ngữ điệu cứng nhắc. Các chỉ số truyền thống bỏ sót sắc thái diễn đạt, trong khi bộ đánh giá một chiều (UTMOS) hay generative judge so sánh cặp (SpeechJudge-GRM) dễ bị thiên lệch thứ tự đầu vào và khó tách bạch các chiều đối lập như naturalness và expressiveness.",
+  "method": "Nhóm tác giả xây dựng 90,667 cặp audio tiếng Trung (57,982 cặp cross-system, 32,685 cặp within-system) từ 6 hệ thống TTS (OmniVoice, Qwen3-TTS, VoxCPM2, PilotTTS, dots.tts, X-Voice) trên cùng văn bản (tạo bằng `deepseek-v4-flash` thuộc 11 miền, 8 dạng prosody) và 360 giọng tham chiếu. 50 người đánh giá qua sàng lọc chấm tương đối 1–5 trong từng cặp trên 5 chiều chung (naturalness, intelligibility, expressiveness, punctuation pauses, intrasentential pauses) và 4 chiều chuyên biệt (emphasis, syllable elision, syllable weakening, code-switching naturalness); mâu thuẫn được người thứ ba phân xử theo đa số. Về kiến trúc, mỗi chiều $d$ dùng hàm chấm điểm độc lập $r_{\\theta_d}(x)$ nhận waveform mono 16 kHz qua encoder **Chinese HuBERT Base** đóng băng (12 tầng, 768 chiều), trộn tầng $H_d=\\sum_{\\ell\\in\\mathcal{I}_d}\\alpha_\\ell H^{(\\ell)}$ với $\\alpha_\\ell=\\frac{\\exp(a_\\ell)}{\\sum_{j\\in\\mathcal{I}_d}\\exp(a_j)}$ (naturalness dùng tầng 8 và 12). Đặc trưng qua lớp chiếu $768\\to 256$ (LayerNorm, GELU, dropout 0.5), 2 tầng pre-norm Transformer encoder (8 head, FFN 1024, dropout 0.1), masked statistics pooling (mean, max, std với phương sai sàn $10^{-5}$, ra 768 chiều) và lớp tuyến tính không bias ra 1 điểm vô hướng (1,778,178 tham số huấn luyện). Mô hình tối ưu Bradley–Terry logistic loss $\\mathcal{L}_d=-\\frac{1}{N_d}\\sum_{p\\in\\mathcal{P}_d}\\log\\sigma(y_{pd}\\Delta_{pd})$ với $\\Delta_{pd}=r_{\\theta_d}(x_A)-r_{\\theta_d}(x_B)$, đảm bảo bất biến đảo thứ tự $\\Delta(x_B,x_A)=-\\Delta(x_A,x_B)$. Reward naturalness được dùng cho offline DPO, Flow-DPO ($\\mathcal{L}_{\\text{Flow-DPO}}=\\mathbb{E}[-\\log\\sigma(\\beta[(s_\\theta^+-s_{\\text{ref}}^+)-(s_\\theta^--s_{\\text{ref}}^-)])+0.1\\ell_{\\text{FM},\\theta}^+]$, $s_\\theta=-\\ell_{\\text{FM},\\theta}$), RSFT và online GRPO.",
+  "setup": "**Đánh giá reward:** Tập test nội bộ tách theo cặp cho 9 chiều (126–3,256 cặp/chiều); tập test ngoài 158 cặp (76 inter, 82 intra) từ MOSS-TTS v1.5 và IndexTTS2; 5 probe âm học/cảm xúc có kiểm soát (300 cặp/kịch bản từ VoxCPM2, IndexTTS2) và 1,000 cặp cường độ cảm xúc vui. **Baselines:** SpeechJudge-GRM, Gemini 3.1 Pro Preview, Qwen3.8-Omni-Flash, Qwen3.5-Omni-Flash, MOSS-Audio-8B-Thinking, Qwen3-Omni-30B-A3B-Instruct, FireRedAudio. **Hậu huấn luyện TTS:** Offline DPO/RSFT trên Llasa-1B, Qwen3-TTS-12Hz-1.7B-Base, VoxCPM2 (5,000 văn bản, đo CER và SIM trên 1,200 mẫu theo Seed-TTS-Eval); online GRPO trên Qwen3-TTS (99,979 prompt Emilia, 500 bước, đánh giá bước 200 qua bài nghe A/B gồm 10 người trên 150 prompt). **Tài nguyên tính toán:** Không được nêu trong tài liệu.",
+  "results": [
+   "**Tập test nội bộ (9 chiều):** Naturalness (3,256 cặp) đạt 67.35% overall, 76.40% inter và 55.80% intra (sát majority baseline 54.90% intra); 4 chiều chung khác đạt 63.48%–65.82% overall; code-switching đạt 70.10% (204 cặp), còn emphasis/elision/weakening dưới 50% ở intra (42.86%–48.51%).",
+   "**Tập test ngoài (158 cặp):** VoiceJudge đạt độ chính xác cao nhất 59.49% (94/158; 59.21% inter, 59.76% intra, 0 tie), vượt SpeechJudge-GRM (57.59%, 91/158), Gemini 3.1 Pro Preview (56.33%, 89/158) và MOSS-Audio-8B-Thinking (55.06%, 87/158).",
+   "**Đảo thứ tự & bỏ văn bản (158 cặp):** VoiceJudge đạt 100.00% nhất quán (158/158) giữa AB và BA, trong khi SpeechJudge-GRM chỉ đạt 45.57% (72/158) và thiên lệch chọn vị trí B tới 72.15%; khi bỏ target text, SpeechJudge-GRM tụt từ 57.59% xuống 53.16% (chọn B tới 91.14%).",
+   "**Probe âm học & tách biệt chiều:** VoiceJudge vượt SpeechJudge-GRM trên rate change (97.00 vs 73.33), localized noise (80.00 vs 49.33), clipping (99.33 vs 48.00), shortened pauses (83.67 vs 69.00) và strong emotion (98.00 vs 97.33). Trên 1,000 cặp cường độ vui, expressiveness chọn bản mạnh hơn 97.90% còn naturalness chỉ 14.80%.",
+   "**Hậu huấn luyện offline (1,200 mẫu gộp):** DPO trên Llasa-1B giảm CER từ 7.54% xuống 1.37% và tăng SIM từ 0.72 lên 0.74; trên Qwen3-TTS (CER 0.85% xuống 0.83%, SIM giữ 0.80) và VoxCPM2 Flow-DPO (CER 0.95% xuống 0.94%, SIM giữ 0.82), thay đổi CER/SIM rất nhỏ.",
+   "**Hậu huấn luyện online GRPO (Qwen3-TTS, 150 prompt, 10 người nghe):** Tỷ lệ thắng trung bình đạt 59.2% (832 thắng, 574 thua, 94 hòa): Seed hard 62.1%, prosody 57.5%, expressive 58.1%; mạnh nhất ở hội thoại/kể chuyện dài (70.5%, 6 prompt) và câu diễn đạt khó (62.8%, 22 prompt)."
+  ],
+  "limitations": "Có độ lệch thông tin khi người gán nhãn xem văn bản kèm ký hiệu prosody (`marked_text`) còn reward chỉ nhận audio, hạn chế các chiều cần ngữ cảnh như emphasis. Độ chính xác within-system còn yếu (55.80% ở naturalness, dưới 50% ở 3 chiều chuyên biệt) và tập test chuyên biệt nhỏ (126–268 cặp). Tập chia nội bộ chỉ tách theo cặp chứ chưa tách theo văn bản/người nói/hệ thống; mô hình chỉ hỗ trợ tiếng Trung và chưa đo độ trễ hay bộ nhớ suy luận.",
+  "takeaways": "Với kỹ sư TTS, reward model chấm điểm vô hướng độc lập trên encoder SSL gọn nhẹ (1.78M tham số huấn luyện) vừa loại bỏ hoàn toàn thiên lệch vị trí của LLM/GRM judge, vừa phù hợp chạy online GRPO để cải thiện độ tự nhiên ở câu dài và khó—nơi CER/SIM đã bão hòa. Tuy nhiên, cần chọn đúng reward theo mục tiêu (tối ưu naturalness có thể kìm hãm biểu cảm mạnh) và nên bổ sung điều kiện hóa theo văn bản để phân biệt tốt hơn các mẫu cùng một hệ thống.",
+  "strengths": [
+   "Bộ dữ liệu ưu tiên 9 chiều quy mô lớn",
+   "Chấm điểm độc lập bất biến thứ tự 100%",
+   "Tách bạch rõ naturalness và expressiveness",
+   "Kiểm chứng hậu huấn luyện DPO, Flow-DPO, GRPO",
+   "Báo cáo trung thực hạn chế within-system"
+  ],
+  "weaknesses": [
+   "Phân biệt within-system còn yếu sát baseline",
+   "Chỉ dùng audio, thiếu ngữ cảnh văn bản",
+   "Chỉ huấn luyện tiếng Trung, test chuyên biệt nhỏ",
+   "Tập chia nội bộ chưa tách văn bản/speaker"
+  ],
+  "context": "Jingbin Hu, Wenkang Hou, Jianguo Zheng, Lei Xie cùng nhóm ASLP@NPU (Northwestern Polytechnical University), Đại học Nam Kinh, Yutu Zhineng và Shenzhen Pimei Technology; bản preprint arXiv (tháng 12/2026), dự kiến mở mã nguồn kèm trang demo."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

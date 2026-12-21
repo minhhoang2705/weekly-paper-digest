@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.21454",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Đề xuất mới mẻ khi dùng giao diện lập kế hoạch âm học phân cấp (VAD/intensity/transition) làm cơ chế think-before-speak cho SLM và khám phá vùng thực thi của TTS bằng vòng lặp đa tác tử có bộ nhớ thất bại.",
+  "credibility": "Nhóm tác giả uy tín từ Đại học Thiên Tân, Huawei và SIAT–CAS, có báo cáo kiểm định thống kê nghiêm ngặt và công bố link GitHub, dù hiện là preprint và dùng Gemini 2.5 Pro cho cả critic lẫn judge.",
+  "technical": "Công thức hóa rõ vùng khả thi âm học, thiết kế tổng hợp hai nhánh tránh trộn âm sắc–cảm xúc, bộ nhớ thất bại phân bucket và các đối chứng khớp phân phối ($JS\\le.015$) rất bài bản.",
+  "impact": "Giải quyết trực tiếp điểm nghẽn biểu cảm và đứt gãy Thinker–Talker trên Qwen3-Omni với mức tăng lớn trên cả benchmark lẫn hội thoại thực, đi kèm mã nguồn mở tại GitHub.",
+  "evidence": "Bằng chứng thực nghiệm rất mạnh gồm VStyle (EN/ZH), MOS 5 chiều mù đôi (36 người nghe), zero-shot MSP-Conversation, tham chiếu CosyVoice2/Seed-TTS/người thật, kiểm toán critic 1,020 mẫu và ablation cô lập giao diện đầy đủ."
+ },
+ "summary": {
+  "tldr": "**EchoLoc** là hệ thống tạo dữ liệu tổng hợp không cần nhãn thủ công (zero-resource) do đa tác tử điều khiển và khung huấn luyện mô hình hội thoại **Thinker–Talker** cho phép điều khiển biểu cảm âm học tường minh. Bằng cách kết hợp lập kế hoạch điều khiển phân cấp (VAD, cường độ, điểm chuyển cảm xúc), tổng hợp hai nhánh tách bạch và vòng lặp hiệu chuẩn âm học có bộ nhớ, EchoLoc nâng điểm VStyle của Qwen3-Omni từ 3.43 lên **4.57** (EN) và 3.28 lên **4.44** (ZH).",
+  "problem": "Các spoken language models (SLMs) đầu-cuối hiện nay xử lý tốt *nội dung cần nói* nhưng yếu về *cách diễn đạt* (cảm xúc tinh tế, chuyển trạng thái giữa câu, nhân vật), do hiểu biết ngữ nghĩa bị nén thành văn bản thuần thay vì điều khiển âm học khả thi (ở Qwen3-Omni, Talker thậm chí không còn tiêu thụ văn bản từ Thinker). Trong khi đó, gán nhãn thủ công dữ liệu hội thoại giàu biểu cảm quá tốn kém, còn các pipeline LLM→TTS thông thường dễ gán cảm xúc thiếu ngữ cảnh, trộn lẫn âm sắc với cảm xúc và tạo ra nhãn điều khiển \"hư cấu\" mà bộ tổng hợp không thể thực thi.",
+  "method": "EchoLoc phân rã bài toán sinh hội thoại thành lập kế hoạch âm học tường minh $s=(G,C)$ và kết xuất token âm thanh $\\mathbf{a}$: $P(\\mathbf{a},s,y\\mid q,x)=P_\\theta(s,y\\mid q,x)\\cdot P_\\phi(\\mathbf{a}\\mid y,G,C)$, trong đó $q$ là câu hỏi nói, $x=(p,r,m)$ là ngữ cảnh truyện (nhân vật, bối cảnh/quan hệ, động cơ), $G=(\\tau,p,\\rho,\\lambda_{\\text{lang}},\\epsilon)$ là thuộc tính toàn cục và $C=\\{c_i\\}_{i=1}^n$ là điều khiển theo đoạn gồm $c_i=(b_i,e_i,\\mathbf{z}_i,\\ell_i,\\delta_i)$ (đoạn chữ, nhãn cảm xúc, tọa độ VAD gắn từ điển $\\mathbf{z}_i=(v_i,a_i,d_i)$, cường độ $\\ell_i$, điểm chuyển $\\delta_i$). Vì vùng điều khiển thực thi được $\\mathcal{R}^\\gamma_{\\Phi,\\tau}=\\{s\\in\\mathcal{A}:\\exists\\mathbf{a}\\sim\\Phi(s,\\tau),\\text{Acc}_\\gamma(s,\\mathbf{a})=1\\}$ phụ thuộc bộ tổng hợp và giọng nói, EchoLoc dùng quy trình 4 bước để khám phá thực nghiệm: (1) **Mining Agent** khai thác đoạn giàu cảm xúc từ tiểu thuyết công cộng thành truy vấn có ngữ cảnh và lọc an toàn; (2) **Planning Agent** nháp $(y_0,s_0)$, truy xuất lỗi cũ từ bộ nhớ $\\mathcal{M}$ để sửa, qua **Spec Critic** $C_S$ kiểm tra lược đồ, độ phủ, ngữ cảnh và tính hợp lệ với cổng cứng $G_S$; (3) **Dual-Path Synthesis** sinh hai waveform hoàn chỉnh độc lập gồm nhánh Design $\\Phi_G(y,G)$ (Qwen3TTS-VD, ưu tiên âm sắc/nhân vật) và nhánh Custom $\\Phi_C(y,G,C)$ (IndexTTS2, ưu tiên cảm xúc/chuyển đoạn cục bộ) mà không ghép pha hay codec; (4) **Audio Critic & Experience Memory** căn chỉnh văn bản–âm thanh $A$, trích xuất cấu trúc thực tế $\\hat{s}=E(\\mathbf{a},y,A)$, chấm 6 trục (affect, intensity, transition, identity, content, naturalness) với cổng cứng $G_A$ trên danh tính/nội dung/độ tự nhiên và ngưỡng chấp nhận $\\gamma=0.72$. Nếu thất bại, hệ thống tổng hợp lại tối đa 3 lần, chẩn đoán sai lệch chi phối $d=\\arg\\max_r\\beta_r\\Delta_r$ để sửa $(y,s)$ và lưu vào bộ nhớ $\\mathcal{M}$ phân theo bucket ngôn ngữ–âm sắc. Cuối cùng, tập dữ liệu đạt chuẩn $\\mathcal{D}$ được tuần tự hóa thành $\\mathbf{z}=\\text{Ser}(G,y,\\{c_i\\})$ (xen kẽ global style, văn bản và thẻ `<|EMO_CHANGE|>`) để huấn luyện Thinker–Talker với $\\mathcal{L}_{\\text{main}}=\\mathcal{L}_{\\text{tlk}}+\\lambda\\mathcal{L}_{\\text{thk}}$; giao diện rời rạc, không truyền gradient qua $\\mathbf{z}$ giúp suy luận think-before-speak âm học mà không cần TTS hay critic ngoài.",
+  "setup": "**Dữ liệu**: Khai thác 20.8K ngữ cảnh và 20K truy vấn (10.4K EN / 9.6K ZH) từ tiểu thuyết công cộng; tỷ lệ đạt lần đầu 79.0%, vòng sửa cứu thêm 13.7%, thu được 18.5K mẫu (76.4 giờ, 46.2% có chuyển cảm xúc giữa câu), không dùng dữ liệu hội thoại thực gán nhãn thủ công. **Mô hình & Huấn luyện**: Tinh chỉnh Qwen3-Omni (Thinker dùng LoRA $r=16,\\alpha=32$; Talker cập nhật đường điều kiện và decoder), AdamW peak LR $10^{-6}$, cosine decay, batch 16, 3 seeds; DeepSeek-V4 và Gemini 2.5 Pro chạy lập kế hoạch/đánh giá âm thanh; IndexTTS2 và Qwen3TTS-VD cho hai nhánh tổng hợp. **Đánh giá & Baselines**: Benchmark VStyle (EN/ZH), kiểm tra zero-shot trên 240 lượt MSP-Conversation (32 người thật), độ trung thực kết xuất trên 2,414 đoạn/535 hội thoại (AutoPCP, emotion2vec, audonnx, WER) cùng tham chiếu CosyVoice2/Seed-TTS (hai tập 300 mẫu) và giọng thật; MOS 5 chiều mù đôi (36 người nghe, 40 cặp/người, 6 lượt/mẫu); so sánh với Qwen3-Omni, Qwen2.5-Omni, GPT-4o Audio, Doubao-Realtime, Qwen3TTS-VD và UltraVoice.",
+  "results": [
+   "**VStyle (Table 1)**: EchoLoc đạt điểm tổng **4.57** (EN) và **4.44** (ZH), vượt mạnh backbone Qwen3-Omni (3.43 / 3.28; mức tăng chung +1.151, 95% CI [1.018, 1.284]), Doubao-Realtime (4.11 / 4.16), GPT-4o Audio (4.05 / 3.87), Qwen2.5-Omni (2.94 / 3.02) và bản huấn luyện trên dữ liệu UltraVoice (4.01 / 3.88).",
+   "**Cô lập giao diện lập kế hoạch (Table 2)**: Trên cùng dữ liệu lọc và backbone, bản Predicted plan (full) đạt VStyle **4.50±.08**, MOS **4.39**, PCP **2.875** (Plan Acc. **.86**), vượt xa Direct SFT không có plan (3.86±.07 / 3.69 / 2.45) và bản dự đoán plan nhưng Talker không dùng (3.95±.08 / 3.87 / 2.51), tiệm cận Oracle plan (4.58±.06 / 4.48 / 2.95).",
+   "**Độ trung thực kết xuất (Table 3)**: Dưới cùng điều khiển tường minh, EchoLoc tăng Mean PCP +25.0% (2.8747 vs 2.2997), emotion similarity +14.6% e2v (0.8397 vs 0.7328) / +52.6% aud (0.6246 vs 0.4094), giảm phương sai ngữ điệu 34.0% (0.2098 vs 0.3180) và WER (2.0192 vs 2.8070) so với Qwen3-Omni; vượt Qwen3TTS-VD về PCP/embedding nhưng kém nhẹ WER (2.0192 vs 1.9720).",
+   "**MOS 5 chiều của người nghe (Table 4)**: EchoLoc dẫn đầu mọi trục với ESMOS **4.46**, IEMOS **4.38**, TTMOS **4.31**, PVMOS **4.25**, NCMOS **4.55**, vượt Doubao-Realtime (+0.50 emotion, +0.54 intensity, +0.51 trajectory), GPT-4o Audio (3.82–4.24) và bản bỏ Calibration (4.03–4.16).",
+   "**Chuyển giao hội thoại thực & Hiệu chuẩn (Table 5, Fig. 3)**: Zero-shot trên 240 lượt MSP-Conversation tăng VAD correlation .536→**.641**, emotion F1 .588→**.684**, ESMOS 3.91→**4.27** (VAD MAE .151→.118). Bộ nhớ nâng tỷ lệ đạt lần đầu lên **.88** (so với ~.55 khi bỏ bộ nhớ); Audio Critic đạt Accept F1 **.868**, Emotion F1 **.807** và tách biệt **+1.64 MOS** trên 1,020 mẫu kiểm toán; với tham chiếu CosyVoice2/Seed-TTS chưa thấy, PCP đạt 2.70/2.66 vs 2.27/2.25.",
+   "**Chi phí suy luận**: Thêm 94 plan tokens làm tăng độ trễ tổng từ 3.24 s lên **3.83 s** (+18%), TTFA từ .91 s lên **1.17 s** và bộ nhớ từ 39.2 GB lên **42.8 GB** (retry khi lỗi tốn 4.49 s)."
+  ],
+  "limitations": "Huấn luyện vẫn hoàn toàn dựa trên giám sát tổng hợp từ ngữ liệu văn học; hội thoại thực tế nhiều nhiễu, nói chồng chéo (overlapping) và đa ngôn ngữ ngoài Anh/Trung chưa được khảo sát. Cơ chế lập kế hoạch thêm 94 token làm tăng 18% độ trễ và +0.26 s TTFA. Gemini 2.5 Pro vừa làm Audio Critic khi tạo dữ liệu vừa làm giám khảo VStyle (dù tách prompt và đã kiểm chứng chéo qua MOS người nghe cùng tham chiếu ngoài). Ablation chưa tách riêng từng nhánh Design-only và Custom-only, còn mục Empathy trên VStyle đã tiệm cận trần (~4.9).",
+  "takeaways": "Thiết kế giao diện điều khiển âm học tường minh (Global + span-level VAD/intensity/transition) mà Talker thực sự tiêu thụ là đòn bẩy then chốt để biến hiểu biết ngữ cảnh của SLM thành giọng nói biểu cảm, thay vì chỉ tăng lượng dữ liệu tổng hợp. Trong pipeline tạo dữ liệu speech, vòng lặp kiểm chứng âm học kèm bộ nhớ thất bại giúp loại bỏ nhãn không khả thi và vượt xa rejection sampling thông thường. Kỹ sư triển khai thời gian thực cần cân nhắc đánh đổi +18% latency và +0.26 s TTFA cho bước lập kế hoạch.",
+  "strengths": [
+   "Giao diện lập kế hoạch âm học tường minh, dễ giải thích",
+   "Hiệu chuẩn vòng kín kèm bộ nhớ loại nhãn hư cấu",
+   "Tách bạch âm sắc toàn cục và cảm xúc cục bộ",
+   "Thực nghiệm và ablation cô lập biến rất chặt chẽ",
+   "Kiểm chứng tốt trên hội thoại thực và TTS ngoài"
+  ],
+  "weaknesses": [
+   "Tăng 18% latency và +0.26 s TTFA khi suy luận",
+   "Phụ thuộc ngữ liệu tiểu thuyết, thiếu nhiễu/nói chồng",
+   "Chưa tách ablation riêng nhánh Design và Custom",
+   "Dùng chung Gemini 2.5 Pro cho critic và VStyle judge"
+  ],
+  "context": "Siyuan Zhang, Tianrui Wang, Longbiao Wang cùng cộng sự (Đại học Thiên Tân, Huawei Technologies, SIAT–CAS); preprint arXiv:2612.21454v1 (14/12/2026, định dạng AAAI 2027), mã nguồn tại https://github.com/zwstyt/EchoLoc."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

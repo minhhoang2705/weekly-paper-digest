@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.23558",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Bài báo đề xuất khung phối hợp bộ nhớ ngữ nghĩa bền vững, selective bridge attention và Dialogue NextLat điều kiện hóa cặp vai trên cùng trục thời gian nhân quả cho full-duplex S2S, dù các khối thành phần kế thừa từ Mixture-of-Transformers, MiniMax Sparse Attention và NextLat.",
+  "credibility": "Nhóm tác giả uy tín từ Korea University và Murf AI, trình bày minh bạch cấu hình huấn luyện, prompt đánh giá và các suy giảm trên Full-Duplex-Bench, nhưng hiện vẫn là preprint đang trong quá trình phản biện.",
+  "technical": "Thiết kế kiến trúc chặt chẽ có động lực định lượng từ phân tích K/V sparsity, triển khai được trên cả hai mô hình tham số tách biệt và LoRA, kèm quy trình tối ưu 3 giai đoạn và phân tích độ trễ K/V packing tới 32K token.",
+  "impact": "Hướng tiếp cận có giá trị thực tiễn cao cho voice agent đa lượt và có trang demo âm thanh, nhưng chưa phát hành mã nguồn hay trọng số và chưa có bằng chứng triển khai thực tế hay tín hiệu đón nhận.",
+  "evidence": "Thực nghiệm đầy đủ với 5 hệ thống S2S, 4 đối chứng kiểm soát, ablation từng thành phần, kiểm chéo 5 LLM judge và hội thoại mô phỏng dài; chỉ thiếu đánh giá con người, dữ liệu thực tế và mã nguồn tái lập."
+ },
+ "summary": {
+  "tldr": "Bridge-Duplex là khung kiến trúc luồng kép (semantic–generative dual-stream) cho đối thoại speech-to-speech (S2S) full-duplex, duy trì bộ nhớ ngữ nghĩa liên tục song song với luồng sinh âm thanh theo từng khung hình trên cùng trục thời gian nhân quả. Bằng cách kết hợp **selective bridge attention** và mục tiêu huấn luyện **Dialogue NextLat**, mô hình cải thiện rõ rệt chất lượng hội thoại đa lượt và tính nhất quán ngữ cảnh trên cả backbone F-Actor lẫn Moshi, đồng thời giảm ~18% RTF so với cơ chế dense attention.",
+  "problem": "Các mô hình full-duplex S2S end-to-end (như Moshi, F-Actor) đạt độ trễ thấp và giữ được thông tin cận ngôn ngữ nhưng kém text LLM ở suy luận đa lượt và bảo toàn ngữ cảnh dài. Các hướng gần đây bổ sung LLM ngoài hoặc tách Thinker–Talker nhưng chưa giải quyết bài bản việc duy trì, truy xuất và cập nhật trạng thái ngữ nghĩa liên tục. Phân tích post-hoc K/V pruning của tác giả (ngưỡng tăng loss $\\le 0.1\\%$) cho thấy sự bất đối xứng rõ rệt: luồng sinh chịu được cắt tỉa theo độ gần (recency), còn luồng ngữ nghĩa suy giảm mạnh nếu chỉ giữ ngữ cảnh gần.",
+  "method": "Bridge-Duplex tổ chức hai nhánh song song theo từng tầng trên cùng trục thời gian codec-frame: **Semantic Stream (Sem)** xử lý văn bản tách vai user/system (chỉ cập nhật khi có token văn bản khả dụng theo nhân quả, lưu vị trí codec-frame gốc làm bộ nhớ ngữ nghĩa) và **Generative Stream (Gen)** chạy ở mọi khung codec để dự đoán token văn bản và âm thanh. Kiến trúc được triển khai theo hai dạng: hai nhánh Transformer độc lập 1B/1B (khởi tạo từ Llama-3.2-1B-Instruct trên F-Actor) hoặc LoRA rank-8 ($\\alpha=16$) riêng cho từng luồng trên backbone Moshi 7B đóng băng. Hai luồng nối nhau qua **Bridge Attention**: ở dạng dense, $\\mathbf{O}_{\\text{Sem}}=\\text{Attn}_{\\text{causal}}(\\mathbf{Q}_{\\text{Sem}},\\mathbf{K}_{\\text{Sem}},\\mathbf{V}_{\\text{Sem}})$ và $\\mathbf{O}_{\\text{Gen}}=\\text{Attn}_{\\text{causal}}(\\mathbf{Q}_{\\text{Gen}},[\\mathbf{K}_{\\text{Gen}};\\mathbf{K}_{\\text{Sem}}],[\\mathbf{V}_{\\text{Gen}};\\mathbf{V}_{\\text{Sem}}])$ dưới một softmax chung. Để giảm chi phí khi hội thoại kéo dài, **Selective Bridge Attention** chia bộ nhớ ngữ nghĩa thành các khối $B_{\\text{Sem}}=64$ trạng thái, dùng nhánh index nhẹ ($d_{\\text{idx}}=64$, 8 nhóm selector) tính điểm $S^{\\text{idx},(g)}_{t,j}=(\\mathbf{Q}^{\\text{idx}}_{\\text{Gen}})_t^{(g)}(\\mathbf{K}^{\\text{idx}}_{\\text{Sem}})_j^\\top/\\sqrt{d_{\\text{idx}}}$ và chọn Top-$k$ ($k=4$, tối đa 256 trạng thái, luôn gồm khối mới nhất) để ghép $[\\mathbf{K}_{\\text{Gen}};\\widetilde{\\mathbf{K}}_{\\text{Sem}}]$; nhánh index được huấn luyện bằng $\\mathcal{L}_{\\text{idx}}$ (KL so với phân bố attention dense). Về tiến hóa trạng thái, **Dialogue NextLat** (chỉ dùng lúc huấn luyện) dự đoán trạng thái ngữ nghĩa kế tiếp cho vai $r\\in\\{s,u\\}$ từ cặp trạng thái hai vai $\\mathbf{h}_n^{r,\\bar{r}}=[\\mathbf{h}_n^r;\\mathbf{h}_n^{\\bar{r}}]$ và token tiếp theo $\\mathbf{T}_{n+1}^r$: $\\widehat{\\mathbf{h}}_{n+1}^r=\\mathbf{h}_n^r+f_\\psi(\\text{Norm}([\\mathbf{h}_n^{r,\\bar{r}};\\mathbf{T}_{n+1}^r]))$, tối ưu $\\mathcal{L}_{\\text{Sem}}=\\mathcal{L}_{\\text{next-token}}+\\lambda_{\\text{next-h}}\\mathcal{L}_{\\text{next-h}}+\\lambda_{\\text{KL}}\\mathcal{L}_{\\text{KL}}$ ($\\lambda=1$) với SmoothL1 và KL có stop-gradient. Huấn luyện gồm 3 giai đoạn: dense dual-stream, hiệu chuẩn nhánh index (đóng băng dual-stream), rồi tinh chỉnh đồng thời ở chế độ selective, kèm streaming-text augmentation (trễ 1–6 frame xác suất 0.7, drop token xác suất 0.1).",
+  "setup": "**Dữ liệu huấn luyện**: Behavior-SD (2,164 giờ hội thoại hai người tiếng Anh tổng hợp bằng CosyVoice TTS; 106,250 hội thoại train / 932 val), dùng NanoCodec 12.5 Hz (F-Actor) và 8 codebook Mimi (Moshi). **Suy luận**: frontend streaming ASR đóng băng `nvidia/nemotron-3.5-asr-streaming-0.6b` (khung 80 ms, zero-look-ahead). **Đánh giá**: MTR-DuplexBench (1,175 lượt / 200 hội thoại), Behavior-SD test (539 lượt / 320 bản ghi), Two-Instance Dialogue, Simulated-User Dialogue (40 hội thoại mở + 200 hội thoại theo tác vụ bằng Qwen3-14B và `facebook/mms-tts-eng`), và Full-Duplex-Bench v1.0 & v1.5. **Baselines**: Moshi 7B, F-Actor 1B/3B, PersonaPlex 7B, KAME 7B, MoshiRAG 7B và 4 đối chứng trên F-Actor (Causal ASR-Text, Oracle Qwen3.6-35B-A3B-FP8, Latent Reasoning FLAIR, Thinker–Talker). **Thước đo**: Dialogue Quality (DQ) và Context Consistency (CC, thang 0–5, ASR bằng `parakeet-tdt-0.6b-v2`, chấm bằng Qwen3-14B và kiểm chéo 5 LLM judge), chỉ số tương tác Full-Duplex-Bench (`gpt-4o-2024-08-06`), và E2E RTF. **Phần cứng**: 4x NVIDIA A6000 (ZeRO-2, F-Actor) và 8x NVIDIA A100 (ZeRO-3, Moshi).",
+  "results": [
+   "**So sánh liên hệ thống (Bảng 1)**: Selective Bridge-Duplex trên Moshi 7B (LoRA) đạt MTR-DB DQ **3.01**, CC **4.34** và Behavior-SD DQ **3.82**, CC **4.59**, vượt xa Moshi gốc (1.99/2.64; 2.91/3.49), KAME (2.65/3.10; 2.67/2.34) và MoshiRAG (2.52/3.11; 2.90/3.48); bản F-Actor 1B/1B đạt **3.03/4.09** (MTR-DB) và **3.68/4.31** (Behavior-SD) so với F-Actor 1B (2.73/3.90; 3.51/4.13).",
+   "**Đối chứng kiểm soát & RTF (Bảng 2)**: Dense Bridge-Duplex (1B/1B) đạt MTR-DB **3.04/4.09**, Behavior-SD **3.72/4.35**, Two-Instance **3.51/3.68** (RTF 1.0055), vượt F-Actor 3B (2.92/3.97; 3.63/4.25; 3.50/3.63; RTF 0.7480) và Thinker–Talker (2.97/4.07; 3.59/4.24; 3.47/3.50). Selective Bridge-Duplex giữ gần nguyên điểm (**3.03/4.09**; **3.68/4.31**; **3.49/3.67**) và giảm E2E RTF ~18% xuống **0.8287**.",
+   "**Hiệu quả Dialogue NextLat (Bảng 4)**: Dialogue NextLat đạt **3.04/4.09** (MTR-DB) và **3.72/4.35** (Behavior-SD), vượt cả bản không dùng NextLat (2.98/4.05; 3.66/4.31) lẫn Standard NextLat (2.82/3.90; 3.66/4.30), chứng tỏ điều kiện hóa theo cặp trạng thái hai vai là yếu tố then chốt.",
+   "**Hội thoại dài & độ trung thực truy xuất (Bảng 5, Hình 5)**: Ở Simulated-User, Selective Bridge-Duplex đạt cao nhất với Open-Ended **3.47/3.65** và Task-Oriented **3.32/3.47**, vượt Recent Sliding Window lần lượt +0.14 và +0.08 điểm CC. Selective attention bắt được **94%** khối lượng attention dense (so với 14% của cửa sổ gần nhất) và chỉ làm tăng loss âm thanh tương đối **0.03%** (so với 1.28% của cửa sổ gần nhất).",
+   "**Mở rộng độ trễ & tương tác full-duplex (Phụ lục C.4, C.5)**: Ở ngữ cảnh 32K trạng thái ngữ nghĩa, Selective–Packed FA2 + Fused K/V Packing tốn **0.67 ms/layer** (nhanh hơn 2.06x so với Dense–Packed FA2 ở 1.38 ms/layer). Tuy nhiên tương tác full-duplex cho kết quả trái chiều: tỉ lệ phản hồi ngắt lời (Respond) tăng (Moshi 0.570 lên **0.740**, F-Actor 0.030 lên **0.325**), nhưng Smooth Turn-Taking TOR giảm ở cả Moshi (1.000 xuống **0.622**) và F-Actor (0.950 xuống **0.866**)."
+  ],
+  "limitations": "Mô hình phát sinh chi phí suy luận từ luồng ngữ nghĩa riêng và nhánh truy xuất (RTF 0.8287 so với 0.5318 của F-Actor 1B), đồng thời cần đóng gói K/V vật lý và kernel CUDA chuyên dụng để đạt tốc độ tối ưu. Luồng ngữ nghĩa phụ thuộc vào streaming ASR tại thời điểm suy luận nên nhạy với lỗi nhận dạng và độ trễ; cơ chế hiện tại không sửa hay xóa token ASR đã commit sai. Dữ liệu huấn luyện hoàn toàn là tiếng Anh tổng hợp (Behavior-SD), đánh giá ngữ nghĩa chỉ dùng LLM judge (không có human eval), và mô hình còn làm giảm một số chỉ số turn-taking trên Full-Duplex-Bench.",
+  "takeaways": "Khi thiết kế voice agent full-duplex đa lượt, không nên áp dụng cùng chính sách cắt tỉa ngữ cảnh cho cả âm thanh lẫn ngữ nghĩa: luồng sinh chỉ cần ngữ cảnh cục bộ, còn luồng ngữ nghĩa cần bộ nhớ dài hạn kèm cơ chế truy xuất phụ thuộc truy vấn (query-dependent sparse retrieval). Việc thêm streaming-text augmentation (trễ khung và drop token) cực kỳ quan trọng để chống trượt phân bố ASR (bỏ đi làm CC ở Two-Instance tụt từ 3.68 xuống 2.85), và thiết kế LoRA dual-stream cho thấy có thể bổ sung bộ nhớ ngữ nghĩa bền vững mà không cần nhân đôi toàn bộ trọng số backbone.",
+  "strengths": [
+   "Phân tích K/V sparsity chứng minh bất đối xứng hai luồng",
+   "Selective bridge attention đạt 94% dense attention mass",
+   "Dialogue NextLat cải thiện nhất quán mà không tăng chi phí suy luận",
+   "Đánh giá đối chứng chặt chẽ trên 2 backbone và 5 LLM judge",
+   "Báo cáo minh bạch cả điểm yếu tương tác full-duplex"
+  ],
+  "weaknesses": [
+   "Phụ thuộc streaming ASR và chưa sửa lỗi token đã commit",
+   "Giảm Smooth Turn-Taking TOR trên Full-Duplex-Bench",
+   "Chỉ huấn luyện dữ liệu tiếng Anh tổng hợp, thiếu human eval",
+   "Chưa công bố mã nguồn và trọng số mô hình"
+  ],
+  "context": "Deok-Hyeon Cho, Hyung-Seok Oh, Jun-Hak Yun, Seung-Bin Kim, Max Morrison, Seong-Whan Lee (Korea University & Murf AI); preprint đang phản biện trên arXiv (arXiv:2612.23558, có trang demo âm thanh, chưa mở mã nguồn/trọng số)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

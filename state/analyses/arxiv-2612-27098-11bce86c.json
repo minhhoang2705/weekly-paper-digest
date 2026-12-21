@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.27098",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Hệ thống hóa sắc bén khái niệm differentiable latent harness qua cầu nối CrossLink hạng thấp trên LLM đóng băng 100%, mạch full-duplex đối xứng 4 luồng trên 2 lịch sử độc lập và mở rộng xuyên chuyên gia sang thị giác/diffusion-policy.",
+  "credibility": "Đội ngũ từ XPeng Inc. và nhiều đại học lớn có công bố liên kết mã nguồn/mô hình, nhưng đây là preprint chưa qua bình duyệt với mốc thời gian 12/2026, nhiều tự trích dẫn cùng năm và ẩn danh tính backbone 27B/313B.",
+  "technical": "Thiết kế kiến trúc và hệ thống có chiều sâu cao, từ CrossLink tương thích cả attention lẫn gated delta, lượng tử hóa trực giao 2/8-bit khớp train-serve, khóa nhịp 120 ms với hysteresis gating đến Buffer S/P cho luồng Euler ODE.",
+  "impact": "Công bố liên kết mã nguồn/trọng số (GitHub, HuggingFace) kèm triển khai streaming thời gian thực (160 ms first-audio, RTF 0.395–0.896), giải quyết trực tiếp bài toán nâng cấp full-duplex không làm hỏng LLM suy luận.",
+  "evidence": "Nghiên cứu có nhiều phép kiểm chứng ablation sâu (8 đầu sinh, zero-text cut test, 17 tập ASR, kernel scaling, 10-arm visual catalysis) nhưng thiếu baseline full-duplex bên ngoài, thiếu đánh giá con người (MOS), thiếu thông tin dữ liệu/compute và bỏ ngỏ nguyên nhân ASR kém ở 313B-MoE."
+ },
+ "summary": {
+  "tldr": "**Skydive Duo** là một *differentiable latent harness* ghép nối các tháp cảm giác-vận động nhẹ vào LLM đóng băng 100% thông qua cầu nối cộng hạng thấp theo từng tầng (`CrossLink`), giữ nguyên năng lực suy luận với độ trôi bằng 0 ($\\Delta_{\\max}=0.0$). Bằng cách tái sử dụng một LLM đóng băng và một tháp giọng nói chung trên bốn luồng lịch sử độc lập, mô hình giảm 44.7% tham số huấn luyện, đạt hội thoại full-duplex thời gian thực với độ trễ âm thanh đầu tiên 160 ms và vượt mô hình nguyên khối 130B.",
+  "problem": "Các mô hình đa phương thức hiện nay mắc kẹt giữa hai cực đoan: *monolithic swallowing* (cập nhật trực tiếp trọng số LLM để nuốt token thô, làm suy thoái năng lực suy luận hậu huấn luyện RL và tiêu tốn chi phí căn chỉnh lớn) hoặc *discrete text harnesses* (nối chuỗi ASR→LLM→TTS qua văn bản rời rạc, làm mất ngữ điệu, ngắt gradient $\\nabla=0$, buộc chờ theo lượt và sụp đổ khi tắt văn bản trung gian). Trong hội thoại full-duplex, việc tách riêng backbone nghe và nói còn nhân đôi bộ nhớ và chi phí thích nghi.",
+  "method": "Skydive Duo khai thác hai tính chất: lớp tuyến tính đóng băng vẫn lan truyền ngược chính xác gradient kích hoạt đầu vào ($\\nabla_{n_L}\\mathcal{L}=\\sum_{p\\in\\{q,k,v\\}}W_p^\\top\\nabla_{p_L}\\mathcal{L}$), và nghe-nghĩ-nói đồng thời dùng chung một tri thức ngôn ngữ-âm học nhưng khác lịch sử nhân quả (*one brain, dual histories*). **Stage I (Frozen-LM Audio MoT):** Ghép LLM đóng băng hoàn toàn $\\Theta_L^\\star$ (27B dense-hybrid 64 tầng $d_L=5120$ xen kẽ full self-attention và gated delta linear-attention, hoặc 313B-MoE 16.0B active) với bộ mã hóa âm thanh nhân quả `AuT` (24 tầng, 16 kHz, bước 120 ms) và tháp giọng nói $S$ ($d_S=1536$, 2.56B). Cầu nối `CrossLink` thay cross-attention $O(T^2d)$ bằng cộng dư hạng thấp $O(Tdr)$ ($r=64$, $B_\\cdot$ khởi tạo bằng 0): $q_L=W_qn_L+B_q(An_S)$ (tương tự cho $k_L,v_L$, gated delta và SwiGLU FFN; cờ $\\mu=0$ trên thuần văn bản bảo đảm $\\Delta_{\\max}=0.0$). Để giải quyết bất đối xứng pha, đầu vào dùng `AuT` hấp thụ nhiễu pha, còn đầu ra ghép $[h_L^{(D)}\\|h_S^{(D)}]$ dự đoán token rời rạc bất biến pha `DuoCodec` (5,120 mã: 1,024 ngữ nghĩa + 4,096 âm học) ở nhịp 41.7 Hz (5 khe 24 ms/tick 120 ms) hoặc 12.5 Hz (cặp mã 80 ms). **Stage II (Symmetric Duo):** Triển khai một cặp $(L,S)$ thành 4 luồng $(S_1,L_1,L_2,S_2)$ chia sẻ 100% trọng số ($\\Theta_{L_1}\\equiv\\Theta_{L_2}\\equiv\\Theta_L^\\star$, $\\Theta_{S_1}\\equiv\\Theta_{S_2}\\equiv\\Theta_S$) nhưng tách biệt KV cache ($\\mathcal{H}_{L_1,t}\\neq\\mathcal{H}_{L_2,t}$), liên kết $L_1\\leftrightarrow L_2$ bằng cầu đối xứng $r=128$. Cả 4 luồng khóa nhịp 120 ms; $L_1$ chạy `<think>` và `<tool_call>` âm thầm, $L_2$ điều khiển cổng phát âm $g_t=\\sigma(w_g^\\top h_{L_2,t})$ với hysteresis ($\\tau_{\\text{on}}=0.55,\\tau_{\\text{off}}=0.35$) giúp tắt tiếng $S_2$ trong 24 ms mà không xóa KV cache. Hàm mục tiêu hoán đổi 2 kênh ngẫu nhiên 50%: $\\mathcal{L}_{\\text{Duo}}=\\sum_t(y_{g,t}\\mathcal{L}_{\\text{codec}}(c_t\\mid h_{L_2,t},h_{S_2,t})+\\lambda_g\\mathcal{L}_{\\text{BCE}}(g_t,y_{g,t})+\\lambda_{\\text{txt}}\\mathcal{L}_{\\text{txt}}(t))$. **Stage III (Cross-Specialist Harness):** Nối 16 tầng neo của $L_2$ (27B) vào bộ giải mã giọng nói `EditX-3B` đóng băng ($r=256$); chia sẻ tháp thị giác $V$ ($\\text{LoRA}_{\\text{vis}}=0$) cho hai luồng tách biệt $V_{\\text{Seg}},V_{\\text{Depth}}$; và dùng `Buffer S/P` (18 tầng, 128.8M, 336 token thế giới) nối `Wan2.1` (1.3B) với chính sách `pi0.5` đóng băng qua Euler ODE 10 bước ($\\gamma=1.5$).",
+  "setup": "Đánh giá trên hai backbone LLM đóng băng 27B dense-hybrid và 313B-MoE (hỗ trợ lượng tử hóa nhóm trực giao $G=128$, 2-bit/8-bit), cùng các chuyên gia đóng băng `EditX-3B`, `Wan2.1` (1.3B) và `pi0.5`. Bộ dữ liệu: 17 tập con ASR đa ngôn ngữ (AISHELL-1, FLEURS, Common Voice, LibriSpeech, MLS, KeSpeech), nhận diện cảm xúc song ngữ ESD, gọi công cụ giọng nói Full-Duplex-Bench-v3 (FDB-v3), bộ kiểm thử TTS kiểm soát và $F_0$ không tham chiếu, hội thoại S2S đa lượt và tiếp nối không văn bản (0-Text S2S, Roll-EN/ZH 0-T, EmoVoice-7), thị giác AVQA-921, BDD100K và điều khiển robot LIBERO. Baselines: Raw-Waveform Swallow, 8 cấu hình đầu sinh, Untied/Base Tied Duplex, `EditX-3B`, `Chimera-130B` (dựa trên Step-Audio), Blind 27B, LoRA-V và native `pi0.5`. Thước đo: $\\Delta_{\\max}$, CER/WER, ESD Acc/F1, Whisper strict CER, CAM++ SIM, EOF, $\\times$RT, Tick RTF ($\\tau_{\\text{tick}}/120\\text{ ms}$), Joint Variational ELBO PPL, ODE MSE, PSNR. Huấn luyện dùng AdamW, BF16/FP32 master weights, LR đỉnh $1.0\\times10^{-4}$; tài liệu không nêu quy mô dữ liệu huấn luyện và tài nguyên GPU/compute.",
+  "results": [
+   "**Unified Speech & Zero Drift (Table 1–2):** Với $<1\\%$ tham số cầu nối và $\\Delta_{\\max}=0.0$, `Skydive Duo-27B` (41.7 Hz) đạt 5.15% ZH CER, 3.85% EN WER, 86.80% ESD Acc, 4.96% TTS CER (SIM 0.758, 100% $F_0$); `Duo-27B-Fast` (12.5 Hz, 2-bit) đạt tốc độ 4.30× RT và 88.20% ESD Acc; `Duo-313B-MoE` giảm TTS CER xuống 4.77% (SIM 0.759, 48/48 EOF). Bỏ `AuT` làm ASR sụp đổ (80.17% ZH / 82.26% EN) và mọi đầu sinh nhạy pha đều thất bại (98.58%–119.91% CER).",
+   "**Hiệu suất & Độ trễ Full-Duplex (Table 3 & 13):** Đối xứng trọng số 4 luồng giảm 44.7% tham số huấn luyện (6.58B xuống 3.63B) và giảm 16.8 GB VRAM đỉnh/GPU (70.2 xuống 53.4 GB) so với Untied 4-Stream; độ trễ âm thanh đầu tiên đạt mean/p50 160 / 135 ms (vs. 185 / 170 ms ở Base Tied), barge-in pivot 100.0%, overlap F1 0.632 (vs. 0.563), live service RTF 0.822–0.896 và kernel RTF đạt 0.395 ở TP=8.",
+   "**Ổn định ngôn ngữ khi tắt giám sát văn bản (Table 4):** Ở chế độ thuần S2S ($\\lambda_{\\text{txt}}=0$, 200 bước), Duplex Acc tăng từ 63.4% lên 67.7%, Barge Gate F1 tăng từ 0.909 lên 0.957, Spoken QA Acc từ 54.9% lên 59.5%, trong khi Text Anchor NLL giữ lại giảm từ 1.054 xuống 0.941 thay vì trôi tăng.",
+   "**Vượt Chimera-130B ở quy mô nhỏ hơn 4× (Table 5 & 14):** Ghép 27B đóng băng + `EditX-3B` (30B active) đạt 4.04 Joint ELBO PPL trên S2S Dialog so với 5.58 (Direct) và 5.63 (Text-CoT, bị planning drift 129.02 PPL vs. 5.44 ở Duo) của `Chimera-130B`, đồng thời thắng cả 4 benchmark tiếp nối không văn bản: 0-Text S2S (5.52 vs. 10.39), Roll-EN 0-T (8.96 vs. 17.66), Roll-ZH 0-T (8.47 vs. 12.88) và EmoVoice-7 (5.16 vs. 7.17).",
+   "**Mở rộng ngoài giọng nói (Table 6–7):** Không cần LoRA thị giác ($\\text{LoRA}_{\\text{vis}}=0$), mô hình đạt 91.75% trên AVQA-921 (vs. 84.80% Blind 27B) và kích hoạt zero-shot segmentation captioning từ 0.00 lên 0.65 F1 trên BDD100K chỉ từ giám sát depth-text. Cầu nối 129M `Buffer S/P` nối `Wan2.1` và `pi0.5` giảm 15.0% LIBERO open-loop ODE MSE (0.1068 xuống 0.0908 với CFG; native `pi0.5` là 0.6206) và nâng future-frame PSNR lên 25.68 dB."
+  ],
+  "limitations": "Tài liệu không công bố danh tính cụ thể của hai backbone 27B và 313B-MoE, quy mô/nguồn dữ liệu hội thoại huấn luyện và chi phí compute. Các bảng Stage I/II thiếu so sánh trực tiếp với hệ thống full-duplex/omni SOTA bên ngoài (như Moshi, Freeze-Omni, Qwen2.5-Omni), còn `Chimera-130B` ở Stage III chưa được tinh chỉnh riêng cho hội thoại đa lượt. ASR của bản 313B-MoE kém hẳn bản 27B (10.84% ZH / 22.54% EN) nhưng không được lý giải. Ngoài ra, chưa có đánh giá con người (MOS/user study) cho chất lượng hội thoại live và thử nghiệm robot `Wan2.1`↔`pi0.5` mới dừng ở open-loop offline, chưa kiểm chứng closed-loop rollout.",
+  "takeaways": "Với kỹ sư xây dựng voice agent trên LLM suy luận lớn, Skydive Duo chứng minh không cần cập nhật trọng số LLM hay chấp nhận nút cổ chai ASR→TTS: cầu nối `CrossLink` hạng thấp kết hợp biên bất biến pha (`AuT` đầu vào, codec rời rạc đầu ra) giữ nguyên 100% năng lực gốc mà vẫn truyền đủ ngữ nghĩa liên tục. Thiết kế *one brain, dual histories* chia sẻ trọng số 4 luồng kèm hysteresis gating là bản thiết kế gọn nhẹ, sẵn sàng phục vụ thời gian thực (RTF < 0.9, 160 ms) và có thể mở rộng sang thị giác hoặc mô hình thế giới.",
+  "strengths": [
+   "Bảo toàn 100% trọng số LLM, zero drift",
+   "Cầu nối CrossLink tuyến tính O(Tdr), Zero QK×",
+   "Đối xứng 4 luồng giảm 44.7% tham số duplex",
+   "Độ trễ 160 ms, serving dưới thời gian thực",
+   "Tổng quát hóa mạnh sang thị giác và robotics"
+  ],
+  "weaknesses": [
+   "Thiếu so sánh trực tiếp với Moshi/Freeze-Omni",
+   "Không nêu dữ liệu huấn luyện và compute",
+   "Chưa giải thích ASR kém ở 313B-MoE",
+   "Thiếu đánh giá MOS và closed-loop robotics"
+  ],
+  "context": "Qize Yu, Ziteng Cui, Yue Chen, Alex You cùng các cộng sự tại XPeng Inc., Peking University, HKU, CAS, NUS, HKUST (GZ) và Zhejiang University; preprint arXiv:2612.27098v1 (16/12/2026) kèm trang dự án, GitHub và HuggingFace."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

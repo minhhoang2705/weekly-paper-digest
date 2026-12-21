@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.24460",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kết hợp hiệu quả dynamic-chunk streaming, điều kiện hóa tách rời giọng/ngôn ngữ, envelope-spread loss cho DSP vocoder và kỹ thuật dual-judge cross-lingual pulling không cần ghi âm thật trong cùng một kiến trúc dưới 5M tham số.",
+  "credibility": "Là arXiv preprint chưa qua bình duyệt từ University of Belgrade và Factory Group, nhưng minh bạch cao khi công bố toàn bộ mã nguồn, recipe tái lập, thừa nhận rõ giới hạn và vai trò công cụ AI hỗ trợ code.",
+  "technical": "Độ sâu kỹ thuật vững vàng với thiết kế kiến trúc gọn nhẹ trên source-filter vocoder, quy trình chẩn đoán lỗi robotic từng tầng có báo cáo cả kết quả âm tính, và cân chỉnh gradient norm cẩn thận cho GAN và pulling loss.",
+  "impact": "Công bố mã nguồn Apache-2.0, recipe huấn luyện rẻ (3.4 giờ/1 GPU) từ dữ liệu mở và mô hình streaming thực tế 16–69× real time trên 1 core CPU, rất có giá trị triển khai biên dù weights giới hạn phi thương mại và cloning còn yếu hơn mô hình lớn.",
+  "evidence": "Đánh giá toàn diện trên 8 ngôn ngữ với 95% bootstrap CI, so sánh nhiều baseline mạnh (Piper, MMS-TTS, Kokoro, XTTS-v2, OmniVoice) và đầy đủ ablation, nhưng bị hạn chế do thiếu human listening test chuẩn."
+ },
+ "summary": {
+  "tldr": "Bài báo giới thiệu mô hình TTS đa ngôn ngữ streaming chỉ 4.6M tham số (18.5 MB) cho 8 ngôn ngữ và 88 giọng, cùng biến thể voice cloning 5.0M tham số, huấn luyện trong 3.4 giờ trên 1 GPU từ 123 giờ dữ liệu mở. Mô hình đạt tốc độ 16–69× real time trên 1 core CPU với độ trễ đầu ra 13–32 ms (80 ms tiếng Ả Rập), WER trung bình 2.4% (vượt Piper và MMS-TTS), đồng thời giải quyết lỗi giọng trầm bị robotic nhờ loss khớp phương sai phổ cepstrum.",
+  "problem": "Các hệ thống TTS đa ngôn ngữ có khả năng voice cloning (như XTTS-v2 467M, OmniVoice 813M) quá lớn và đòi hỏi GPU, còn các mô hình nhẹ chạy CPU (1–20M tham số như Piper, KittenTTS) thường chỉ hỗ trợ đơn ngôn ngữ, tập giọng cố định và cần nhận đủ cả câu. Khi làm chặng cuối cho pipeline LLM sinh văn bản từng từ trên thiết bị biên hoặc server CPU, cần một mô hình duy nhất dưới 20 MB vừa đa ngôn ngữ (gồm cả tiếng Serbia), vừa streaming từng từ khớp hoàn toàn với tổng hợp cả câu, vừa thêm giọng mới linh hoạt.",
+  "method": "**Kiến trúc (4,611,331 tham số, phát triển từ `tiny-voca`)**: Feed-forward transformer kết hợp Neural Homomorphic Vocoder (không có mạng upsampling neural). Gồm Encoder (4 blocks, 1.59M), Duration predictor tích chập (0.12M, dự đoán độ dài phoneme và pause), Prosody stack (2 blocks, 0.80M, dự đoán log pitch, voicing, energy), Acoustic stack (5 blocks, 1.99M) và Vocoder (49,022 tham số). Mỗi block transformer dùng 192 channels, 4-head self-attention với rotary positions, depthwise conv rộng 7 và FFN 640 units. Vocoder chạy ở 24 kHz (frame 256 mẫu = 10.7 ms): nhánh harmonic lọc pulse train theo pitch qua complex cepstrum 200 causal + 16 anticausal hệ số (window 512/hop 128), nhánh noise lọc white noise qua 32 hệ số cepstrum (window 256/hop 64). Pitch dự đoán đi qua bộ lọc tam giác nhân quả 7 frame để khử zigzag. **Đa ngôn ngữ & Cloning**: Dùng chung 151 ký hiệu phoneme và 13 mức stress/tone/pitch accent; điều kiện hóa bằng tổng `voice row + language row` (voice vào mức phoneme và frame, language vào mức phoneme) giúp giọng đơn ngôn ngữ đọc được 7 ngôn ngữ còn lại. Bản cloning (4,984,531 tham số) thay hàng giọng bằng 3 mạng chiếu (hidden 176 units) từ 512-dim WavLM x-vector (mạng trích xuất 95M không tính vào tổng). **Dynamic-chunk Streaming**: Giới hạn toàn bộ attention và convolution chỉ thấy chunk hiện tại và quá khứ; khi huấn luyện cắt chunk ngẫu nhiên (xác suất mở chunk ở đầu từ rút trong $[0.15, 0.8]$), khi suy luận dùng chunk 3 từ (audio trễ 3 frame). **Huấn luyện & Khử Over-smoothing**: Tối ưu end-to-end với duration, prosody, auxiliary mel, multi-res spectral + mel và LS-GAN từ step 8,000 (5 period + 3 spectrogram discriminators, 2.68M, gradient norm rescaled 0.7). Thêm 3 **statistic-matching losses** (pitch movement trên moving average 25-frame, envelope spread trên độ lệch chuẩn cepstrum 0.27–3.3 ms tới 7.5 kHz, pulse shape). Giai đoạn **pulling** (10,000 steps) cho giọng clone đọc ngôn ngữ chưa ghi âm, kéo cosine similarity bằng **2 mạng speaker đóng băng khác kiến trúc** (WavLM + ECAPA-TDNN), giữ nội dung qua wav2vec 2.0 phoneme recogniser và giới hạn lệch phổ 10 băng tần trong 2 dB.",
+  "setup": "**Dữ liệu**: 123.2 giờ (70,620 clips, 88 giọng) giấy phép tự do cho 8 ngôn ngữ (Serbian, English, French, Mandarin, German, Spanish, Russian, Arabic), gồm 5 bộ đơn giọng lớn (LJSpeech, Thorsten, SIWIS, ClArTTS, 1 giọng Serbia) và 83 giọng phân cụm từ FLEURS-R bằng ECAPA-TDNN. Căn chỉnh phoneme bằng `wav2vec2-lv-60-espeak-cv-ft`, trích pitch bằng pYIN (xử lý pause và lọc lỗi octave). Cloning thêm 56.7 giờ (1,135 giọng) LibriTTS-R. **Đánh giá & Baselines**: 100 câu Tatoeba/ngôn ngữ; tập cloning gồm 60 giọng LibriTTS-R chưa thấy × 8 ngôn ngữ × 3 câu (reference tiếng Anh 7–13 s). Đối chiếu với Piper ($\\le$16M), MMS-TTS (36.3M), Kokoro (82M) trên 1 core Xeon Platinum 8480C; XTTS-v2 (467M), OmniVoice (813M) trên 1 GPU H200. Thước đo: WER (Whisper large-v3, 95% bootstrap CI), Speaker Similarity (ResNet VoxCeleb, ECAPA-TDNN), UTMOS, RTF và thời gian ra audio đầu tiên. Huấn luyện 60,000 steps mất 3.4 giờ trên 1 H200 (checkpoint công bố ở 346,000 steps).",
+  "results": [
+   "**Đa ngôn ngữ & Tốc độ (1 core CPU)**: WER trung bình 2.37% [1.92, 2.84] (0.8% Tây Ban Nha đến 5.1% Ả Rập), thấp hơn Piper 0.9 điểm [0.4, 1.4] (7 ngôn ngữ chung), thấp hơn MMS-TTS 6.7 điểm [5.7, 7.7] (4.4 không tính Ả Rập), ngang Kokoro ở tiếng Anh (+0.3 [-0.5, 1.2]). Tốc độ 16–69× real time (384× trên 16 cores), thời gian tính ra audio đầu tiên 13–32 ms (~80 ms tiếng Ả Rập) so với 150 ms–2.1 s của các baseline nhỏ.",
+   "**Streaming & Đọc chéo ngôn ngữ**: Audio streaming khớp toàn câu với phần dư -59.5 đến -77.5 dB; không giảm WER hay speaker similarity so với mô hình toàn câu nhưng UTMOS thấp hơn 0.19 (3.39 vs 3.58). Trên cả 88 giọng đọc 7 ngôn ngữ ngoại, WER chỉ tăng 0.4 điểm [0.2, 0.6] (2.55% vs 2.18%), độc lập với lượng dữ liệu của giọng.",
+   "**Zero-shot Cloning (5.0M, 1 core CPU)**: Chạy 12–53× real time (40–183 ms/câu), WER trung bình 2.5% (plain) và 3.7% (pulled), thấp hơn XTTS-v2 (3.8% trên 7 ngôn ngữ) và OmniVoice (8.3% trên 8 ngôn ngữ). Giai đoạn pulling nâng similarity ở 7 ngôn ngữ ngoài tiếng Anh từ 0.240 lên 0.405 (ngang tiếng Anh 0.402, đạt 73–86% mô hình lớn) và margin so với giọng khác từ 0.13 lên 0.21, đánh đổi 1.2 điểm WER; nếu chỉ dùng 1 mạng judge mức tăng chỉ là 0.015.",
+   "**Fine-tuning giọng mới**: Fine-tune acoustic stack + vocoder (2.04M, ~8 MB/giọng) trong 4 phút trên 1 GPU với 1 phút dữ liệu nâng similarity tiếng Anh thêm 0.10 so với bản pulled (0.59 vs 0.49 trên ResNet), nhưng ở 7 ngôn ngữ chưa ghi âm bản pulled từ 1 mẫu vẫn cao hơn 0.09 (0.49 vs 0.40).",
+   "**Khử lỗi robotic**: Mở rộng lên 200 hệ số cepstrum cùng envelope-spread loss nâng độ trải phổ từ 0.68–0.82 lên 0.89–0.99 và tăng UTMOS +0.23 (3.25 lên 3.48) dù WER không đổi (2.26% vs 2.37%) và speaker similarity chỉ tăng 0.02; pulse-shape loss cho kết quả âm tính (không nghe thấy khác biệt)."
+  ],
+  "limitations": "Đánh giá chủ yếu dựa trên chỉ số tự động (1 ASR Whisper large-v3, UTMOS chỉ hiệu chuẩn trên tiếng Anh) và tai nghe của duy nhất 1 người đánh giá, thiếu listening test (MOS/ABX) quy mô lớn. UTMOS của mô hình vẫn thấp hơn Piper (+0.13), Kokoro (+0.32), XTTS-v2 (+0.13) và OmniVoice (+0.58). Zero-shot cloning còn cách xa mô hình lớn về tỷ lệ nhận diện đúng người nói (30–43% vs 87–100% trong 60 người), thiếu năng lượng trên 4–6 kHz; bản pulled kéo theo phát âm tiếng Anh làm tăng WER tiếng Serbia (8.0%) và Ả Rập (8.9%). RAM tiến trình 1.2–1.4 GB chủ yếu do front-end văn bản; chưa đo trên điện thoại/trình duyệt; còn dư âm robotic nhẹ ở một số giọng nam trầm.",
+  "takeaways": "Kiến trúc feed-forward transformer + neural homomorphic vocoder chứng minh mô hình dưới 5M tham số có thể gánh đồng thời đa ngôn ngữ, streaming độ trễ cực thấp trên 1 core CPU và voice cloning cơ bản. Quy trình chẩn đoán từng tầng (oracle vocoder → recorded prosody → predicted prosody) cùng envelope-spread loss là công thức thực chiến hữu ích để xử lý over-smoothing cho DSP vocoder, đồng thời cảnh báo không thể chỉ dựa vào WER/similarity mà bỏ qua đánh giá thính giác. Việc dùng 2 mạng speaker khác kiến trúc trong pulling loss là bài học quan trọng để tránh reward hacking.",
+  "strengths": [
+   "Siêu nhẹ 4.6M, chạy 16–69× real-time trên CPU",
+   "Streaming từng từ khớp toàn câu dưới -59 dB",
+   "Chẩn đoán, sửa lỗi robotic từng tầng rất bài bản",
+   "Thực nghiệm đối chứng chặt chẽ, có bootstrap CI",
+   "Công bố đầy đủ mã nguồn, recipe và mô hình"
+  ],
+  "weaknesses": [
+   "Thiếu listening test chuẩn (chỉ 1 người nghe)",
+   "Zero-shot cloning kém xa mô hình lớn về similarity",
+   "UTMOS thấp hơn các baseline nhỏ và lớn",
+   "Front-end văn bản chiếm nhiều RAM (1.2–1.4 GB)"
+  ],
+  "context": "Andrija Petrović, Boris Delibašić, Miloš Milićević, Vasilije Todorović (University of Belgrade & Factory Group, Belgrade) — arXiv preprint (arXiv:2612.24460v1, 12/2026), công bố code Apache-2.0 và weights phi thương mại."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

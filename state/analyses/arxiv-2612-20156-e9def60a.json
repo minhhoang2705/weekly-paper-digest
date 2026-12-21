@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.20156",
+ "topic": "TTS",
+ "promise": 5,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Kết hợp khéo léo các thành phần đã có (Echo-TTS DiT, Semantic-DACVAE, ModernBERT-Ja, Qwen3-Omni annotation, dots.tts MeanFlow) cùng cải tiến thực dụng như tách nhánh CFG cho tag và Duration Predictor hiểu tag thay vì đề xuất mô hình hóa hoàn toàn mới.",
+  "credibility": "Báo cáo kỹ thuật chưa qua phản biện từ nhà nghiên cứu độc lập có uy tín trong cộng đồng TTS mở (tác giả T5Gemma-TTS và Irodori-TTS v4.1), nhưng có tính minh bạch cao nhờ công khai đầy đủ mã huấn luyện, cấu hình và trọng số.",
+  "technical": "Thiết kế hệ thống chặt chẽ và chi tiết từ VAE 32 chiều căn chỉnh WavLM, joint attention đa điều kiện với interval CFG tách tag, Duration Predictor xử lý scoped/free-form tag, công thức tối ưu Muon+AdamW WSD đến MeanFlow distillation 4 bước.",
+  "impact": "Đạt độ chính xác đọc kanji dẫn đầu nhóm open models, cung cấp bản suy luận 4 bước thực dụng, phát hành trọn bộ weights và mã nguồn giấy phép MIT với mức độ đón nhận cộng đồng mạnh (1,980 GitHub stars, 30 HF artifacts).",
+  "evidence": "Benchmark tự động đa seed khá vững trên JKYB-Parakeet và JVS trước 6 đối thủ mở mạnh kèm đối chứng RF 4 bước, nhưng thiếu hoàn toàn human evaluation, kiểm thử định lượng cho các tính năng điều khiển biểu cảm, đánh giá tiếng Anh và số liệu RTF."
+ },
+ "summary": {
+  "tldr": "Irodori-TTS v5 là mô hình TTS tiếng Nhật mã nguồn mở (1.19B tham số, giấy phép MIT) sử dụng Diffusion Transformer huấn luyện bằng rectified flow trên continuous latents 32 chiều của Semantic-DACVAE. Một mô hình duy nhất hỗ trợ voice cloning tới 120 giây, voice design, style control, inline tags và continuation. Bản Small đạt 95.09% độ chính xác đọc kanji trên JKYB-Parakeet (cao nhất nhóm open models), còn bản MeanFlow rút gọn xuống 4 bước không cần CFG mà vẫn giữ sát hiệu năng.",
+  "problem": "Các mô hình TTS mã nguồn mở gần đây chủ yếu là autoregressive LM đa ngôn ngữ trên discrete tokens, trong đó tiếng Nhật thường gặp lỗi đọc sai kanji phụ thuộc ngữ cảnh khi không dùng phonemizer. Ngoài ra, khả năng điều khiển biểu cảm bằng ngôn ngữ tự nhiên (mô tả giọng nói, phong cách, hoặc thẻ điều khiển cục bộ) cho tiếng Nhật còn kém phát triển hơn tiếng Anh và tiếng Trung. Báo cáo đặt mục tiêu xây dựng một mô hình non-autoregressive tiếng Nhật thống nhất, đọc kanji chính xác và linh hoạt các điều khiển.",
+  "method": "Irodori-TTS v5 kế thừa kiến trúc DiT của Echo-TTS, sinh chuỗi latent liên tục ở 25 fps (giải mã ra waveform 48 kHz) với ba trụ cột chính. Thứ nhất, **Audio VAE** (`Semantic-DACVAE-Japanese-32dim`) tinh chỉnh từ DAC-VAE của SAM Audio trên ~20,000 giờ audio (gồm ~19,000 giờ tiếng Nhật), nén latent từ 128 xuống 32 chiều và căn chỉnh bằng cosine-similarity loss với đặc trưng tầng 23 của WavLM-Large đóng băng. Thứ hai, **Rectified Flow Transformer** (12 lớp DiT, width 1,280, 20 heads, SwiGLU MLP, low-rank AdaLN rank 192, QK-norm, gated attention) nhận 5 điều kiện qua các encoder riêng: Text dùng ModernBERT-Ja (314.6M) không cần phonemizer; Voice và Style caption dùng chung một backbone ModernBERT-Ja thứ hai với projector tách biệt; Speaker reference (tới 120s) và Prefix (audio trước đó) chia patch 4 frame qua Transformer 8 lớp. Trong joint attention, queries từ target frames chú ý tới keys/values ghép nối của target frames và 5 điều kiện (mỗi điều kiện có projection riêng nên có thể mask độc lập), dùng RoPE cho nửa số heads và chung trục thời gian giữa target và prefix. **Duration Predictor** (3 lớp, 26.5M) dự đoán độ dài từng token (tổng tối đa 60s), gộp free-form tag thành 1 đơn vị và dùng scoped tag để nhân tỉ lệ độ dài đoạn bao quanh, huấn luyện bằng Huber loss ($\\delta=0.1$) trên $\\log(1+L)$. Giai đoạn 1 huấn luyện từ weights v4.1 Small với mục tiêu rectified flow $x_t=(1-t)x_0+t\\epsilon$, $\\mathcal{L}_{\\mathrm{RF}}=\\mathbb{E}\\|v_\\theta(x_t,t,c)-(\\epsilon-x_0)\\|^2$ ($t\\sim\\mathrm{logit\\text{-}normal}(0,1)$), dùng Muon cho ma trận ẩn ngoài backbone và AdamW cho phần còn lại trên ~123,000 giờ dữ liệu (~96,000 giờ tiếng Nhật, ~27,000 giờ tiếng Anh) được gán nhãn caption, tag và lọc lỗi bằng Qwen3-Omni fine-tuned. Khi suy luận (40 bước Euler), mô hình áp dụng interval-restricted per-condition CFG $\\hat{v}=v(c)+\\sum_k g_k(t)(v(c)-v(c_{\\setminus k}))$ với $g_k(t)=s_k\\mathbf{1}[t\\ge\\tau_k]$, đồng thời tách nhánh text để dẫn hướng tag độc lập: $g_{\\mathrm{text}}(t)(v(c_{\\mathrm{plain}})-v(c_{\\setminus\\mathrm{text}}))+g_{\\mathrm{tag}}(t)(v(c)-v(c_{\\mathrm{plain}}))$. Giai đoạn 3 áp dụng CFG-aware **MeanFlow distillation** (theo dots.tts): teacher tích phân 40 bước có CFG từ $t$ xuống $r$ tạo $x_r$, student dự đoán vận tốc trung bình $u_\\theta(x_t,r,t,c)$ hồi quy về $u^*=\\frac{x_t-x_r}{t-r}$ (50% mẫu neo $r=t$), giúp sinh âm thanh trong 4 bước không cần CFG (bỏ hỗ trợ voice design).",
+  "setup": "Huấn luyện 3 giai đoạn trên 8 GPUs (model GPU cụ thể không được nêu trong tài liệu) với bfloat16: Phase 1 (1,000,000 bước, batch 1,280; 200k bước decay cuối trên tập chất lượng cao ~50,000 giờ tiếng Nhật + ~1,000 giờ tiếng Anh), Phase 2 (208,953 bước, batch 640), Phase 3 (50,000 bước, batch 1,024). Đánh giá tự động (5 runs, seeds 0–4) trên các tập ngoài dữ liệu huấn luyện: **JKYB-Parakeet** (13,536 câu) và **JSUT BASIC5000** (5,000 câu) đo Reading accuracy, Target/Sentence Kana-CER (dùng `kana-whisper`) và Text CER (`Whisper large-v3-turbo`); **JVS** (100 speakers, reference 1 clip / ~30s / ~60s / 120s) đo cosine similarity và Top-1 speaker identification bằng CAM++ và ERes2Net. Baselines: Fish Audio Drama 3, Fish Audio S2 Pro, Sarashina2.2-TTS, OmniVoice, T5Gemma-TTS, Qwen3-TTS (0.6B, 1.7B). Hỗ trợ tiếng Nhật và tiếng Anh (chỉ đánh giá tiếng Nhật); phát hành đầy đủ mã nguồn, config và weights trên GitHub/Hugging Face dưới giấy phép MIT.",
+  "results": [
+   "**JKYB-Parakeet (không reference audio)**: Irodori-TTS v5 Small đạt Reading acc. **95.09 ± 0.10%**, Target Kana-CER **4.49 ± 0.09%**, Sent. Kana-CER **0.75 ± 0.01%**, Text CER **3.96 ± 0.01%**, vượt Fish Audio Drama 3 (92.88%, 9.00%, 1.49%, 5.94%), Sarashina2.2-TTS (90.02%), T5Gemma-TTS (88.51%), Fish Audio S2 Pro (84.75%) và OmniVoice (83.81%).",
+   "**JKYB-Parakeet (có reference audio 8.6s)**: Đạt **95.00 ± 0.06%** Reading acc. và **3.85 ± 0.03%** Text CER, đứng đầu trước Fish Audio Drama 3 (94.03%, 4.48%), Sarashina2.2-TTS (91.49%), Fish Audio S2 Pro (89.72%), T5Gemma-TTS (89.38%), Qwen3-TTS 1.7B (72.32%) và 0.6B (60.46%). Với cách đọc đặc biệt (Special), đạt **88.60%** (không ref) / **88.76%** (có ref) so với 82.04% / 83.01% của Fish Audio Drama 3.",
+   "**Voice cloning theo độ dài reference (JVS, RF 40 bước)**: CAM++ cosine tăng từ **0.694 ± 0.001** (1 clip, Top-1 **93.96%**) lên **0.771 ± 0.001** (~30s, Top-1 **99.60%**) và **0.787 ± 0.001** (120s, Top-1 **99.92%**); ERes2Net Top-1 đạt **99.56%** ở 120s, trong khi Whisper Text CER giữ ổn định ở 2.7%–2.9%.",
+   "**MeanFlow 4 bước (không CFG) về độ chính xác đọc**: Trên JKYB-Parakeet đạt **94.72 ± 0.08%** (gần sát RF 40 bước **95.09 ± 0.10%**, vượt xa RF 4 bước **92.16 ± 0.11%**); trên JSUT Sent. Kana-CER đạt **3.37 ± 0.01%** so với **3.18 ± 0.02%** (RF 40) và **4.97 ± 0.16%** (RF 4).",
+   "**MeanFlow 4 bước về voice cloning (JVS)**: Ở ~30s reference, CAM++ cosine đạt **0.756 ± 0.001** (Top-1 **98.64%**) so với **0.771** (99.60%) của RF 40 và ở 120s đạt **0.773** (Top-1 **99.44%**, CER 3.0%–3.1%), trong khi RF 4 bước sụp đổ hoàn toàn (cosine **0.240** ở 30s và **0.185** ở 120s, Whisper CER > 60%)."
+  ],
+  "limitations": "Toàn bộ kết quả chỉ dựa trên chỉ số tự động, hoàn toàn thiếu đánh giá con người (MOS/ABX) về độ tự nhiên và độ giống giọng nói. Các cơ chế điều khiển cốt lõi tạo nên khác biệt (voice design, Style caption, tags, continuation) chưa được đánh giá định lượng và tác giả thừa nhận hiệu ứng thực tế chưa luôn nhất quán. Dữ liệu tiếng Anh (27,000 giờ) chưa được benchmark; bản MeanFlow không hỗ trợ voice design; tập dữ liệu huấn luyện nội bộ không công khai và độ trễ/RTF thực tế không được nêu trong tài liệu.",
+  "takeaways": "Báo cáo cho thấy kiến trúc non-autoregressive DiT kết hợp Semantic-VAE 32 chiều và pretrained encoder (ModernBERT-Ja) hoàn toàn có thể vượt các hệ thống autoregressive lớn về độ chính xác đọc kanji tiếng Nhật mà không cần phonemizer. Các kỹ thuật như tách nhánh CFG cho tag, Duration Predictor xử lý scoped/free-form tag, tận dụng reference audio dài tới 120s (đa phần lợi ích nằm trong 30s đầu) và MeanFlow distillation xuống 4 bước không CFG là công thức kỹ thuật rất thực tiễn, có thể tái lập trực tiếp nhờ mã nguồn và weights MIT.",
+  "strengths": [
+   "SOTA đọc kanji tiếng Nhật nhóm open models",
+   "Hỗ trợ đa điều khiển trong một mô hình",
+   "MeanFlow 4 bước không CFG giữ sát chất lượng",
+   "Phát hành đầy đủ code, config, weights giấy phép MIT",
+   "Tận dụng hiệu quả reference audio tới 120 giây"
+  ],
+  "weaknesses": [
+   "Không có đánh giá con người về độ tự nhiên",
+   "Chưa benchmark định lượng voice design, style, tags",
+   "Bản MeanFlow mất tính năng voice design",
+   "Không báo cáo tốc độ suy luận hoặc RTF"
+  ],
+  "context": "Chihiro Arata (Independent Researcher); báo cáo kỹ thuật arXiv:2612.20156v1 (12/2026), phát hành mã nguồn mở và weights giấy phép MIT (~1,980 GitHub stars, 30 HF artifacts)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

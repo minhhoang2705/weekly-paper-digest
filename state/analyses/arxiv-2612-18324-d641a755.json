@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2612.18324",
+ "topic": "Speech LLM",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Sử dụng waveform làm giao diện trung gian kết hợp silence-masked conditional log-likelihood từ TTS teacher đóng băng làm acoustic reward cho GRPO là giải pháp mới và gọn gàng cho bài toán cross-tokenizer speech distillation.",
+  "credibility": "Đến từ nhóm nghiên cứu uy tín tại Zhejiang University và Alibaba Group với mã nguồn, trang dự án và phụ lục triển khai rất chi tiết, dù hiện mới là preprint trên arXiv.",
+  "technical": "Thiết kế hệ thống chặt chẽ cho cả teacher đa codebook/đơn chuỗi và hai kiến trúc LALM khác nhau, có silence masking, ràng buộc chất lượng và phân tích phân bố cập nhật tham số, nhưng thiếu báo cáo chi phí compute.",
+  "impact": "Giải quyết nút thắt thực tế khi cải thiện độ biểu cảm cho LALM mà không tăng chi phí suy luận, đi kèm mã nguồn mở công khai và tín hiệu đón nhận sớm (14 HF upvotes, 11 GitHub stars).",
+  "evidence": "Thực nghiệm dày dặn trên 4 benchmark chính, đối chiếu nhiều baseline mạnh và 4 mô hình đóng, kèm kiểm định bootstrap 95% CI, ablation và đánh giá người dùng, dù chỉ giới hạn tiếng Anh và CI so với SFT (LLM-Text) còn chứa 0 trên VStyle Overall."
+ },
+ "summary": {
+  "tldr": "**WaveRL** là framework reinforcement learning giúp distill khả năng tạo tiếng nói giàu biểu cảm từ các mô hình TTS chuyên biệt sang Large Audio Language Models (LALMs) mà không cần chung speech tokenizer hay token alignment. Bằng cách dùng waveform làm giao diện trung gian để lấy conditional log-likelihood từ TTS teacher đóng băng làm acoustic reward và tối ưu qua GRPO, WaveRL cải thiện rõ rệt độ biểu cảm trên Fun-Audio-Chat-8B (+8.4% VStyle) và StepAudio2-mini (+9.1%) mà vẫn bảo toàn năng lực hội thoại tổng quát.",
+  "problem": "Các LALM hiện tại vẫn kém xa các mô hình TTS chuyên biệt về độ biểu cảm âm học (cảm xúc, ngữ điệu, nhịp độ, phong cách nói). Việc chuyển giao năng lực này bằng SFT dễ làm suy giảm năng lực hội thoại tổng quát và thiếu phản hồi on-policy. Trong khi đó, token-level On-Policy Distillation (OPD) đòi hỏi student và teacher phải tương thích về speech tokenizer và cấu trúc codebook—điều hiếm khi đúng giữa LALM và các mô hình TTS chuyên biệt vốn khác biệt về độ dài chuỗi, tần suất khung hình và số lượng codebook.",
+  "method": "WaveRL dùng **waveform làm giao diện chung** để bắc cầu giữa các biểu diễn tiếng nói không đồng nhất và tối ưu student policy $\\pi_\\theta$ bằng **GRPO**. Với mỗi đầu vào tiếng nói $x$, student sinh $G$ ứng viên $y_i=(t_i,u_i)$ gồm chuỗi văn bản $t_i$ và speech tokens $u_i$. **Waveform Bridging:** $u_i$ được giải mã qua speech decoder của student thành waveform $w_i=D_S(u_i)$, sau đó mã hóa lại bằng tokenizer của TTS teacher đóng băng thành $z_i=E_T(w_i)$. **Teacher Likelihood Scoring:** Teacher $f_\\phi$ chạy teacher forcing trên $z_i$ có điều kiện theo $t_i$ và điều kiện biểu cảm $c$ (suy luận sẵn từ $x^{\\text{text}}$ bởi LLM) để lấy logits $(\\mathbf{g}_{i,k})_{k=1}^{K_i}=f_\\phi(t_i,c,z_i)$ và conditional log-probability $\\ell_{i,k}=\\mathbf{g}_{i,k}[z_{i,k}]-\\log\\sum_{v\\in\\mathcal{V}_k}\\exp(\\mathbf{g}_{i,k}[v])$. Cơ chế này áp dụng thống nhất cho cả teacher đa codebook ($K_i=L_i C_T$, như Qwen3-TTS với $C_T=16$) lẫn đơn chuỗi (CosyVoice3). **Silence Masking:** Để tránh reward hacking từ các đoạn im lặng dễ dự đoán, hệ thống phát hiện khoảng lặng $\\mathcal{Q}_i$ bằng năng lượng RMS ngắn hạn (cửa sổ 20 ms, ngưỡng $-50$ dB) và đặt mặt nạ nhị phân $m_{i,k}=\\mathbb{I}[\\gamma_{i,k}<\\tau_{\\text{sil}}]$ ($\\tau_{\\text{sil}}=0.8$) chỉ ở bước tổng hợp: $R_i^{\\text{TTS}}=\\lambda_T\\frac{\\sum_{k=1}^{K_i}m_{i,k}\\ell_{i,k}}{\\sum_{k=1}^{K_i}m_{i,k}}$ ($\\lambda_T=1.0$). **Tổng hợp reward & GRPO:** Reward tổng là $R_i=R_i^{\\text{TTS}}+R_i^{\\text{sem}}-P_i^{\\text{quality}}$, kết hợp semantic reward từ Qwen3.8-27B đóng băng ($R_i^{\\text{sem}}=\\lambda_S(s_i-3)/2$, $\\lambda_S=0.5$) và 5 thành phần phạt chất lượng $P_i^{\\text{quality}}$ (WER qua Qwen3-ASR-1.7B, DNSMOS, khoảng lặng đầu/cuối qua VAD, thiếu EOS, waveform clipping); ứng viên không hợp lệ nhận $-40$. Cuối cùng, GRPO tối ưu $\\mathcal{J}(\\theta)=\\mathbb{E}[\\frac{1}{G}\\sum_{i=1}^G\\frac{1}{N_i}\\sum_{j=1}^{N_i}(\\min(\\rho_{i,j}\\hat{A}_i,\\bar{\\rho}_{i,j}\\hat{A}_i)-\\beta\\mathcal{K}_{i,j})]$ với $\\hat{A}_i=(R_i-\\mu_R)/(\\sigma_R+\\delta)$. Sau huấn luyện, student suy luận độc lập không cần TTS teacher.",
+  "setup": "**Dữ liệu huấn luyện:** 12,000 yêu cầu tiếng nói tiếng Anh (28.36 giờ), gồm 3,859 mẫu Acoustic Instructions tự xây dựng, 4,048 mẫu UltraVoice (tổng hợp bằng IndexTTS-2.5) và 4,093 mẫu ngữ nghĩa từ VoxMind (hội thoại, GSM8K, SciQ, ARC); 7,907 mẫu có điều kiện biểu cảm $c$. **Mô hình:** Hai student với kiến trúc khác nhau là Fun-Audio-Chat-8B (speech decoder riêng, ~8.75B tham số huấn luyện) và StepAudio2-mini (sinh xen kẽ text/speech chung backbone, ~7.66B tham số); hai TTS teacher đóng băng là Qwen3-TTS-12Hz-1.7B-CustomVoice và Fun-CosyVoice3-0.5B-2512. **Baselines:** Base, cascaded Base + Qwen3-TTS, SFT (Self-Text/LLM-Text), GRPO (Discrete Reward dùng Qwen3-Omni-30B-A3B-Instruct), OPD (CV3), cùng 4 mô hình đóng. **Benchmarks:** VStyle (761 mẫu), EchoMind Level 3 (1,137 mẫu), VoiceBench (9 tác vụ), Seed-TTS-Eval (1,088 mẫu, WER qua Whisper-large-v3), cộng thêm RAVDESS, TRACE và đánh giá người dùng (50 mẫu VStyle). **Compute:** Dùng 6 student workers, $G=4$, 96 candidates/update, lr $10^{-6}$, FP32; loại GPU và tổng thời gian huấn luyện không được nêu trong tài liệu.",
+  "results": [
+   "**Fun-Audio-Chat-8B (độ biểu cảm & chất lượng):** VStyle Overall tăng từ 3.82 lên **4.14** (+8.4% tương đối), vượt cascaded Base + Qwen3-TTS (4.10), SFT (LLM-Text) (4.06), GRPO Discrete (4.04), OPD (CV3) (3.83) và 3/4 mô hình đóng; EchoMind VES tăng từ 4.11 lên **4.34** (+5.6%), EmoAlign tăng từ 35.80 lên **42.48**, Seed-TTS-Eval WER giảm từ 2.00% xuống **1.89%**.",
+   "**StepAudio2-mini:** VStyle Overall tăng từ 3.20 lên **3.49** (+9.1% tương đối), vượt SFT (LLM-Text) (3.44) và GRPO Discrete (3.37) nhưng thấp hơn Base + Qwen3-TTS (3.65); EchoMind VES tăng từ 4.05 lên **4.23** (+4.4%), WER tăng nhẹ từ 1.76% lên 1.89%.",
+   "**Bảo toàn năng lực tổng quát (VoiceBench Overall):** Fun-Audio-Chat-8B tăng từ 82.38 lên **82.60** (trong khi SFT giảm xuống 78.94 và 77.87); StepAudio2-mini tăng từ 62.73 lên **64.62** (thấp hơn GRPO Discrete 66.20).",
+   "**Đánh giá người dùng (50 mẫu VStyle):** Tỷ lệ thắng về biểu cảm âm học của WaveRL đạt **74%**, **66%**, **64%**, **60%** trên Fun-Audio-Chat-8B (so với Base, OPD, SFT, GRPO Discrete) và **70%**, **62%**, **58%** trên StepAudio2-mini.",
+   "**Phân tích reward & cập nhật tham số:** Trên RAVDESS, tỷ lệ khớp hướng dẫn cảm xúc đạt 83.53%/86.93% (Qwen3-TTS) và 82.20%/86.33% (CosyVoice3); trên TRACE, silence masking + quality penalties giúp CosyVoice3 đạt đồng thuận người dùng **83.22%** (ngang Gemini-3.1-Pro-Preview). WaveRL thay đổi trung vị tham số backbone ít hơn 48.0%–54.0% so với SFT (LLM-Text)."
+  ],
+  "limitations": "Tất cả huấn luyện và đánh giá đều giới hạn ở tiếng Anh, chưa kiểm chứng trên đa ngôn ngữ. Quy trình RL trực tuyến đòi hỏi nhiều mô hình phụ trợ đồng thời (TTS teacher, Qwen3.8-27B judge, Qwen3-ASR-1.7B, DNSMOS, VAD) và điều kiện $c$ tạo sẵn, nhưng chi phí tính toán/thời gian huấn luyện không được báo cáo. Trên StepAudio2-mini, WaveRL vẫn kém hệ thống cascaded trên VStyle Overall (3.49 vs 3.65) và EmoAlign (29.20 vs 44.06), đồng thời khoảng tin cậy 95% bootstrap so với SFT (LLM-Text) vẫn chứa 0 trên VStyle Overall ở cả hai mô hình. Ngoài ra, Qwen3-TTS chỉ chấm điểm với một giọng cố định (Vivian).",
+  "takeaways": "WaveRL chứng minh conditional log-likelihood của TTS chuyên biệt là tín hiệu reward liên tục, hiệu quả và căn chỉnh tốt với cảm nhận con người hơn hẳn multimodal LLM reward rời rạc. Kỹ sư phát triển LALM có thể tái sử dụng bất kỳ mô hình TTS mạnh nào làm teacher mà không bị ràng buộc tokenizer và không tốn chi phí suy luận bổ sung. Đặc biệt, silence masking là thành phần bắt buộc để chặn reward hacking, còn semantic reward đóng vai trò sống còn với các kiến trúc chia sẻ chung backbone text-speech như StepAudio2-mini.",
+  "strengths": [
+   "Không cần chung tokenizer giữa LALM và TTS",
+   "Tương thích cả đa codebook lẫn đơn chuỗi",
+   "Silence masking chặn hiệu quả reward hacking",
+   "Đánh giá toàn diện kèm bootstrap và human eval"
+  ],
+  "weaknesses": [
+   "Chỉ đánh giá trên tiếng Anh, một giọng teacher",
+   "Pipeline RL nhiều mô hình, thiếu số liệu compute",
+   "Chưa vượt ý nghĩa thống kê 95% CI so với SFT"
+  ],
+  "context": "Tianle Liang, Zhou Zhao cùng các cộng sự tại Zhejiang University và Token Foundry (Alibaba Group); preprint arXiv:2612.18324v1 (11/12/2026), công bố mã nguồn tại github.com/MM-Speech/WaveRL."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

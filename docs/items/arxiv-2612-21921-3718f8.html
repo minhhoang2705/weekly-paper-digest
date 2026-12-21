@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en" data-base="../" data-v="aa0bcef6">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fish Audio Automatic Turn Detection Technical Report · Research Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23c83714'/%3E%3Cpath d='M26 16h-3.1l-2.6 8.5-4.6-17-3.1 8.5H6' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("wpd-theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
+  <link rel="stylesheet" href="../assets/style.css?v=c2a635c1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
+  <script src="../assets/app.js?v=85e2e20c" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+<div class="reading-progress" aria-hidden="true"><span data-reading-bar></span></div>
+  <div class="masthead-strip">
+    <div class="wrap masthead-strip-inner">
+      <div class="strip-left">
+        <span class="mono-tag">SPEECH AI JOURNAL</span>
+        <span class="strip-sep" aria-hidden="true">/</span>
+        <span class="mono-tag num">ISSUE 2026-W52</span>
+        <span class="strip-sep strip-hide-sm" aria-hidden="true">/</span>
+        <span class="mono-tag strip-hide-sm">WEEKLY · MON 08:17 GMT+7</span>
+      </div>
+      <div class="strip-right">
+        <a class="strip-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">GitHub <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></svg></span>
+        <span class="brand-name">Research Monitor</span>
+      </a>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a class="topnav-link" href="../index.html">
+          <span>This Week</span>
+        </a>
+        <a class="topnav-link is-active" href="../feed.html" aria-current="page">
+          <span>Feed</span>
+          <span class="topnav-count num">420</span>
+        </a>
+        <a class="topnav-link" href="../trends.html">
+          <span>Trends</span>
+        </a>
+        <a class="topnav-link" href="../graph.html">
+          <span>Graph</span>
+        </a>
+        <a class="topnav-link" href="../compare.html">
+          <span>Compare</span>
+        </a>
+        <a class="topnav-link" href="../digest.html">
+          <span>Issues</span>
+          <span class="topnav-count num">13</span>
+        </a>
+        <a class="topnav-link" href="../settings.html">
+          <span>Methodology</span>
+        </a>
+      </nav>
+
+      <div class="masthead-tools">
+        <button class="cmd-btn" type="button" data-cmd-open aria-label="Quick search (Ctrl+K)">
+          <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+          <span class="cmd-btn-label">Search</span>
+          <kbd class="kbd" data-kbd-shortcut aria-hidden="true">Ctrl K</kbd>
+        </button>
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme">
+          <span class="theme-icon-light"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span>
+          <span class="theme-icon-dark"><svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></svg></span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" type="button" data-nav-toggle aria-controls="mobile-nav" aria-expanded="false" aria-label="Open menu">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="wrap mobile-drawer-inner">
+      <a class="mobile-link" href="../index.html">This Week <span class="mono-tag num">2026-W52</span></a>
+      <a class="mobile-link is-active" href="../feed.html">Research Feed <span class="mono-tag num">420</span></a>
+      <a class="mobile-link" href="../trends.html">Trends &amp; Signals</a>
+      <a class="mobile-link" href="../graph.html">Research Graph</a>
+      <a class="mobile-link" href="../compare.html">Compare Papers</a>
+      <a class="mobile-link" href="../digest.html">Weekly Issues <span class="mono-tag num">13</span></a>
+      <a class="mobile-link" href="../settings.html">Methodology &amp; Config</a>
+    </div>
+  </nav>
+
+  <main class="page" id="main">
+    <div class="wrap">
+<nav class="crumb-bar" aria-label="Breadcrumb">
+  <a class="crumb-back" href="../feed.html"><svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Research Feed</a>
+  <span class="strip-sep" aria-hidden="true">/</span>
+  <a class="crumb-link num" href="../digest/2026-W52.html">Issue 2026-W52</a>
+    <span class="strip-sep" aria-hidden="true">/</span>
+    <a class="crumb-link topic-fg-voice-agent" href="../feed.html?topic=Voice%20Agent">Voice &amp; Duplex</a>
+</nav>
+
+<header class="article-hero">
+  <div class="article-kicker">
+<span class="kicker-accent num">RANK #4 TIED · 2026-W52</span><span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span>    <span class="mono-tag">PAPER</span>
+<span class="mono-tag">arXiv</span><span class="mono-tag">HF Daily Papers</span><span class="mono-tag">Papers with Code</span>  </div>
+
+  <h1 class="article-title">Fish Audio Automatic Turn Detection Technical Report</h1>
+
+  <div class="article-byline-row">
+    <div class="article-byline">
+      <div class="byline-meta"><span class="meta-text" title="Listed by arXiv, HF Daily Papers, Papers with Code inside the crawl window">Found <time class="num">Dec 16, 2026</time></span>
+<span class="dot-sep" aria-hidden="true">·</span>
+<span class="meta-text" title="Original publication / creation date">Pub <time class="num">Dec 14, 2026</time></span>
+</div>
+        <div class="byline-authors">Yifan Cheng, Shijia Liao, Jiahua Liu, Qingzheng Wang, Chang Zeng, Haoyang Zhang, Xiangyu Zhang, Xin Chen, Zeyuan Cui, Tianyi Guan, Shidong Li, Tianyu Li, Songting Liu, Gangin Park, Xuehao Yang</div>
+    </div>
+    <div class="article-actions">
+      <a class="btn btn-accent" href="https://arxiv.org/abs/2612.21921" target="_blank" rel="noopener">Source paper <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://arxiv.org/pdf/2612.21921" target="_blank" rel="noopener">PDF <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+        <a class="btn btn-outline" href="https://github.com/fishaudio/fish-realtime" target="_blank" rel="noopener">Code <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      <button class="btn btn-outline" type="button" data-copy-link aria-label="Copy link">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg><span data-copy-label>Copy link</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="article-utility-bar" data-paper-slug="arxiv-2612-21921-3718f8">
+    <div class="article-tags">
+        <a class="mini-tag" href="../feed.html?tag=Streaming">Streaming</a>
+        <a class="mini-tag" href="../feed.html?tag=Full-Duplex">Full-Duplex</a>
+        <a class="mini-tag" href="../feed.html?tag=Expressive%20/%20Emotion">Expressive / Emotion</a>
+        <a class="mini-tag" href="../feed.html?tag=Multilingual">Multilingual</a>
+    </div>
+    <div class="article-util-actions">
+      <button class="chip-act" type="button" data-save-btn="arxiv-2612-21921-3718f8" aria-pressed="false">Save</button>
+      <button class="chip-act" type="button" data-read-btn="arxiv-2612-21921-3718f8" aria-pressed="false">Mark read</button>
+      <button class="chip-act" type="button" data-compare-btn="arxiv-2612-21921-3718f8" data-compare-title="Fish Audio Automatic Turn Detection Technical Report" aria-pressed="false">+ Compare</button>
+      <button class="chip-act" type="button" data-copy-bibtex>BibTeX</button>
+      <button class="chip-act" type="button" data-copy-brief>Copy brief</button>
+      <a class="chip-act" href="../graph.html?focus=arxiv-2612-21921-3718f8">Graph ↗</a>
+    </div>
+    <script type="application/json" data-paper-export>{"bibtex": "@article{cheng2026fish,\n  title={{Fish Audio Automatic Turn Detection Technical Report}},\n  author={Yifan Cheng and Shijia Liao and Jiahua Liu and Qingzheng Wang and Chang Zeng and Haoyang Zhang and Xiangyu Zhang and Xin Chen and Zeyuan Cui and Tianyi Guan and Shidong Li and Tianyu Li and others},\n  year={2026},\n  eprint={2612.21921},\n  archivePrefix={arXiv},\n  url={https://arxiv.org/abs/2612.21921}\n}", "brief": "**Fish Audio Automatic Turn Detection Technical Report** (`Voice \u0026 Duplex`, 75.0/100, 2026-W52)\n\u003e Fish Audio Automatic Turn Detection (ATD) l\u00e0 m\u00f4 h\u00ecnh ph\u00e1t hi\u1ec7n l\u01b0\u1ee3t n\u00f3i (turn detection) \u0111a ng\u00f4n ng\u1eef, streaming, m\u00e3 ngu\u1ed3n m\u1edf tr\u1ecdng s\u1ed1 (open-weight), thi\u1ebft k\u1ebf \u0111\u1ec3 t\u00edch h\u1ee3p tr\u1ef1c ti\u1ebfp v\u00e0o pipeline voice agent d\u1ea1ng m\u00f4-\u0111un. K\u1ebft h\u1ee3p causal audio encoder 0.6B v\u1edbi backbone Qwen3.5-4B lai (Gated DeltaNet + full-attention), ATD x\u1eed l\u00fd t\u1eebng chunk 320 ms trong m\u1ed9t forward pass duy nh\u1ea5t, \u0111\u1ea1t 7.5 ms p50 (1 session) v\u00e0 53.3 ms p99 \u1edf 640 session \u0111\u1ed3ng th\u1eddi tr\u00ean 1 GPU NVIDIA H200.\n- Ki\u1ebfn tr\u00fac streaming 1-pass kh\u00f4ng h\u1ed3i ti\u1ebfp\n- Ph\u00e2n t\u00e1ch r\u00f5 eager end, backchannel, third-party\n- Serving 640 session/H200 v\u1edbi p99 53.3 ms\n[Source](https://arxiv.org/abs/2612.21921) \u00b7 [PDF](https://arxiv.org/pdf/2612.21921) \u00b7 [Code](https://github.com/fishaudio/fish-realtime) \u00b7 [Full analysis](https://minhhoang2705.github.io/weekly-paper-digest/items/arxiv-2612-21921-3718f8.html)"}</script>
+  </div>
+</header>
+
+<section class="mobile-score-strip" aria-label="Score summary: 75.0 out of 100">
+  <div class="mss-head">
+    <div class="mss-total">
+      <span class="mss-num num">75.0</span>
+      <span class="mss-max num">/100</span>
+    </div>
+      <span class="mss-rank num">#4 TIED</span>
+    <a class="mss-jump" href="#ranking-h">Full dossier</a>
+  </div>
+  <dl class="mss-dims">
+      <div class="mss-dim">
+        <dt>Novelty</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Credibility</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Technical</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Impact</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+      <div class="mss-dim">
+        <dt>Evidence</dt>
+        <dd>
+          <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>          </span>
+          <span class="mss-val num">4/5</span>
+        </dd>
+      </div>
+  </dl>
+</section>
+
+<div class="reader-layout">
+  <aside class="reader-toc-col" aria-label="Table of contents">
+    <div class="toc-sticky">
+      <span class="toc-heading">CONTENTS</span>
+      <nav class="toc-nav" data-analysis-toc>
+          <a class="toc-item is-active" href="#sec-tldr" data-toc-spy="sec-tldr">Key idea</a>
+        <a class="toc-item" href="#sec-summary" data-toc-spy="sec-summary">Summary</a>
+            <a class="toc-item is-secondary-link" href="#sec-problem" data-toc-spy="sec-problem">Problem</a>
+            <a class="toc-item" href="#sec-method" data-toc-spy="sec-method">Methodology</a>
+            <a class="toc-item is-secondary-link" href="#sec-setup" data-toc-spy="sec-setup">Setup</a>
+            <a class="toc-item" href="#sec-results" data-toc-spy="sec-results">Results</a>
+            <a class="toc-item is-secondary-link" href="#sec-limitations" data-toc-spy="sec-limitations">Limitations</a>
+            <a class="toc-item is-secondary-link" href="#sec-takeaways" data-toc-spy="sec-takeaways">Takeaways</a>
+          <a class="toc-item" href="#sec-related" data-toc-spy="sec-related">Related (5)</a>
+      </nav>
+        <button class="toc-toggle" type="button" data-analysis-toggle aria-controls="analysis-body" aria-expanded="true" hidden>
+          <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label>Show all sections</span>
+        </button>
+    </div>
+  </aside>
+
+  <div class="reader-prose-col">
+      <blockquote class="lead-callout" id="sec-tldr" aria-label="Key takeaway">
+        <span class="callout-label">KEY TAKEAWAY</span>
+        <p>Fish Audio Automatic Turn Detection (ATD) là mô hình phát hiện lượt nói (turn detection) đa ngôn ngữ, streaming, mã nguồn mở trọng số (open-weight), thiết kế để tích hợp trực tiếp vào pipeline voice agent dạng mô-đun. Kết hợp causal audio encoder 0.6B với backbone Qwen3.5-4B lai (Gated DeltaNet + full-attention), ATD xử lý từng chunk 320 ms trong một forward pass duy nhất, đạt 7.5 ms p50 (1 session) và 53.3 ms p99 ở 640 session đồng thời trên 1 GPU NVIDIA H200.</p>
+      </blockquote>
+
+    <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
+      <summary class="abstract-summary-toggle">
+        <span class="abstract-toggle-left">
+          <h2 class="chapter-title" id="summary-h">Original Summary</h2>
+          <span class="mono-tag">ABSTRACT</span>
+        </span>
+        <span class="abstract-toggle-cue">
+          <span class="cue-open">Hide</span>
+          <span class="cue-closed">Expand</span>
+          <svg class="icon abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </summary>
+      <div class="prose prose-abstract">
+<p>Natural spoken interaction with a voice agent requires knowing when to speak, wait, and yield the floor based on semantics, prosody, and conversational context. To enable this, we introduce Fish Audio Automatic Turn Detection (ATD), an open-weight multilingual streaming turn detector built to drop cleanly into modular voice-agent pipelines. Across multiple languages, ATD triggers revocable speculative reply drafting after semantically complete utterances and waits through brief mid-sentence pauses. During assistant playback, it separates backchannels such as &quot;mm-hmm&quot; from true barge-ins while filtering out third-party voices and background sounds. ATD combines a causal audio encoder with a 4B-parameter hybrid language-model backbone. It streams the user's audio in 320 ms chunks alongside a binary assistant-state token, predicting a turn token per chunk in a single forward pass. On one NVIDIA H200, our internal multi-session serving engine reaches 7.5 ms median per-chunk latency for a single session and 53.3 ms 99th-percentile latency across 640 concurrent real-time sessions under sustained load. We release ATD's model weights on Hugging Face (https://huggingface.co/fishaudio/realtime1-mini-atd). Readers can also explore and build voice agents at https://fish.ai.</p>      </div>
+    </details>
+
+    <section class="analysis-wrap" aria-labelledby="analysis-h">
+      <div class="analysis-bar">
+        <div>
+          <h2 class="chapter-title" id="analysis-h">Technical Analysis</h2>
+            <p class="chapter-meta">Analyzed <time class="num">Dec 21, 2026</time> · PDF</p>
+        </div>
+          <button class="btn btn-outline btn-sm mobile-analysis-toggle" type="button" data-analysis-toggle-mirror aria-controls="analysis-body" aria-expanded="true" hidden>
+            <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span data-toggle-label-mirror>Full analysis</span>
+          </button>
+      </div>
+
+        <div class="analysis" id="analysis-body">
+            <section class="chapter analysis-section is-secondary" id="sec-problem">
+              <h3 class="section-heading"><span class="sec-num num">01</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /> <path d="M12 17h.01" /></svg><span>Problem</span></h3>
+              <div class="prose"><p>Các hệ thống turn-taking hiện tại đối mặt với nhiều đánh đổi: VAD cổ điển (Silero, WebRTC) dựa trên ngưỡng im lặng cố định nên dễ ngắt lời khi người dùng ngập ngừng hoặc phản hồi trễ; bộ phân loại trên transcript bỏ qua prosody; các mô hình audio như Smart Turn hay LiveKit vẫn phụ thuộc cổng VAD; còn mô hình full-duplex end-to-end lại thay thế toàn bộ pipeline đối thoại. Cần một bộ phát hiện lượt nói streaming độc lập, tận dụng cả ngữ nghĩa, prosody và ngữ cảnh để xử lý speculative drafting, backchannel, barge-in và lọc nhiễu nền.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-method">
+              <h3 class="section-heading"><span class="sec-num num">02</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg><span>Methodology</span></h3>
+              <div class="prose"><p>ATD gồm causal audio encoder 0.6B tùy chỉnh và backbone Qwen3.5-4B (32 lớp, hidden size 2,560, gồm 8 block, mỗi block xếp 3 lớp Gated DeltaNet trạng thái hồi quy kích thước cố định và 1 lớp gated full-attention). Frontend lấy audio 16 kHz kênh người dùng, trích xuất 128-band log-mel (cửa sổ 25 ms, hop 10 ms) không chuẩn hóa gain theo câu để giữ thông tin cường độ âm thanh tuyệt đối. Ở mỗi chunk <span class="math inline">k</span> dài 320 ms, encoder xử lý cửa sổ 3.0 s (2.68 s ngữ cảnh trước + 0.32 s chunk <span class="math inline">k</span>), qua cụm conv giảm mẫu 8x (80 ms/frame), 32 lớp causal Transformer (width 1,280) và projection 2 lớp; chỉ 4 frame cuối ứng với chunk <span class="math inline">k</span> được đưa vào backbone. Mỗi chunk chèn một hàng 8 token: <span class="math inline">[t_k, \text{&lt;|audio\_start|&gt;}, \mathbf{a}_{k,0..3}, \text{&lt;|audio\_end|&gt;}, s_k]</span>, trong đó <span class="math inline">s_k \in \{\text{&lt;|asst\_playing|&gt;}, \text{&lt;|asst\_idle|&gt;}\}</span>. Từ <span class="math inline">k \ge 1</span>, <span class="math inline">t_k</span> cố định là placeholder <code>&lt;|turn_slot|&gt;</code> thay vì hồi tiếp dự đoán cũ, cho phép chạy non-autoregressive 1 bước/chunk. Tại vị trí <span class="math inline">s_k</span>, mô hình dự đoán phân phối trên tập <span class="math inline">\mathcal{T}</span> gồm 8 turn token: <span class="math inline">p_k(v) = \frac{\exp(\mathbf{E}_v^\top \mathbf{h}_k)}{\sum_{u \in \mathcal{T}} \exp(\mathbf{E}_u^\top \mathbf{h}_k)}</span>. Tập <span class="math inline">\mathcal{T}</span> chia thành 3 background token (<code>user silent</code>, <code>user speaking</code>, <code>third party</code>) và 5 event token (<code>turn taken</code>, <code>backchannel</code>, <code>eager end of turn</code>, <code>resumed</code>, <code>end of turn</code>), tách biệt hoàn tất dự kiến (kích hoạt speculative reply drafting), hủy nháp khi nói tiếp và chốt lượt. Huấn luyện gồm 3 giai đoạn: (1) chỉ train projection 2 lớp; (2) mở khóa encoder; (3) train toàn bộ trên dữ liệu hội thoại 2 kênh với cross-entropy trên từ vựng mở rộng <span class="math inline">\mathcal{V}</span>: <span class="math inline">\mathcal{L} = -\frac{1}{|\mathcal{S}|}\sum_{k \in \mathcal{S}} \log \frac{\exp(\mathbf{E}_{y_k}^\top \mathbf{h}_k)}{\sum_{u \in \mathcal{V}} \exp(\mathbf{E}_u^\top \mathbf{h}_k)}</span>. Phía client dùng bộ cộng dồn 2 chunk <span class="math inline">S_k(e) = p_{k-1}(e) + p_k(e) \ge \theta</span> kèm cooldown và máy trạng thái 3 trạng thái (<code>no turn</code>, <code>in turn</code>, <code>eager pending</code>).</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-setup">
+              <h3 class="section-heading"><span class="sec-num num">03</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg><span>Setup</span></h3>
+              <div class="prose"><p>Đánh giá gồm 4 mảng: (1) Hiệu năng serving trên 1 GPU NVIDIA H200 (trọng số BF16, trạng thái Gated DeltaNet FP32, KV cache full-attention FP8 cấp phát theo khối 64 chunk, tối đa 2,000 chunk ~10.7 phút, soft-reset sau 906 chunk ~290 s, CUDA graph capture đến batch 64 + fused kernels). (2) Open-loop event-level P/R/F1 (cửa sổ dung sai <span class="math inline">[-1,+6]</span> chunk cho <code>turn taken</code>/<code>backchannel</code>/<code>end of turn</code> và <span class="math inline">[-1,+2]</span> cho <code>eager end of turn</code>/<code>resumed</code>) trên tập hội thoại nội bộ 13.7 giờ tiếng Anh và 85.8 giờ 10 ngôn ngữ. (3) Closed-loop trong cascaded voice agent (ATD + Realtime1-Mini-Thinker + Fish Audio Drama 3 trên 3 GPU H200, kèm pass kiểm tra ngữ nghĩa pause nhiệt độ 0) trên Full-Duplex-Bench v1.0/v1.5 và Cekura turn-bench (6 điều kiện đường truyền) so với GPT-Realtime 2.1, Gemini 4 Live, Qwen-Audio-3.1-Realtime, Synthesia Express-Live, v.v. (4) Chống nhiễu closed-loop trên tập 3.1 giờ trộn CHiME-3, EigenScape, người nói xen và nhạc MTG-Jamendo từ +20 đến -10 dB SNR. Chi tiết dữ liệu huấn luyện và compute huấn luyện: Không được nêu trong tài liệu.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section" id="sec-results">
+              <h3 class="section-heading"><span class="sec-num num">04</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></svg><span>Results</span></h3>
+              <div class="prose"><ul>
+<li><strong>Serving trên 1x NVIDIA H200:</strong> Đạt 7.5 ms p50 (8.2 ms p99) với 1 session (nhanh gấp 7.4x so với bản BF16 chưa tối ưu ở 55.3 ms); đạt 31.7 ms p50 và 53.3 ms p99 (tối đa 138.3 ms) ở 640 session đồng thời trong bài soak 10 phút với aged-KV churn, sai lệch P/R dưới 0.15 điểm % so với tham chiếu BF16.</li>
+<li><strong>Hội thoại tiếng Anh nội bộ (13.7 giờ):</strong> Deployed decode chain đạt 92.5% F1 <code>end of turn</code> (tăng từ 86.8% của raw argmax), 90.7% <code>eager end of turn</code>, 92.3% <code>backchannel</code>, 86.4% <code>turn taken</code> và 80.3% <code>resumed</code> (giảm từ 85.9% do ràng buộc máy trạng thái).</li>
+<li><strong>Đa ngôn ngữ nội bộ (85.8 giờ, 10 ngôn ngữ):</strong> F1 <code>end of turn</code> đạt 85.3% (Ý) đến 92.8% (Anh), <code>eager end of turn</code> 86.4%–92.2%, <code>turn taken</code> 82.2%–89.1%; <code>backchannel</code> biến thiên mạnh nhất từ 67.2% (Bồ Đào Nha) đến 85.8% (Anh).</li>
+<li><strong>Full-Duplex-Bench v1.5:</strong> Đạt 0.81 Interruption Respond (vượt Gemini 3.1 Live 0.77, MOSS-Live-1.1 0.79; kém Qwen-Audio-3.1-Realtime 0.85 và Gemini 4 Live 0.90), đồng thời giữ 0.94 Backchannel, 0.95 Third-person (0.01 Respond, thấp nhất) và 0.86 Background Resume (vượt xa GPT-Realtime 2.1 và Gemini 4 Live vốn chỉ đạt 0.05–0.24 trên third-person/background).</li>
+<li><strong>Full-Duplex-Bench v1.0 &amp; Cekura turn-bench:</strong> Trên v1.0, Pause TOR đạt 0.036 (synthetic) / 0.111 (real), Backchannel TOR 0.018, Turn-taking TOR 0.992 (1.133 s). Trên Cekura (quiet), đạt 89.3% overall (100.0% turn taking, 78.6% pause handling) với độ trễ p50 1,068 ms—xếp sau Synthesia Express-Live (94.1%, 1,114 ms) và GPT-Live 1 (89.6%, 1,214 ms), vượt GPT-Realtime 2.1 (70.9%, 1,210 ms); trung bình 6 điều kiện đường truyền đạt 88.5% (86.3%–91.7%).</li>
+<li><strong>Chống nhiễu nền (tập 3.1 giờ):</strong> Tỉ lệ bỏ sót <code>end of turn</code> ở điều kiện sạch là 11.7%; tại 0 dB SNR chỉ tăng lên 13.6%–18.1%; tại -10 dB SNR vẫn giữ mức 17.6% với người nói xen liên tục, 30.8% với nhạc, 38.9% với EigenScape và 44.7% với CHiME-3.</li>
+</ul>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-limitations">
+              <h3 class="section-heading"><span class="sec-num num">05</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg><span>Limitations</span></h3>
+              <div class="prose"><p>Báo cáo không công bố quy mô, nguồn dữ liệu, quy trình gán nhãn hay siêu tham số huấn luyện. Trên các benchmark công khai, ATD chỉ được đo bên trong hệ thống cascade có thêm pass kiểm tra ngữ nghĩa pause từ Realtime1-Mini-Thinker (tổng 3 GPU H200) mà thiếu ablation tách riêng đóng góp của bộ kiểm tra này, đồng thời không so sánh trực tiếp ở chế độ standalone với các turn detector mô-đun khác như Smart Turn, LiveKit hay X2-Turn. Độ trễ của các API thương mại trên Full-Duplex-Bench có tính cả mạng WebSocket công cộng trong khi ATD chạy nội bộ. Hiệu năng <code>backchannel</code> còn thấp ở một số ngôn ngữ (67.2% Bồ Đào Nha) và <code>resumed</code> giảm F1 do ghép nối máy trạng thái.</p>
+</div>
+            </section>
+            <section class="chapter analysis-section is-secondary" id="sec-takeaways">
+              <h3 class="section-heading"><span class="sec-num num">06</span><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></svg><span>Takeaways</span></h3>
+              <div class="prose"><p>Các kỹ sư xây dựng voice agent có thể tận dụng ATD (trọng số mở trên Hugging Face) làm tầng điều phối lượt nói độc lập cho kiến trúc cascade hiện có mà không cần chuyển sang mô hình full-duplex end-to-end. Thiết kế không hồi tiếp token đầu ra kết hợp kiến trúc lai Gated DeltaNet + FP8 KV cache là khuôn mẫu kỹ thuật rất đáng học hỏi để đạt thông lượng cực cao (640 session/H200). Tuy nhiên, khi triển khai thực tế cần lưu ý vai trò của bộ kiểm tra ngữ nghĩa pause ở tầng LLM để xử lý các khoảng ngập ngừng dài.</p>
+</div>
+            </section>
+        </div>
+    </section>
+
+    <section class="related-section" id="sec-related" aria-labelledby="related-h">
+      <div class="related-head">
+        <div>
+          <h2 class="chapter-title" id="related-h">Related Papers</h2>
+          <p class="chapter-meta">Matched by OpenAlex citations, shared references, benchmarks, and content similarity.</p>
+        </div>
+        <a class="rule-link" href="../graph.html?focus=arxiv-2612-21921-3718f8">Explore in Graph <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+      </div>
+      <div class="related-list">
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W43</span>
+<span class="rank-inline num">TOP 3</span><span class="topic-label topic-fg-tts">TTS</span><span class="code-tag">CODE</span>            <span class="related-score num">86.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-18010-b5cefe.html">Fish Audio Drama 3 Technical Report</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Yifan Cheng +6</span>
+              <span class="reason-pill">Expressive / Emotion</span>
+              <span class="reason-pill">Multilingual</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-18010-b5cefe" data-compare-title="Fish Audio Drama 3 Technical Report" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W52</span>
+<span class="rank-inline num">TOP =4</span><span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span><span class="code-tag">CODE</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-21664-92eb6d.html">Fish Audio Realtime1-Mini Technical Report</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Yifan Cheng +11</span>
+              <span class="reason-pill">Full-Duplex</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-21664-92eb6d" data-compare-title="Fish Audio Realtime1-Mini Technical Report" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W52</span>
+<span class="rank-inline num">TOP 3</span><span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span>            <span class="related-score num">76.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2612-28911-1a8c65.html">Project Alicization Technical Report: Building ALICE, a Modular Full-Duplex AI Companion with Long-Term Memory and Expressive Speech</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Chang Zeng</span>
+              <span class="reason-pill">Expressive / Emotion</span>
+              <span class="reason-pill">Full-Duplex</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2612-28911-1a8c65" data-compare-title="Project Alicization Technical Report: Building ALICE, a Modular Full-Duplex AI Companion with Long-Term Memory and Expressive Speech" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W41</span>
+<span class="topic-label topic-fg-speech-understanding">Speech Understanding</span>            <span class="related-score num">66.2</span>
+          </div>
+          <h3 class="related-title"><a href="../items/arxiv-2610-01103-87c643.html">ParaCalib: Semantically Calibrated Paralinguistic Modeling for Depression Detection</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Author: Xiangyu Zhang</span>
+              <span class="reason-pill">Expressive / Emotion</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="arxiv-2610-01103-87c643" data-compare-title="ParaCalib: Semantically Calibrated Paralinguistic Modeling for Depression Detection" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+        <article class="related-card">
+          <div class="related-top">
+            <span class="mono-tag num">2026-W52</span>
+<span class="rank-inline num">TOP =4</span><span class="topic-label topic-fg-voice-agent">Voice &amp; Duplex</span><span class="code-tag">CODE</span>            <span class="related-score num">75.0</span>
+          </div>
+          <h3 class="related-title"><a href="../items/hf-model-fishaudio-realtime1-mini-thinker-4b54d1.html">fishaudio/realtime1-mini-thinker</a></h3>
+          <div class="related-reasons">
+              <span class="reason-pill">Full-Duplex</span>
+              <span class="reason-pill">Streaming</span>
+            <button class="chip-act related-cmp" type="button" data-compare-btn="hf-model-fishaudio-realtime1-mini-thinker-4b54d1" data-compare-title="fishaudio/realtime1-mini-thinker" aria-pressed="false">+ Compare</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="article-pager" aria-label="More in issue 2026-W52">
+      <div class="pager-slot">
+          <a class="pager-card" href="../items/hf-model-fishaudio-realtime1-mini-thinker-4b54d1.html">
+            <span class="pager-dir"><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></svg>Previous in 2026-W52 · #=4</span>
+            <span class="pager-title">fishaudio/realtime1-mini-thinker</span>
+          </a>
+      </div>
+      <div class="pager-slot pager-slot-next">
+          <a class="pager-card pager-card-next" href="../items/arxiv-2612-21664-92eb6d.html">
+            <span class="pager-dir">Next in 2026-W52 · #=4<svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></span>
+            <span class="pager-title">Fish Audio Realtime1-Mini Technical Report</span>
+          </a>
+      </div>
+    </nav>
+    <div class="article-end-links">
+      <a class="btn-text-sm" href="#main">Back to top ↑</a>
+      <a class="btn-text-sm" href="../digest/2026-W52.html">Issue 2026-W52</a>
+    </div>
+  </div>
+
+  <aside class="reader-dossier-col" aria-labelledby="ranking-h">
+    <div class="dossier">
+      <div class="dossier-head">
+        <span class="dossier-kicker" id="ranking-h">EVALUATION DOSSIER</span>
+        <span class="mono-tag">full-text analysis</span>
+      </div>
+
+        <div class="dossier-score">
+          <div class="dossier-score-line">
+            <span class="dossier-num num">75.0</span>
+            <span class="dossier-max num">/100</span>
+          </div>
+            <span class="dossier-rank num">#4 TIED IN 2026-W52</span>
+        </div>
+
+        <div class="radar-wrap"><svg class="radar" viewBox="0 0 320 270" role="img" aria-label="Radar chart of the five ranking dimensions"><polygon class="radar-grid" points="160.0,119.6 177.5,132.31 170.82,152.89 149.18,152.89 142.5,132.31"/><polygon class="radar-grid" points="160.0,101.2 195.0,126.63 181.63,167.77 138.37,167.77 125.0,126.63"/><polygon class="radar-grid" points="160.0,82.8 212.5,120.94 192.45,182.66 127.55,182.66 107.5,120.94"/><polygon class="radar-grid" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><polygon class="radar-grid" points="160.0,46.0 247.5,109.57 214.08,212.43 105.92,212.43 72.5,109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="160.0" y2="46.0"/><line class="radar-grid" x1="160.0" y1="138" x2="247.5" y2="109.57"/><line class="radar-grid" x1="160.0" y1="138" x2="214.08" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="105.92" y2="212.43"/><line class="radar-grid" x1="160.0" y1="138" x2="72.5" y2="109.57"/><polygon class="radar-area" points="160.0,64.4 230.0,115.26 203.26,197.54 116.74,197.54 90.0,115.26"/><circle class="radar-dot" cx="160.0" cy="64.4" r="3.5"/><circle class="radar-dot" cx="230.0" cy="115.26" r="3.5"/><circle class="radar-dot" cx="203.26" cy="197.54" r="3.5"/><circle class="radar-dot" cx="116.74" cy="197.54" r="3.5"/><circle class="radar-dot" cx="90.0" cy="115.26" r="3.5"/><text class="radar-label" x="160.0" y="32.0" text-anchor="middle" dominant-baseline="middle"><title>Novelty 4/5: Đề xuất thiết kế streaming non-autoregressive 1-pass dùng placeholder turn slot kết hợp bộ 8 turn token tường minh tách biệt speculative drafting, backchannel và third-party trên backbone lai Gated DeltaNet + full-attention.</title>Novelty <tspan class="radar-value">4</tspan></text><text class="radar-label" x="262.71" y="105.24" text-anchor="start" dominant-baseline="middle"><title>Technical 4/5: Kỹ thuật hệ thống và kiến trúc rất chặt chẽ (FP8 KV cache động, CUDA graph toàn vòng, máy trạng thái client, phân tích sai số số học), nhưng bị trừ điểm do bỏ qua toàn bộ chi tiết dữ liệu và cấu hình huấn luyện.</title>Technical <tspan class="radar-value">4</tspan></text><text class="radar-label" x="223.48" y="229.76" text-anchor="start" dominant-baseline="middle"><title>Evidence 4/5: Thực nghiệm sâu rộng từ benchmark độ trễ/tải cao, 10 ngôn ngữ, Full-Duplex-Bench v1.0/v1.5, Cekura 6 điều kiện đường truyền đến quét SNR -10 dB, nhưng thiếu so sánh trực tiếp với các turn detector mô-đun khác và thiếu ablation cho bước semantic pause verification.</title>Evidence <tspan class="radar-value">4</tspan></text><text class="radar-label" x="96.52" y="229.76" text-anchor="end" dominant-baseline="middle"><title>Impact 4/5: Trọng số mở đa ngôn ngữ dễ tích hợp vào pipeline voice agent mô-đun kèm hiệu năng serving thực chiến cao và tín hiệu đón nhận tích cực (234 GitHub stars, nền tảng fish.ai).</title>Impact <tspan class="radar-value">4</tspan></text><text class="radar-label" x="57.29" y="105.24" text-anchor="end" dominant-baseline="middle"><title>Credibility 4/5: Thực hiện bởi Fish Audio Team (39 AI, Inc.) với trọng số công khai trên Hugging Face và repo chính thức, dù là báo cáo kỹ thuật arXiv chưa qua bình duyệt.</title>Credibility <tspan class="radar-value">4</tspan></text></svg></div>
+
+        <dl class="dossier-criteria">
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Novelty</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Đề xuất thiết kế streaming non-autoregressive 1-pass dùng placeholder turn slot kết hợp bộ 8 turn token tường minh tách biệt speculative drafting, backchannel và third-party trên backbone lai Gated DeltaNet + full-attention.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Credibility</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thực hiện bởi Fish Audio Team (39 AI, Inc.) với trọng số công khai trên Hugging Face và repo chính thức, dù là báo cáo kỹ thuật arXiv chưa qua bình duyệt.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Technical</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Kỹ thuật hệ thống và kiến trúc rất chặt chẽ (FP8 KV cache động, CUDA graph toàn vòng, máy trạng thái client, phân tích sai số số học), nhưng bị trừ điểm do bỏ qua toàn bộ chi tiết dữ liệu và cấu hình huấn luyện.</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Impact</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Trọng số mở đa ngôn ngữ dễ tích hợp vào pipeline voice agent mô-đun kèm hiệu năng serving thực chiến cao và tín hiệu đón nhận tích cực (234 GitHub stars, nền tảng fish.ai).</dd>
+            </div>
+            <div class="crit-item">
+              <dt class="crit-head">
+                <span class="crit-name">Evidence</span>
+                <span class="channel-segs" aria-hidden="true">
+<span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg is-on"></span><span class="cseg"></span>                </span>
+                <span class="crit-val num">4/5</span>
+              </dt>
+              <dd>Thực nghiệm sâu rộng từ benchmark độ trễ/tải cao, 10 ngôn ngữ, Full-Duplex-Bench v1.0/v1.5, Cekura 6 điều kiện đường truyền đến quét SNR -10 dB, nhưng thiếu so sánh trực tiếp với các turn detector mô-đun khác và thiếu ablation cho bước semantic pause verification.</dd>
+            </div>
+        </dl>
+
+          <div class="dossier-notes">
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-pro">STRENGTHS</h3>
+                <ul class="note-ul note-ul-pro"><li>Kiến trúc streaming 1-pass không hồi tiếp</li><li>Phân tách rõ eager end, backchannel, third-party</li><li>Serving 640 session/H200 với p99 53.3 ms</li><li>Kháng nhiễu và giọng người thứ ba xuất sắc</li><li>Công bố trọng số mở đa ngôn ngữ</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker note-kicker-con">WEAKNESSES</h3>
+                <ul class="note-ul note-ul-con"><li>Không công bố chi tiết dữ liệu huấn luyện</li><li>Thiếu so sánh standalone với turn detector khác</li><li>Thiếu ablation cho semantic pause verifier</li><li>Đo cascade cần 3 GPU H200 và không đồng nhất độ trễ mạng</li></ul>
+              </div>
+              <div class="note-block">
+                <h3 class="note-kicker">CONTEXT</h3>
+                <p class="note-ctx">Fish Audio Team (39 AI, Inc.; Yifan Cheng, Shijia Liao, Jiahua Liu, Qingzheng Wang, Chang Zeng, Haoyang Zhang, Xiangyu Zhang et al.), báo cáo kỹ thuật arXiv:2612.21921 (12/2026), phát hành trọng số mở trên Hugging Face và mã nguồn tại github.com/fishaudio/fish-realtime.</p>
+              </div>
+          </div>
+    </div>
+  </aside>
+</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="footer-title">Research Monitor</span>
+        <span class="footer-sub">Automated full-text speech AI digest · TTS, Voice &amp; Duplex, Speech LLM, Speech Understanding</span>
+      </div>
+      <div class="footer-meta">
+        <span class="mono-tag footer-kbd-hint" data-footer-kbd>PRESS / OR CTRL+K TO SEARCH</span>
+        <a class="footer-link" href="../feed.xml">RSS</a>
+        <a class="footer-link" href="../settings.html">Methodology</a>
+        <a class="footer-link" href="https://github.com/minhhoang2705/weekly-paper-digest" target="_blank" rel="noopener">Repository <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="cmd-dialog" id="cmd-palette" aria-label="Quick search">
+    <div class="cmd-head">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>
+      <input class="cmd-input" type="search" data-cmd-input placeholder="Search titles, summaries, authors, benchmarks, topics..." autocomplete="off" spellcheck="false" aria-label="Search papers and pages">
+      <button class="cmd-close" type="button" data-cmd-close aria-label="Close search"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></button>
+    </div>
+    <div class="cmd-body" data-cmd-results role="listbox" aria-label="Search results"></div>
+    <div class="cmd-foot">
+      <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> navigate</span>
+      <span><kbd class="kbd">↵</kbd> open</span>
+      <span><kbd class="kbd">Esc</kbd> close</span>
+    </div>
+  </dialog>
+
+  <aside class="compare-dock" data-compare-dock aria-label="Compare tray" hidden>
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" data-compare-dock-items></div>
+      <div class="compare-dock-actions">
+        <a class="btn btn-accent btn-sm" href="../compare.html" data-compare-go>Compare <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></a>
+        <button class="btn btn-outline btn-sm" type="button" data-compare-clear>Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-region" aria-live="polite" aria-atomic="true" data-toast-region></div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+ "id": "hf-model:SebastianBodza/Kartoffel-TinyVoca-v0.4",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Kết hợp khéo léo Conformer-RoPE, AdaLN-Zero, 2-step Rectified Flow và tinh chỉnh khả vi E2E qua NSF-iSTFTNet cho TTS CPU gọn nhẹ, nhưng xây dựng trên các khối kiến trúc và hàm mất mát đã biết.",
+  "credibility": "Phát hành công khai trọng số (CC-BY-4.0), mẫu âm thanh và demo HF Spaces bởi tác giả cộng đồng trên Hugging Face, nhưng không có bài báo phản biện, mã huấn luyện hay chi tiết xác minh quy trình tự động của Gemini Neon.",
+  "technical": "Kiến trúc hai giai đoạn (tiền huấn luyện 65k bước + tinh chỉnh E2E 128-frame 20k bước với trọng số loss rõ ràng) hợp lý và đạt 10.6× RT trên 1 CPU thread, nhưng đánh giá bảo thủ do thiếu thông số chi tiết, công thức và mã huấn luyện.",
+  "impact": "Có trọng số mở CC-BY-4.0, demo công khai và hiệu năng suy luận CPU thực tế tốt cho ứng dụng cục bộ, nhưng phạm vi hẹp ở 73 giọng tiếng Đức cố định với mức độ phổ biến ban đầu còn khiêm tốn (575 downloads, 28 likes).",
+  "evidence": "Chỉ kiểm thử trên tập nội bộ nhỏ 48 câu so với các bản cũ cùng dòng, thiếu baseline ngoài, WER/CER, đánh giá con người, ablation và định nghĩa của các metric tùy chỉnh, đồng thời Low/Tech UTMOS giảm nhẹ so với v0.3."
+ },
+ "summary": {
+  "tldr": "**Kartoffel-TinyVoca-v0.4** là mô hình TTS tiếng Đức mở (`31.52M` tham số, `60.1 MB` fp16) nâng cấp sang kiến trúc Conformer-RoPE kết hợp 2-Step Rectified Flow và vocoder `NSF-iSTFTNet` tinh chỉnh end-to-end. Mô hình hỗ trợ 73 giọng sạch, đạt tốc độ `10.6×` realtime trên 1 luồng CPU (`RTF = 0.0944`), giảm mạnh nhiễu kim loại (`metal` từ `2.46` xuống `1.50`) và cải thiện độ trung thực giọng nam trầm (`low_spk_sim = 0.7601`).",
+  "problem": "Các phiên bản tiền nhiệm `Kartoffel-TinyVoca v0.1–v0.3` dùng backbone tất định nhỏ (`6.8M` tham số) vẫn tồn tại nhiễu âm kim loại (`metal = 2.46`) và hạn chế độ biểu cảm cũng như độ trung thực ở giọng nam trầm. `v0.4` hướng tới nâng cấp kiến trúc toàn diện để tạo giọng tiếng Đức sạch, tự nhiên hơn nhưng vẫn đủ gọn (`60.1 MB`) để chạy cục bộ tốc độ cao trên CPU mà không cần hạ tầng cloud.",
+  "method": "**Kartoffel-TinyVoca-v0.4** tăng quy mô gấp `4.6×` so với `v0.1–v0.3` (`31.52M` tham số, `60.1 MB` fp16 safetensors), đi kèm bộ G2P tiếng Đức `dizione` (Apache-2.0). Kiến trúc gồm: (1) **Text Encoder** 6 lớp **Conformer-RoPE-SwiGLU**; (2) **Duration Predictor** dùng **ConvNeXt-v2**; (3) **Expressive Prosody Predictor** 3 lớp Conformer-RoPE; (4) **Acoustic Decoder** 5 lớp Conformer-RoPE — mọi lớp đều tích hợp **AdaLN-Zero** để điều kiện hóa phong cách người nói; (5) **Mel Generator** dạng **2-Step Residual Rectified Flow** (`ConvNeXt-v2` GRN + AdaLN-Zero); và (6) vocoder **Anti-Metallic `NSF-iSTFTNet`**. Quá trình huấn luyện trên `880 hours` (`558k` câu tiếng Đức, 73 giọng sạch sau khi loại bỏ giọng lỗi `f04`, tỷ lệ 90% `expanded_all` + 10% `modern_tech_74v`) chia 2 giai đoạn: **Stage 1** (`65,000` bước DDP, `bs=48`) tiền huấn luyện từ đầu Conformer-RoPE + 2-Step Rectified Flow; **Stage 2** (`20,000` bước DDP, `bs=16`) tinh chỉnh khả vi end-to-end trên ngữ cảnh dài 128-frame xuyên qua luồng 2-step Flow tới vocoder `NSF-iSTFTNet`. Tổ hợp hàm mất mát Stage 2 gồm **WavLM-base-plus Multi-Layer Perceptual** (`12×`), **Speaker-Timbre** (`10×`), **BigVGAN-v2 MS-Mel** (`45×`), **MPD/STFT-D**, **Anti-Wrapping Phase** và **Anchored DiffRO**. Các thông số chi tiết như số chiều ẩn, sample rate và công thức toán học từng hàm mất mát: Không được nêu trong tài liệu.",
+  "setup": "**Phần cứng & dữ liệu:** Huấn luyện trên `2× NVIDIA RTX 3090` (PyTorch DDP), được ghi nhận do **Gemini Neon** thiết kế và huấn luyện tự động 100%, dùng `880 hours` (`558k` câu tiếng Đức, 73 giọng). **Đánh giá:** Bộ kiểm thử giữ lại gồm `48` câu tiếng Đức; đối chiếu với Baseline `TinyVoca` (`4.6M` Cepstral, `17.5 MB`), `Kartoffel-TinyVoca-v0.1` (`6.8M` + NSF-iSTFT, `26.0 MB`) và `v0.3` (`6.8M` + WavLM+DiffRO, `26.0 MB`). **Thước đo:** Low/Fem/Tech UTMOS, Low `metal`, `low_hop14`, Low Spk Sim và tốc độ 1 luồng CPU (`× RT`, `RTF`). **Triển khai:** Hỗ trợ tiếng Đức (`de`), phát hành trọng số (`CC-BY-4.0`) kèm demo HF Spaces; suy luận PyTorch trên CPU qua `snapshot_download` và `KartoffelTinyVocaV4.from_pretrained(..., device=\"cpu\")` với `flow_steps=2` (có gắn thẻ `onnx` nhưng hướng dẫn ONNX không được nêu trong tài liệu).",
+  "results": [
+   "**Khử nhiễu kim loại (Low `metal` ↓):** `v0.4` đạt `1.50` (kèm `low_hop14 = -3.59 dB`), giảm rõ rệt so với `v0.3` (`2.46`), `v0.1` (`2.46`) và Baseline `TinyVoca` (`4.91`).",
+   "**Độ trung thực giọng nam trầm (Low Spk Sim ↑):** `v0.4` đạt `0.7601`, vượt nhẹ `v0.3` (`0.7556`); `v0.1` và Baseline `TinyVoca` không có số liệu.",
+   "**Chất lượng giọng nữ (Fem UTMOS ↑):** `v0.4` đạt `4.429`, nhỉnh hơn `v0.3` (`4.422`), `v0.1` (`4.243`) và Baseline `TinyVoca` (`4.059`).",
+   "**Chất lượng giọng trầm & kỹ thuật (Low/Tech UTMOS ↑):** `v0.4` đạt `4.333` (Low) và `4.361` (Tech), giảm nhẹ so với `v0.3` (`4.391` và `4.397`), nhưng vẫn cao hơn `v0.1` (`4.198` Low) và Baseline `TinyVoca` (`3.602` Low).",
+   "**Tốc độ CPU 1 luồng & kích thước:** `v0.4` đạt `10.6×` RT (`RTF = 0.0944`) với `60.1 MB` fp16, chậm và nặng hơn `v0.3`/`v0.1` (`15.7×` RT, `26.0 MB`) và Baseline `TinyVoca` (`55.5×` RT, `17.5 MB`)."
+  ],
+  "limitations": "Bộ đánh giá rất nhỏ (`48` câu) và chỉ so sánh nội bộ với các bản `TinyVoca`/`Kartoffel` cũ, không có baseline TTS tiếng Đức bên ngoài. Thiếu đánh giá con người (MOS/ABX), thiếu chỉ số độ rõ lời (WER/CER) và không có thí nghiệm ablation. Định nghĩa chi tiết các metric `metal`, `low_hop14`, nguồn gốc/bản quyền dữ liệu (`expanded_all`, `modern_tech_74v`), mã huấn luyện và sample rate đều không được nêu trong tài liệu. Ngoài ra, Low/Tech UTMOS giảm nhẹ so với `v0.3` và chỉ hỗ trợ 73 giọng cố định tiếng Đức.",
+  "takeaways": "Mô hình minh họa hướng thiết kế hiệu quả cho TTS chạy biên trên CPU: kết hợp Conformer-RoPE + AdaLN-Zero với 2-Step Rectified Flow và tinh chỉnh khả vi E2E qua vocoder `NSF-iSTFTNet` cùng WavLM perceptual loss giúp giảm mạnh nhiễu kim loại trong khi giữ tốc độ `10.6×` RT trên 1 nhân CPU. Với dung lượng `60.1 MB` và giấy phép `CC-BY-4.0`, đây là ứng viên tốt cho TTS tiếng Đức offline, nhưng kỹ sư cần tự kiểm định thêm WER/MOS thực tế trước khi đưa vào sản phẩm.",
+  "strengths": [
+   "Tốc độ 10.6× RT trên 1 luồng CPU",
+   "Giảm mạnh nhiễu kim loại (1.50 vs 2.46)",
+   "Tinh chỉnh E2E 2-step Flow qua vocoder",
+   "Trọng số mở CC-BY-4.0 kèm demo HF Spaces"
+  ],
+  "weaknesses": [
+   "Thiếu baseline ngoài, WER/CER và đánh giá người",
+   "Tập test nhỏ (48 câu), thiếu ablation",
+   "Low/Tech UTMOS giảm nhẹ so với v0.3",
+   "Thiếu mã huấn luyện và định nghĩa metric"
+  ],
+  "context": "Phát hành bởi SebastianBodza (tài liệu ghi do Gemini Neon thiết kế và huấn luyện tự động) trên Hugging Face Models (CC-BY-4.0, kèm demo HF Spaces; 28 likes, 575 downloads, trending 27)."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

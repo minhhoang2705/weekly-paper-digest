@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.21664",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kế thừa các thành phần đã có (Qwen3-Omni encoder, Qwen3.5-35B-A3B, GRPO) nhưng kết hợp sáng tạo thành causal streaming encoder đóng băng + hybrid linear-attention MoE + Agentic RL trên cuộc gọi thoại nhiễu full-duplex có thinking-budget penalty.",
+  "credibility": "Tác giả từ nhóm Fish Audio có uy tín trong lĩnh vực speech, sử dụng kết quả chấm độc lập từ Artificial Analysis, báo cáo minh bạch điểm yếu kèm 95% CI và mở mã nguồn trọng số, dù chưa qua peer-review.",
+  "technical": "Thiết kế kiến trúc, cơ chế causal sliding-window, serving stateful trên SGLang với MTP speculative decoding và quy trình 7 bước huấn luyện (kèm công thức reward) được trình bày chặt chẽ, nhưng thiếu chi tiết dữ liệu và ablation.",
+  "impact": "Phát hành mã nguồn mở code/weights và production endpoint công khai, đạt hiệu năng cạnh tranh trực tiếp với các voice agent đóng hàng đầu chỉ với 3B active parameters.",
+  "evidence": "Có bằng chứng thực nghiệm mạnh trên cả benchmark live end-to-end độc lập (Artificial Analysis v2.1) lẫn offline understanding với nhiều baseline mạnh và bootstrap CI, nhưng thiếu ablation định lượng và một số benchmark là tự đánh giá."
+ },
+ "summary": {
+  "tldr": "**Fish Audio Realtime1-Mini** là mô hình reasoning speech-in, text-out mã nguồn mở (35B tổng, 3B active) làm lõi cho full-duplex voice agent của Fish Audio. Mô hình kết hợp causal streaming audio encoder (chỉ encode một lần khi âm thanh đến) với backbone hybrid linear-attention MoE và quy trình 3 giai đoạn RL trên cuộc gọi thoại nhiễu có ngắt lời, đạt **84.9** trên bảng xếp hạng Artificial Analysis S2S v2.1 (ngang tầm các hệ thống đóng flagship).",
+  "problem": "Voice agent thời gian thực xử lý hội thoại nhiều lượt (CSKH, đặt chỗ) phải nghe liên tục, bắt chính xác tên/số tài khoản qua đường dây nhiễu, gọi tool theo chính sách và phản hồi tức thì khi người dùng ngắt lời. Pipeline cascade ASR+LLM làm mất thông tin âm học ngoài transcript (chỉ một chữ số sai có thể hỏng cả cuộc gọi) và quyết định của ASR nằm ngoài vòng lặp RL của LLM. Trong khi đó, đa số audio LM hiện nay dùng encoder không nhân quả (nhìn khung hình tương lai theo câu hoặc chunk nhiều giây), buộc phải chờ hết câu hoặc encode lại nhiều lần.",
+  "method": "**Kiến trúc 3 phần full-duplex**: Fish Audio ATD kiểm tra kết thúc lượt mỗi 320 ms (kể cả khi bị ngắt lời); **Realtime1-Mini** nghe trực tiếp audio, suy luận trong khối `<think>...</think>` rồi sinh câu trả lời hoặc tool call; Fish Audio TTS phát âm theo luồng. **Causal Audio Encoder**: cải biến từ encoder của Qwen3-Omni-30B-A3B-Captioner (vốn không nhân quả, cửa sổ 8 s) thành causal hoàn toàn: đầu vào 16 kHz chuyển thành 128-bin log-mel không căn giữa (window 25 ms, hop 10 ms), qua stem 3 lớp 2D conv stride-2 (width 480) trên từng block 1 s cho 13 token/s (lookahead nội block tối đa 70 ms, ~780 token/phút), rồi qua 32 lớp Transformer (width 1,280, 20 heads, FFN 5,120, RoPE base 10,000 tới 32,000 vị trí) với past-only sliding window 255 token (~20 s). Đầu ra liên tục đi qua projector 2 lớp ($1280\\to 2048$) ghép thẳng với text token mà không dùng discrete audio tokenizer. **Realtime1-Mini-Thinker**: khởi tạo từ Qwen3.5-35B-A3B (40 lớp, width 2,048, context 262,144), gồm $10\\times[3\\text{ Gated DeltaNet} + 1\\text{ gated full-attention}]$, giúp KV cache chỉ tăng ở 1/4 số lớp. Mỗi lớp là MoE 256 routed experts (top-8, FFN 512) + 1 shared expert, kèm 1 lớp MTP draft 3 token cho speculative decoding. **Huấn luyện**: loss chỉ tính trên text token (supervised dùng Muon, BF16/FP32 master, chuỗi 32K; RL dùng Adam lr $10^{-6}$, GRPO 8 mẫu/prompt, không KL penalty): (1) *Alignment* (đóng băng Thinker): 6,800 bước projector (lr $10^{-3}$) và 20,400 bước encoder+projector (lr $10^{-4}$), sau đó đóng băng hoàn toàn encoder body (521/525 tensor giữ nguyên bitwise); (2) *Mid-training*: ~97K bước (128×32K) hỗn hợp audio+text, MTP weight 0.1; (3) *SFT 2 bước* (64×32K): 1,801 bước neo lại định dạng `<think>` trên audio và 791 bước học hành vi voice agent/tool call; (4) *3 giai đoạn RL*: Audio understanding RL, Dialogue RL (rubric LLM judge), và **Agentic RL** trên cuộc gọi thoại mô phỏng nhiễu, có ngắt lời và huấn luyện dạng prefix tree. Agentic RL dùng một outcome reward $R=s-0.3m$ và advantage từng lượt $A=(R-\\bar{R})-\\alpha c-0.5\\mathbb{I}[\\text{style}]$, với $s\\in\\{0,1\\}$ là thành công tác vụ, $m$ là tỷ lệ lỗi văn phong khó đọc thành tiếng, $\\alpha$ tăng $0\\to 0.6$, và chi phí suy luận $c=\\min(2,[\\max(0,t-B)+\\max(0,t-2500)]/2500)$ ($B=512$ cho reply/read-only, $1024$ cho write/handoff).",
+  "setup": "**Live Voice-Agent**: Đánh giá chính thức qua endpoint WebSocket chuẩn OpenAI Realtime trên **Artificial Analysis Speech-to-Speech v2.1** (11/12/2026) gồm Big Bench Audio (1,000 câu, 3 lượt), $\\tau$-Voice 2.0 (450 cuộc gọi airline/retail/telecom, caller GPT-5.5), Arena score (Elo human pairwise), Arena task success rate và Time to First Audio; ngoài ra tự chạy $\\tau$-Voice 1.0 (278 tác vụ $\\tau^2$-bench, 3 lượt, caller gpt-4.1). So sánh với Gemini 4 Live (High), Grok Voice 3.0, GPT-Live-1 (Astra, med.), Eleven Realtime v1 Max, Qwen Audio 3.0 RT Plus, GPT-Realtime-2.1 High. **Offline Audio Understanding** (chỉ Thinker, text-output, SGLang, temp 1.0): MMAU test-mini (1,000), MMSU (5,000), MMAR (1,000) (3 lượt) và tự đánh giá **Audio MultiChallenge** (452 hội thoại, 1,712 rubric, 6 lượt, judge GPT-5 Mini và DeepSeek V4.1 Flash). **Dữ liệu & compute huấn luyện**: Không được nêu trong tài liệu (đo độ trễ serving trên 1 GPU B200).",
+  "results": [
+   "**Artificial Analysis S2S v2.1 (live)**: Đạt S2S Index **84.9** (hạng 5/23 toàn bảng, hạng 3 nhóm flagship sau Gemini 4 Live High **86.6** và Grok Voice 3.0 **85.5**, vượt GPT-Live-1 Astra med. **83.6** và Qwen Audio 3.0 RT Plus **75.5**).",
+   "**Big Bench Audio & $\\tau$-Voice 2.0**: Đứng đầu nhóm flagship trên BBA đạt **99.7** (vs Qwen 3.0 RT Plus **99.2**, Gemini 4 Live **97.9**) và $\\tau$-Voice 2.0 đạt **80.7** (363/450 cuộc gọi; mảng telecom **95.3**, vượt đối thủ kế tiếp 9.3 điểm; vs GPT-Live-1 **80.4**, Gemini 4 Live **79.3**).",
+   "**Arena, TTFA & $\\tau$-Voice 1.0**: Arena Score **76.8** (Elo 1008, 95% CI 983–1034, hạng 3 bảng), nhưng Arena Task Success Rate thấp nhất bảng ở **82.6** (265/321 cuộc gọi, vs **86.6–94.8** của đối thủ). Time to First Audio đạt **1.448 s** (hạng 29/41). Tự đánh giá $\\tau$-Voice 1.0 đạt **68.7** (vs Gemini 4 Live **75.0**, Grok Voice 3.0 **71.6**).",
+   "**Offline Audio Understanding (Thinker)**: Dẫn đầu open model cùng/nhỏ hơn trên MMSU (**84.3** vs Step-Audio-R1 **75.9**, Qwen3-Omni-30B-A3B-Thinking **70.2**) và MMAR (**72.0** vs Qwen3-Omni-Thinking **66.4**), ngang ngửa MMAU test-mini (**76.9** vs **77.5–77.7**), nhưng sau các model lớn như StepAudio 3 Realtime (196B-A11B: MMSU **90.6**, MMAR **86.5**).",
+   "**Audio MultiChallenge (Thinker, self-eval)**: Đạt APR **63.6%** (95% CI 60.0–67.3; ARS **79.8**) dưới GPT-5 Mini judge (**59.4%** dưới DeepSeek V4.1 Flash), chỉ sau Gemini 4 Neon (high) (**72.57%**) và cao hơn Gemini 3.8 Flash (**60.40%**) cùng SOV-Omni-1-Mini (**59.69%**).",
+   "**Hiệu quả Agentic RL & Serving**: Trên 352 held-out calls, Agentic RL giảm độ dài `<think>` trung bình mỗi lượt **21%** (179$\\to$142 token), giảm tỷ lệ lượt >512 token từ **7.1%**$\\to$**3.7%**, tổng thinking/call giảm **17%** (4,090$\\to$3,379). Persistent SGLang sessions giảm TTFT từ **250–300 ms**$\\to$**77–85 ms** và MTP speculative decoding tăng tốc **243**$\\to$**367 tok/s** trên 1 GPU B200."
+  ],
+  "limitations": "Điểm yếu rõ nhất là tỷ lệ hoàn thành tool call trong hội thoại mở thực tế (Arena Task Success Rate **82.6**, thấp nhất nhóm đối chiếu) và độ trễ Time to First Audio còn cao (**1.448 s**, hạng 29/41) do chi phí sinh khối suy luận trước khi nói. Báo cáo không công bố nguồn/quy mô dữ liệu huấn luyện, tổng compute hay số bước của 3 giai đoạn RL, đồng thời thiếu thí nghiệm ablation (như mức suy giảm chính xác của causal encoder so với bản bidirectional gốc hay chạy Agentic RL không có thinking cost $c$). Ngoài ra, kết quả Audio MultiChallenge (dùng GPT-5 Mini thay cho o4-mini) và $\\tau$-Voice 1.0 là tự đánh giá.",
+  "takeaways": "Các kỹ sư xây dựng voice agent có thể trực tiếp tái sử dụng mô hình mở 35B-A3B cùng kiến trúc serving stateful SGLang + causal sliding-window encoder (chỉ encode một lần, KV cache tăng ở 1/4 số lớp nhờ Gated DeltaNet) để đạt hiệu năng reasoning/tool-use tiệm cận model đóng lớn với chi phí suy luận 3B active params. Cách dùng một outcome reward kết hợp thinking-budget penalty trong Agentic RL trên audio nhiễu là công thức thực tế để cân bằng độ chính xác và độ trễ, nhưng khi triển khai sản phẩm cần tối ưu thêm độ tin cậy tool-calling trong ngữ cảnh mở và độ trễ khởi phát âm thanh.",
+  "strengths": [
+   "Causal streaming encoder chỉ encode audio một lần",
+   "Backbone hybrid Gated DeltaNet MoE 3B active gọn nhẹ",
+   "Agentic RL end-to-end trên cuộc gọi nhiễu có ngắt lời",
+   "Mở mã nguồn trọng số kèm đánh giá độc lập uy tín",
+   "Trình bày trung thực điểm yếu và sai số 95% CI"
+  ],
+  "weaknesses": [
+   "Arena task success rate thấp nhất nhóm đối chiếu",
+   "Time to First Audio production còn chậm (1.448 s)",
+   "Không công bố dữ liệu huấn luyện và số bước RL",
+   "Thiếu thí nghiệm ablation cho encoder và reward"
+  ],
+  "context": "Fish Audio Team (39 AI, Inc.; core contributors: Yifan Cheng, Shijia Liao, Jiahua Liu, Qingzheng Wang, Chang Zeng, Haoyang Zhang, Xiangyu Zhang); arXiv technical report (14/12/2026) kèm mã nguồn mở GitHub (`fish-realtime`, 234 stars), Hugging Face weights và production demo."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

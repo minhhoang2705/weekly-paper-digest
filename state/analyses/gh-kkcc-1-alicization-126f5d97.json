@@ -1,0 +1,51 @@
+{
+ "id": "gh:kkcc-1/alicization",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Kết hợp sáng tạo cơ chế Think-While-Speaking không cần huấn luyện (dùng chung KV cache), bộ nhớ CPU 26.5 ms có Dreaming cô lập persona và TTS đổi cảm xúc giữa câu vào một hệ thống full-duplex thống nhất.",
+  "credibility": "Có mã nguồn mở, trọng số Hugging Face không khóa (kkcc-x/Alice-Live), báo cáo kỹ thuật arXiv đầy đủ nhóm tác giả cùng Fish Audio và minh bạch các lỗi tồn đọng lẫn giới hạn giấy phép.",
+  "technical": "Thiết kế kỹ thuật hệ thống sâu và bài bản từ xử lý song song ASR/turn-control (VoxTurn, EarFix, CAM++), TWS trên vLLM/vLLM-Omni đến bộ nhớ 5 chỉ mục CPU, dù README chưa trình bày chi tiết thuật toán hay công thức huấn luyện.",
+  "impact": "Cung cấp bộ công cụ mã nguồn mở (181 sao, 23 fork) và trọng số TTS biểu cảm công khai sẵn sàng triển khai thực tế theo nhiều mức GPU, dù rào cản 96 GB VRAM cho chất lượng tối đa và lỗi TTS zh/en hạn chế mức độ phổ cập ngay lập tức.",
+  "evidence": "Có nhiều con số thực nghiệm rõ ràng (FDB v2, MMAU/MMAR/MMSU, LoCoMo10, MOS tiếng Nhật, tool-use, privacy), nhưng README chỉ nêu số liệu tóm tắt, thiếu bảng so sánh baseline cụ thể, ablation và kết quả benchmark TWS 779 mục."
+ },
+ "summary": {
+  "tldr": "**Project Alicization (ALICE)** là kho mã nguồn mở xây dựng trợ lý giọng nói đồng hành full-duplex có bộ nhớ dài hạn, giọng nói biểu cảm 44.1 kHz và tác nhân cá nhân chạy nền. Hệ thống nổi bật nhờ cơ chế **Think-While-Speaking (TWS)** không cần huấn luyện lại, truy xuất bộ nhớ cục bộ trên CPU chỉ **26.5 ms** và bộ trọng số TTS ba ngôn ngữ công khai trên Hugging Face, giúp kỹ sư triển khai voice agent độ trễ thấp hoàn toàn local.",
+  "problem": "Các hệ thống voice agent truyền thống khó đạt hội thoại full-duplex tự nhiên vì phải đánh đổi giữa độ trễ phản hồi thấp, khả năng suy luận sâu, quản lý ngắt lời/backchannel chính xác và truy xuất bộ nhớ dài hạn. Truy vấn bộ nhớ dùng LLM tốn hàng trăm mili-giây gây khựng hội thoại, trong khi bộ nhớ văn bản thông thường dễ làm lệch nhân vật (OOC) hoặc rò rỉ dữ liệu giữa các persona, còn việc thực thi tool sớm khi người dùng đang ngập ngừng dễ gây sai sót.",
+  "method": "ALICE được thiết kế theo kiến trúc mô-đun gồm 4 trụ cột chính: **(1) Full-Duplex Voice & Training-Free TWS**: `ALICE-Live` ghép nối `Qwen3-ASR-1.7B` -> `Qwen3.8-27B` -> `Alice-TTS`, chạy song song nhận dạng giọng nói và điều khiển lượt nói (`VoxTurn`, phát hiện chồng lấn, `EarFix`, lọc người nói `CAM++`, sửa câu trả lời) để giữ nguyên lượt khi nghe backchannel (\"mm-hmm\") và cắt ngang tức thì khi bị ngắt lời (chỉ lưu phần người dùng đã nghe). Biến thể `ALICE-Omni` chạy thêm `Qwen3-Omni` song song ASR để nhận biết âm thanh môi trường, nhạc và ngữ điệu. Cơ chế **Think-While-Speaking** thuần suy luận (zero extra VRAM, dùng chung KV prefix cache trên `vLLM`/`vLLM-Omni`, hỗ trợ cả Native Audio LLM `fishaudio/realtime1-mini-thinker` lẫn cascade) cung cấp hai chế độ chuyển trực tiếp: `Think-First` (suy luận tới ngưỡng ổn định rồi phát song song) và `Speak-First` (mở lời động song song với kiểm soát dấu câu soft-cap/grace-window để giảm tối đa TTFA). **(2) Expressive TTS**: `Alice-TTS` dùng chung mô hình nền `Fish S2-Pro` với 3 adapter (`tts-ja`, `tts-zh`, `tts-en`), phát trực tuyến **44.1 kHz**, đổi cảm xúc giữa câu (thì thầm, cười, thở dài) nhờ `Alice-Style-Tagger` gán nhãn theo mệnh đề trên CPU (~**29 ms**). **(3) ALICE Memory v4.1**: `ALICE Memory Fast` tìm kiếm 5 chỉ mục cục bộ trên CPU không gọi LLM; tiến trình bất đồng bộ `Dreaming` đối chiếu sự kiện mới với hội thoại cũ giữa các phiên và tạm dừng khi người dùng nói; mỗi persona có kho bộ nhớ riêng biệt. **(4) Personal Agent**: Bộ điều khiển tool-use chờ người dùng sửa ý xong mới ghi, đồng thời ủy quyền tác vụ lập trình chạy nền cho Claude Code hoặc Codex qua ACP.",
+  "setup": "**Yêu cầu hệ thống**: Linux, Python 3.12, GPU NVIDIA; trọng số công khai không cần duyệt tải tại `kkcc-x/Alice-Live` (TTS ba ngôn ngữ Nhật/Trung/Anh và `style-tagger`) cùng `fishaudio/s2-pro`. **Cấu hình triển khai**: Mức khuyến nghị V28 full-precision (BF16 `Qwen3.8-27B`, `Qwen3-ASR-1.7B`, trilingual Alice-TTS + Style-Tagger, VoxTurn, EarFix, CAM++, Memory v4.1) cần **≥ 96 GB VRAM**; các mức giảm tải gồm FP8 (**80 GB**), AWQ-INT4 (**48 GB**), chế độ `PROFILE=hybrid` dùng DeepSeek Flash API hoặc mô hình 4B cục bộ (**24–32 GB**). **Đánh giá & dữ liệu**: FDB v2 (400 hội thoại), MMAU/MMAR/MMSU, bài nghe tiếng Nhật (MOS), LoCoMo10 (1,540 câu hỏi, danh mục 1–4, kết hợp GPT-4o-mini), 81 clip tool-use, 8 bài thử tạm dừng, 128 bài kiểm tra quyền riêng tư và benchmark TWS 779 mục (số liệu chi tiết nằm ở tài liệu liên kết ngoài README).",
+  "results": [
+   "**Full-duplex trên FDB v2 (400 hội thoại, cấu hình không lượng tử hóa)**: ALICE-Live đạt độ trễ trung vị từ cuối lời người dùng đến âm thanh đầu tiên là **589 ms** (tính các lượt có trả lời), tỷ lệ phản hồi ngắt lời **90.5%** và tiếp tục sau backchannel **98.0%** (so sánh tổng hợp trong biểu đồ 37 cấu hình với giao thức khác nhau giữa các hệ thống).",
+   "**Hiểu âm thanh ngoại tuyến (MMAU, MMAR, MMSU)**: `ALICE-Omni` đạt độ chính xác trung bình **74.3%**, vượt trội so với **65.5%** của `ALICE-Live`.",
+   "**Tổng hợp giọng nói biểu cảm (`Alice-TTS`)**: Độ trễ chunk âm thanh đầu tiên **84 ms** (thử nghiệm đơn lẻ một ngôn ngữ, warm reference, 44.1 kHz); điểm MOS tổng thể bài nghe tiếng Nhật đạt **3.85/5**; `Alice-Style-Tagger` chạy CPU mất ~**29 ms**.",
+   "**Bộ nhớ dài hạn trên LoCoMo10 (1,540 câu hỏi, GPT-4o-mini)**: `ALICE Memory Fast` đạt độ chính xác tổng thể **77.08%** với thời gian truy xuất trung vị **26.5 ms** (1 luồng CPU, warm cache, 0 lần gọi LLM).",
+   "**Tác nhân cá nhân & bảo mật**: Bộ điều khiển tool-use giảm số lỗi vi phạm quy tắc từ **18 xuống 0** trên **81** clip và đạt **0** lần ghi sớm trong **8** bài thử tạm dừng; ghi nhận **0** ca rò rỉ bộ nhớ giữa các persona trong **128** bài kiểm tra quyền riêng tư."
+  ],
+  "limitations": "Tiếng Trung và tiếng Anh của Alice-TTS hiện vẫn gặp lỗi đổi âm sắc đột ngột (chỉ tiếng Nhật ổn định). Tương tác màn hình/camera (hoàn thiện 30%) và ứng dụng Windows/macOS (50%) chưa xong. Cấu hình chuẩn V28 đòi hỏi **≥ 96 GB VRAM**; lượng tử hóa hoặc dùng mô hình nhỏ làm giảm suy luận và dễ sót tên/số ở ASR. README thiếu bảng đối chiếu baseline chi tiết, số liệu TWS 779 mục và nghiên cứu cắt bỏ (ablation); dùng thương mại cần thay thế hoặc xin giấy phép riêng cho Alice-TTS (Fish Speech), avatar Kujira, giọng thử nghiệm và VoxTurn.",
+  "takeaways": "Kỹ sư voice agent có thể tái sử dụng trực tiếp mẫu thiết kế tách luồng truy xuất bộ nhớ cục bộ trên CPU (**26.5 ms**) kết hợp kiểm chứng bất đồng bộ (`Dreaming`) và cơ chế **Think-While-Speaking** dùng chung KV cache mà không cần fine-tune lại LLM hay vá inference engine. Bộ trọng số `kkcc-x/Alice-Live` mở hoàn toàn cùng `Alice-Style-Tagger` (Apache-2.0) rất hữu ích cho sản phẩm hội thoại biểu cảm đa ngôn ngữ, dù cần cân nhắc chi phí VRAM (24–96 GB) và rà soát giấy phép thành phần bên thứ ba trước khi thương mại hóa.",
+  "strengths": [
+   "Kiến trúc full-duplex mô-đun hoàn chỉnh, độ trễ thấp",
+   "Think-While-Speaking không cần fine-tune, 0 VRAM phụ",
+   "Truy xuất bộ nhớ CPU 26.5 ms, cô lập persona",
+   "Công khai mã nguồn và trọng số TTS ba ngôn ngữ",
+   "Hỗ trợ đa cấu hình VRAM từ 24 GB đến 96 GB"
+  ],
+  "weaknesses": [
+   "TTS tiếng Trung và Anh còn lỗi đổi âm sắc",
+   "Cấu hình chuẩn V28 yêu cầu tối thiểu 96 GB VRAM",
+   "README thiếu bảng baseline chi tiết và số liệu TWS",
+   "Hạn chế giấy phép thương mại ở vài mô-đun lõi"
+  ],
+  "context": "Phát triển bởi kkcc-1 và nhóm tác giả Xiangxiang Ji, Chang Zeng, Xuan Shi, Junqing Ma, Chuanbo Hua, Xuehao Yang, Jun Liu, Xiaolong Lin (xây dựng cùng Fish Audio), công bố trên GitHub kèm báo cáo kỹ thuật arXiv:2612.28911 (2026)."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

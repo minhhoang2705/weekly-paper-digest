@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2612.25816",
+ "topic": "Speech LLM",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Áp dụng test-time self-distillation không nhãn vào session fast weights để điều khiển phản hồi ẩn theo giọng nói trong SLM và chứng minh cơ chế tự củng cố vượt teacher là ý tưởng mới mẻ so với TTT và text memory trước đây.",
+  "credibility": "Nhóm tác giả uy tín từ CUHK-Shenzhen và Tencent Hunyuan, công bố mã nguồn và mô tả chi tiết giao thức đánh giá lẫn đạo đức dữ liệu, dù hiện vẫn là bản arXiv preprint chưa qua peer-review.",
+  "technical": "Thiết kế gọn nhẹ, hợp lý (low-rank residual kèm norm cap theo token, symmetric KL dùng chung position ID, carry decay), kèm phân tích tách đóng góp trạng thái/lịch sử và 4 mechanism probe sắc bén.",
+  "impact": "Có phát hành mã nguồn mở và giải quyết bài toán cốt lõi về trí nhớ paralinguistic dài hạn kèm giảm 11% peak VRAM, nhưng độ trễ ~67.8s/lượt và đầu ra chỉ dạng text còn hạn chế triển khai real-time ngay lập tức.",
+  "evidence": "Thực nghiệm toàn diện trên 2 backbone, speech tổng hợp và thực, 2 giám khảo LLM, 3 người chấm ẩn nhãn (ICC 0.78), người dùng mô phỏng và kiểm định mức phiên; chỉ hơi hạn chế ở cỡ mẫu tập thực nhỏ (11–44 lượt chấm)."
+ },
+ "summary": {
+  "tldr": "**SOFT** (Self-distillation Of Fast-weights at Test-time) là phương pháp lưu trạng thái hội thoại ẩn (cảm xúc, prosody, sở thích dài hạn) vào một tập fast weights nhỏ (0.08M–0.13M tham số) của Speech Language Model (SLM) đóng băng bằng tự chưng cất không nhãn tại test-time. Nhờ vòng lặp tự củng cố, SOFT vượt cả full-context decoding trên 2 backbone qua đánh giá LLM, người chấm và người dùng mô phỏng.",
+  "problem": "Trong hội thoại nói nhiều lượt (như coaching hay hỗ trợ kỹ thuật), phản hồi đúng phụ thuộc vào trạng thái ẩn mà người dùng không nhắc lại: cảm xúc dịch chuyển, giọng trở nên gấp gáp dù lời lẽ lịch sự, hoặc yêu cầu phong cách đặt từ hàng chục lượt trước. Khi đưa toàn bộ lịch sử vào SLM đóng băng, tín hiệu paralinguistic mờ dần theo độ dài ngữ cảnh; còn bộ nhớ dạng văn bản (text memory) lại làm mất sắc thái giọng nói.",
+  "method": "SOFT giữ backbone $f_\\Theta$ đóng băng và chỉ học adapter kiểu LoRA $\\phi_t = \\{A_{\\ell,t}, B_{\\ell,t}\\}_{\\ell \\in \\mathcal{L}}$ ở nhóm tầng sâu nhưng chưa phải tầng cuối: $\\mathcal{L} = \\{38,40,42,44,46\\}$/48 tầng ($d=2048, r=4 \\Rightarrow |\\phi|=81,920$ tham số trên Qwen3-Omni-Thinking) hoặc $\\{28,30,32,34\\}$/36 tầng ($d=4096 \\Rightarrow 131,072$ tham số trên MiMo-Audio-Thinking). Khởi tạo $A_\\ell \\sim \\mathcal{N}(0, 10^{-8}), B_\\ell=0$; tại mỗi tầng $\\ell$, đầu ra $h_\\ell$ được hiệu chỉnh kèm giới hạn chuẩn theo từng token ($c=1.5, \\epsilon=10^{-6}$): $$u_{\\ell,t} = h_\\ell A_{\\ell,t} B_{\\ell,t}, \\quad \\alpha_{\\ell,t} = \\min(1, c/(\\|u_{\\ell,t}\\|_2 + \\epsilon)), \\quad \\tilde{h}_\\ell = h_\\ell + \\alpha_{\\ell,t} u_{\\ell,t}$$ Ở mỗi lượt $t$, teacher đóng băng chạy 1 lượt forward trên toàn bộ lịch sử $C_t^T$ để lấy logits $z_t^T = f_\\Theta(C_t^T)$ (không decode). Student đọc cửa sổ ngắn $C_t^S$ (lượt hiện tại và 2 lượt trước, dùng chung rotary position IDs với hậu tố của teacher) cùng $\\phi$, tối thiểu hóa symmetric KL trên $m$ vị trí chung ($\\tau=1.2, \\beta=0.5$, nhân $\\tau^2$): $$\\mathcal{J}_t = \\beta\\,\\mathrm{KL}(p_T \\| p_S) + (1-\\beta)\\,\\mathrm{KL}(p_S \\| p_T)$$ Gradient tự tập trung vào lượt assistant và vị trí token phản hồi đầu (36% token nhận 73% chuẩn gradient). Trạng thái được duy trì qua các lượt theo công thức: $$\\phi_t^{(0)} = \\rho\\,\\phi_{t-1}^{(K)}, \\quad \\eta_t = \\eta_0 \\gamma^{t-1}$$ với $\\rho=0.85$ (hiệu chỉnh $A_\\ell B_\\ell$ giữ $\\rho^2 \\approx 0.72$), $\\eta_0=2\\times 10^{-3}, \\gamma=0.92$, chạy $K=3$ bước Adam (reset optimizer mỗi lượt, grad-clip 1.0). Sau đó student greedy decode từ $C_t^S$ (hoặc $C_t^T$ với $\\text{SOFT}_{\\text{FC}}$) và ghi phản hồi vào lịch sử $H$, tạo vòng lặp tự củng cố giúp teacher lượt sau đọc lịch sử tốt hơn.",
+  "setup": "**Backbone**: Qwen3-Omni-Thinking (chính) và MiMo-Audio-Thinking (tái lập), đều xử lý qua ParaBridge (kèm thử nghiệm bỏ ParaBridge). **Benchmark**: 4 nhóm — Emotion (18 lượt), Prosody (18 lượt), Soft preference (64 lượt), mỗi nhóm 100 phiên TTS (kịch bản GPT-5.5/GLM-5.2/Claude Opus 4.8; Qwen3-TTS; lọc WER > 5% bằng Whisper-large-v3 và prosody align < 0.8 bằng Gemini-3.5-Flash) + 20 phiên người dùng-SLM thực (16 kHz mono); Exact memory gồm 100 phiên TTS (17–36 lượt). **Baselines**: $\\text{Baseline}_{\\text{short}}$, $\\text{Baseline}_{\\text{FC}}$, Memo, $\\text{Memo}^\\star$ (oracle), Retr., P-cmp., và các phương pháp TTT cùng ngân sách. **Đánh giá & Compute**: Thang 1–5 (Overall/Control) từ DeepSeek-V4-Flash, Gemini-3.5-Flash và 3 người chấm nghe audio ẩn nhãn (ICC 0.78, Krippendorff's $\\alpha$ 0.72); hit rate cho Exact memory. Trên 1 GPU H20 (96 GB), độ trễ 67.8s/lượt (+6.4% so với 63.7s của Full), peak VRAM giảm từ 76 xuống 68 GB.",
+  "results": [
+   "**Kết quả chính (Qwen3-Omni-Thinking)**: SOFT thắng Short và Full context ở cả 24/24 phép so sánh; Control trung bình trên 3 giám khảo TTS tăng +0.26 (Emotion), +0.18 (Prosody), +0.87 (Soft preference) so với Full. Trên Soft preference (DeepSeek), SOFT đạt 2.80 Overall / 2.84 Control so với 1.97 / 1.95 của Full.",
+   "**Speech thực & Tái lập**: Trên tập thực với người chấm (Overall/Control), SOFT vượt Full ở Emotion (3.53/3.68 vs 3.25/3.01), Prosody (4.05/3.89 vs 3.42/3.68) và Soft pref. (3.01/3.12 vs 2.35/2.33). MiMo-Audio-Thinking giữ nguyên thứ tự với biên độ Control +0.14, +0.12, +0.36 so với Full.",
+   "**Người dùng tương tác & Bỏ ParaBridge**: Khi người dùng mô phỏng GPT-5.5 phản hồi trực tiếp, SOFT giữ lợi thế Control +0.31 trên Emotion (3.52 vs 3.21) và +0.18 trên Prosody (3.90 vs 3.72). Không dùng ParaBridge, mức tăng giảm ~50% ở nhóm giọng nói (+0.15 Emotion, +0.09 Prosody) nhưng Soft pref. vẫn +0.80.",
+   "**So với bộ nhớ mạnh & Ablations**: SOFT vượt bộ nhớ văn bản tốt nhất (gồm cả oracle $\\text{Memo}^\\star$) +0.15 trên Emotion và +0.28 trên Prosody, chỉ kém nhẹ $\\text{Memo}^\\star$ ở Soft pref. (2.84 vs 3.08). Mean Control 3.44 vượt text summary (2.89), entropy min (2.83), Temp-LoRA (2.94), TTT-NN (3.06) và full-context self-refinement (3.16).",
+   "**Exact memory & Phân tích cơ chế**: SOFT thuần chỉ đạt 0.13 hit rate (vs 0.41 Full), nhưng $\\text{SOFT}_{\\text{FC}}$ nâng lên 0.60 (vs 0.41) và 0.37 (vs 0.29 trên MiMo). Hoán đổi trọng số giữa phiên làm tụt Control 0.62, reset trước lượt chấm tụt 0.54; hoán đổi prosody trên cùng transcript khiến SOFT đảo nén phản hồi 78% cặp (vs 12% text-only)."
+  ],
+  "limitations": "SOFT yêu cầu backbone đã phản ứng được với tín hiệu paralinguistic trong 1 lượt và mới kiểm chứng trên 2 backbone đều xuất văn bản (chưa phải speech-to-speech). Teacher vẫn đọc toàn bộ lịch sử mỗi lượt nên có thể chạm giới hạn ngữ cảnh ở phiên rất dài và tăng +6.4% độ trễ (chưa dùng prefix KV-cache). Fast weights không lưu được chuỗi nguyên văn, vòng lặp tự củng cố chưa có đảm bảo ổn định lý thuyết, và vẫn gặp lỗi cục bộ như nén quá mức (31/90 ca thua) hay trễ sau chuyển trạng thái đột ngột (22/90).",
+  "takeaways": "Lưu trạng thái điều khiển ẩn (cảm xúc, prosody) trong fast weights siêu nhỏ thay vì prompt giúp giảm ~11% peak VRAM khi decode đồng thời cải thiện điều khiển hội thoại vượt trội so với text memory và full-context decoding. Khi triển khai, kỹ sư nên kết hợp fast weights với full context ($\\text{SOFT}_{\\text{FC}}$) nếu cần cả sắc thái lẫn nhớ nguyên văn, tận dụng prefix KV-cache cho teacher pass để hạ độ trễ, và dùng Memo hoặc full context khi bài toán chỉ có trạng thái văn bản dưới ràng buộc độ trễ chặt.",
+  "strengths": [
+   "Tự chưng cất không nhãn vào 82K–131K fast weights",
+   "Vượt full-context nhờ vòng lặp tự củng cố",
+   "Đánh giá chặt: speech thực, người chấm, user mô phỏng",
+   "Phân tích cơ chế sâu: probe và tách đóng góp"
+  ],
+  "weaknesses": [
+   "Độ trễ ~67.8s/lượt, chưa đáp ứng real-time",
+   "Chỉ kiểm chứng đầu ra text trên 2 backbone",
+   "Không lưu được verbatim, vẫn cần full context"
+  ],
+  "context": "Yuxiang Wang, Kunyu Feng, Haoning Xu, Shengbo Cai, Yingda Shen, Liqiang Zhang, Zhizheng Wu (CUHK-Shenzhen, Tencent Hunyuan, Amphion Technology); arXiv:2612.25816v1 (16/12/2026), mã nguồn mở phi thương mại tại https://github.com/JensenYX/SOFT."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

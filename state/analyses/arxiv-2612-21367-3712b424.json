@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.21367",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đề xuất giao diện plug-in gated cross-attention đầu tiên cho phép gắn watermark đa bit nội sinh vào các frozen neural vocoder khác họ (cả GAN và diffusion) mà không chỉnh sửa trọng số bộ sinh.",
+  "credibility": "Là bản thảo arXiv từ nhóm tác giả Yunnan University và JD Explore Academy, chưa qua bình duyệt chính thức và chưa có mã nguồn hay bản demo công khai để kiểm chứng.",
+  "technical": "Thiết kế kiến trúc gọn gàng, bảo toàn chiều đặc trưng, kết hợp hợp lý giữa token conditioning, learnable gates, parallel presence/bit heads, consensus decoding và lịch trình huấn luyện 2 giai đoạn.",
+  "impact": "Có giá trị thực tiễn cao cho truy xuất nguồn gốc giọng nói tổng hợp nhờ kích thước 4.82–7.55 MB và khả năng bật/tắt linh hoạt, nhưng bị giới hạn ở mức 3 do chưa phát hành code/weights hay demo.",
+  "evidence": "Thử nghiệm định lượng rất dày dặn trên 3 vocoder, 3 baseline, 38 kịch bản tấn công, đánh giá zero-shot đa ngôn ngữ, FPR/AUROC, latency và 5 ablation, chỉ thiếu đánh giá nghe chủ quan và tấn công đối kháng."
+ },
+ "summary": {
+  "tldr": "EchoSeal là framework **generative speech watermarking** dạng plug-in nhẹ giúp gắn watermark đa bit vào các **frozen neural vocoders** (cả GAN và diffusion) mà không cần huấn luyện lại backbone. Bằng cách mã hóa thông điệp thành token liên tục và chèn phần dư qua **gated cross-attention** vào đặc trưng trung gian, EchoSeal đạt bit accuracy 99.68–100% (97.78% dưới compound attacks) với mức giảm PESQ tối đa 0.1010 và chỉ cần 1.22M–1.98M tham số.",
+  "problem": "Các neural vocoder tiền huấn luyện thường được triển khai cố định (frozen) để bảo toàn chất lượng tổng hợp. Phương pháp watermarking hậu kỳ (post-hoc như AudioSeal, WavMark) chỉ xử lý waveform đầu ra nên không khai thác được biểu diễn âm học nội tại và dễ suy giảm trước biến dạng nén. Ngược lại, các phương pháp generative hiện có hoặc buộc phải fine-tune bộ sinh gây tốn kém và lệch phân phối âm thanh, hoặc bị trói chặt vào một kiến trúc duy nhất (như GROOT cho diffusion).",
+  "method": "EchoSeal giữ nguyên tham số $\\theta$ của vocoder $G_\\theta$ và chỉ huấn luyện bộ module nhẹ $\\phi$ gồm message encoder, injection adapters và recovery network. Với mel-spectrogram $m$ và thông điệp $b\\in\\{0,1\\}^K$, hai nhánh song song tạo $y^c=G_\\theta(m)$ và $y^w=G_{\\theta,\\phi}(m,b)$; tắt adapter sẽ khôi phục chính xác vocoder gốc.\n- **Message token & Gated cross-attention**: MLP 3 lớp (hidden dim 256) ánh xạ $b$ thành $P=E(b)\\in\\mathbb{R}^{L_p\\times d_p}$ ($L_p=16,d_p=128$) dùng chung cho mọi điểm chèn. Tại tầng $l$ với đặc trưng $H_l\\in\\mathbb{R}^{T_l\\times d_l}$, mô hình dùng $Q_l=H_lW_l^Q$, $K_l=PW_l^K$, $V_l=PW_l^V$ để tính phần dư phụ thuộc ngữ cảnh âm học qua cross-attention 4-head: $\\Delta H_l=\\mathrm{MHA}(Q_l,K_l,V_l)W_l^O$ và cập nhật $H'_l=H_l+g_l\\Delta H_l$ với cổng vô hướng học được $g_l$ (khởi tạo 0.02), giữ nguyên kích thước tensor. BigVGAN và HiFi-GAN gắn adapter sau input conv và 2 tầng upsampling đầu; DiffWave gắn vào residual block 10, 20 ở 2 bước reverse-diffusion cuối.\n- **Detection & Consensus**: Recovery network chuyển waveform về mel-spectrogram, qua 4 tầng 2D Conv ([32, 64, 128, 256], GroupNorm, LeakyReLU) và global average pooling tới hai đầu song song dự đoán $z_{\\mathrm{pres}}$ và $z_{\\mathrm{bit}}$ (không dùng presence làm hard gate). Thông điệp được lặp trên $W$ cửa sổ và giải mã đồng thuận: $\\bar{z}_{\\mathrm{bit}}=\\frac{1}{W}\\sum_{j=1}^Wz_{\\mathrm{bit}}^{(j)}$, $\\hat{b}=\\mathbf{1}[\\sigma(\\bar{z}_{\\mathrm{bit}})\\ge 0.5]$.\n- **Objective & Training**: Hàm mất mát $\\mathcal{L}=\\lambda_{\\mathrm{bit}}\\mathcal{L}_{\\mathrm{bit}}+\\lambda_{\\mathrm{vote}}\\mathcal{L}_{\\mathrm{vote}}+\\lambda_{\\mathrm{pres}}\\mathcal{L}_{\\mathrm{pres}}+\\lambda_{\\mathrm{mel}}\\mathcal{L}_{\\mathrm{mel}}+\\lambda_{\\mathrm{stft}}\\mathcal{L}_{\\mathrm{stft}}$ (trọng số $10,10,2,0.5,0.05$) ép $y^w$ bám sát $y^c$, huấn luyện 2 giai đoạn: sạch trước rồi thêm attack-aware supervision.",
+  "setup": "- **Dữ liệu**: Huấn luyện trên LJSpeech-1.1 (13,100 câu đơn người nói tiếng Anh, ~24 giờ; BigVGAN dùng 100-band mel 24 kHz, HiFi-GAN/DiffWave dùng 80-band mel 22.05 kHz, hop size 256). Đánh giá zero-shot out-of-domain trên LibriTTS (đa người nói tiếng Anh) và AISHELL-3 (đa người nói tiếng Quan Thoại).\n- **Baselines & Attacks**: So sánh ở mức 16 bps với AudioSeal, WavMark, GROOT và vocoder gốc qua 16 biến dạng âm học, 14 cấu hình codec (MP3/Opus/AAC 64–16 kbps, EnCodec 24–1.5 kbps) và 8 compound attacks (EnCodec và compound attacks không có trong lúc huấn luyện).\n- **Metrics & Compute**: PESQ-WB, STOI (16 kHz), spectral SSIM, DNSMOS, bit accuracy (ACC), FPR, AUROC, EER, TPR@1%/0.1%FPR, số tham số và latency. Huấn luyện trên 3x RTX 3080 Ti (AMP, AdamW lr $10^{-4}$, batch size 1/GPU).",
+  "results": [
+   "**Chất lượng & ACC sạch (LJSpeech, 16 bps)**: EchoSeal đạt ACC 1.0000 (BigVGAN), 0.9995 (DiffWave), 0.9968 (HiFi-GAN). PESQ giảm chỉ 0.0108 trên BigVGAN (4.4089 → 4.3981), 0.0039 trên HiFi-GAN (3.6427 → 3.6388), và 0.1010 trên DiffWave (3.4694 → 3.3684, vẫn vượt GROOT 0.0929 PESQ và 0.1189 DNSMOS).",
+   "**Độ bền trước 16 acoustic attacks**: ACC trung bình của EchoSeal đạt 0.9810 (DiffWave), 0.9818 (HiFi-GAN) và 0.9912 (BigVGAN), vượt xa GROOT (0.9501), WavMark (0.8621) và AudioSeal (0.8596).",
+   "**Độ bền trước 14 codec & 8 compound attacks**: Trên codec, EchoSeal đạt trung bình 0.9703–0.9820 vs GROOT (0.8404), WavMark (0.8141), AudioSeal (0.7727); kể cả EnCodec 1.5 kbps vẫn đạt 0.8231–0.8691 vs GROOT (0.7489). Trên compound attacks, EchoSeal đạt 0.9525–0.9778 vs GROOT (0.8850).",
+   "**Khái quát hóa OOD & False positives (BigVGAN)**: Zero-shot đạt ACC 0.9873 (LibriTTS, PESQ giảm 0.0331) và 0.9710 (AISHELL-3, PESQ giảm 0.0702). Presence detector đạt FPR 0.000 / AUROC 1.000 trên LJSpeech; trường hợp khó nhất (LibriTTS GT) giữ FPR 0.008, AUROC 0.997 và TPR@0.1%FPR từ 0.908–0.946.",
+   "**Mở rộng dung lượng & Hiệu năng**: Từ 8–32 bps đạt ACC 1.0000, 48 bps đạt 0.9986, 64 bps đạt 0.9772 (PESQ chỉ giảm 0.0223). Chỉ dùng 1.22M–1.98M tham số (4.82–7.55 MB), nhỏ hơn 126–205x so với GROOT (250.28M, 954.75 MB); latency đạt 20.72±1.69 ms (HiFi-GAN) và 95.15±2.67 ms (BigVGAN) vs 123.89±4.14 ms của GROOT."
+  ],
+  "limitations": "Mô hình chỉ huấn luyện trên tập đơn người nói LJSpeech-1.1 (~24h) và hoàn toàn thiếu đánh giá nghe chủ quan (MOS/MUSHRA). Tài liệu chưa kiểm thử tấn công đối kháng (adaptive removal/forgery) hay các neural codec khác ngoài EnCodec (như DAC, SoundStream). Ngoài ra, các thí nghiệm OOD, ablation và mở rộng bitrate chỉ được báo cáo cho BigVGAN, đòi hỏi quyền truy cập white-box vào tầng trung gian của vocoder, và hiện chưa công bố mã nguồn hay trọng số.",
+  "takeaways": "Kỹ sư TTS có thể triển khai một checkpoint vocoder duy nhất cho cả hai chế độ có/không watermark chỉ bằng việc bật/tắt adapter 5–8 MB mà không ảnh hưởng chất lượng gốc. Kết quả ablation cũng chỉ rõ gated cross-attention kết hợp attack-aware training và consensus decoding theo cửa sổ thời gian là bộ ba quyết định giúp watermark sống sót qua neural codec và chuỗi biến dạng thực tế.",
+  "strengths": [
+   "Plug-in nhẹ 1.22–1.98M tham số, giữ nguyên vocoder",
+   "Giao diện chung cho cả GAN và diffusion vocoder",
+   "Độ bền vượt trội trước EnCodec và compound attacks",
+   "Khái quát hóa tốt sang đa người nói và tiếng Trung",
+   "Ablation rõ ràng từng thành phần kiến trúc"
+  ],
+  "weaknesses": [
+   "Chưa công bố mã nguồn, checkpoint hay demo nghe",
+   "Thiếu đánh giá chủ quan MOS và adaptive attacks",
+   "Chỉ huấn luyện trên tập đơn người nói LJSpeech",
+   "OOD và ablation chỉ báo cáo trên BigVGAN"
+  ],
+  "context": "Jihao Hou, Xue Ouyang, Sunwei Yan, Wenxuan Wei, Chaoxun Ma, Hao Li (Yunnan University) và Chunhui Wang (JD Explore Academy); arXiv preprint (12/2026, bản thảo định dạng AAAI 2027)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

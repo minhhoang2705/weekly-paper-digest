@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.20609",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Là mô hình speech reward listwise đa kích thước đầu tiên kết hợp GRPO giám sát không đồng nhất và TPD không cần huấn luyện cho cả đánh giá lẫn căn chỉnh TTS.",
+  "credibility": "Đến từ nhóm nghiên cứu Tencent, Đại học Bắc Kinh và CASIA với quy trình gắn nhãn 10 chuyên gia giọng nói rõ ràng, đầy đủ prompt và thuật toán trong phụ lục.",
+  "technical": "Thiết kế chặt chẽ từ hàm thưởng theo cardinality, phân tích bias-variance giữa TPD và RSR, đến kỹ thuật tối ưu GRPO cho codebook-0 của kiến trúc TTS đa codebook.",
+  "impact": "Hướng tiếp cận có giá trị thực tiễn cao cho đánh giá và RL-TTS nhưng bị giới hạn điểm tối đa 3 do hiện chưa phát hành công khai mã nguồn, trọng số hay bản demo.",
+  "evidence": "Thực nghiệm đầy đủ trên 800 mẫu người chấm có ngưỡng Oracle, so sánh nhiều baseline mạnh và ablation TPD/RSR/Clean-SFT, nhưng downstream mới chỉ thử trên tiếng Trung và chưa có human eval sau GRPO."
+ },
+ "summary": {
+  "tldr": "**LISTEN** là mô hình speech-quality reward dạng listwise đầu tiên hỗ trợ số lượng ứng viên thay đổi ($N \\in [1, 8]$), kết hợp học tăng cường giám sát không đồng nhất (Heterogeneous-Supervision GRPO) và khử thiên lệch vị trí lúc suy luận không cần huấn luyện (Test-time Position Debiasing — TPD). Mô hình tiệm cận độ nhất quán giữa người đánh giá (chỉ lệch `0.025` về Rank ICC) và cải thiện trực tiếp chất lượng `Qwen3-TTS` khi làm reward cho GRPO.",
+  "problem": "Các hệ thống TTS hiện đại đã bão hòa về WER và Speaker Similarity (SpkSim), chuyển nút thắt sang đánh giá độ biểu cảm bậc cao (prosody, emotion, naturalness). Các bộ dự đoán MOS chỉ trả về một scalar khó giải thích; LLM đa phương thức đóng tốn kém và khó tinh chỉnh; còn các speech reward model hiện có đều bị giới hạn ở góc nhìn cục bộ (pointwise/pairwise gây mất tính bắc cầu), số lượng đầu vào cố định, và nhạy cảm với position bias. Ngoài ra, nhãn xếp hạng listwise từ con người rất khan hiếm so với nhãn pairwise.",
+  "method": "**LISTEN** sử dụng backbone `Qwen2.5-Omni` nhận text prompt $x$ cùng tập $N$ audio ứng viên $\\mathcal{A}=\\{a_1,\\dots,a_N\\}$ và sinh tự hồi quy phân tích ngôn ngữ tự nhiên $e$, điểm từng mẫu $s_i \\in [1,10]$ và thứ hạng toàn cục $\\pi$: $R_\\theta(x, \\mathcal{A})=(e, \\{s_i\\}_{i=1}^N, \\pi)$. Hệ thống gồm 3 trụ cột: **(1) Dữ liệu & SFT khởi đầu**: Xây dựng `LISTEN-Data` (1.6 triệu mẫu) trộn 2 chế độ: *cross-system* (CosyVoice2/3, IndexTTS-2, FireRedTTS, StepAudio2, MinimaxTTS) và *same-system rollouts* (khác seed/decoding), gắn nhãn bằng `Gemini-3-Pro` theo thang 2 tầng ưu tiên (Priority-1: độ rõ/chính xác/prosody/chất lượng âm thanh, có lỗi $\\to <6$; Priority-2: độ tự nhiên/cảm xúc/dễ nghe cho mức 6–10). SFT toàn tham số tạo `LISTEN-Fixed` (cố định $N$) và `LISTEN-General` (hỗn hợp $N \\in [1,8]$). **(2) Heterogeneous-Supervision GRPO**: Để lan truyền nhãn con người khan hiếm sang tập lớn, GRPO dùng nhãn chuyên gia cho $N=1,2$ và nhãn teacher `Gemini-3-Pro` cho $N \\ge 3$ (giữ tập teacher giúp tránh quên định dạng đa ứng viên). Hàm thưởng theo $N$ là $r_g=\\mathrm{clip}(1-\\frac{|y_s-\\hat{s}_1|}{10},0,1)$ khi $N=1$; $r_g=\\mathbf{1}[\\hat{w}=y]$ khi $N=2$; và $r_g=0.3\\bar{\\tau}_b+0.3\\bar{\\rho}+0.3\\overline{\\mathrm{ICC}}+0.1\\mathrm{Top1}$ khi $N \\ge 3$ (với $\\bar{x}=(x+1)/2$, lỗi định dạng nhận $r_g=0$). **(3) Test-time Position Debiasing (TPD)**: Ước lượng Monte Carlo trên $K$ hoán vị cân bằng vị trí ($K \\in [4,6]$): $\\hat{s}_i=\\frac{1}{K}\\sum_{k=1}^K s_i^{(\\sigma_k)}$ và $\\pi=\\mathrm{argsort}_i(-\\hat{s}_i)$, triệt tiêu cả position bias lẫn phương sai thay vì chỉ giảm phương sai như Repeated Self-Reflection (RSR). **(4) TTS-GRPO**: Huấn luyện codebook-0 của `Qwen3-TTS` (giữ cố định sub-codebooks, tính lại log-prob bằng teacher-forced forward qua hook, chỉ giải mã token mới không tính reference prefix) dùng điểm listwise + TPD từ LISTEN làm group-relative advantage $\\hat{A}_g$.",
+  "setup": "Huấn luyện bằng `ms-swift` (bfloat16, DeepSpeed ZeRO-2): SFT toàn tham số trên 8 GPU NVIDIA H20 (3 epochs, AdamW `lr=1e-5`, weight decay `0.1`, cosine decay 5% warmup); GRPO chạy 1 epoch trên 4–8 GPU H20 ($N=8$ rollouts/prompt, temp `1.0`, top-p `0.99`, top-k `50`). **Tập test con người**: 800 mẫu ($n \\in [1,8]$, 100 mẫu/mức), chấm bởi 10 chuyên gia (5 diễn viên lồng tiếng, 5 phát thanh viên; tối thiểu 4 người/mẫu, chia 2 nhóm 5 người để lấy nhãn và ngưỡng Oracle). Đo Score consistency (Pearson $r$, Spearman $\\rho$, ICC) và Ranking consistency (Kendall $\\tau$, Spearman $\\rho$, ICC) so với `UTMOSv2`, `SpeechJudge`, `Mimo-Audio-7B-Instruct` và `Gemini-3-Pro`. **Đánh giá downstream**: Best-of-N ($N \\in [2,8]$) và GRPO trên `Qwen3-TTS` tại `Seed-TTS-Eval` (`zh`, `zh-hard`) theo CER (%), SpkSim và GPT-Eval.",
+  "results": [
+   "**Độ tương đồng với con người (Bảng 1, 800 mẫu)**: `LISTEN (Listwise-General-SFT+GRPO w/TPD)` đạt Score Pearson `0.397` / Spearman `0.378` / ICC `0.397` và Rank Kendall `0.321` / Spearman `0.390` / ICC `0.394`, chỉ cách Human Oracle (Rank ICC `0.419`) đúng `0.025`, vượt xa `UTMOSv2` (Rank ICC `-0.025`), `SpeechJudge` (`0.081`), `Mimo-Audio-7B-Instruct` (`0.049`) và `Gemini-3-Pro (Listwise w/TPD)` (Rank ICC `0.318`, Spearman `0.327`).",
+   "**Hiệu quả listwise & GRPO không dùng TPD (Bảng 1)**: `LISTEN (Listwise-General-SFT+GRPO)` đạt Rank Spearman `0.317` (tăng 46% so với `Gemini-3-Pro Listwise` ở mức `0.217`) và Rank Kendall `0.260` (tăng so với `0.183`), đồng thời vượt `LISTEN-Fixed-SFT` (`0.229`) và `LISTEN-General-SFT` (`0.234`).",
+   "**TPD vượt trội RSR và lọc dữ liệu SFT (Bảng 1 & 4)**: Cùng ngân sách suy luận, TPD nâng Rank ICC của `LISTEN-General-SFT+GRPO` từ `0.307` lên `0.394`, so với `0.324` của RSR. Lọc dữ liệu SFT trước huấn luyện (`Clean+SFT w/o TPD`, Rank ICC `0.206`) kém xa SFT gốc dùng TPD (`0.330`).",
+   "**Chọn mẫu Best-of-5 trên `Seed-TTS-Eval` (Bảng 2)**: `LISTEN w/TPD` giảm CER xuống `0.82%` (`zh`, so với `0.95%` Random và `0.92%` `Gemini-3-Pro`) và `5.23%` (`zh-hard`, so với `6.13%` Random và `6.02%` `Gemini-3-Pro`), tăng GPT-Eval lên `7.890` (`zh`) và `6.414` (`zh-hard`) mà không giảm SpkSim (`0.772` / `0.763`).",
+   "**Căn chỉnh `Qwen3-TTS` bằng GRPO trên `Seed-TTS-Eval` (Bảng 3)**: Dùng riêng `LISTEN (General)` cải thiện base (`None`) từ CER `1.110%` / `7.620%` xuống `0.870%` / `6.600%` (`zh` / `zh-hard`), vượt reward `Gemini-3-Pro` (`0.890%` / `7.490%`). Kết hợp `LISTEN (General)+CER+SpkSim` đạt tốt nhất: CER `0.860%`, SpkSim `0.815`, GPT-Eval `9.156` (`zh`) và CER `5.820%`, SpkSim `0.776`, GPT-Eval `8.244` (`zh-hard`)."
+  ],
+  "limitations": "Số lượng ứng viên bị giới hạn ở $N \\le 8$ và chưa có thực nghiệm ngoại suy sang tập lớn hơn. TPD tăng chi phí suy luận tuyến tính theo $K$ ($4\\text{--}6\\times$). Đánh giá downstream (`Seed-TTS-Eval`) chỉ thực hiện trên tiếng Trung (`zh`, `zh-hard`) và thiếu kiểm thử nghe chủ quan của con người cho `Qwen3-TTS` sau GRPO (Bảng 3 chỉ báo cáo CER, SpkSim, GPT-Eval). Dùng thuần `LISTEN` làm giảm nhẹ SpkSim (`0.800` vs `0.804` base trên `zh`). Trọng số LISTEN và dữ liệu `LISTEN-Data` chưa được phát hành công khai.",
+  "takeaways": "Các kỹ sư TTS có thể thay thế chuỗi so sánh pairwise thiếu nhất quán bằng một mô hình listwise đa kích thước kết hợp TPD ($K \\in [4,6]$) để vừa đánh giá, lọc Best-of-N, vừa cung cấp tín hiệu reward chuẩn hóa cho GRPO trong một forward pass. Khi huấn luyện RL cho TTS, nên kết hợp reward biểu cảm tổng thể (như LISTEN) với CER và SpkSim để tránh đánh đổi bản sắc người nói, đồng thời có thể áp dụng kỹ thuật hook tính lại log-prob trên codebook-0 để mở rộng GRPO cho các mô hình codec đa tầng.",
+  "strengths": [
+   "Thống nhất pointwise, pairwise, listwise trong một model",
+   "GRPO giám sát không đồng nhất tận dụng nhãn hiếm",
+   "TPD không cần huấn luyện, có chứng minh bias-variance",
+   "Kỹ thuật GRPO thực tế cho TTS đa codebook",
+   "Khớp tốt với đánh giá chuyên gia (sát Oracle)",
+   "Cải thiện rõ cả Best-of-N lẫn TTS-GRPO"
+  ],
+  "weaknesses": [
+   "Chưa mở mã nguồn, trọng số LISTEN hay dữ liệu",
+   "Đánh giá downstream chỉ giới hạn ở tiếng Trung",
+   "Thiếu human listening test cho TTS sau GRPO",
+   "Giới hạn tối đa 8 ứng viên và tăng chi phí K lần"
+  ],
+  "context": "Songcheng Xu (Peking University, Tencent), Yunzhe Hao và cộng sự (Tencent, CASIA); bản thảo arXiv:2612.20609v1 (13/12/2026), bản quyền AAAI 2027, chưa công bố mã nguồn/trọng số."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

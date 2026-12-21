@@ -1,0 +1,51 @@
+{
+ "id": "hf-model:SebastianBodza/Kartoffel-TinyVoca",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Kết hợp hiệu quả các kỹ thuật đã có (WavLM supervision từ StyleTTS 2, APNet2 phase loss, DiffRO, NSF-iSTFTNet) vào bài toán TTS tiếng Đức siêu nhỏ 6.80M tham số thay vì đề xuất kiến trúc nền tảng mới.",
+  "credibility": "Phát hành mở minh bạch trên Hugging Face với trọng số, vocoder ONNX, mẫu âm thanh và demo Spaces, nhưng chưa qua bình duyệt khoa học và thiếu tài liệu kỹ thuật/nguồn dữ liệu huấn luyện.",
+  "technical": "Kỹ thuật tối ưu huấn luyện và đóng gói triển khai CPU thực tế rất tốt (0% inference overhead, 15.7× RT, ONNX, bundled G2P), nhưng tài liệu bỏ qua chi tiết kiến trúc acoustic model và cấu hình huấn luyện.",
+  "impact": "Có giá trị thực tiễn cao cho TTS tiếng Đức chạy CPU với trọng số mở CC-BY-4.0 và demo công khai, nhưng phạm vi đơn ngữ và mức độ tiếp nhận mới ở giai đoạn đầu (26 likes, 558 downloads).",
+  "evidence": "Chỉ kiểm thử nội bộ trên 48 câu không có baseline ngoài, thiếu đánh giá con người và WER cho v0.3, đồng thời điểm UTMOS vượt Ground Truth khi dùng DiffRO đặt ra nghi vấn về overfitting theo metric."
+ },
+ "summary": {
+  "tldr": "**Kartoffel-TinyVoca-v0.3** (*Drillinge*) là mô hình TTS tiếng Đức non-autoregressive siêu nhỏ (**6.80M tham số**, `25.97 MB`, 74 giọng nói) chạy nhanh **15.7× realtime trên 1 CPU thread** và không cần `espeak-ng`. Bằng các kỹ thuật huấn luyện mới (WavLM perceptual supervision, Anti-Wrapping Phase Loss và Anchored DiffRO), mô hình nâng điểm trung bình UTMOS lên `4.403` mà không tăng chi phí suy luận.",
+  "problem": "Các hệ thống TTS cục bộ (on-device/CPU) dung lượng nhỏ thường gặp hiện tượng âm thanh kim loại (metallic artifacts), giảm chất lượng ở giọng nam trầm, lỗi phát âm từ mượn tiếng Anh/công nghệ (German tech/anglicisms), và khoảng cách exposure-bias giữa huấn luyện với suy luận. Ngoài ra, nhiều mô hình phụ thuộc vào thư viện ngoài như `espeak-ng`, gây bất tiện khi triển khai thực tế trên CPU.",
+  "method": "Mô hình xây dựng trên nền tảng non-autoregressive TTS kết hợp vocoder **Anti-Metallic NSF-iSTFTNet** (thay thế baseline cepstral `TinyVoca` 4.56M từ `v0.1`) và bộ chuyển đổi chữ sang âm vị (G2P) tiếng Đức `dizione` (Apache-2.0) tích hợp sẵn. Kiến trúc chi tiết của acoustic model không được nêu trong tài liệu; vocoder ONNX (`7.83 MB`) nhận đầu vào `mel [1, T, 80]`, `f0 [1, T]`, `uv [1, T]` và xuất dạng sóng `wave [1, T*256]`. Điểm mới trọng tâm của `v0.3` nằm hoàn toàn ở quy trình huấn luyện (**0% chi phí suy luận tăng thêm**): (1) **WavLM-base-plus Multi-Layer Perceptual & Speaker-Timbre Supervision** (lấy cảm hứng từ *StyleTTS 2* / SLM-TTS), dùng `microsoft/wavlm-base-plus` đóng băng để so khớp đặc trưng đa tầng tại các lớp `2, 4, 6, 8, 10, 12` cùng nhất quán cosine về âm sắc người nói tại các lớp `3, 6` cho 74 giọng; (2) **Long-Context Predicted-Prosody E2E**, huấn luyện trên các đoạn cắt cụm nhiều từ dài **128 frames (`1.37s`)** (dài hơn `2.7×`) kết hợp `50%` prosody soft-voicing dự đoán để thu hẹp train–test exposure-bias; (3) **Anchored Differentiable SpeechMOS Optimization (*DiffRO*)**, tối ưu chất lượng nhận thức dạng hinge nhẹ được neo chặt bằng tổng hợp mất mát: `45×` BigVGAN-v2 Multi-Scale Mel, `12×` WavLM Perceptual, `8×` Speaker-Timbre, bộ phân biệt MPD/Complex-STFT và Anti-Wrapping Phase Loss (*APNet2*). So với `v0.2` (đã bổ sung `5,415` câu công nghệ/từ mượn tiếng Đức), `v0.3` cải thiện mạnh UTMOS trên cùng kích thước `25.97 MB`.",
+  "setup": "**Ngôn ngữ & Giọng nói:** Tiếng Đức (`de`), 74 giọng (`26` nữ, `25` nam, `23` studio/narrator). **Dữ liệu & Đánh giá:** Tập dữ liệu huấn luyện tổng thể không được nêu trong tài liệu (chỉ ghi nhận `v0.2` thêm `5,415` câu Tech/Anglicism); kiểm thử trên bộ hold-out 48 câu tiếng Đức với các chỉ số UTMOS (Low-Male, Female, Hard Tech/Anglicisms, Avg), Low `hop14` (dB), WavLM Speaker Similarity và tốc độ CPU 1 luồng. **Baselines:** So sánh nội bộ với `TinyVoca` baseline (`expanded_all`, `4.56M`), `v0.1`, `v0.2` và Studio Ground Truth. **Phần cứng & Sử dụng:** Huấn luyện trên `2× NVIDIA RTX 3090` (tự động hóa bởi **Gemini Neon**). Cài đặt qua `torch`, `safetensors`, `soundfile`, `huggingface_hub`, `numpy`; hỗ trợ suy luận Python CPU và `onnxruntime` (`onnx/vocoder.onnx`); giấy phép `CC-BY-4.0`.",
+  "results": [
+   "**UTMOS trung bình (`v0.3`):** Đạt `4.403` trên bộ 48 câu hold-out, tăng từ `4.207` của `v0.2` (gồm Low-Male `4.391` vs `4.223`, Female `4.422` vs `4.229`, và Hard Tech/Anglicisms `4.397` vs `4.168`).",
+   "**So với Baseline và Ground Truth:** Vượt xa baseline `TinyVoca` (`3.602` Low-Male, `4.059` Female) và thậm chí cao hơn điểm UTMOS của Studio Ground Truth (`4.174` Low-Male, `4.273` Female).",
+   "**Độ tương đồng giọng & Low `hop14`:** `v0.3` đạt WavLM Spk Sim `0.7537` (giảm nhẹ so với `0.7568` ở `v0.2`) và Low `hop14` `-3.10 dB` (so với `-3.87 dB` ở `v0.2`, `-3.27 dB` ở `v0.1`, `-3.21 dB` ở baseline, và `-1.99 dB` ở Studio Ground Truth).",
+   "**Tốc độ suy luận CPU (1 thread):** Đạt `15.7×` realtime (E2E, giữ nguyên so với `v0.1`/`v0.2`, chậm hơn `55.5×` RT của baseline cepstral `17.5 MB`); riêng vocoder ONNX (`7.83 MB`) đạt `19.3×` realtime.",
+   "**Độ chính xác nhận dạng (WER):** Không được báo cáo cho `v0.3`; ở bản `v0.2` ghi nhận `5.50%` WER chung và `8.20%` Tech WER."
+  ],
+  "limitations": "Tài liệu không công bố đánh giá nghe bởi con người (MOS/ABX), không có kết quả WER cho `v0.3` và không so sánh với các mô hình TTS mã nguồn mở bên ngoài. Việc dùng DiffRO tối ưu trực tiếp Differentiable SpeechMOS trong khi đo lường chủ yếu bằng UTMOS (cao hơn cả Studio Ground Truth) tiềm ẩn rủi ro tối ưu quá mức vào metric (reward hacking). Ngoài ra, bộ benchmark chỉ gồm 48 câu, thiếu mô tả kiến trúc chi tiết, nguồn dữ liệu huấn luyện, định nghĩa chỉ số `hop14` và mã nguồn huấn luyện.",
+  "takeaways": "Kỹ sư speech có thể triển khai ngay `Kartoffel-TinyVoca-v0.3` cho các ứng dụng TTS tiếng Đức offline trên thiết bị biên/CPU nhờ kích thước `25.97 MB`, tốc độ `15.7×` RT (1 thread), vocoder ONNX và G2P `dizione` không cần `espeak-ng`. Về mặt nghiên cứu, việc chuyển toàn bộ độ phức tạp sang hàm mất mát lúc huấn luyện (WavLM multi-layer, APNet2 phase loss, long-context prosody) là hướng thực tiễn để nâng chất lượng mô hình siêu nhỏ mà không đánh đổi độ trễ, nhưng cần kiểm chứng thính giác trước khi dùng trong sản phẩm.",
+  "strengths": [
+   "Mô hình siêu nhỏ 6.80M, 74 giọng tiếng Đức",
+   "Chạy 15.7× realtime trên 1 CPU thread",
+   "Tích hợp G2P dizione, không cần espeak-ng",
+   "Có sẵn ONNX vocoder và demo HF Spaces",
+   "Cải thiện chất lượng không tăng chi phí suy luận"
+  ],
+  "weaknesses": [
+   "Nguy cơ reward hacking UTMOS do tối ưu DiffRO",
+   "Thiếu đánh giá con người và WER bản v0.3",
+   "Không so sánh với baseline TTS bên ngoài",
+   "Thiếu chi tiết kiến trúc và dữ liệu huấn luyện"
+  ],
+  "context": "Phát triển bởi SebastianBodza (huấn luyện tự động bằng Gemini Neon trên 2× RTX 3090), phát hành mở trên Hugging Face Models (CC-BY-4.0) cùng demo HF Spaces."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

@@ -1,0 +1,51 @@
+{
+ "id": "hf-model:fishaudio/realtime1-mini-thinker",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kết hợp sáng tạo causal sliding-window audio encoder, backbone lai Gated DeltaNet-GQA MoE tích hợp MTP và quy trình GRPO RL 3 giai đoạn trong môi trường gọi điện nhiễu 8 kHz có ngắt lời, dù dựa trên hai nền tảng Qwen sẵn có.",
+  "credibility": "Phát hành chính thức từ Fish Audio với kết quả kiểm chứng độc lập trên bảng xếp hạng Artificial Analysis S2S v2.1, dù là model card chưa qua bình duyệt và một số bài đo được tự đánh giá.",
+  "technical": "Thiết kế hệ thống và huấn luyện có chiều sâu kỹ thuật cao (tối ưu KV cache 10/40 layer, persistent session streaming, 3-token MTP, 4 giai đoạn huấn luyện), nhưng trừ điểm do thiếu mã nguồn `FishOmniModel` và chi tiết dữ liệu huấn luyện.",
+  "impact": "Mở trọng số với mức độ quan tâm cao (466 likes, 2,030 downloads, trending #282) và đã chứng minh triển khai production hiệu quả (84.9 S2S Index), nhưng bị kìm hãm bởi thiếu code chạy trực tiếp và giấy phép FACL v1.1 giới hạn thương mại.",
+  "evidence": "Số liệu thực nghiệm mạnh mẽ gồm benchmark bên thứ ba Artificial Analysis v2.1, trung bình 3 lần chạy kèm 95% CI trên MMAU/MMSU/MMAR và thông số latency/throughput trên B200, nhưng thiếu ablation, Audio MultiChallenge dùng judge khác bảng xếp hạng và latency đo trên checkpoint cũ."
+ },
+ "summary": {
+  "tldr": "**Fish Audio Realtime1-Mini-Thinker** là mô hình speech-in, text-out reasoning mở trọng số (35B tổng / 3B tham số hoạt động) đứng sau voice agent song công thời gian thực Fish Audio Realtime1-Mini. Mô hình xử lý trực tiếp audio thô qua causal streaming audio encoder không cần ASR trung gian, suy luận trong `<think>` rồi xuất câu trả lời hoặc tool call. Khi ghép với turn detector (ATD) và streaming TTS, hệ thống đạt **84.9 S2S Index** trên Artificial Analysis v2.1.",
+  "problem": "Các voice agent thời gian thực truyền thống thường phụ thuộc vào pipeline ASR trung gian gây trễ, mất sắc thái âm thanh và khó xử lý hội thoại song công (full-duplex) có ngắt lời trong môi trường điện thoại nhiễu. Tài liệu hướng tới xây dựng một mô hình audio-reasoning mở trọng số đạt độ trễ cực thấp, giữ ngữ cảnh cuộc gọi dài gọn nhẹ, đồng thời hỗ trợ suy luận tường minh và gọi công cụ (tool calling) trực tiếp từ luồng audio đầu vào.",
+  "method": "Mô hình có lớp kiến trúc tùy biến `fish_omni` (`FishOmniModel`, `bfloat16`), không có audio decoder (`audio_decoder_config: null`). **Audio Frontend & Stem**: nhận audio 16 kHz, trích xuất 128-bin log-mel (`n_fft=400`, `win_length=400`, `hop_length=160`, `pad_multiple=640`, `mel_center=false`), qua 3 lớp conv 2D stride-2 (`downsample_hidden_size=480`) trên từng khối 1 giây cho ra ~13 token/s (~780 token/phút), mỗi khối chỉ mã hóa một lần không sửa lại. **Causal Audio Encoder** (`fish_qwen3_audio_encoder`, chuyển đổi từ `Qwen3-Omni-30B-A3B-Captioner`): 32 layer Transformer, `d_model=1280`, 20 heads, FFN 5,120, GELU, RoPE (`rope_base=10000`, tối đa 32,000 vị trí) và past-only sliding window `[255, 0]` (~20 s), nối qua MLP 2 lớp (`1280 -> 2048`). **Language Backbone** (`fish_omni_text`, từ `Qwen3.5-35B-A3B`): 35B tổng / 3B active, 40 layer, `hidden_size=2048`, `vocab_size=252,288`, ngữ cảnh 262,144 token theo mẫu lai `10 × [3 Gated DeltaNet + 1 gated full-attention]`, giúp KV cache chỉ tăng ở 10/40 layer (full-attention: GQA 16 Q / 2 KV heads, `head_dim=256`, output gate, QK-norm, partial RoPE `0.25`, `rope_theta=1e7`; Gated DeltaNet: 16 key / 32 value heads, `dim=128`, short conv kernel 4). MoE FFN mỗi layer gồm 256 routed experts (`top-8`, `moe_intermediate_size=512`) + 1 gated shared expert (`512`), kèm 1 lớp MTP (`mtp_num_hidden_layers=1`) nháp 3 token. **Huấn luyện 4 giai đoạn**: (1) chuyển đổi và căn chỉnh causal encoder với Thinker đóng băng (projector rồi encoder+projector, sau đó đóng băng thân encoder); (2) Audio-Text Mid-Training cho Thinker, projector và MTP; (3) SFT 2 giai đoạn (neo lại `<think>...</think>` trên audio và hành vi voice agent đa lượt); (4) GRPO RL 3 giai đoạn không dùng KL penalty (audio understanding, dialogue, agentic RL trong cuộc gọi 8 kHz nhiễu có ngắt lời, tối ưu đồng thời kết quả tác vụ, phong cách nói và ngân sách suy luận).",
+  "setup": "Hỗ trợ tiếng Anh (`en`) và tiếng Trung (`zh`), dùng định dạng ChatML (`chat_template.jinja`) với `<|audio_start|>`, `<|audio_pad|>` (ID `248076`, 13 token/1s), `<|audio_end|>`, khối `<think>...</think>` (lược bỏ ở các lượt cũ) và `<tool_call>`/`<tool_response>`. Cấu hình sinh mẫu: `temperature=1.0, top_p=0.9, top_k=30` (tối đa 32,768 token) cho đánh giá offline và `temperature=0.6` cho gọi trực tiếp. Đánh giá trên Artificial Analysis S2S v2.1 (endpoint production gồm Thinker + ATD 320 ms + Fish Audio TTS), MMAU test-mini, MMSU, MMAR, BBA (trung bình 3 lần chạy, 95% bootstrap CI) và Audio MultiChallenge (452 hội thoại, 1,712 rubric, tự đánh giá 6 lần dùng GPT-5 Mini). Serving đo trên 1× NVIDIA B200 dùng SGLang (trên checkpoint trước cùng kiến trúc). Checkpoint thiếu `auto_map`, không nạp trực tiếp qua `transformers.AutoModel`. Dữ liệu huấn luyện và chi phí compute không được nêu trong tài liệu.",
+  "results": [
+   "**Artificial Analysis S2S v2.1 (production full-stack)**: Đạt **84.9 S2S Index**, dẫn đầu **Big Bench Audio (99.7)** và **τ-Voice 2.0 (80.7**, riêng telecom đạt **95.3**), vượt GPT-Live-1 Astra medium (83.6 S2S / 80.4 τ-Voice 2.0) và Eleven Realtime v1 Max (80.2), chỉ sau Gemini 4 Live High (86.6) và Grok Voice 3.0 (85.5).",
+   "**Arena & Task Success (S2S v2.1)**: Đạt **76.8 Arena**, **82.6 Task Success** và **68.7†** trên τ-Voice 1.0 (tự đánh giá), vẫn thấp hơn rõ rệt ở Task Success so với Grok Voice 3.0 (94.8), Gemini 4 Live High (90.7) và GPT-Live-1 (89.6).",
+   "**Offline Audio Understanding**: Đạt **84.3** `[83.3, 85.2]` trên **MMSU** và **72.0** `[69.5, 74.5]` trên **MMAR**, dẫn đầu nhóm mô hình mở cùng hoặc nhỏ hơn như Qwen3-Omni-30B-A3B-Thinking (70.2 / 66.4*), Step-Audio-R1 (75.9 / —) và MiMo-Audio-7B (61.7 / 63.6); đạt **76.9** `[74.5, 79.2]` trên MMAU test-mini (kém StepAudio 3 Realtime 79.0 và Qwen3.5-Omni-Plus 82.2).",
+   "**Audio MultiChallenge (tự đánh giá, 6 lần chạy, GPT-5 Mini judge)**: Đạt **63.6 APR** `[60.0, 67.3]` và **79.8 ARS**, vượt Gemini 3.8 Flash (60.40 APR) và SOV-Omni-1-Mini (59.69 APR) trên bảng xếp hạng chính thức (dùng o4-mini judge), nhưng sau Gemini 4 Neon high (72.57 APR).",
+   "**Hiệu năng streaming (1× NVIDIA B200, SGLang)**: Giữ 10 KV cache và 30 trạng thái Gated DeltaNet trong persistent session giảm TTFT từ **250–300 ms xuống 77–85 ms**; 3-token MTP tăng tốc độ giải mã từ **243 lên 367 tokens/s** (đo trên checkpoint trước cùng kiến trúc)."
+  ],
+  "limitations": "Checkpoint dùng kiến trúc tùy biến `fish_omni` không có `auto_map` và không phát hành mã nguồn `FishOmniModel`/serving kèm theo, nên không thể chạy trực tiếp bằng `transformers.AutoModel`. Mô hình chỉ xuất văn bản/tool call, cần ghép thêm ATD và streaming TTS để chạy song công. Tỷ lệ hoàn thành tool call trong hội thoại mở (`Arena Task Success = 82.6`) còn yếu so với mô hình đóng. Giấy phép FACL v1.1 hạn chế dịch vụ hosted và thương mại từ 500,000 USD/năm, đồng thời tài liệu thiếu chi tiết dữ liệu và nghiên cứu ablation.",
+  "takeaways": "Realtime1-Mini-Thinker cho thấy công thức kết hợp causal audio encoder cửa sổ trượt 20 giây, backbone lai Gated DeltaNet + GQA MoE (KV cache chỉ ở 10/40 layer) và 3-token MTP giúp tối ưu mạnh độ trễ (TTFT 77–85 ms) cho voice agent thời gian thực. Tuy nhiên, kỹ sư muốn triển khai trọng số này cần tự xây dựng hoặc chờ mã nguồn `FishOmniModel`/SGLang tương thích, đồng thời cân nhắc rào cản bản quyền FACL v1.1 cho các dịch vụ hosted hoặc doanh nghiệp có doanh thu lớn.",
+  "strengths": [
+   "Kiến trúc lai DeltaNet-GQA tối ưu KV cache",
+   "Causal streaming audio encoder không cần ASR",
+   "TTFT thấp 77–85 ms và MTP 367 tokens/s",
+   "Dẫn đầu mô hình mở trên MMSU, MMAR, τ-Voice 2.0",
+   "GRPO RL 3 giai đoạn chuyên biệt voice agent"
+  ],
+  "weaknesses": [
+   "Thiếu code modeling/serving, không nạp qua AutoModel",
+   "Không tích hợp sẵn TTS và turn detection",
+   "Arena Task Success (82.6) kém đối thủ đóng",
+   "Giấy phép FACL v1.1 hạn chế dịch vụ hosted"
+  ],
+  "context": "Phát hành bởi Fish Audio trên Hugging Face (giấy phép FACL v1.1), là thành phần reasoning mở trọng số của voice agent Fish Audio Realtime1-Mini."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}

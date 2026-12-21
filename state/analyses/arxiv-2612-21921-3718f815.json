@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.21921",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đề xuất thiết kế streaming non-autoregressive 1-pass dùng placeholder turn slot kết hợp bộ 8 turn token tường minh tách biệt speculative drafting, backchannel và third-party trên backbone lai Gated DeltaNet + full-attention.",
+  "credibility": "Thực hiện bởi Fish Audio Team (39 AI, Inc.) với trọng số công khai trên Hugging Face và repo chính thức, dù là báo cáo kỹ thuật arXiv chưa qua bình duyệt.",
+  "technical": "Kỹ thuật hệ thống và kiến trúc rất chặt chẽ (FP8 KV cache động, CUDA graph toàn vòng, máy trạng thái client, phân tích sai số số học), nhưng bị trừ điểm do bỏ qua toàn bộ chi tiết dữ liệu và cấu hình huấn luyện.",
+  "impact": "Trọng số mở đa ngôn ngữ dễ tích hợp vào pipeline voice agent mô-đun kèm hiệu năng serving thực chiến cao và tín hiệu đón nhận tích cực (234 GitHub stars, nền tảng fish.ai).",
+  "evidence": "Thực nghiệm sâu rộng từ benchmark độ trễ/tải cao, 10 ngôn ngữ, Full-Duplex-Bench v1.0/v1.5, Cekura 6 điều kiện đường truyền đến quét SNR -10 dB, nhưng thiếu so sánh trực tiếp với các turn detector mô-đun khác và thiếu ablation cho bước semantic pause verification."
+ },
+ "summary": {
+  "tldr": "Fish Audio Automatic Turn Detection (ATD) là mô hình phát hiện lượt nói (turn detection) đa ngôn ngữ, streaming, mã nguồn mở trọng số (open-weight), thiết kế để tích hợp trực tiếp vào pipeline voice agent dạng mô-đun. Kết hợp causal audio encoder 0.6B với backbone Qwen3.5-4B lai (Gated DeltaNet + full-attention), ATD xử lý từng chunk 320 ms trong một forward pass duy nhất, đạt 7.5 ms p50 (1 session) và 53.3 ms p99 ở 640 session đồng thời trên 1 GPU NVIDIA H200.",
+  "problem": "Các hệ thống turn-taking hiện tại đối mặt với nhiều đánh đổi: VAD cổ điển (Silero, WebRTC) dựa trên ngưỡng im lặng cố định nên dễ ngắt lời khi người dùng ngập ngừng hoặc phản hồi trễ; bộ phân loại trên transcript bỏ qua prosody; các mô hình audio như Smart Turn hay LiveKit vẫn phụ thuộc cổng VAD; còn mô hình full-duplex end-to-end lại thay thế toàn bộ pipeline đối thoại. Cần một bộ phát hiện lượt nói streaming độc lập, tận dụng cả ngữ nghĩa, prosody và ngữ cảnh để xử lý speculative drafting, backchannel, barge-in và lọc nhiễu nền.",
+  "method": "ATD gồm causal audio encoder 0.6B tùy chỉnh và backbone Qwen3.5-4B (32 lớp, hidden size 2,560, gồm 8 block, mỗi block xếp 3 lớp Gated DeltaNet trạng thái hồi quy kích thước cố định và 1 lớp gated full-attention). Frontend lấy audio 16 kHz kênh người dùng, trích xuất 128-band log-mel (cửa sổ 25 ms, hop 10 ms) không chuẩn hóa gain theo câu để giữ thông tin cường độ âm thanh tuyệt đối. Ở mỗi chunk $k$ dài 320 ms, encoder xử lý cửa sổ 3.0 s (2.68 s ngữ cảnh trước + 0.32 s chunk $k$), qua cụm conv giảm mẫu 8x (80 ms/frame), 32 lớp causal Transformer (width 1,280) và projection 2 lớp; chỉ 4 frame cuối ứng với chunk $k$ được đưa vào backbone. Mỗi chunk chèn một hàng 8 token: $[t_k, \\text{<|audio\\_start|>}, \\mathbf{a}_{k,0..3}, \\text{<|audio\\_end|>}, s_k]$, trong đó $s_k \\in \\{\\text{<|asst\\_playing|>}, \\text{<|asst\\_idle|>}\\}$. Từ $k \\ge 1$, $t_k$ cố định là placeholder `<|turn_slot|>` thay vì hồi tiếp dự đoán cũ, cho phép chạy non-autoregressive 1 bước/chunk. Tại vị trí $s_k$, mô hình dự đoán phân phối trên tập $\\mathcal{T}$ gồm 8 turn token: $p_k(v) = \\frac{\\exp(\\mathbf{E}_v^\\top \\mathbf{h}_k)}{\\sum_{u \\in \\mathcal{T}} \\exp(\\mathbf{E}_u^\\top \\mathbf{h}_k)}$. Tập $\\mathcal{T}$ chia thành 3 background token (`user silent`, `user speaking`, `third party`) và 5 event token (`turn taken`, `backchannel`, `eager end of turn`, `resumed`, `end of turn`), tách biệt hoàn tất dự kiến (kích hoạt speculative reply drafting), hủy nháp khi nói tiếp và chốt lượt. Huấn luyện gồm 3 giai đoạn: (1) chỉ train projection 2 lớp; (2) mở khóa encoder; (3) train toàn bộ trên dữ liệu hội thoại 2 kênh với cross-entropy trên từ vựng mở rộng $\\mathcal{V}$: $\\mathcal{L} = -\\frac{1}{|\\mathcal{S}|}\\sum_{k \\in \\mathcal{S}} \\log \\frac{\\exp(\\mathbf{E}_{y_k}^\\top \\mathbf{h}_k)}{\\sum_{u \\in \\mathcal{V}} \\exp(\\mathbf{E}_u^\\top \\mathbf{h}_k)}$. Phía client dùng bộ cộng dồn 2 chunk $S_k(e) = p_{k-1}(e) + p_k(e) \\ge \\theta$ kèm cooldown và máy trạng thái 3 trạng thái (`no turn`, `in turn`, `eager pending`).",
+  "setup": "Đánh giá gồm 4 mảng: (1) Hiệu năng serving trên 1 GPU NVIDIA H200 (trọng số BF16, trạng thái Gated DeltaNet FP32, KV cache full-attention FP8 cấp phát theo khối 64 chunk, tối đa 2,000 chunk ~10.7 phút, soft-reset sau 906 chunk ~290 s, CUDA graph capture đến batch 64 + fused kernels). (2) Open-loop event-level P/R/F1 (cửa sổ dung sai $[-1,+6]$ chunk cho `turn taken`/`backchannel`/`end of turn` và $[-1,+2]$ cho `eager end of turn`/`resumed`) trên tập hội thoại nội bộ 13.7 giờ tiếng Anh và 85.8 giờ 10 ngôn ngữ. (3) Closed-loop trong cascaded voice agent (ATD + Realtime1-Mini-Thinker + Fish Audio Drama 3 trên 3 GPU H200, kèm pass kiểm tra ngữ nghĩa pause nhiệt độ 0) trên Full-Duplex-Bench v1.0/v1.5 và Cekura turn-bench (6 điều kiện đường truyền) so với GPT-Realtime 2.1, Gemini 4 Live, Qwen-Audio-3.1-Realtime, Synthesia Express-Live, v.v. (4) Chống nhiễu closed-loop trên tập 3.1 giờ trộn CHiME-3, EigenScape, người nói xen và nhạc MTG-Jamendo từ +20 đến -10 dB SNR. Chi tiết dữ liệu huấn luyện và compute huấn luyện: Không được nêu trong tài liệu.",
+  "results": [
+   "**Serving trên 1x NVIDIA H200:** Đạt 7.5 ms p50 (8.2 ms p99) với 1 session (nhanh gấp 7.4x so với bản BF16 chưa tối ưu ở 55.3 ms); đạt 31.7 ms p50 và 53.3 ms p99 (tối đa 138.3 ms) ở 640 session đồng thời trong bài soak 10 phút với aged-KV churn, sai lệch P/R dưới 0.15 điểm % so với tham chiếu BF16.",
+   "**Hội thoại tiếng Anh nội bộ (13.7 giờ):** Deployed decode chain đạt 92.5% F1 `end of turn` (tăng từ 86.8% của raw argmax), 90.7% `eager end of turn`, 92.3% `backchannel`, 86.4% `turn taken` và 80.3% `resumed` (giảm từ 85.9% do ràng buộc máy trạng thái).",
+   "**Đa ngôn ngữ nội bộ (85.8 giờ, 10 ngôn ngữ):** F1 `end of turn` đạt 85.3% (Ý) đến 92.8% (Anh), `eager end of turn` 86.4%–92.2%, `turn taken` 82.2%–89.1%; `backchannel` biến thiên mạnh nhất từ 67.2% (Bồ Đào Nha) đến 85.8% (Anh).",
+   "**Full-Duplex-Bench v1.5:** Đạt 0.81 Interruption Respond (vượt Gemini 3.1 Live 0.77, MOSS-Live-1.1 0.79; kém Qwen-Audio-3.1-Realtime 0.85 và Gemini 4 Live 0.90), đồng thời giữ 0.94 Backchannel, 0.95 Third-person (0.01 Respond, thấp nhất) và 0.86 Background Resume (vượt xa GPT-Realtime 2.1 và Gemini 4 Live vốn chỉ đạt 0.05–0.24 trên third-person/background).",
+   "**Full-Duplex-Bench v1.0 & Cekura turn-bench:** Trên v1.0, Pause TOR đạt 0.036 (synthetic) / 0.111 (real), Backchannel TOR 0.018, Turn-taking TOR 0.992 (1.133 s). Trên Cekura (quiet), đạt 89.3% overall (100.0% turn taking, 78.6% pause handling) với độ trễ p50 1,068 ms—xếp sau Synthesia Express-Live (94.1%, 1,114 ms) và GPT-Live 1 (89.6%, 1,214 ms), vượt GPT-Realtime 2.1 (70.9%, 1,210 ms); trung bình 6 điều kiện đường truyền đạt 88.5% (86.3%–91.7%).",
+   "**Chống nhiễu nền (tập 3.1 giờ):** Tỉ lệ bỏ sót `end of turn` ở điều kiện sạch là 11.7%; tại 0 dB SNR chỉ tăng lên 13.6%–18.1%; tại -10 dB SNR vẫn giữ mức 17.6% với người nói xen liên tục, 30.8% với nhạc, 38.9% với EigenScape và 44.7% với CHiME-3."
+  ],
+  "limitations": "Báo cáo không công bố quy mô, nguồn dữ liệu, quy trình gán nhãn hay siêu tham số huấn luyện. Trên các benchmark công khai, ATD chỉ được đo bên trong hệ thống cascade có thêm pass kiểm tra ngữ nghĩa pause từ Realtime1-Mini-Thinker (tổng 3 GPU H200) mà thiếu ablation tách riêng đóng góp của bộ kiểm tra này, đồng thời không so sánh trực tiếp ở chế độ standalone với các turn detector mô-đun khác như Smart Turn, LiveKit hay X2-Turn. Độ trễ của các API thương mại trên Full-Duplex-Bench có tính cả mạng WebSocket công cộng trong khi ATD chạy nội bộ. Hiệu năng `backchannel` còn thấp ở một số ngôn ngữ (67.2% Bồ Đào Nha) và `resumed` giảm F1 do ghép nối máy trạng thái.",
+  "takeaways": "Các kỹ sư xây dựng voice agent có thể tận dụng ATD (trọng số mở trên Hugging Face) làm tầng điều phối lượt nói độc lập cho kiến trúc cascade hiện có mà không cần chuyển sang mô hình full-duplex end-to-end. Thiết kế không hồi tiếp token đầu ra kết hợp kiến trúc lai Gated DeltaNet + FP8 KV cache là khuôn mẫu kỹ thuật rất đáng học hỏi để đạt thông lượng cực cao (640 session/H200). Tuy nhiên, khi triển khai thực tế cần lưu ý vai trò của bộ kiểm tra ngữ nghĩa pause ở tầng LLM để xử lý các khoảng ngập ngừng dài.",
+  "strengths": [
+   "Kiến trúc streaming 1-pass không hồi tiếp",
+   "Phân tách rõ eager end, backchannel, third-party",
+   "Serving 640 session/H200 với p99 53.3 ms",
+   "Kháng nhiễu và giọng người thứ ba xuất sắc",
+   "Công bố trọng số mở đa ngôn ngữ"
+  ],
+  "weaknesses": [
+   "Không công bố chi tiết dữ liệu huấn luyện",
+   "Thiếu so sánh standalone với turn detector khác",
+   "Thiếu ablation cho semantic pause verifier",
+   "Đo cascade cần 3 GPU H200 và không đồng nhất độ trễ mạng"
+  ],
+  "context": "Fish Audio Team (39 AI, Inc.; Yifan Cheng, Shijia Liao, Jiahua Liu, Qingzheng Wang, Chang Zeng, Haoyang Zhang, Xiangyu Zhang et al.), báo cáo kỹ thuật arXiv:2612.21921 (12/2026), phát hành trọng số mở trên Hugging Face và mã nguồn tại github.com/fishaudio/fish-realtime."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W52"
+}
