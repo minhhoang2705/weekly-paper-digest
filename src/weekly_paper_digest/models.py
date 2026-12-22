@@ -45,6 +45,8 @@ class Item:
     code_url: str | None = None
     report_url: str | None = None
     model_url: str | None = None
+    merged_ids: list[str] = field(default_factory=list)
+    merged_titles: list[str] = field(default_factory=list)
     signals: dict[str, int | str | bool] = field(default_factory=dict)
 
     # Filled by the LLM stages.
@@ -74,10 +76,22 @@ class Item:
         kw = {k: v for k, v in row.items() if k in names}
         for key in ("published", "found"):
             kw[key] = datetime.fromisoformat(kw[key]) if kw.get(key) else None
+        for key in ("merged_ids", "merged_titles"):
+            if key in kw and kw[key] is None:
+                kw[key] = []
         return cls(**kw)
 
     def merge(self, other: Item) -> None:
         """Absorb metadata from a duplicate of the same work."""
+        prev_hf_likes = self.signals.get("hf_likes")
+        prev_likes_val = (
+            prev_hf_likes if isinstance(prev_hf_likes, (int, float)) and not isinstance(prev_hf_likes, bool) else 0
+        )
+        other_hf_likes = other.signals.get("hf_likes")
+        other_likes_val = (
+            other_hf_likes if isinstance(other_hf_likes, (int, float)) and not isinstance(other_hf_likes, bool) else 0
+        )
+
         for s in other.sources:
             if s not in self.sources:
                 self.sources.append(s)
@@ -103,10 +117,19 @@ class Item:
             or (other.url if other.kind == "repo" and other.id.startswith("gh:") else None)
         )
         self.report_url = self.report_url or other.report_url
-        if self.model_url is None:
-            if other.model_url and other.model_url != self.url:
-                self.model_url = other.model_url
-            elif other.kind == "model" and self.kind != "model":
-                self.model_url = other.url
+
+        incoming_model_url = other.model_url or (other.url if other.kind == "model" else None)
+        if incoming_model_url and incoming_model_url != self.url:
+            if self.model_url is None or other_likes_val > prev_likes_val:
+                self.model_url = incoming_model_url
+
+        for mid in (other.id, *other.merged_ids):
+            if mid and mid != self.id and mid not in self.merged_ids:
+                self.merged_ids.append(mid)
+        self_tk = title_key(self.title)
+        for mt in (title_key(other.title), *other.merged_titles):
+            if mt and mt != self_tk and mt not in self.merged_titles:
+                self.merged_titles.append(mt)
+
         self.published = self.published or other.published
         self.found = max(filter(None, (self.found, other.found)), default=None)

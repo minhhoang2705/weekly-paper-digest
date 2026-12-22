@@ -3,7 +3,10 @@ from __future__ import annotations
 import math
 import re
 
+from .http import normalize_url
 from .models import CRITERIA, Item, arxiv_id_from_url, title_key
+
+MAX_CODE_LINK_DATE_GAP_DAYS = 45
 
 
 def dedupe(items: list[Item]) -> list[Item]:
@@ -35,15 +38,6 @@ def dedupe(items: list[Item]) -> list[Item]:
     return _merge_linked_releases(merged)
 
 
-def _norm_url(url: str | None) -> str | None:
-    if not url:
-        return None
-    clean = url.strip().split("#", 1)[0].split("?", 1)[0].rstrip("/").lower()
-    if clean.startswith(("http://github.com/", "https://github.com/")) and clean.endswith(".git"):
-        clean = clean[:-4]
-    return clean or None
-
-
 def _owner_repo(item: Item) -> tuple[str, str]:
     """`owner/name` of a model or repo item, from its id (`hf-model:owner/name`, `gh:owner/name`, `gh-release:owner/name@tag`)."""
     owner, _, name = item.id.split(":", 1)[1].partition("/")
@@ -61,15 +55,18 @@ def _owner_related(a: str, b: str) -> bool:
 
 
 def _links_to(model: Item, repo: Item) -> bool:
-    repo_url = _norm_url(repo.code_url or repo.url)
-    return bool(model.code_url) and _norm_url(model.code_url) == repo_url
+    repo_url = normalize_url(repo.code_url or repo.url)
+    return bool(model.code_url) and repo_url is not None and normalize_url(model.code_url) == repo_url
 
 
 def same_project(a: Item, b: Item) -> bool:
     """A Hugging Face model and a GitHub repo that are one release.
 
-    Repo names alone collide, so also require a related owner or the model card linking that exact repo.
+    Versioned `gh-release:` events are never collapsed into an older HF model here so a previously
+    published model cannot mask a brand-new major release.
     """
+    if a.id.startswith("gh-release:") or b.id.startswith("gh-release:"):
+        return False
     if {a.kind, b.kind} != {"model", "repo"}:
         return False
     model, repo = (a, b) if a.kind == "model" else (b, a)
@@ -103,37 +100,42 @@ def _merge_linked_releases(items: list[Item]) -> list[Item]:
         if aid:
             by_arxiv.setdefault(aid, p)
         for u in (p.url, p.pdf_url, p.report_url):
-            if nu := _norm_url(u):
+            if nu := normalize_url(u):
                 by_url.setdefault(nu, p)
 
     absorbed: set[int] = set()
-    # Pass 1: direct report_url match (arXiv ID or normalized URL). Also populates paper.code_url from the model/repo.
+    # Pass 1: direct report_url match (arXiv ID or normalized URL preserving meaningful query strings).
     for idx, item in enumerate(items):
         if item.kind not in ("model", "repo") or not item.report_url:
             continue
         keeper: Item | None = None
         if aid := arxiv_id_from_url(item.report_url):
             keeper = by_arxiv.get(aid)
-        if keeper is None and (nu := _norm_url(item.report_url)):
+        if keeper is None and (nu := normalize_url(item.report_url)):
             keeper = by_url.get(nu)
         if keeper is not None:
             keeper.merge(item)
             absorbed.add(idx)
 
-    # Pass 2: shared code_url claimed by exactly one paper/blog in the batch (guards against shared monorepos).
+    # Pass 2: shared code_url claimed by exactly one paper/blog in the batch.
+    # Never fold versioned `gh-release:` items by code_url alone, and guard against old framework repos.
     by_code: dict[str, list[Item]] = {}
     for p in primaries:
-        if nc := _norm_url(p.code_url):
+        if nc := normalize_url(p.code_url):
             by_code.setdefault(nc, []).append(p)
     unique_code = {nc: ps[0] for nc, ps in by_code.items() if len(ps) == 1}
 
     for idx, item in enumerate(items):
-        if idx in absorbed or item.kind not in ("model", "repo"):
+        if idx in absorbed or item.kind not in ("model", "repo") or item.id.startswith("gh-release:"):
             continue
-        cand = _norm_url(item.code_url) or (_norm_url(item.url) if item.id.startswith("gh:") else None)
-        if cand and cand in unique_code:
-            unique_code[cand].merge(item)
-            absorbed.add(idx)
+        cand = normalize_url(item.code_url) or (normalize_url(item.url) if item.id.startswith("gh:") else None)
+        if not cand or cand not in unique_code:
+            continue
+        keeper = unique_code[cand]
+        if keeper.published and item.published and abs((keeper.published - item.published).days) > MAX_CODE_LINK_DATE_GAP_DAYS:
+            continue
+        keeper.merge(item)
+        absorbed.add(idx)
 
     return [item for idx, item in enumerate(items) if idx not in absorbed]
 

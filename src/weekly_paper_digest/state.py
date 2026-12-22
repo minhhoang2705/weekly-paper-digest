@@ -17,6 +17,16 @@ def _write_json(path: Path, payload: object) -> None:
     path.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def _seen_keys(item: Item) -> list[str]:
+    keys: list[str] = [item.id, *(mid for mid in item.merged_ids if mid)]
+    if tk := title_key(item.title):
+        keys.append(f"title:{tk}")
+    for mt in item.merged_titles:
+        if mt:
+            keys.append(f"title:{mt}")
+    return keys
+
+
 @dataclass
 class State:
     """What earlier digests published, missed crawl windows, cached analyses, and the ISCA backlog.
@@ -76,12 +86,11 @@ class State:
     # ------------------------------------------------------------ published
 
     def is_seen(self, item: Item, current_week: str) -> bool:
-        """Published in an EARLIER digest; re-running the same week reproduces its picks."""
-        keys = (item.id, f"title:{title_key(item.title)}")
-        return any(self.seen.get(k, current_week) != current_week for k in keys)
+        """Published in an EARLIER digest (itself or any merged identity); re-running the same week reproduces its picks."""
+        return any(self.seen.get(k, current_week) != current_week for k in _seen_keys(item))
 
     def mark_published(self, items: list[Item], week: str, *, replace: bool = True) -> None:
-        """Record `items` as `week`'s digest.
+        """Record `items` (plus their merged ids/titles) as `week`'s digest.
 
         When `replace=True` (default, normal weekly rerun), clear earlier entries for `week` first.
         When `replace=False` (backfill), only add `items` so entries bumped out of top 10 stay seen.
@@ -89,8 +98,8 @@ class State:
         if replace:
             self.seen = {k: w for k, w in self.seen.items() if w != week}
         for item in items:
-            self.seen[item.id] = week
-            self.seen[f"title:{title_key(item.title)}"] = week
+            for key in _seen_keys(item):
+                self.seen[key] = week
 
     # ------------------------------------------------------------ analysis cache
 
@@ -99,55 +108,60 @@ class State:
         return self.analyses_dir / f"{base}-{hashlib.sha1(item_id.encode()).hexdigest()[:8]}.json"
 
     def store_analysis(self, item: Item) -> None:
-        """Persist a paid-for analysis right away, so a crash later in the run does not waste it."""
-        _write_json(self._analysis_path(item.id), {"id": item.id, **{k: getattr(item, k) for k in ANALYSIS_FIELDS}})
+        """Persist one paid full-text analysis so later runs do not re-analyze the same item."""
+        if not item.scores:
+            return
+        payload = {"id": item.id, **{k: getattr(item, k) for k in ANALYSIS_FIELDS}}
+        _write_json(self._analysis_path(item.id), payload)
 
-    def reuse_analysis(self, item: Item, topics: dict[str, str]) -> bool:
-        """Attach the cached analysis of `item.id`; False when there is none or its topic left the config."""
+    def reuse_analysis(self, item: Item, valid_topics: dict[str, str]) -> bool:
+        """Fill `item` from its cached analysis if it exists and its topic is still in the config."""
         path = self._analysis_path(item.id)
         if not path.exists():
             return False
         cached = json.loads(path.read_text(encoding="utf-8"))
-        if cached.get("id") != item.id or cached.get("topic") not in topics:
+        if cached.get("topic") not in valid_topics or not cached.get("scores"):
             return False
-        for key in ANALYSIS_FIELDS:
-            setattr(item, key, cached.get(key))
+        for k in ANALYSIS_FIELDS:
+            setattr(item, k, cached[k])
         return True
 
-    # ------------------------------------------------------------ ISCA backlog
+    # ------------------------------------------------------------ ISCA volumes & backlog
 
-    def feed_backlog(self, week: str, n: int) -> list[Item]:
-        """Up to `n` backlogged items, highest triage promise first; each is offered in one week only.
+    def isca_is_new(self, volume: str, current_week: str) -> bool:
+        return (self.isca_volumes or {}).get(volume, current_week) == current_week
 
-        A same-week rerun gets the same items back: entries fed by `week` are offered again, and
-        entries `week` itself added are never fed back into it.
-        """
-        for e in self.backlog.values():
-            if e["fed"] == week:
-                e["fed"] = None
-        waiting = [e for e in self.backlog.values() if e["fed"] is None and e["added"] != week]
-        waiting.sort(key=lambda e: (-e["item"]["promise"], e["item"]["id"]))
-        for e in waiting[:n]:
-            e["fed"] = week
-        return [Item.from_json(e["item"]) for e in waiting[:n]]
+    def mark_isca_scanned(self, volume: str, week: str) -> None:
+        self.scanned_isca[volume] = week
 
     def add_backlog(self, items: list[Item], week: str) -> None:
-        """Set `week`'s additions to `items`, replacing what an earlier run of that week added."""
-        self.backlog = {k: e for k, e in self.backlog.items() if e["added"] != week}
+        """Record relevant ISCA papers that missed the shortlist (replacing any earlier run of `week`)."""
+        self.backlog = {k: v for k, v in self.backlog.items() if v["added"] != week}
         for item in items:
-            self.backlog.setdefault(item.id, {"item": item.to_json(), "added": week, "fed": None})
+            if item.id not in self.backlog:
+                self.backlog[item.id] = {"item": item.to_json(), "added": week, "fed": None}
+
+    def feed_backlog(self, week: str, limit: int) -> list[Item]:
+        """Pop up to `limit` waiting ISCA papers (highest promise first) to compete in `week`."""
+        # A rerun of `week` gets the same batch back; entries fed in earlier weeks are spent.
+        candidates = [e for e in self.backlog.values() if e["added"] != week and e["fed"] in (None, week)]
+        candidates.sort(key=lambda e: (-e["item"]["promise"], e["item"]["id"]))
+        picked = candidates[:limit]
+        for entry in picked:
+            entry["fed"] = week
+        return [Item.from_json(e["item"]) for e in picked]
+
+    # ------------------------------------------------------------ persistence
 
     def save(self, week: str | None = None) -> None:
-        """Persist seen/volumes/gaps; prune offered backlog entries only when `week` is given."""
-        volumes = {**(self.isca_volumes or {}), **self.scanned_isca}
-        payload = {
-            "seen": dict(sorted(self.seen.items())),
-            "isca_volumes": dict(sorted(volumes.items())),
-            "source_gaps": dict(sorted(self.source_gaps.items())),
-        }
-        _write_json(self.path, payload)
+        volumes = dict(self.isca_volumes or {})
         if week is not None:
-            backlog = {k: e for k, e in sorted(self.backlog.items()) if e["fed"] in (None, week)}
-            _write_json(self.backlog_path, backlog)
-        elif self.backlog or self.backlog_path.exists():
-            _write_json(self.backlog_path, dict(sorted(self.backlog.items())))
+            volumes = {v: w for v, w in volumes.items() if w != week}
+        volumes.update(self.scanned_isca)
+        payload: dict = {"seen": self.seen, "isca_volumes": volumes, "source_gaps": self.source_gaps}
+        _write_json(self.path, payload)
+        # Drop entries that were already fed in a previous week; keep waiting ones and this week's.
+        if week is not None:
+            self.backlog = {k: v for k, v in self.backlog.items() if v["fed"] in (None, week)}
+        if self.backlog or self.backlog_path.exists():
+            _write_json(self.backlog_path, self.backlog)

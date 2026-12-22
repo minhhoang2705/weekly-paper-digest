@@ -222,32 +222,32 @@ def analyze(llm: LLM, cfg: Config, client: httpx.Client, items: list[Item]) -> l
     system = _analysis_system(cfg)
 
     def run(item: Item) -> Item | None:
-        header = (
-            f"Kind: {item.kind}\nTopic: {item.topic}\nTitle: {item.title}\nURL: {item.url}\n"
-            f"Authors/owner: {', '.join(item.authors[:15]) or 'unknown'}\n"
-            f"Sources: {', '.join(item.sources)}\nSignals: {_signals(item)}\n"
-            f"Code: {item.code_url or 'none listed'}\n"
-        )
         try:
-            ft = fetch_fulltext(client, item)
-        except httpx.HTTPError as exc:
-            log.warning("full text fetch failed for %s: %s", item.id, exc)
-            ft = None
-        if ft is None:
-            item.fulltext_source = "abstract/mô tả (không lấy được full-text)"
-            contents = [header + "Only the abstract/description is available:\n" + item.abstract]
-        elif ft.pdf is not None and ft.text:
-            contents = [
-                pdf_part(ft.pdf),
-                header + "The attached PDF is the linked technical report. Additional project context (model card / README):\n" + ft.text,
-            ]
-        elif ft.pdf is not None:
-            contents = [pdf_part(ft.pdf), header + "The attached PDF is the full document."]
-        else:
-            contents = [header + "Full document:\n" + (ft.text or "")]
-        if ft is not None:
-            item.fulltext_source, item.fulltext = ft.label, True
-        try:
+            header = (
+                f"Kind: {item.kind}\nTopic: {item.topic}\nTitle: {item.title}\nURL: {item.url}\n"
+                f"Authors/owner: {', '.join(item.authors[:15]) or 'unknown'}\n"
+                f"Sources: {', '.join(item.sources)}\nSignals: {_signals(item)}\n"
+                f"Code: {item.code_url or 'none listed'}\n"
+            )
+            try:
+                ft = fetch_fulltext(client, item)
+            except Exception as exc:  # noqa: BLE001 - bad URLs/HTML must degrade to abstract, never crash pool.map
+                log.warning("full text fetch failed for %s: %s", item.id, exc)
+                ft = None
+            if ft is None:
+                item.fulltext_source = "abstract/mô tả (không lấy được full-text)"
+                contents = [header + "Only the abstract/description is available:\n" + item.abstract]
+            elif ft.pdf is not None and ft.text:
+                contents = [
+                    pdf_part(ft.pdf),
+                    header + "The attached PDF is the linked technical report. Additional project context (model card / README):\n" + ft.text,
+                ]
+            elif ft.pdf is not None:
+                contents = [pdf_part(ft.pdf), header + "The attached PDF is the full document."]
+            else:
+                contents = [header + "Full document:\n" + (ft.text or "")]
+            if ft is not None:
+                item.fulltext_source, item.fulltext = ft.label, True
             result = llm.structured(
                 cfg.models["analyze"],
                 system,
@@ -255,16 +255,16 @@ def analyze(llm: LLM, cfg: Config, client: httpx.Client, items: list[Item]) -> l
                 Analysis,
                 thinking_level=cfg.thinking_levels.get("analyze"),
             )
+            item.summary = result.summary.model_dump()
+            for c in CRITERIA:
+                crit: Criterion = getattr(result.scores, c)
+                item.scores[c] = max(1, min(5, crit.score))
+                item.reasons[c] = crit.reason
+            item.total = weighted_total(item.scores, cfg.weights)
+            return item
         except Exception as exc:  # noqa: BLE001 - one failed item must not sink the run
             log.warning("analysis failed for %s: %s", item.id, exc)
             return None
-        item.summary = result.summary.model_dump()
-        for c in CRITERIA:
-            crit: Criterion = getattr(result.scores, c)
-            item.scores[c] = max(1, min(5, crit.score))
-            item.reasons[c] = crit.reason
-        item.total = weighted_total(item.scores, cfg.weights)
-        return item
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         analyzed = [i for i in pool.map(run, items) if i is not None]

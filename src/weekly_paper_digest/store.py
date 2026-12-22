@@ -59,7 +59,7 @@ def item_from_row(row: dict) -> Item:
 
 
 def other_weeks_items(data_dir: Path, week: str) -> tuple[set[str], set[str]]:
-    """Ids and normalised titles of every item stored in a week other than `week`."""
+    """Ids and normalised titles (including merged identities) of every item stored in a week other than `week`."""
     ids: set[str] = set()
     titles: set[str] = set()
     for run in load_runs(data_dir):
@@ -67,8 +67,14 @@ def other_weeks_items(data_dir: Path, week: str) -> tuple[set[str], set[str]]:
             continue
         for row in run["items"]:
             ids.add(row["id"])
+            for mid in row.get("merged_ids") or ():
+                if mid:
+                    ids.add(mid)
             if key := title_key(row["title"]):
                 titles.add(key)
+            for mt in row.get("merged_titles") or ():
+                if mt:
+                    titles.add(mt)
     return ids, titles
 
 

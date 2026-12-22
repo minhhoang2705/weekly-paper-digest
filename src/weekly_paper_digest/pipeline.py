@@ -165,18 +165,26 @@ def run(
             client=client, cfg=cfg, since=since, now=now, week=week, state=state, until=until, backfill=backfill,
         )
         items, stats, warnings = crawl(ctx, week, only)
+        def _seen_in(item: Item, known_ids: set[str], known_titles: set[str]) -> bool:
+            item_ids = {item.id, *(mid for mid in item.merged_ids if mid)}
+            item_titles = ({title_key(item.title)} | {mt for mt in item.merged_titles if mt}) - {""}
+            return bool(item_ids & known_ids or item_titles & known_titles)
+
         if backfill:
             # Items another week already analysed (ranked or not) stay there: the site resolves each
             # item to its newest week, so a second copy here would shadow or be shadowed by it.
             other_ids, other_titles = other_weeks_items(root / "data", week)
-            fresh = [i for i in items if i.id not in other_ids and title_key(i.title) not in other_titles]
+            fresh = [i for i in items if not _seen_in(i, other_ids, other_titles)]
             stats["bỏ qua (đã có ở tuần khác)"] = len(items) - len(fresh)
             items = fresh
         if previous:
             # The week already analysed these: only genuinely new items are triaged and scored.
             have_ids = {row["id"] for row in previous["items"]}
             have_titles = {k for k in (title_key(row["title"]) for row in previous["items"]) if k}
-            items = [i for i in items if i.id not in have_ids and title_key(i.title) not in have_titles]
+            for row in previous["items"]:
+                have_ids.update(mid for mid in (row.get("merged_ids") or ()) if mid)
+                have_titles.update(mt for mt in (row.get("merged_titles") or ()) if mt)
+            items = [i for i in items if not _seen_in(i, have_ids, have_titles)]
             stats["chưa có trong tuần đã dựng"] = len(items)
         if llm is None:
             return RunResult(week, None, stats, warnings, items)
@@ -184,7 +192,7 @@ def run(
         fed: list[Item] = []
         if not backfill:
             isca = cfg.source("isca") or {}
-            crawled = {i.id for i in items}
+            crawled = {mid for i in items for mid in (i.id, *i.merged_ids) if mid}
             # Backlog items were triaged in an earlier week: drop those whose topic left the config.
             fed = [i for i in state.feed_backlog(week, isca.get("backlog_per_week", 0))
                    if i.topic in cfg.topics and not state.is_seen(i, week) and i.id not in crawled]

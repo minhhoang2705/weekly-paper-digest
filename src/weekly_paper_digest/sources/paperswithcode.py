@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 
 import httpx
 
-from ..http import get_with_retry
+from ..http import get_with_retry, parse_http_url
 from ..models import Item
 from . import PartialFailure, SourceContext
 
@@ -23,16 +23,13 @@ def _published(value: str | None) -> datetime | None:
 
 
 def _external_report_url(url_abs: str | None) -> str | None:
-    if not url_abs:
+    parsed = parse_http_url(url_abs)
+    if parsed is None:
         return None
-    clean = url_abs.strip()
-    parsed = urlparse(clean)
-    host = (parsed.hostname or "").lower()
-    if parsed.scheme not in ("http", "https") or not host:
+    host = (urlsplit(str(parsed)).hostname or "").lower()
+    if not host or host == "paperswithcode.co" or host.endswith(".paperswithcode.co"):
         return None
-    if host == "paperswithcode.co" or host.endswith(".paperswithcode.co"):
-        return None
-    return clean
+    return url_abs.strip()
 
 
 def _item(r: dict) -> Item:
@@ -40,12 +37,17 @@ def _item(r: dict) -> Item:
     arxiv_id = r.get("arxiv_id")
     published = _published(r.get("published"))
     repos = r.get("repositories") or []
-    official = next((x for x in repos if x.get("is_official")), repos[0] if repos else None)
+    official = next((x for x in repos if x.get("is_official")), None)
+    fallback_repo = official or (repos[0] if repos else None)
     signals: dict = {}
     if official:
-        signals["pwc_official_code" if official.get("is_official") else "pwc_code"] = True
+        signals["pwc_official_code"] = True
         if official.get("num_stars") is not None:
             signals["github_stars"] = int(official["num_stars"])
+    elif fallback_repo:
+        signals["pwc_code"] = True
+        if fallback_repo.get("num_stars") is not None:
+            signals["github_stars"] = int(fallback_repo["num_stars"])
     hf = r.get("hf_artifact_summary") or {}
     artifacts = sum(int(hf.get(k) or 0) for k in ("model_count", "dataset_count", "space_count"))
     if artifacts:

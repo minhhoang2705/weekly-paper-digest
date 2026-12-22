@@ -95,6 +95,13 @@ def fetch_papers(ctx: SourceContext) -> list[Item]:
     return items
 
 
+def _safe_report_link(card: str | None, *, own_url: str, own_title: str) -> str | None:
+    try:
+        return extract_report_link(card, own_url=own_url, own_title=own_title)
+    except (ValueError, httpx.InvalidURL):
+        return None
+
+
 def _model_item(m: dict, created: datetime, card: str | None, ctx: SourceContext, tag: str | None) -> Item:
     model_id = m["id"]
     url = f"https://huggingface.co/{model_id}"
@@ -116,7 +123,7 @@ def _model_item(m: dict, created: datetime, card: str | None, ctx: SourceContext
         found=ctx.now,
         authors=[model_id.split("/")[0]],
         code_url=own_repo_link(model_id, card),
-        report_url=extract_report_link(card, own_url=url),
+        report_url=_safe_report_link(card, own_url=url, own_title=model_id),
         # The model card is the only description: triage/scoring would otherwise see just the id.
         abstract=excerpt(card) if card else fallback,
         signals=signals,
@@ -151,7 +158,7 @@ def fetch_models(ctx: SourceContext) -> list[Item]:
                 card = hf_model_card(ctx.client, m["id"])
                 items[m["id"]] = _model_item(m, created, card, ctx, tag)
             succeeded += 1
-        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError, AttributeError) as exc:
             first_exc = first_exc or exc
             failures.append(f"{type(exc).__name__} tại tag {tag}")
 
@@ -181,7 +188,7 @@ def fetch_models(ctx: SourceContext) -> list[Item]:
                     continue
                 items[m["id"]] = _model_item(m, created, card, ctx, m_tag)
             succeeded += 1
-        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError, AttributeError) as exc:
             first_exc = first_exc or exc
             failures.append(f"{type(exc).__name__} tại org {org}")
 
