@@ -20,8 +20,9 @@ MAX_TEXT_CHARS = 250_000
 _MD = MarkdownIt("commonmark").enable("table")
 
 _ARXIV_PATH_RE = re.compile(r"^/(?:abs|pdf|html)/(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?/?$", re.I)
+_HF_PAPER_PATH_RE = re.compile(r"^/papers/(\d{4}\.\d{4,5})(?:v\d+)?/?$", re.I)
 _BARE_ARXIV_RE = re.compile(
-    r"https?://(?:www\.)?arxiv\.org/(?:abs|pdf|html)/(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?",
+    r"https?://(?:www\.)?(?:arxiv\.org/(?:abs|pdf|html)|(?:huggingface\.co|hf\.co)/papers)/(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?",
     re.I,
 )
 _GITHUB_REPO_RE = re.compile(r"^/([\w.-]+)/([\w.-]+)(?:/|$)")
@@ -43,13 +44,13 @@ _EXCLUDED_HOSTS = frozenset({
 })
 _EXCLUDED_SECTION_RE = re.compile(
     r"\b(?:acknowledg\w*|references?|citations?|related\s+works?|baselines?|credits?|"
-    r"special\s+thanks|thanks|licenses?|benchmarks?|comparisons?|evaluations?)\b",
+    r"special\s+thanks|thanks|licenses?)\b",
     re.I,
 )
 _DERIVATIVE_RE = re.compile(
     r"\b(?:built\s+(?:on|upon)|based\s+on|adapted\s+from|inspired\s+by|forked\s+from|"
     r"borrowed\s+from|follows?\s+(?:the\s+)?(?:design|architecture|method|approach|setup)\s+of|"
-    r"following\b|uses?\b|using\b|trained\s+(?:on|with)|evaluated\s+(?:on|with)|"
+    r"fine[\s-]?tun\w*\s+(?:of|from|on)|trained\s+(?:on|with)|evaluated\s+(?:on|with)|"
     r"compared\s+(?:to|with)|credit\s+to|thanks\s+to)\b",
     re.I,
 )
@@ -99,16 +100,19 @@ class FullText:
 
 
 def normalize_arxiv_url(url: str | None) -> str | None:
-    """Return canonical https://arxiv.org/abs/<id> for arXiv paper URLs, else None."""
+    """Return canonical https://arxiv.org/abs/<id> for arXiv or HF Papers URLs, else None."""
     valid = parse_http_url(url)
     if not valid:
         return None
     u = urlsplit(valid)
     host = (u.hostname or "").lower().removeprefix("www.")
-    if host != "arxiv.org":
-        return None
-    m = _ARXIV_PATH_RE.match(u.path)
-    return f"https://arxiv.org/abs/{m.group(1)}" if m else None
+    if host == "arxiv.org":
+        m = _ARXIV_PATH_RE.match(u.path)
+        return f"https://arxiv.org/abs/{m.group(1)}" if m else None
+    if host in ("huggingface.co", "hf.co"):
+        m = _HF_PAPER_PATH_RE.match(u.path)
+        return f"https://arxiv.org/abs/{m.group(1)}" if m else None
+    return None
 
 
 def _strip_frontmatter(markdown: str) -> str:
@@ -331,8 +335,8 @@ def extract_report_link(
         href = parse_http_url(href_raw)
         if not href or _is_excluded_url(href, own_norm):
             return
-        sent_pre, sentence = _sentence_around(prefix, label, suffix)
-        if _DERIVATIVE_RE.search(sentence):
+        sent_pre, _ = _sentence_around(prefix, label, suffix)
+        if _DERIVATIVE_RE.search(sent_pre):
             return
 
         arxiv_abs = normalize_arxiv_url(href)
@@ -399,8 +403,12 @@ def extract_report_link(
 
     def handle_heading(level: int, text: str) -> None:
         nonlocal seen_section_heading, excluded_section, excluded_level
-        if level >= 2:
-            seen_section_heading = True
+        if level <= 1:
+            if excluded_section:
+                excluded_section = False
+                excluded_level = 0
+            return
+        seen_section_heading = True
         ch = _clean_heading(text)
         if _EXCLUDED_SECTION_RE.search(ch):
             excluded_section = True
@@ -432,13 +440,62 @@ def extract_report_link(
                 _, href_raw, label, prefix, is_badge = ev
                 consider_link(href_raw, label, prefix, "", is_badge)
 
+    def _parse_single_tag(raw_tag: str) -> tuple[str, dict[str, str], bool]:
+        """Parse one HTML tag snippet into (tag_name, attrs, is_endtag)."""
+        found: list[tuple[str, dict[str, str], bool]] = []
+
+        class _OneTag(HTMLParser):
+            def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+                found.append((tag.lower(), {k.lower(): (v or "") for k, v in attrs}, False))
+
+            def handle_endtag(self, tag: str) -> None:
+                found.append((tag.lower(), {}, True))
+
+        p = _OneTag(convert_charrefs=True)
+        p.feed(raw_tag)
+        p.close()
+        return found[0] if found else ("", {}, False)
+
     def scan_inline(inline_tok) -> None:
         children = inline_tok.children or []
         plain_so_far: list[str] = []
+        html_a_href: str | None = None
+        html_a_prefix = ""
+        html_a_labels: list[str] = []
+        html_a_badge = False
         idx = 0
         n = len(children)
         while idx < n:
             ch = children[idx]
+            if html_a_href is not None:
+                if ch.type in ("text", "code_inline"):
+                    html_a_labels.append(ch.content)
+                elif ch.type == "image":
+                    alt = ch.content or ""
+                    if not alt and ch.children:
+                        alt = "".join(c.content for c in ch.children if c.type in ("text", "code_inline"))
+                    if alt:
+                        html_a_labels.append(alt)
+                    src = dict(ch.attrs or []).get("src", "").lower()
+                    if "shields.io" in src and any(w in src for w in ("arxiv", "paper", "report", "tech")):
+                        html_a_badge = True
+                elif ch.type == "html_inline":
+                    tag_name, attrs, is_end = _parse_single_tag(ch.content)
+                    if tag_name == "a" and is_end:
+                        label = " ".join(html_a_labels).strip()
+                        consider_link(html_a_href, label, html_a_prefix, "", html_a_badge)
+                        plain_so_far.append(label)
+                        html_a_href = None
+                        html_a_labels = []
+                        html_a_badge = False
+                    elif tag_name == "img" and not is_end:
+                        if alt := attrs.get("alt", "").strip():
+                            html_a_labels.append(alt)
+                        src = attrs.get("src", "").lower()
+                        if "shields.io" in src and any(w in src for w in ("arxiv", "paper", "report", "tech")):
+                            html_a_badge = True
+                idx += 1
+                continue
             if ch.type == "link_open":
                 href_raw = dict(ch.attrs or []).get("href", "").strip()
                 prefix = "".join(plain_so_far)
@@ -460,7 +517,7 @@ def extract_report_link(
                             is_badge = True
                     idx += 1
                 label = " ".join(label_parts).strip()
-                # Gather trailing text in the same inline block for sentence-level derivative checks
+                # Gather trailing text in the same inline block for context
                 suffix_parts: list[str] = []
                 for j in range(idx + 1, min(n, idx + 10)):
                     t2 = children[j]
@@ -473,19 +530,20 @@ def extract_report_link(
                 plain_so_far.append(label)
             elif ch.type == "text":
                 txt = ch.content
-                # Scan bare arXiv URLs in top intro block only
+                txt_l = txt.lower()
+                # Scan bare arXiv / HF Papers URLs in top intro block only
                 if (
                     not seen_section_heading
                     and not excluded_section
                     and not cell_has_foreign_name()
                     and not (table_depth > 0 and table_body_rows > 1)
-                    and "arxiv.org/" in txt.lower()
+                    and ("arxiv.org/" in txt_l or "huggingface.co/papers/" in txt_l or "hf.co/papers/" in txt_l)
                 ):
                     pre_base = "".join(plain_so_far)
                     for m in _BARE_ARXIV_RE.finditer(txt):
                         aid = m.group(1)
-                        sent_pre, sentence = _sentence_around(pre_base + txt[: m.start()], m.group(0), txt[m.end() :])
-                        if not _DERIVATIVE_RE.search(sentence):
+                        sent_pre, _ = _sentence_around(pre_base + txt[: m.start()], m.group(0), txt[m.end() :])
+                        if not _DERIVATIVE_RE.search(sent_pre):
                             bare_intro_ids.add(aid)
                             p2_ids[aid] = f"https://arxiv.org/abs/{aid}"
                 plain_so_far.append(txt)
@@ -498,7 +556,15 @@ def extract_report_link(
             elif ch.type in ("softbreak", "hardbreak"):
                 plain_so_far.append("\n")
             elif ch.type == "html_inline":
-                scan_html(ch.content)
+                tag_name, attrs, is_end = _parse_single_tag(ch.content)
+                if tag_name == "a" and not is_end and "</a>" not in ch.content.lower():
+                    if href_attr := attrs.get("href", "").strip():
+                        html_a_href = href_attr
+                        html_a_prefix = "".join(plain_so_far)
+                        html_a_labels = []
+                        html_a_badge = False
+                else:
+                    scan_html(ch.content)
             idx += 1
 
     i = 0
@@ -624,7 +690,7 @@ def excerpt(markdown: str, limit: int = 2000) -> str:
     body = re.sub(r"\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)", " ", body)       # linked badges
     body = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", body)                    # images
     body = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", body)                 # links -> text
-    body = re.sub(r"^\s*\|?[\s:|-]+\|[\s:|-]*$", " ", body, flags=re.M)  # table separator rows
+    body = re.sub(r"^[ \t]*\|?[ \t:|-]+\|[ \t:|-]*$", " ", body, flags=re.M)  # table separator rows
     body = re.sub(r"^\s{0,3}#{1,6}\s+(.*)$", r"\1.", body, flags=re.M)   # headings -> sentences
     body = re.sub(r"(\*\*|__|`)", "", body)                              # emphasis / inline code marks
     body = html.unescape(re.sub(r"<[^>]+>", " ", body))
@@ -649,7 +715,12 @@ def fetch_fulltext(client: httpx.Client, item: Item) -> FullText | None:
             and (text := _html_text(client, item.url))
         ):
             return FullText("HTML", text=text)
-        if item.code_url and not item.signals.get("pwc_code"):
+        unofficial_pwc = bool(
+            item.signals.get("pwc_code")
+            and not item.signals.get("pwc_official_code")
+            and "HF Daily Papers" not in item.sources
+        )
+        if item.code_url and not unofficial_pwc:
             if slug := _github_repo_slug(item.code_url):
                 if readme := github_readme(client, slug):
                     return FullText("GitHub README", text=readme[:MAX_TEXT_CHARS])
@@ -660,17 +731,37 @@ def fetch_fulltext(client: httpx.Client, item: Item) -> FullText | None:
     if item.kind == "repo":
         repo_slug = item.id.split(":", 1)[1].split("@", 1)[0]
         readme = github_readme(client, repo_slug)
+        release_text = ""
+        if item.id.startswith("gh-release:") or item.signals.get("release_tag"):
+            raw_abs = (item.abstract or "").strip()
+            if raw_abs:
+                if item.id.startswith("gh-release:") and "\n\nREADME: " in raw_abs:
+                    release_text = raw_abs.split("\n\nREADME: ", 1)[0].strip()
+                else:
+                    release_text = raw_abs
+        if release_text and readme:
+            base_md = f"# Release Notes ({item.title})\n\n{release_text}\n\n---\n\n# Repository README\n\n{readme}"
+            base_label = "release + README"
+        elif release_text:
+            base_md = f"# Release Notes ({item.title})\n\n{release_text}"
+            base_label = "release notes"
+        elif readme:
+            base_md = readme
+            base_label = "README"
+        else:
+            base_md = None
+            base_label = ""
         rep = _fetch_report(client, item.report_url) if item.report_url else None
         if rep and rep.pdf is not None:
-            if readme:
-                return FullText("README + PDF", pdf=rep.pdf, text=readme[:MAX_TEXT_CHARS])
+            if base_md:
+                return FullText(f"{base_label} + PDF", pdf=rep.pdf, text=base_md[:MAX_TEXT_CHARS])
             return FullText("report PDF", pdf=rep.pdf)
         if rep and rep.text:
-            if readme:
-                combined = f"{readme}\n\n---\n\nTechnical Report:\n{rep.text}"[:MAX_TEXT_CHARS]
-                return FullText("README + report", text=combined)
+            if base_md:
+                combined = f"{base_md}\n\n---\n\nTechnical Report:\n{rep.text}"[:MAX_TEXT_CHARS]
+                return FullText(f"{base_label} + report", text=combined)
             return FullText("report HTML", text=rep.text[:MAX_TEXT_CHARS])
-        return FullText("README", text=readme[:MAX_TEXT_CHARS]) if readme else None
+        return FullText(base_label, text=base_md[:MAX_TEXT_CHARS]) if base_md else None
     if item.kind == "model":
         card = hf_model_card(client, item.id.removeprefix("hf-model:"))
         rep = _fetch_report(client, item.report_url) if item.report_url else None

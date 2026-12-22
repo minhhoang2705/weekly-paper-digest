@@ -747,3 +747,245 @@ def test_render_and_site_display_report_and_multiple_model_links(tmp_path: Path)
     cmp_data = json.loads((out / "assets" / "compare-index.json").read_text(encoding="utf-8"))
     assert cmp_data[0]["model_url"] == "https://huggingface.co/org/Multi-32B"
     assert cmp_data[0]["extra_model_urls"] == ["https://huggingface.co/org/Multi-7B"]
+
+
+# ------------------------------------------------------------------ Round-1 Review Regressions (B1, S1-S4, Nits)
+
+
+def test_b1_idna_unicode_hosts_and_underscores_and_dedupe_safety():
+    for bad in (
+        "https://💩.la/",
+        "https://☃.net/x",
+        "http://xn--a.com/x",
+        "https://ａbc.com",
+    ):
+        assert parse_http_url(bad) is None, bad
+        assert extract_report_link(f"[Technical Report]({bad})") is None, bad
+
+    assert parse_http_url("https://my_org.github.io/project/") == "https://my_org.github.io/project/"
+    assert (
+        extract_report_link("[Project Page](https://my_org.github.io/project/)")
+        == "https://my_org.github.io/project/"
+    )
+
+    p = _item("arxiv:2612.12345", title="Speech Paper")
+    m = _item(
+        "hf-model:org/BadUrl",
+        kind="model",
+        title="org/BadUrl",
+        url="https://huggingface.co/org/BadUrl",
+        report_url="https://xn--a.com/x.pdf",
+    )
+    out = dedupe([p, m])
+    assert len(out) == 2
+
+
+def test_b1_hf_per_item_isolation_in_watched_org_and_trending(tmp_path: Path):
+    cfg = load_config(Path("config.yaml"))
+    cfg.sources["hf_models"] = {
+        "enabled": True,
+        "pipeline_tags": ["text-to-speech"],
+        "per_tag": 5,
+        "min_likes": 10,
+        "created_within_days": 30,
+        "watched_orgs": ["MixedLab"],
+        "watched_per_org": 10,
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/models":
+            if request.url.params.get("author") == "MixedLab":
+                return httpx.Response(200, json=[
+                    {"createdAt": "2026-12-19T00:00:00Z"},  # malformed: missing "id"
+                    {"id": "MixedLab/GoodTTS", "createdAt": "2026-12-18T00:00:00Z", "likes": 5, "pipeline_tag": "text-to-speech"},
+                ])
+            return httpx.Response(200, json=[
+                {"createdAt": "2026-12-19T00:00:00Z", "likes": 50},  # malformed: missing "id"
+                {"id": "TrendLab/TrendTTS", "createdAt": "2026-12-18T00:00:00Z", "likes": 50, "pipeline_tag": "text-to-speech"},
+            ])
+        if request.url.path.endswith("/README.md"):
+            return httpx.Response(200, text="Neural TTS model.")
+        return httpx.Response(404)
+
+    with pytest.raises(PartialFailure) as caught:
+        hf.fetch_models(_ctx(tmp_path, handler, cfg=cfg))
+    assert {i.id for i in caught.value.items} == {"hf-model:TrendLab/TrendTTS", "hf-model:MixedLab/GoodTTS"}
+
+
+def test_s1_folded_release_merged_ids_prevent_week2_reemission(tmp_path: Path):
+    cfg = load_config(Path("config.yaml"))
+    cfg.sources["github"] = {
+        "enabled": True,
+        "topics": [],
+        "min_stars": 50,
+        "created_within_days": 30,
+        "watched_orgs": ["LabS1"],
+        "watched_per_org": 15,
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/users/LabS1/repos":
+            return httpx.Response(200, json=[{
+                "full_name": "LabS1/NewTTS",
+                "html_url": "https://github.com/LabS1/NewTTS",
+                "owner": {"login": "LabS1"},
+                "created_at": "2026-12-16T00:00:00Z",
+                "pushed_at": "2026-12-19T00:00:00Z",
+                "stargazers_count": 30,
+                "forks_count": 2,
+                "topics": ["tts"],
+                "description": "Streaming TTS",
+            }])
+        if request.url.path == "/repos/LabS1/NewTTS/readme":
+            return httpx.Response(200, text="# NewTTS\nNeural TTS.")
+        if request.url.path == "/repos/LabS1/NewTTS/releases":
+            return httpx.Response(200, json=[{
+                "tag_name": "v1.0",
+                "name": "v1.0",
+                "html_url": "https://github.com/LabS1/NewTTS/releases/tag/v1.0",
+                "published_at": "2026-12-18T00:00:00Z",
+                "draft": False,
+                "body": "Initial TTS weights.",
+            }])
+        return httpx.Response(404)
+
+    st = State(path=tmp_path / "seen.json")
+    week1_items = github.fetch(_ctx(tmp_path, handler, cfg=cfg, state=st, week="2026-W51"))
+    assert len(week1_items) == 1
+    assert week1_items[0].id == "gh:labs1/newtts"
+    assert "gh-release:labs1/newtts@v1.0" in week1_items[0].merged_ids
+
+    st.mark_published(week1_items, "2026-W51")
+    # Week 2: gh:labs1/newtts is already seen -> github.fetch emits gh-release:labs1/newtts@v1.0,
+    # which is_seen catches immediately thanks to merged_ids!
+    week2_raw = github.fetch(_ctx(tmp_path, handler, cfg=cfg, state=st, week="2026-W52"))
+    assert [i.id for i in week2_raw] == ["gh-release:labs1/newtts@v1.0"]
+    assert st.is_seen(week2_raw[0], "2026-W52")
+    assert not st.is_seen(_item("gh-release:labs1/newtts@v2.0", kind="repo", title="LabS1/NewTTS v2.0"), "2026-W52")
+
+
+def test_s2_gh_release_analysis_receives_release_notes_and_readme():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/repos/org/voice/readme":
+            return httpx.Response(200, text="# Old Repo README\nOriginal v1 architecture.")
+        return httpx.Response(404)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    rel = _item(
+        "gh-release:org/voice@v2.0",
+        kind="repo",
+        title="org/voice v2.0",
+        url="https://github.com/org/voice/releases/tag/v2.0",
+        code_url="https://github.com/org/voice",
+        abstract="Speech repo\n\nRelease v2.0: UNIQUE_RELEASE_NOTE_TOKEN_V2 new streaming decoder.\n\nREADME: Old Repo README",
+        signals={"release_tag": "v2.0"},
+    )
+    ft = fetch_fulltext(client, rel)
+    assert ft is not None
+    assert ft.label == "release + README"
+    assert ft.text and "UNIQUE_RELEASE_NOTE_TOKEN_V2" in ft.text and "Original v1 architecture." in ft.text
+
+    captured: list[list] = []
+
+    class FakeLLM:
+        def structured(self, model, system, contents, schema, *, thinking_level=None):
+            captured.append(contents)
+            crit = stages.Criterion(score=4, reason="solid")
+            return stages.Analysis(
+                summary=stages.Summary(
+                    tldr="t", problem="p", method="m", setup="s",
+                    results=["r1"], limitations="l", takeaways="tk",
+                    strengths=["st"], weaknesses=["w"], context="c",
+                ),
+                scores=stages.ScoreCard(novelty=crit, credibility=crit, technical=crit, impact=crit, evidence=crit),
+            )
+
+    cfg = load_config(Path("config.yaml"))
+    analyzed = stages.analyze(FakeLLM(), cfg, client, [rel])
+    assert len(analyzed) == 1
+    assert any(isinstance(c, str) and "UNIQUE_RELEASE_NOTE_TOKEN_V2" in c for c in captured[0])
+
+
+def test_s3_and_s4_hf_papers_headings_derivative_and_inline_html_anchors():
+    # S3: HF Papers links normalize to arXiv
+    assert (
+        extract_report_link("[**Technical Report**](https://huggingface.co/papers/2603.08823)", own_title="fishaudio/s2-pro")
+        == "https://arxiv.org/abs/2603.08823"
+    )
+    assert (
+        extract_report_link("[Technical Report](https://hf.co/papers/2603.08823)", own_title="fishaudio/s2-pro")
+        == "https://arxiv.org/abs/2603.08823"
+    )
+
+    # S4.1: H1 and Benchmark/Evaluation prose sections are NOT excluded
+    assert (
+        extract_report_link("# Speech Benchmark\n\nRead our [Technical Report](https://arxiv.org/abs/2603.08823).")
+        == "https://arxiv.org/abs/2603.08823"
+    )
+    assert (
+        extract_report_link("# Demo\n\n## Evaluation\n\nDetails in our [Technical Report](https://arxiv.org/abs/2603.08823).")
+        == "https://arxiv.org/abs/2603.08823"
+    )
+    # Comparison tables inside ## Evaluation are STILL rejected
+    assert (
+        extract_report_link("# Demo\n\n## Evaluation\n\n| Model | Link |\n|---|---|\n| F5-TTS | [paper](https://arxiv.org/abs/2410.06885) |")
+        is None
+    )
+
+    # S4.2: Tightened derivative guard (allows "using" & title words, rejects "fine-tune of ...")
+    assert (
+        extract_report_link("To get started using X read the [Technical Report](https://arxiv.org/abs/2603.08823).")
+        == "https://arxiv.org/abs/2603.08823"
+    )
+    assert (
+        extract_report_link("[Zero-shot TTS Using Flow Matching](https://arxiv.org/abs/2603.08823)")
+        == "https://arxiv.org/abs/2603.08823"
+    )
+    assert (
+        extract_report_link("This is a fine-tune of F5-TTS ([paper](https://arxiv.org/abs/2410.06885)).")
+        is None
+    )
+
+    # S4.3: Inline HTML <a href="...">Technical Report</a> paired across inline.children
+    assert (
+        extract_report_link('Check out <a href="https://arxiv.org/abs/2603.08823">Technical Report</a> for details.')
+        == "https://arxiv.org/abs/2603.08823"
+    )
+
+
+def test_nits_excerpt_blank_lines_fast_and_official_pwc_code_merge():
+    from weekly_paper_digest.fulltext import excerpt
+
+    t0 = time.perf_counter()
+    assert excerpt("\n" * 8000) == ""
+    elapsed = time.perf_counter() - t0
+    assert elapsed < 0.05, f"excerpt on 8000 blank lines took {elapsed:.3f}s"
+
+    # Nit 2: official HF Daily Papers code_url merged with unofficial PwC code keeps official repo and clears pwc_code
+    hf_p = _item(
+        "arxiv:2612.44444",
+        title="Official Speech Model",
+        sources=["HF Daily Papers"],
+        code_url="https://github.com/org/official-speech",
+        published=NOW,
+    )
+    pwc_p = _item(
+        "arxiv:2612.44444",
+        title="Official Speech Model",
+        sources=["Papers with Code"],
+        code_url="https://github.com/someone/unofficial",
+        signals={"pwc_code": True},
+        published=NOW,
+    )
+    repo = _item(
+        "gh:org/official-speech",
+        kind="repo",
+        title="org/official-speech",
+        url="https://github.com/org/official-speech",
+        code_url="https://github.com/org/official-speech",
+        published=NOW,
+    )
+    [merged] = dedupe([pwc_p, hf_p, repo])
+    assert merged.code_url == "https://github.com/org/official-speech"
+    assert not merged.signals.get("pwc_code")
+    assert "gh:org/official-speech" in merged.merged_ids

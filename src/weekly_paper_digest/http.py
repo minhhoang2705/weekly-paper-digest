@@ -96,11 +96,11 @@ def get_with_retry(
 _BLOCKED_HOST_SUFFIXES = (".localhost", ".local", ".internal", ".nip.io", ".sslip.io", ".xip.io")
 _CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
 _REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
-_DNS_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", re.I)
+_DNS_LABEL_RE = re.compile(r"^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$", re.I)
 
 
 def parse_http_url(raw: str | None) -> str | None:
-    """Validate an http(s) URL safely; returns None on malformed input instead of raising."""
+    """Validate an http(s) URL safely; returns None on malformed/IDNA-invalid input instead of raising."""
     if not raw or not isinstance(raw, str):
         return None
     s = raw.strip()
@@ -110,11 +110,15 @@ def parse_http_url(raw: str | None) -> str | None:
         parsed = urlsplit(s)
         _ = parsed.port
         hx = httpx.URL(s)
-    except (ValueError, httpx.InvalidURL):
+        hx_host = hx.host
+        _ = hx.port
+        scheme = parsed.scheme.lower()
+        parsed_host = parsed.hostname
+    except Exception:  # noqa: BLE001 - IDNA/Unicode/port/URL errors must never escape
         return None
-    if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname or not hx.host:
+    if scheme not in ("http", "https") or not parsed_host or not hx_host:
         return None
-    host = parsed.hostname.rstrip(".")
+    host = parsed_host.rstrip(".")
     if not host:
         return None
     try:

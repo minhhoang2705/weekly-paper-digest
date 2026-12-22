@@ -121,32 +121,35 @@ def fetch_models(ctx: SourceContext) -> list[Item]:
         resp.raise_for_status()
         succeeded = True
         for m in resp.json():
-            created = _dt(m.get("createdAt"))
-            likes = int(m.get("likes") or 0)
-            if created is None or created < created_after or likes < src["min_likes"] or m["id"] in items:
-                continue
-            url = f"https://huggingface.co/{m['id']}"
-            card = _safe_card(m["id"])
-            items[m["id"]] = Item(
-                id=f"hf-model:{m['id']}",
-                kind="model",
-                title=m["id"],
-                url=url,
-                sources=["HF Models"],
-                published=created,
-                found=ctx.now,
-                authors=[m["id"].split("/")[0]],
-                code_url=own_repo_link(m["id"], card),
-                report_url=extract_report_link(card, own_url=url, own_title=m["id"]),
-                # The model card is the only description: triage/scoring would otherwise see just the id.
-                abstract=excerpt(card) if card else f"Hugging Face model, pipeline: {tag} (no model card).",
-                signals={
-                    "hf_likes": likes,
-                    "hf_downloads": int(m.get("downloads") or 0),
-                    "hf_trending": int(m.get("trendingScore") or 0),
-                    "pipeline_tag": tag,
-                },
-            )
+            try:
+                created = _dt(m.get("createdAt"))
+                likes = int(m.get("likes") or 0)
+                if created is None or created < created_after or likes < src["min_likes"] or m["id"] in items:
+                    continue
+                url = f"https://huggingface.co/{m['id']}"
+                card = _safe_card(m["id"])
+                items[m["id"]] = Item(
+                    id=f"hf-model:{m['id']}",
+                    kind="model",
+                    title=m["id"],
+                    url=url,
+                    sources=["HF Models"],
+                    published=created,
+                    found=ctx.now,
+                    authors=[m["id"].split("/")[0]],
+                    code_url=own_repo_link(m["id"], card),
+                    report_url=extract_report_link(card, own_url=url, own_title=m["id"]),
+                    # The model card is the only description: triage/scoring would otherwise see just the id.
+                    abstract=excerpt(card) if card else f"Hugging Face model, pipeline: {tag} (no model card).",
+                    signals={
+                        "hf_likes": likes,
+                        "hf_downloads": int(m.get("downloads") or 0),
+                        "hf_trending": int(m.get("trendingScore") or 0),
+                        "pipeline_tag": tag,
+                    },
+                )
+            except Exception as exc:  # noqa: BLE001 - isolate bad model row/card
+                failures.append(f"tag {tag}: {type(exc).__name__}")
 
     watched_orgs = src.get("watched_orgs") or []
     watched_per_org = int(src.get("watched_per_org") or 20)
@@ -157,8 +160,15 @@ def fetch_models(ctx: SourceContext) -> list[Item]:
             })
             resp.raise_for_status()
             models = resp.json()
+            if not isinstance(models, list):
+                raise TypeError("expected list of models")
             succeeded = True
-            for m in models:
+        except Exception as exc:  # noqa: BLE001 - isolate per-org failure
+            failures.append(f"org {org}: {type(exc).__name__}")
+            continue
+
+        for m in models:
+            try:
                 created = _dt(m.get("createdAt"))
                 if created is None:
                     continue
@@ -196,8 +206,8 @@ def fetch_models(ctx: SourceContext) -> list[Item]:
                     abstract=card_excerpt or f"Hugging Face model from {org}, pipeline: {tag or 'unspecified'} (no model card).",
                     signals=signals,
                 )
-        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
-            failures.append(f"org {org}: {type(exc).__name__}")
+            except Exception as exc:  # noqa: BLE001 - isolate single model error inside org
+                failures.append(f"org {org}: {type(exc).__name__}")
 
     if failures:
         if items or succeeded:

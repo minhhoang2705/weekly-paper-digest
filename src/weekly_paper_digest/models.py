@@ -70,6 +70,22 @@ class Item:
         """Absorb metadata from a duplicate of the same work."""
         self_likes = int(self.signals.get("hf_likes") or 0)
         other_likes = int(other.signals.get("hf_likes") or 0)
+        self_official_code = bool(
+            self.code_url
+            and (
+                not self.signals.get("pwc_code")
+                or self.signals.get("pwc_official_code")
+                or "HF Daily Papers" in self.sources
+            )
+        )
+        other_official_code = bool(
+            other.code_url
+            and (
+                not other.signals.get("pwc_code")
+                or other.signals.get("pwc_official_code")
+                or "HF Daily Papers" in other.sources
+            )
+        )
         for s in other.sources:
             if s not in self.sources:
                 self.sources.append(s)
@@ -85,11 +101,16 @@ class Item:
                     self.signals[k] = max(old, v)
             else:
                 self.signals[k] = v
+        if self_official_code or other_official_code or self.signals.get("pwc_official_code"):
+            self.signals.pop("pwc_code", None)
         if len(other.abstract) > len(self.abstract):
             self.abstract = other.abstract
         self.authors = self.authors or other.authors
         self.pdf_url = self.pdf_url or other.pdf_url
-        self.code_url = self.code_url or other.code_url or (other.url if other.kind == "repo" else None)
+        if other_official_code and not self_official_code:
+            self.code_url = other.code_url
+        else:
+            self.code_url = self.code_url or other.code_url or (other.url if other.kind == "repo" else None)
         self.report_url = self.report_url or other.report_url
 
         for mid in (other.id, *other.merged_ids):

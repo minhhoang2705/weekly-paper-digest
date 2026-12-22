@@ -172,6 +172,7 @@ def fetch(ctx: SourceContext) -> list[Item]:
                         "watched_org": org,
                     }
                     # Fold any in-window non-draft releases into the new repo item (no duplicate gh-release).
+                    folded_release_ids: list[str] = []
                     in_win, hit_limit = _in_window_releases(ctx, full_name)
                     if hit_limit:
                         rate_limited = True
@@ -180,6 +181,10 @@ def fetch(ctx: SourceContext) -> list[Item]:
                         rel_notes: list[str] = []
                         for rel in in_win:
                             tag = (rel.get("tag_name") or "").strip()
+                            if tag:
+                                rel_id = f"gh-release:{full_name.lower()}@{tag}"
+                                if rel_id not in folded_release_ids:
+                                    folded_release_ids.append(rel_id)
                             body = rel.get("body") or ""
                             if not report_url:
                                 report_url = extract_report_link(body, own_url=html_url, own_title=full_name)
@@ -202,6 +207,7 @@ def fetch(ctx: SourceContext) -> list[Item]:
                         abstract=abstract,
                         code_url=html_url,
                         report_url=report_url,
+                        merged_ids=folded_release_ids,
                         signals=signals,
                     )
                 elif pushed_at is not None and pushed_at >= ctx.since:
