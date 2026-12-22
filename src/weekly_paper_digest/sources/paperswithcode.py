@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 import httpx
 
-from ..http import get_with_retry
+from ..http import get_with_retry, parse_http_url
 from ..models import Item
 from . import PartialFailure, SourceContext
 
@@ -39,6 +40,11 @@ def _item(r: dict) -> Item:
     tasks = [t["name"] for t in r.get("tasks") or []]
     if tasks:
         signals["pwc_tasks"] = ", ".join(tasks)
+    report_url = None
+    if not arxiv_id and (valid_abs := parse_http_url(r.get("url_abs"))):
+        host = (urlsplit(valid_abs).hostname or "").lower().removeprefix("www.")
+        if host not in ("paperswithcode.com", "paperswithcode.co"):
+            report_url = valid_abs
     return Item(
         id=f"arxiv:{arxiv_id}" if arxiv_id else f"pwc:{r['id']}",
         kind="paper",
@@ -51,6 +57,7 @@ def _item(r: dict) -> Item:
         abstract=" ".join((r.get("abstract") or "").split()),
         pdf_url=r.get("url_pdf"),
         code_url=official["url"] if official else None,
+        report_url=report_url,
         signals=signals,
     )
 

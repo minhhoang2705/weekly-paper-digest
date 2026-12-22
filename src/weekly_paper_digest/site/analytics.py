@@ -76,7 +76,12 @@ def fold_ascii(text: str) -> str:
 
 
 def has_code_or_weights(item: dict[str, Any]) -> bool:
-    return bool(item.get("code_url") or item.get("kind") in ("repo", "model"))
+    return bool(
+        item.get("code_url")
+        or item.get("model_url")
+        or item.get("extra_model_urls")
+        or item.get("kind") in ("repo", "model")
+    )
 
 
 def _item_analysis_blob(item: dict[str, Any]) -> str:
@@ -614,12 +619,26 @@ def markdown_brief(item: dict[str, Any], plain_tex_fn, site_base_url: str = "", 
     for s in strengths:
         lines.append(f"- {s}")
     links = []
+    seen_urls: set[str] = set()
     if item.get("url"):
         links.append(f"[Source]({item['url']})")
-    if item.get("pdf_url"):
+        seen_urls.add(item["url"])
+    if item.get("pdf_url") and item["pdf_url"] not in seen_urls:
         links.append(f"[PDF]({item['pdf_url']})")
-    if item.get("code_url") and item.get("code_url") != item.get("url"):
+        seen_urls.add(item["pdf_url"])
+    if item.get("report_url") and item["report_url"] not in seen_urls:
+        links.append(f"[Report]({item['report_url']})")
+        seen_urls.add(item["report_url"])
+    if item.get("code_url") and item["code_url"] not in seen_urls:
         links.append(f"[Code]({item['code_url']})")
+        seen_urls.add(item["code_url"])
+    model_urls = [
+        u for u in (item.get("model_url"), *(item.get("extra_model_urls") or ()))
+        if u and u not in seen_urls
+    ]
+    for idx, murl in enumerate(model_urls, 1):
+        links.append(f"[{'Model' if idx == 1 else f'Model {idx}'}]({murl})")
+        seen_urls.add(murl)
     if site_base_url:
         links.append(f"[Full analysis]({site_base_url.rstrip('/')}/items/{item['slug']}.html)")
     if links:

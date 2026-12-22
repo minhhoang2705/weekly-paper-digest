@@ -77,7 +77,8 @@ class State:
 
     def is_seen(self, item: Item, current_week: str) -> bool:
         """Published in an EARLIER digest; re-running the same week reproduces its picks."""
-        keys = (item.id, f"title:{title_key(item.title)}")
+        keys = {k for k in (item.id, *item.merged_ids) if k}
+        keys.update(f"title:{t}" for t in (title_key(item.title), *item.merged_titles) if t)
         return any(self.seen.get(k, current_week) != current_week for k in keys)
 
     def mark_published(self, items: list[Item], week: str, *, replace: bool = True) -> None:
@@ -89,8 +90,12 @@ class State:
         if replace:
             self.seen = {k: w for k, w in self.seen.items() if w != week}
         for item in items:
-            self.seen[item.id] = week
-            self.seen[f"title:{title_key(item.title)}"] = week
+            for mid in (item.id, *item.merged_ids):
+                if mid:
+                    self.seen[mid] = week
+            for mt in (title_key(item.title), *item.merged_titles):
+                if mt:
+                    self.seen[f"title:{mt}"] = week
 
     # ------------------------------------------------------------ analysis cache
 
