@@ -5,9 +5,10 @@ from datetime import datetime, time, timedelta, timezone
 
 import httpx
 
-from ..fulltext import excerpt, hf_model_card
+from ..fulltext import excerpt, extract_report_link, hf_model_card
 from ..http import get_with_retry
 from ..models import Item, title_key
+from ..ranking import _owner_related
 from . import PartialFailure, SourceContext
 
 DAILY_API = "https://huggingface.co/api/daily_papers"
@@ -20,12 +21,22 @@ def _dt(value: str | None) -> datetime | None:
 
 
 def own_repo_link(model_id: str, card: str | None) -> str | None:
-    """The model card's link to a GitHub repo of the same name: the model's own code, not a dependency."""
-    name = title_key(model_id.split("/")[-1])
+    """The model card's link to the model's own GitHub repo, not a dependency.
+
+    Exact normalized repo-name match wins first; otherwise, if the card links to exactly one unique
+    GitHub `owner/repo` whose owner is related to the HF author, return that repo URL.
+    """
+    author, _, model_name = model_id.partition("/")
+    name = title_key(model_name or author)
+    same_owner: dict[str, str] = {}
     for owner, repo in GITHUB_LINK_RE.findall(card or ""):
-        repo = repo.removesuffix(".git")
+        repo = repo.rstrip(".").removesuffix(".git")
         if title_key(repo) == name:
             return f"https://github.com/{owner}/{repo}"
+        if model_name and _owner_related(author, owner):
+            same_owner.setdefault(f"{owner.lower()}/{repo.lower()}", f"https://github.com/{owner}/{repo}")
+    if len(same_owner) == 1:
+        return next(iter(same_owner.values()))
     return None
 
 
@@ -84,39 +95,98 @@ def fetch_papers(ctx: SourceContext) -> list[Item]:
     return items
 
 
+def _model_item(m: dict, created: datetime, card: str | None, ctx: SourceContext, tag: str | None) -> Item:
+    model_id = m["id"]
+    url = f"https://huggingface.co/{model_id}"
+    signals: dict[str, int | str | bool] = {
+        "hf_likes": int(m.get("likes") or 0),
+        "hf_downloads": int(m.get("downloads") or 0),
+        "hf_trending": int(m.get("trendingScore") or 0),
+    }
+    if tag:
+        signals["pipeline_tag"] = tag
+    fallback = f"Hugging Face model, pipeline: {tag} (no model card)." if tag else "Hugging Face model (no model card)."
+    return Item(
+        id=f"hf-model:{model_id}",
+        kind="model",
+        title=model_id,
+        url=url,
+        sources=["HF Models"],
+        published=created,
+        found=ctx.now,
+        authors=[model_id.split("/")[0]],
+        code_url=own_repo_link(model_id, card),
+        report_url=extract_report_link(card, own_url=url),
+        # The model card is the only description: triage/scoring would otherwise see just the id.
+        abstract=excerpt(card) if card else fallback,
+        signals=signals,
+    )
+
+
 def fetch_models(ctx: SourceContext) -> list[Item]:
-    """Trending speech models created recently; `found` is this crawl, `published` the creation date."""
+    """Trending speech models plus recent speech models from watched lab orgs."""
     src = ctx.cfg.source("hf_models")
     created_after = ctx.now - timedelta(days=src["created_within_days"])
+    watched_tags = set(src.get("pipeline_tags", []))
+    kw = ctx.cfg.keyword_regex()
     items: dict[str, Item] = {}
-    for tag in src["pipeline_tags"]:
-        resp = ctx.client.get(MODELS_API, params={
-            "pipeline_tag": tag, "sort": "trendingScore", "limit": src["per_tag"],
-        })
-        resp.raise_for_status()
-        for m in resp.json():
-            created = _dt(m.get("createdAt"))
-            likes = int(m.get("likes") or 0)
-            if created is None or created < created_after or likes < src["min_likes"] or m["id"] in items:
-                continue
-            card = hf_model_card(ctx.client, m["id"])
-            items[m["id"]] = Item(
-                id=f"hf-model:{m['id']}",
-                kind="model",
-                title=m["id"],
-                url=f"https://huggingface.co/{m['id']}",
-                sources=["HF Models"],
-                published=created,
-                found=ctx.now,
-                authors=[m["id"].split("/")[0]],
-                code_url=own_repo_link(m["id"], card),
-                # The model card is the only description: triage/scoring would otherwise see just the id.
-                abstract=excerpt(card) if card else f"Hugging Face model, pipeline: {tag} (no model card).",
-                signals={
-                    "hf_likes": likes,
-                    "hf_downloads": int(m.get("downloads") or 0),
-                    "hf_trending": int(m.get("trendingScore") or 0),
-                    "pipeline_tag": tag,
-                },
-            )
+    failures: list[str] = []
+    first_exc: Exception | None = None
+    succeeded = 0
+
+    for tag in src.get("pipeline_tags", []):
+        try:
+            resp = get_with_retry(ctx.client, MODELS_API, params={
+                "pipeline_tag": tag, "sort": "trendingScore", "limit": src["per_tag"],
+            })
+            resp.raise_for_status()
+            rows = resp.json()
+            if not isinstance(rows, list):
+                raise TypeError(f"expected list for tag {tag}")
+            for m in rows:
+                created = _dt(m.get("createdAt"))
+                likes = int(m.get("likes") or 0)
+                if created is None or created < created_after or likes < src["min_likes"] or m["id"] in items:
+                    continue
+                card = hf_model_card(ctx.client, m["id"])
+                items[m["id"]] = _model_item(m, created, card, ctx, tag)
+            succeeded += 1
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            first_exc = first_exc or exc
+            failures.append(f"{type(exc).__name__} tại tag {tag}")
+
+    for org in src.get("watched_orgs", []):
+        try:
+            resp = get_with_retry(ctx.client, MODELS_API, params={
+                "author": org,
+                "sort": "createdAt",
+                "direction": "-1",
+                "limit": src.get("watched_per_org", 20),
+            })
+            resp.raise_for_status()
+            rows = resp.json()
+            if not isinstance(rows, list):
+                raise TypeError(f"expected list for org {org}")
+            for m in rows:
+                created = _dt(m.get("createdAt"))
+                if created is None:
+                    continue
+                if created < created_after:
+                    break  # sorted newest-first by createdAt
+                if m["id"] in items:
+                    continue
+                card = hf_model_card(ctx.client, m["id"])
+                m_tag = m.get("pipeline_tag")
+                if m_tag not in watched_tags and not kw.search(f"{m['id']} {excerpt(card or '')}"):
+                    continue
+                items[m["id"]] = _model_item(m, created, card, ctx, m_tag)
+            succeeded += 1
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            first_exc = first_exc or exc
+            failures.append(f"{type(exc).__name__} tại org {org}")
+
+    if failures:
+        if succeeded == 0 and not items and first_exc is not None:
+            raise first_exc
+        raise PartialFailure(list(items.values()), failures)
     return list(items.values())

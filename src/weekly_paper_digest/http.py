@@ -58,6 +58,7 @@ def get_with_retry(
     url: str,
     *,
     params: dict | None = None,
+    headers: dict[str, str] | None = None,
     attempts: int = 5,
     base_delay: float = 5.0,
     max_delay: float = 300.0,
@@ -75,7 +76,7 @@ def get_with_retry(
     for attempt in range(attempts):
         last = attempt == attempts - 1
         try:
-            resp = client.get(url, params=params)
+            resp = client.get(url, params=params) if headers is None else client.get(url, params=params, headers=headers)
         except httpx.TransportError:
             if last:
                 raise

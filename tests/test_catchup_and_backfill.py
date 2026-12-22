@@ -465,13 +465,14 @@ def test_backfilled_week_still_builds_the_site_when_the_next_week_holds_the_same
     )
     cfg = load_config(Path("config.yaml"))
     cfg.sources = {"arxiv": {"enabled": True}}
+    expected_count = len(json.loads((tmp_path / "data" / "2026-W48.json").read_text(encoding="utf-8"))["items"])
 
     pipeline.run(cfg, tmp_path, week="2026-W48")
     out = tmp_path / "site"
     Site(load_config(Path("config.yaml")), tmp_path, out).build()
 
     w48 = json.loads((tmp_path / "data" / "2026-W48.json").read_text(encoding="utf-8"))
-    assert uubench["id"] not in {r["id"] for r in w48["items"]} and len(w48["items"]) == 48
+    assert uubench["id"] not in {r["id"] for r in w48["items"]} and len(w48["items"]) == expected_count
     page = (out / "digest" / "2026-W48.html").read_text(encoding="utf-8")
     assert 'dispatch-rank num">None' not in page
 

@@ -620,6 +620,10 @@ def markdown_brief(item: dict[str, Any], plain_tex_fn, site_base_url: str = "", 
         links.append(f"[PDF]({item['pdf_url']})")
     if item.get("code_url") and item.get("code_url") != item.get("url"):
         links.append(f"[Code]({item['code_url']})")
+    if item.get("model_url") and item.get("model_url") != item.get("url"):
+        links.append(f"[Model]({item['model_url']})")
+    if item.get("report_url") and item.get("report_url") not in (item.get("url"), item.get("pdf_url")):
+        links.append(f"[Report]({item['report_url']})")
     if site_base_url:
         links.append(f"[Full analysis]({site_base_url.rstrip('/')}/items/{item['slug']}.html)")
     if links:

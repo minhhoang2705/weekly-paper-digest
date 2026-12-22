@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 import httpx
 
@@ -19,6 +20,19 @@ def _published(value: str | None) -> datetime | None:
         return None
     dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
     return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+
+
+def _external_report_url(url_abs: str | None) -> str | None:
+    if not url_abs:
+        return None
+    clean = url_abs.strip()
+    parsed = urlparse(clean)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme not in ("http", "https") or not host:
+        return None
+    if host == "paperswithcode.co" or host.endswith(".paperswithcode.co"):
+        return None
+    return clean
 
 
 def _item(r: dict) -> Item:
@@ -51,6 +65,7 @@ def _item(r: dict) -> Item:
         abstract=" ".join((r.get("abstract") or "").split()),
         pdf_url=r.get("url_pdf"),
         code_url=official["url"] if official else None,
+        report_url=_external_report_url(r.get("url_abs")) if not arxiv_id else None,
         signals=signals,
     )
 

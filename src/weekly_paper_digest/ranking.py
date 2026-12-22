@@ -3,11 +3,11 @@ from __future__ import annotations
 import math
 import re
 
-from .models import CRITERIA, Item, title_key
+from .models import CRITERIA, Item, arxiv_id_from_url, title_key
 
 
 def dedupe(items: list[Item]) -> list[Item]:
-    """Merge the same work across sources: by id, by normalized title, then model/repo by project."""
+    """Merge the same work across sources: id, normalized title, model/repo project, then linked report."""
     by_id: dict[str, Item] = {}
     for item in items:
         if item.id in by_id:
@@ -19,20 +19,35 @@ def dedupe(items: list[Item]) -> list[Item]:
         key = title_key(item.title)
         if key and key in by_title:
             keeper = by_title[key]
-            # Prefer arXiv identity: it has a stable PDF and HF signals.
-            if item.arxiv_id and not keeper.arxiv_id:
+            # Prefer arXiv identity, and prefer paper/blog over model/repo when titles match.
+            prefer_new = (
+                (item.arxiv_id and not keeper.arxiv_id)
+                or (item.kind in ("paper", "blog") and keeper.kind in ("model", "repo"))
+            )
+            if prefer_new:
                 item.merge(keeper)
                 by_title[key] = item
             else:
                 keeper.merge(item)
         else:
             by_title[key] = item
-    return _merge_projects(list(by_title.values()))
+    merged = _merge_projects(list(by_title.values()))
+    return _merge_linked_releases(merged)
+
+
+def _norm_url(url: str | None) -> str | None:
+    if not url:
+        return None
+    clean = url.strip().split("#", 1)[0].split("?", 1)[0].rstrip("/").lower()
+    if clean.startswith(("http://github.com/", "https://github.com/")) and clean.endswith(".git"):
+        clean = clean[:-4]
+    return clean or None
 
 
 def _owner_repo(item: Item) -> tuple[str, str]:
-    """`owner/name` of a model or repo item, from its id (`hf-model:owner/name`, `gh:owner/name`)."""
+    """`owner/name` of a model or repo item, from its id (`hf-model:owner/name`, `gh:owner/name`, `gh-release:owner/name@tag`)."""
     owner, _, name = item.id.split(":", 1)[1].partition("/")
+    name = name.split("@", 1)[0]
     return owner, name
 
 
@@ -46,7 +61,8 @@ def _owner_related(a: str, b: str) -> bool:
 
 
 def _links_to(model: Item, repo: Item) -> bool:
-    return bool(model.code_url) and model.code_url.lower().rstrip("/") == repo.url.lower().rstrip("/")
+    repo_url = _norm_url(repo.code_url or repo.url)
+    return bool(model.code_url) and _norm_url(model.code_url) == repo_url
 
 
 def same_project(a: Item, b: Item) -> bool:
@@ -72,6 +88,54 @@ def _merge_projects(items: list[Item]) -> list[Item]:
         else:
             twin.merge(item)
     return out
+
+
+def _merge_linked_releases(items: list[Item]) -> list[Item]:
+    """Fold model/repo items into their matching Technical Report paper/blog when both appear in one crawl."""
+    primaries = [i for i in items if i.kind in ("paper", "blog")]
+    if not primaries:
+        return items
+
+    by_arxiv: dict[str, Item] = {}
+    by_url: dict[str, Item] = {}
+    for p in primaries:
+        aid = p.arxiv_id or arxiv_id_from_url(p.report_url) or arxiv_id_from_url(p.url) or arxiv_id_from_url(p.pdf_url)
+        if aid:
+            by_arxiv.setdefault(aid, p)
+        for u in (p.url, p.pdf_url, p.report_url):
+            if nu := _norm_url(u):
+                by_url.setdefault(nu, p)
+
+    absorbed: set[int] = set()
+    # Pass 1: direct report_url match (arXiv ID or normalized URL). Also populates paper.code_url from the model/repo.
+    for idx, item in enumerate(items):
+        if item.kind not in ("model", "repo") or not item.report_url:
+            continue
+        keeper: Item | None = None
+        if aid := arxiv_id_from_url(item.report_url):
+            keeper = by_arxiv.get(aid)
+        if keeper is None and (nu := _norm_url(item.report_url)):
+            keeper = by_url.get(nu)
+        if keeper is not None:
+            keeper.merge(item)
+            absorbed.add(idx)
+
+    # Pass 2: shared code_url claimed by exactly one paper/blog in the batch (guards against shared monorepos).
+    by_code: dict[str, list[Item]] = {}
+    for p in primaries:
+        if nc := _norm_url(p.code_url):
+            by_code.setdefault(nc, []).append(p)
+    unique_code = {nc: ps[0] for nc, ps in by_code.items() if len(ps) == 1}
+
+    for idx, item in enumerate(items):
+        if idx in absorbed or item.kind not in ("model", "repo"):
+            continue
+        cand = _norm_url(item.code_url) or (_norm_url(item.url) if item.id.startswith("gh:") else None)
+        if cand and cand in unique_code:
+            unique_code[cand].merge(item)
+            absorbed.add(idx)
+
+    return [item for idx, item in enumerate(items) if idx not in absorbed]
 
 
 def popularity(item: Item) -> float:

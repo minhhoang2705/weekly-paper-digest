@@ -82,7 +82,8 @@ def triage(llm: LLM, cfg: Config, items: list[Item]) -> tuple[list[Item], list[s
         "systems, voice cloning, expressive speech, or voice-agent speech-pipeline design.\n"
         "- Low-signal repetition & spam: drop thin API/GUI wrappers, repackaged GGUF/quantization re-uploads with no novel speech "
         "engineering, cracked/portable commercial software repackages or generic desktop voice-changer apps (e.g. Voicemod/Voice.ai "
-        "'Pro/Portable' repos without novel models or research), and PR/marketing fluff.\n"
+        "'Pro/Portable' repos without novel models or research), routine bugfix/maintenance/packaging GitHub releases on existing repos "
+        "that do not introduce a new speech model, weights, architecture, benchmark, or technical report, and PR/marketing fluff.\n"
         "- ASR-only & non-speech audio: drop standalone ASR, speech-to-text, transcription, diarization, speaker "
         "verification alone, and pure music/environmental audio (singing voice synthesis IS in scope under TTS).\n"
         "- Speech Understanding is LOW PRIORITY: only keep items directly tied to emotion/paralinguistics, prosody, "
@@ -235,6 +236,11 @@ def analyze(llm: LLM, cfg: Config, client: httpx.Client, items: list[Item]) -> l
         if ft is None:
             item.fulltext_source = "abstract/mô tả (không lấy được full-text)"
             contents = [header + "Only the abstract/description is available:\n" + item.abstract]
+        elif ft.pdf is not None and ft.text:
+            contents = [
+                pdf_part(ft.pdf),
+                header + "The attached PDF is the linked technical report. Additional project context (model card / README):\n" + ft.text,
+            ]
         elif ft.pdf is not None:
             contents = [pdf_part(ft.pdf), header + "The attached PDF is the full document."]
         else:

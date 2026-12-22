@@ -628,6 +628,8 @@ class Site:
                 "url": safe_url(i.get("url")),
                 "pdf_url": safe_url(i.get("pdf_url")) if i.get("pdf_url") else "",
                 "code_url": safe_url(i.get("code_url")) if (i.get("code_url") and i.get("code_url") != i.get("url")) else "",
+                "model_url": safe_url(i.get("model_url")) if (i.get("model_url") and i.get("model_url") != i.get("url")) else "",
+                "report_url": safe_url(i.get("report_url")) if (i.get("report_url") and i.get("report_url") not in (i.get("url"), i.get("pdf_url"))) else "",
                 "has_code": bool(i.get("has_code")),
                 "tags": i.get("all_tags") or [],
                 "tldr": clean_excerpt(plain_tex((i.get("summary") or {}).get("tldr") or ""), 600),

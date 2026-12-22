@@ -8,10 +8,26 @@ from typing import Literal
 Kind = Literal["paper", "blog", "repo", "model"]
 CRITERIA = ("novelty", "credibility", "technical", "impact", "evidence")
 
+ARXIV_URL_RE = re.compile(
+    r"https?://(?:(?:www\.)?arxiv\.org/(?:abs|pdf|html)/([a-z-]+/\d{7}|\d{4}\.\d{4,5})"
+    r"|huggingface\.co/papers/(\d{4}\.\d{4,5}))(?:v\d+)?(?:\.pdf)?(?:[/?#]|$)",
+    re.I,
+)
+
 
 def title_key(title: str) -> str:
     """Normalized title used to merge the same work seen via different sources."""
     return re.sub(r"[^a-z0-9]+", "", title.lower())
+
+
+def arxiv_id_from_url(url: str | None) -> str | None:
+    """Normalized arXiv identifier from an arXiv (or HF Papers) URL, without version or `.pdf`."""
+    if not url:
+        return None
+    m = ARXIV_URL_RE.match(url.strip())
+    if not m:
+        return None
+    return (m.group(1) or m.group(2)).lower()
 
 
 @dataclass
@@ -27,6 +43,8 @@ class Item:
     abstract: str = ""
     pdf_url: str | None = None
     code_url: str | None = None
+    report_url: str | None = None
+    model_url: str | None = None
     signals: dict[str, int | str | bool] = field(default_factory=dict)
 
     # Filled by the LLM stages.
@@ -64,11 +82,31 @@ class Item:
             if s not in self.sources:
                 self.sources.append(s)
         for k, v in other.signals.items():
-            self.signals.setdefault(k, v)
+            cur = self.signals.get(k)
+            if (
+                cur is not None
+                and isinstance(cur, (int, float))
+                and not isinstance(cur, bool)
+                and isinstance(v, (int, float))
+                and not isinstance(v, bool)
+            ):
+                self.signals[k] = max(cur, v)
+            else:
+                self.signals.setdefault(k, v)
         if len(other.abstract) > len(self.abstract):
             self.abstract = other.abstract
         self.authors = self.authors or other.authors
         self.pdf_url = self.pdf_url or other.pdf_url
-        self.code_url = self.code_url or other.code_url
+        self.code_url = (
+            self.code_url
+            or other.code_url
+            or (other.url if other.kind == "repo" and other.id.startswith("gh:") else None)
+        )
+        self.report_url = self.report_url or other.report_url
+        if self.model_url is None:
+            if other.model_url and other.model_url != self.url:
+                self.model_url = other.model_url
+            elif other.kind == "model" and self.kind != "model":
+                self.model_url = other.url
         self.published = self.published or other.published
         self.found = max(filter(None, (self.found, other.found)), default=None)

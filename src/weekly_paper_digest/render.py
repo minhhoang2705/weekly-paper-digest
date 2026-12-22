@@ -44,6 +44,10 @@ def _item_section(rank: int, label: str, item: Item) -> list[str]:
         links.append(f"[PDF]({item.pdf_url})")
     if item.code_url and item.code_url != item.url:
         links.append(f"[Code]({item.code_url})")
+    if item.model_url and item.model_url != item.url:
+        links.append(f"[Model]({item.model_url})")
+    if item.report_url and item.report_url not in (item.url, item.pdf_url):
+        links.append(f"[Report]({item.report_url})")
     meta.append("**Links:** " + " · ".join(links))
     shown = {k: v for k, v in item.signals.items() if k not in ("arxiv_category", "topics", "publisher", "pwc_tasks")}
     if shown:

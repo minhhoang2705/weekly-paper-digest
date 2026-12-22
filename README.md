@@ -26,8 +26,8 @@ flowchart LR
 | arXiv | `eess.AS`, `cs.SD` + các bài có từ khóa speech trong `cs.CL/cs.AI/cs.LG/cs.HC/cs.AR` (retry khi bị HTTP 429, tôn trọng `Retry-After`) |
 | HF Daily Papers | từng ngày trong cửa sổ quét; lấy upvotes và link GitHub làm tín hiệu; ngày "found" là ngày được list, ngày "published" là ngày gốc trên arXiv |
 | Papers with Code | mọi paper đăng trong cửa sổ quét (API `paperswithcode.co`), qua keyword filter; thêm tín hiệu repo code chính thức + số sao, HF artifacts, task |
-| HF Models | model trending theo pipeline tag speech, tạo trong vòng 30 ngày |
-| GitHub | repo mới (≤30 ngày) có topic speech và ≥50 sao |
+| HF Models | model trending theo pipeline tag speech (≤30 ngày) + model mới từ các tổ chức theo dõi (`watched_orgs`, không yêu cầu `min_likes`/`pipeline_tag`, lọc nhiễu theo pipeline tag hoặc từ khóa speech) |
+| GitHub | repo mới (≤30 ngày) có topic speech & ≥50 sao + repo mới và GitHub Release mới (trong cửa sổ crawl) trên repo sẵn có của `watched_orgs` (lọc nhiễu theo topic/từ khóa speech) |
 | RSS | blog của HF, Google, DeepMind, OpenAI, MSR, NVIDIA, AWS, Apple, Daily, ElevenLabs, PyTorch |
 | ISCA Archive | quét mỗi volume hội nghị mới **đúng 1 lần** (ISCA ra bài theo đợt, không theo tuần); bài liên quan nhưng trượt shortlist vào backlog |
 
@@ -137,4 +137,4 @@ Thư mục `state/` (được commit):
 - `analyses/`: mỗi phân tích full-text đã trả tiền, theo id item. Item quay lại tuần sau (ví dụ repo/model còn trong cửa sổ 30 ngày) dùng lại phân tích và điểm cũ, không tốn thêm, không chiếm chỗ shortlist, và vẫn có thể vào top. Chạy lại cùng tuần cũng dùng lại phân tích của tuần đó. Muốn chấm lại một item thì xóa file của nó.
 - `isca_backlog.json`: bài ISCA đúng topic nhưng trượt shortlist. Mỗi tuần, `isca.backlog_per_week` bài có promise cao nhất được đưa lại vào vòng shortlist, mỗi bài một lần.
 
-Model HF và repo GitHub của cùng một project được gộp khi trùng tên repo và owner liên quan (`oruk` / `Oruk-AI`) hoặc model card link đúng repo đó.
+Model HF và repo GitHub của cùng một project được gộp khi trùng tên repo và owner liên quan (`oruk` / `Oruk-AI`) hoặc model card link đúng repo đó. Khi model/repo và Technical Report (paper/blog) của cùng đợt phát hành cùng xuất hiện trong tuần (khớp qua `report_url` / arXiv ID hoặc `code_url` duy nhất), dedup tự động gộp vào bản `paper`/`blog` trong khi vẫn giữ link `[Model]`, `[Code]`, `[Report]` và các tín hiệu cao nhất. Với bước đọc full-text, model card / README có dẫn link Technical Report (PDF, arXiv, hoặc blog/project page) sẽ được tự động đọc kèm tài liệu gốc; các paper không có PDF (như bản ghi không thuộc arXiv trên Papers with Code) tự động fallback sang HTML bài viết gốc hoặc README từ `code_url`.
