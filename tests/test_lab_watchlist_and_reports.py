@@ -1093,3 +1093,41 @@ def test_r2_level1_excluded_headings_block_links_while_benchmark_h1_stays_open()
         extract_report_link("# Speech Synthesis Benchmark\n\n[Technical Report](https://arxiv.org/abs/2603.08823)")
         == "https://arxiv.org/abs/2603.08823"
     )
+
+def test_r2_anchored_excluded_headings_allow_tts_titles_and_reset_after_h1():
+    # TTS titles/headings containing reference/baseline substrings MUST NOT be excluded
+    for md in (
+        "# Reference-Free Speech Quality\n\n[Technical Report](https://arxiv.org/abs/2603.08823)",
+        "# Zero-Shot TTS from a Short Reference\n\n## Overview\n\n[Technical Report](https://arxiv.org/abs/2603.08823)",
+        "# FooTTS: Stronger Baselines for TTS\n\n## Paper\n\n[Technical Report](https://arxiv.org/abs/2603.08823)",
+        "## Reference Audio\n\n[Technical Report](https://arxiv.org/abs/2603.08823)",
+    ):
+        assert extract_report_link(md) == "https://arxiv.org/abs/2603.08823", md
+
+    # Exact bibliography/credit headings (including numbered, emoji, combined, bold) MUST be excluded
+    for heading in (
+        "# Acknowledgements",
+        "# References",
+        "## 7. References",
+        "## \U0001f64f Acknowledgements",
+        "## Citation & License",
+        "## Baseline Models",
+        "**Acknowledgements**",
+    ):
+        md = f"{heading}\n\n[paper](https://arxiv.org/abs/2309.03199)"
+        assert extract_report_link(md) is None, heading
+
+    # Non-excluded H2 after an excluded H1 clears exclusion; H3 under excluded H2 stays excluded
+    assert (
+        extract_report_link(
+            "# Acknowledgements\n\n[paper](https://arxiv.org/abs/2309.03199)\n\n"
+            "## Overview\n\n[Technical Report](https://arxiv.org/abs/2603.08823)"
+        )
+        == "https://arxiv.org/abs/2603.08823"
+    )
+    assert (
+        extract_report_link(
+            "## References\n\n### Speech Systems\n\n[paper](https://arxiv.org/abs/2309.03199)"
+        )
+        is None
+    )

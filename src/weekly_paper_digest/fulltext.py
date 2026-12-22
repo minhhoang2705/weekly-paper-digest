@@ -42,9 +42,12 @@ _EXCLUDED_HOSTS = frozenset({
     "colab.research.google.com",
     "kaggle.com",
 })
+_EXCLUDED_CLAUSE = (
+    r"(?:acknowledg\w*|references?|citations?|bibtex|related\s+works?|"
+    r"baselines?(?:\s+(?:models?|systems?|methods?))?|credits?|special\s+thanks|thanks|licenses?)"
+)
 _EXCLUDED_SECTION_RE = re.compile(
-    r"\b(?:acknowledg\w*|references?|citations?|related\s+works?|baselines?|credits?|"
-    r"special\s+thanks|thanks|licenses?)\b",
+    rf"^{_EXCLUDED_CLAUSE}(?:\s+(?:and\s+)?{_EXCLUDED_CLAUSE})*$",
     re.I,
 )
 _DERIVATIVE_RE = re.compile(
@@ -404,10 +407,10 @@ def extract_report_link(
     def handle_heading(level: int, text: str) -> None:
         nonlocal seen_section_heading, excluded_section, excluded_level
         ch = _clean_heading(text)
-        if _EXCLUDED_SECTION_RE.search(ch):
+        if _EXCLUDED_SECTION_RE.fullmatch(ch):
             excluded_section = True
             excluded_level = level
-        elif excluded_section and level <= excluded_level:
+        elif excluded_section and (excluded_level == 1 or level <= excluded_level):
             excluded_section = False
             excluded_level = 0
         if level >= 2 or excluded_section:
@@ -579,7 +582,7 @@ def extract_report_link(
                 bold_heading = _is_bold_only_paragraph(tokens[i + 1])
                 if bold_heading:
                     ch = _clean_heading(bold_heading)
-                    if _EXCLUDED_SECTION_RE.search(ch):
+                    if _EXCLUDED_SECTION_RE.fullmatch(ch):
                         excluded_section = True
                         excluded_level = 99
                     elif excluded_section and excluded_level == 99:
