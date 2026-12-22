@@ -403,12 +403,6 @@ def extract_report_link(
 
     def handle_heading(level: int, text: str) -> None:
         nonlocal seen_section_heading, excluded_section, excluded_level
-        if level <= 1:
-            if excluded_section:
-                excluded_section = False
-                excluded_level = 0
-            return
-        seen_section_heading = True
         ch = _clean_heading(text)
         if _EXCLUDED_SECTION_RE.search(ch):
             excluded_section = True
@@ -416,6 +410,8 @@ def extract_report_link(
         elif excluded_section and level <= excluded_level:
             excluded_section = False
             excluded_level = 0
+        if level >= 2 or excluded_section:
+            seen_section_heading = True
 
     def scan_html(raw_html: str) -> None:
         nonlocal table_depth, row_plain_cells, cur_cell_plain
@@ -715,12 +711,7 @@ def fetch_fulltext(client: httpx.Client, item: Item) -> FullText | None:
             and (text := _html_text(client, item.url))
         ):
             return FullText("HTML", text=text)
-        unofficial_pwc = bool(
-            item.signals.get("pwc_code")
-            and not item.signals.get("pwc_official_code")
-            and "HF Daily Papers" not in item.sources
-        )
-        if item.code_url and not unofficial_pwc:
+        if item.code_url and not item.signals.get("pwc_code"):
             if slug := _github_repo_slug(item.code_url):
                 if readme := github_readme(client, slug):
                     return FullText("GitHub README", text=readme[:MAX_TEXT_CHARS])

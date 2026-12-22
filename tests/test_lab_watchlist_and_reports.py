@@ -989,3 +989,107 @@ def test_nits_excerpt_blank_lines_fast_and_official_pwc_code_merge():
     assert merged.code_url == "https://github.com/org/official-speech"
     assert not merged.signals.get("pwc_code")
     assert "gh:org/official-speech" in merged.merged_ids
+
+
+def test_r1_hf_without_code_url_does_not_promote_unofficial_pwc_code():
+    arxiv_p = _item(
+        "arxiv:2612.55555",
+        title="Spontaneous Speech Synthesis",
+        url="https://arxiv.org/abs/2612.55555",
+        sources=["arXiv"],
+        code_url=None,
+        published=NOW,
+    )
+    hf_p = _item(
+        "arxiv:2612.55555",
+        title="Spontaneous Speech Synthesis",
+        url="https://arxiv.org/abs/2612.55555",
+        sources=["HF Daily Papers"],
+        code_url=None,
+        signals={"hf_likes": 15},
+        published=NOW,
+    )
+    pwc_p = _item(
+        "arxiv:2612.55555",
+        title="Spontaneous Speech Synthesis",
+        url="https://arxiv.org/abs/2612.55555",
+        sources=["Papers with Code"],
+        code_url="https://github.com/someone/unofficial",
+        signals={"pwc_code": True},
+        published=NOW,
+    )
+    unrelated_model = _item(
+        "hf-model:other/unrelated",
+        kind="model",
+        title="other/unrelated",
+        url="https://huggingface.co/other/unrelated",
+        code_url="https://github.com/someone/unofficial",
+        sources=["HF Models"],
+        published=NOW,
+    )
+
+    out = dedupe([arxiv_p, hf_p, pwc_p, unrelated_model])
+    by_id = {it.id: it for it in out}
+    assert set(by_id) == {"arxiv:2612.55555", "hf-model:other/unrelated"}
+
+    merged = by_id["arxiv:2612.55555"]
+    assert merged.code_url == "https://github.com/someone/unofficial"
+    assert merged.signals.get("pwc_code") is True
+    assert "hf-model:other/unrelated" not in merged.merged_ids
+
+    requested_paths: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requested_paths.append(request.url.path)
+        if request.url.path == "/repos/someone/unofficial/readme":
+            return httpx.Response(200, text="# Unofficial reimplementation")
+        return httpx.Response(404)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    assert fetch_fulltext(client, merged) is None
+    assert "/repos/someone/unofficial/readme" not in requested_paths
+
+
+def test_r1_pwc_unofficial_and_hf_official_code_merge_is_commutative():
+    def make_pair() -> tuple[Item, Item]:
+        hf_item = _item(
+            "arxiv:2612.66666",
+            title="Official Code Paper",
+            sources=["HF Daily Papers"],
+            code_url="https://github.com/lab/official",
+            published=NOW,
+        )
+        pwc_item = _item(
+            "arxiv:2612.66666",
+            title="Official Code Paper",
+            sources=["Papers with Code"],
+            code_url="https://github.com/someone/unofficial",
+            signals={"pwc_code": True},
+            published=NOW,
+        )
+        return hf_item, pwc_item
+
+    hf1, pwc1 = make_pair()
+    hf1.merge(pwc1)
+    assert hf1.code_url == "https://github.com/lab/official"
+    assert "pwc_code" not in hf1.signals
+
+    hf2, pwc2 = make_pair()
+    pwc2.merge(hf2)
+    assert pwc2.code_url == "https://github.com/lab/official"
+    assert "pwc_code" not in pwc2.signals
+
+
+def test_r2_level1_excluded_headings_block_links_while_benchmark_h1_stays_open():
+    assert (
+        extract_report_link("# Acknowledgements\n\n[paper](https://arxiv.org/abs/2309.03199)")
+        is None
+    )
+    assert (
+        extract_report_link("# References\n\n[paper](https://arxiv.org/abs/2309.03199)")
+        is None
+    )
+    assert (
+        extract_report_link("# Speech Synthesis Benchmark\n\n[Technical Report](https://arxiv.org/abs/2603.08823)")
+        == "https://arxiv.org/abs/2603.08823"
+    )

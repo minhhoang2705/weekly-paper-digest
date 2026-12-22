@@ -144,12 +144,7 @@ def _merge_linked_releases(items: list[Item]) -> list[Item]:
                 keys.append(norm)
         for key in keys:
             by_report.setdefault(key, item)
-        unofficial_pwc = bool(
-            item.signals.get("pwc_code")
-            and not item.signals.get("pwc_official_code")
-            and "HF Daily Papers" not in item.sources
-        )
-        if item.code_url and not unofficial_pwc:
+        if item.code_url and not item.signals.get("pwc_code"):
             if ckey := _norm_code_url(item.code_url):
                 by_code.setdefault(ckey, []).append(item)
 

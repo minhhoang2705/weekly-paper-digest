@@ -70,22 +70,8 @@ class Item:
         """Absorb metadata from a duplicate of the same work."""
         self_likes = int(self.signals.get("hf_likes") or 0)
         other_likes = int(other.signals.get("hf_likes") or 0)
-        self_official_code = bool(
-            self.code_url
-            and (
-                not self.signals.get("pwc_code")
-                or self.signals.get("pwc_official_code")
-                or "HF Daily Papers" in self.sources
-            )
-        )
-        other_official_code = bool(
-            other.code_url
-            and (
-                not other.signals.get("pwc_code")
-                or other.signals.get("pwc_official_code")
-                or "HF Daily Papers" in other.sources
-            )
-        )
+        self_official = bool(self.code_url) and not self.signals.get("pwc_code")
+        other_official = bool(other.code_url) and not other.signals.get("pwc_code")
         for s in other.sources:
             if s not in self.sources:
                 self.sources.append(s)
@@ -101,13 +87,13 @@ class Item:
                     self.signals[k] = max(old, v)
             else:
                 self.signals[k] = v
-        if self_official_code or other_official_code or self.signals.get("pwc_official_code"):
+        if self_official or other_official:
             self.signals.pop("pwc_code", None)
         if len(other.abstract) > len(self.abstract):
             self.abstract = other.abstract
         self.authors = self.authors or other.authors
         self.pdf_url = self.pdf_url or other.pdf_url
-        if other_official_code and not self_official_code:
+        if other_official and not self_official:
             self.code_url = other.code_url
         else:
             self.code_url = self.code_url or other.code_url or (other.url if other.kind == "repo" else None)
