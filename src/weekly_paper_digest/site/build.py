@@ -475,6 +475,17 @@ def collect_items(runs: list[dict]) -> list[dict]:
             item["basis"] = ranking_basis(row)
             item["featured"] = bool(row.get("featured", False))
             item["featured_label"] = str(row.get("featured_label") or "Featured · Deep dive")
+            raw_report = row.get("report_url")
+            item["report_url"] = raw_report if raw_report and safe_url(raw_report) != "#" else None
+            seen_m = {row.get("url")}
+            model_links: list[str] = []
+            for murl in (row.get("model_url"), *(row.get("extra_model_urls") or ())):
+                if murl and murl not in seen_m and safe_url(murl) != "#":
+                    model_links.append(murl)
+                    seen_m.add(murl)
+            item["model_url"] = model_links[0] if model_links else None
+            item["extra_model_urls"] = model_links[1:]
+            item["model_links"] = model_links
             item["search_text"] = build_search_text(item, include_meta=True, max_summary_chars=1150)
             seen[row["id"]] = item
     return list(seen.values())
@@ -627,7 +638,10 @@ class Site:
                 "authors": ", ".join((i.get("authors") or [])[:5]) + (f" +{len(i.get('authors') or []) - 5}" if len(i.get("authors") or []) > 5 else ""),
                 "url": safe_url(i.get("url")),
                 "pdf_url": safe_url(i.get("pdf_url")) if i.get("pdf_url") else "",
+                "report_url": safe_url(i.get("report_url")) if (i.get("report_url") and i.get("report_url") != i.get("url") and i.get("report_url") != i.get("pdf_url")) else "",
                 "code_url": safe_url(i.get("code_url")) if (i.get("code_url") and i.get("code_url") != i.get("url")) else "",
+                "model_url": safe_url(i["model_links"][0]) if i.get("model_links") else "",
+                "extra_model_urls": [safe_url(u) for u in (i.get("model_links") or ())[1:]],
                 "has_code": bool(i.get("has_code")),
                 "tags": i.get("all_tags") or [],
                 "tldr": clean_excerpt(plain_tex((i.get("summary") or {}).get("tldr") or ""), 600),

@@ -40,10 +40,20 @@ def _item_section(rank: int, label: str, item: Item) -> list[str]:
         authors = ", ".join(item.authors[:8]) + (" et al." if len(item.authors) > 8 else "")
         meta.append(f"**Tác giả:** {authors}")
     links = [f"[Link]({item.url})"]
-    if item.pdf_url:
+    seen_urls = {item.url}
+    if item.pdf_url and item.pdf_url not in seen_urls:
         links.append(f"[PDF]({item.pdf_url})")
-    if item.code_url and item.code_url != item.url:
+        seen_urls.add(item.pdf_url)
+    if item.report_url and item.report_url not in seen_urls:
+        links.append(f"[Report]({item.report_url})")
+        seen_urls.add(item.report_url)
+    if item.code_url and item.code_url not in seen_urls:
         links.append(f"[Code]({item.code_url})")
+        seen_urls.add(item.code_url)
+    model_urls = [u for u in (item.model_url, *item.extra_model_urls) if u and u not in seen_urls]
+    for idx, murl in enumerate(model_urls, 1):
+        links.append(f"[{'Model' if idx == 1 else f'Model {idx}'}]({murl})")
+        seen_urls.add(murl)
     meta.append("**Links:** " + " · ".join(links))
     shown = {k: v for k, v in item.signals.items() if k not in ("arxiv_category", "topics", "publisher", "pwc_tasks")}
     if shown:

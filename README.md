@@ -26,8 +26,8 @@ flowchart LR
 | arXiv | `eess.AS`, `cs.SD` + các bài có từ khóa speech trong `cs.CL/cs.AI/cs.LG/cs.HC/cs.AR` (retry khi bị HTTP 429, tôn trọng `Retry-After`) |
 | HF Daily Papers | từng ngày trong cửa sổ quét; lấy upvotes và link GitHub làm tín hiệu; ngày "found" là ngày được list, ngày "published" là ngày gốc trên arXiv |
 | Papers with Code | mọi paper đăng trong cửa sổ quét (API `paperswithcode.co`), qua keyword filter; thêm tín hiệu repo code chính thức + số sao, HF artifacts, task |
-| HF Models | model trending theo pipeline tag speech, tạo trong vòng 30 ngày |
-| GitHub | repo mới (≤30 ngày) có topic speech và ≥50 sao |
+| HF Models | model trending theo pipeline tag speech + model mới từ các tổ chức lab theo dõi (`watched_orgs`), tạo trong vòng 30 ngày; tự trích link Technical Report từ model card |
+| GitHub | repo mới (≤30 ngày) có topic speech và ≥50 sao + repo mới và các bản GitHub Releases trong cửa sổ quét từ `watched_orgs`; tự trích link Technical Report từ README/release notes |
 | RSS | blog của HF, Google, DeepMind, OpenAI, MSR, NVIDIA, AWS, Apple, Daily, ElevenLabs, PyTorch |
 | ISCA Archive | quét mỗi volume hội nghị mới **đúng 1 lần** (ISCA ra bài theo đợt, không theo tuần); bài liên quan nhưng trượt shortlist vào backlog |
 
@@ -137,4 +137,4 @@ Thư mục `state/` (được commit):
 - `analyses/`: mỗi phân tích full-text đã trả tiền, theo id item. Item quay lại tuần sau (ví dụ repo/model còn trong cửa sổ 30 ngày) dùng lại phân tích và điểm cũ, không tốn thêm, không chiếm chỗ shortlist, và vẫn có thể vào top. Chạy lại cùng tuần cũng dùng lại phân tích của tuần đó. Muốn chấm lại một item thì xóa file của nó.
 - `isca_backlog.json`: bài ISCA đúng topic nhưng trượt shortlist. Mỗi tuần, `isca.backlog_per_week` bài có promise cao nhất được đưa lại vào vòng shortlist, mỗi bài một lần.
 
-Model HF và repo GitHub của cùng một project được gộp khi trùng tên repo và owner liên quan (`oruk` / `Oruk-AI`) hoặc model card link đúng repo đó.
+Model HF và repo GitHub (kể cả `gh-release`) của cùng một project được gộp khi trùng tên repo và owner liên quan (`oruk` / `Oruk-AI`) hoặc model card link đúng repo đó. Ngoài ra, model/repo có link Technical Report (arXiv, PDF, blog/project page) hoặc trùng repo code chính thức trong cùng đợt crawl sẽ được gộp vào paper/blog gốc (giữ đủ link `[Report]`, `[Code]`, `[Model]`, `[Model 2]` và ghi nhận ID đã gộp vào `state/seen.json` để tránh lặp ở tuần sau). Khi đọc full-text, paper không có PDF sẽ fallback sang HTML/report/README chính thức; model/repo có gắn Technical Report sẽ đọc kèm PDF/HTML của report cùng với model card/README.
