@@ -331,8 +331,12 @@
   // ---------------------------------------------------------------- Reader votes
   // A vote counts as sent only once it shows up in assets/votes.json, the votes this site was built
   // with: an issue that was opened but never submitted must not lose it.
-  const VOTE_KEY = "wpd-votes";        // id -> { v: 1 | -1 | 0 (withdrawn), sent?: value put into an issue }
+  // id -> { v: 1 | -1 | 0 (withdrawn), blind, sent?: the line put into an issue, at?: which send that was }
+  const VOTE_KEY = "wpd-votes";
+  // Ids ever voted on where a score shows. Never cleared: such a vote stays not blind from then on.
+  const SCORED_KEY = "wpd-votes-scored";
   const VOTE_SIGNS = { "1": "+", "-1": "-", "0": "~" };
+  const BLIND_MARK = "*";
   const MAX_VOTES_PER_ISSUE = 100;
   const MAX_ISSUE_URL = 6000;          // GitHub answers 500 or 414 to URLs from about 7,000 characters
   const repoUrl = document.documentElement.dataset.repo || "";
@@ -341,8 +345,9 @@
   const voteSend = document.querySelector("[data-vote-send]");
   const voteTabs = [...document.querySelectorAll("[data-vote-tab]")];
   const voteSets = [...document.querySelectorAll("[data-vote-set]")];
+  const blindPage = voteSets.length > 0;   // only vote.html has vote sets, and it shows no score
   let localVotes = {};
-  let receivedVotes = {};
+  let receivedVotes = {};              // id -> [vote, blind 0 | 1], as the site was built
   let votesState = "loading";          // then "ok" or "failed"
 
   // Re-read before every change so a second tab cannot overwrite votes with its stale copy.
@@ -350,12 +355,15 @@
     const stored = readJson(VOTE_KEY, localVotes);
     localVotes = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   };
-  const voteOf = (id) => localVotes[id]?.v ?? receivedVotes[id] ?? 0;
+  const voteOf = (id) => localVotes[id]?.v ?? receivedVotes[id]?.[0] ?? 0;
+  const voteLine = (id) => (localVotes[id].blind ? BLIND_MARK : "") + VOTE_SIGNS[localVotes[id].v];
+  const opened = (id) => localVotes[id].sent === voteLine(id);
   const isReceived = (id) => {
-    const { v, sent } = localVotes[id];
+    const { v, blind, sent } = localVotes[id];
     const got = receivedVotes[id];
     if (got === undefined) return v === 0 && sent === undefined;   // withdrawn before it ever left
-    return got === v && (sent === undefined || sent === v);        // no open issue says otherwise
+    // The site may say "not blind" where this browser does not; the reverse is news it still needs.
+    return got[0] === v && (blind || !got[1]) && (sent === undefined || opened(id));
   };
   const dropReceived = () => {
     if (votesState !== "ok") return;
@@ -365,19 +373,22 @@
   };
 
   const issueUrl = (ids) => {
-    const body = ids.map((id) => `${VOTE_SIGNS[localVotes[id].v]}${id}`).join("\n");
+    const body = ids.map((id) => `${voteLine(id)}${id}`).join("\n");
     return `${repoUrl}/issues/new?${new URLSearchParams({ title: "reader-votes", body })}`;
   };
+  // While some vote is in no issue yet, a batch holds only such votes. After that a click is a resend,
+  // and the votes opened longest ago go first, so repeated clicks reach every one of them.
   const nextBatch = () => {
-    // Votes not yet put into an issue go first, so a second click sends the rest.
-    const opened = (id) => Number(localVotes[id].sent === localVotes[id].v);
-    const ids = Object.keys(localVotes).sort((a, b) => opened(a) - opened(b));
+    const ids = Object.keys(localVotes);
+    const unsent = ids.filter((id) => !opened(id));
+    const resend = unsent.length === 0;
+    const pool = resend ? ids.sort((a, b) => localVotes[a].at - localVotes[b].at) : unsent;
     const chosen = [];
-    for (const id of ids.slice(0, MAX_VOTES_PER_ISSUE)) {
+    for (const id of pool.slice(0, MAX_VOTES_PER_ISSUE)) {
       if (issueUrl([...chosen, id]).length > MAX_ISSUE_URL) break;
       chosen.push(id);
     }
-    return { chosen, waiting: ids.length - chosen.length, allOpened: ids.every(opened) };
+    return { chosen, resend, waiting: resend ? 0 : unsent.length - chosen.length };
   };
 
   const syncVoteUi = () => {
@@ -392,19 +403,24 @@
       if (label) label.textContent = `${ids.filter((id) => voteOf(id) !== 0).length}/${ids.length}`;
     }
     if (!voteDock || !voteSend || !voteNote) return;
-    const { chosen, waiting, allOpened } = nextBatch();
+    const { chosen, resend, waiting } = nextBatch();
     voteDock.hidden = votesState === "loading" || chosen.length === 0;
     if (voteDock.hidden) return;
-    voteSend.textContent = `Gửi ${chosen.length} bình chọn`;
+    voteSend.textContent = `${resend ? "Gửi lại" : "Gửi"} ${chosen.length} bình chọn`;
     if (waiting) voteNote.textContent = `Còn ${waiting} phiếu cho lượt sau.`;
-    else if (allOpened) voteNote.textContent = "Đã mở issue nhưng site chưa nhận. Đợi site cập nhật hoặc gửi lại.";
+    else if (resend) voteNote.textContent = "Đã mở issue nhưng site chưa nhận. Đợi site cập nhật hoặc gửi lại.";
     else voteNote.textContent = "Mở một issue GitHub, nhớ bấm Submit.";
   };
 
   const toggleVote = (id, value) => {
     loadLocalVotes();
     const next = voteOf(id) === value ? 0 : value;
-    localVotes[id] = { ...localVotes[id], v: next };
+    const scored = readJson(SCORED_KEY, {}) || {};
+    if (!blindPage) {
+      scored[id] = 1;
+      writeJson(SCORED_KEY, scored);
+    }
+    localVotes[id] = { ...localVotes[id], v: next, blind: blindPage && !scored[id] && receivedVotes[id]?.[1] !== 0 };
     dropReceived();
     writeJson(VOTE_KEY, localVotes);
     showToast(next === 0 ? "Vote withdrawn" : next === 1 ? "Voted up" : "Voted down");
@@ -419,7 +435,8 @@
     const { chosen } = nextBatch();
     if (!chosen.length) return;
     const url = issueUrl(chosen);
-    for (const id of chosen) localVotes[id].sent = localVotes[id].v;
+    const at = 1 + Math.max(0, ...Object.values(localVotes).map((vote) => vote.at || 0));
+    for (const id of chosen) Object.assign(localVotes[id], { sent: voteLine(id), at });
     writeJson(VOTE_KEY, localVotes);
     window.open(url, "_blank", "noopener");
     syncVoteUi();

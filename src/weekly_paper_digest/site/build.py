@@ -683,9 +683,13 @@ class Site:
             encoding="utf-8",
         )
 
-        # What this build received: the browser counts a vote as sent only once it shows up here.
+        # What this build received, as id -> [vote, blind]: the browser counts a vote as sent only once
+        # it shows up here.
         (self.out / "assets" / "votes.json").write_text(
-            json.dumps({item_id: record["vote"] for item_id, record in sorted(self.votes.items())}, separators=(",", ":")),
+            json.dumps(
+                {item_id: [record["vote"], int(record.get("blind", False))] for item_id, record in sorted(self.votes.items())},
+                separators=(",", ":"),
+            ),
             encoding="utf-8",
         )
 

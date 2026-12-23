@@ -81,8 +81,10 @@ def blind_card(row: dict) -> dict:
 
 def suggestions(run_items: list[dict], votes: Mapping[str, dict]) -> list[dict]:
     """Best fit among this week's items outside the top ranks, leaving out the ones voted down."""
-    pool = [
-        i for i in run_items
-        if not i["rank"] and i["fit"] is not None and votes.get(i["id"], {}).get("vote") != -1
-    ]
+    def voted_down(item: dict) -> bool:
+        # An id merged into this item may hold the vote; as in training, the newest decision counts.
+        records = [(votes[k]["issue"], k, votes[k]["vote"]) for k in (item["id"], *item.get("merged_ids", ())) if k in votes]
+        return bool(records) and max(records)[2] == -1
+
+    pool = [i for i in run_items if not i["rank"] and i["fit"] is not None and not voted_down(i)]
     return sorted(pool, key=lambda i: (-i["fit"], -i["total"], i["id"]))[:SUGGESTIONS]

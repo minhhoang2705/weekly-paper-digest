@@ -2,12 +2,13 @@
 
 Voted items are the training labels; every other item in the archive is a weak negative, the way
 Scholar Inbox treats unrated papers. The fit score only ever breaks ties: it never changes a score.
-`weekly-preferences --evaluate` measures whether it predicts votes better than the score does.
+`weekly-preferences --evaluate` measures whether it predicts votes better than the score does, on
+blind votes only: a vote cast with the score in sight tends to agree with it.
 """
 from __future__ import annotations
 
 import argparse
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,8 +24,9 @@ MIN_UP, MIN_DOWN = 15, 5   # below this, ranking stays exactly as it is without 
 UNVOTED_WEIGHT = 0.1
 RANDOM_STATE = 0
 
-# Keep-or-remove rule, applied to votes on analysed items (only those have a total score to beat).
-MIN_EVAL_VOTES, MIN_EVAL_DOWN = 60, 15
+# Keep-or-remove rule. The minimums apply to the votes that enter the comparison: blind, on analysed
+# items (only those have a total score to beat), in weeks holding both an up-vote and a down-vote.
+MIN_EVAL_VOTES, MIN_EVAL_DOWN, MIN_EVAL_WEEKS = 60, 15, 4
 KEEP_AUC = 0.65
 BOOTSTRAP_ROUNDS = 2000
 
@@ -63,16 +65,25 @@ def load_corpus(runs: list[dict]) -> dict[str, Doc]:
     return corpus
 
 
-def vote_labels(corpus: Mapping[str, Doc], votes: Mapping[str, dict]) -> dict[str, int]:
-    """Corpus id -> 1 or -1. Withdrawn votes and ids the archive no longer holds are left out."""
+def _records(corpus: Mapping[str, Doc], votes: Mapping[str, dict]) -> Iterator[tuple[str, dict]]:
+    """(corpus id, record) for every stored vote the archive still holds, oldest decision first."""
     by_alias = {alias: doc.id for doc in corpus.values() for alias in doc.aliases}
-    labels: dict[str, int] = {}
-    # Oldest first, so the newest decision wins when two ids name the same item.
     for item_id, record in sorted(votes.items(), key=lambda kv: (kv[1]["issue"], kv[0])):
         target = item_id if item_id in corpus else by_alias.get(item_id)
         if target:
-            labels[target] = record["vote"]
+            yield target, record
+
+
+def vote_labels(corpus: Mapping[str, Doc], votes: Mapping[str, dict]) -> dict[str, int]:
+    """Corpus id -> 1 or -1; withdrawn votes are left out. The newest decision wins between two ids."""
+    labels = {target: record["vote"] for target, record in _records(corpus, votes)}
     return {item_id: vote for item_id, vote in labels.items() if vote}
+
+
+def blind_ids(corpus: Mapping[str, Doc], votes: Mapping[str, dict]) -> set[str]:
+    """Corpus ids whose every vote, under any of their ids, was cast without a score in sight."""
+    records = list(_records(corpus, votes))
+    return {target for target, _ in records} - {target for target, record in records if not record.get("blind")}
 
 
 @dataclass
@@ -136,8 +147,12 @@ class Evaluation:
     withdrawn: int
     scored_up: int
     scored_down: int
+    not_blind: int        # on analysed items, but cast where the score could be seen
+    counted_up: int = 0
+    counted_down: int = 0
     weeks_compared: int = 0
     weeks_skipped: int = 0
+    skipped_votes: int = 0
     auc_fit: float | None = None
     auc_total: float | None = None
     interval: tuple[float, float] | None = None
@@ -147,11 +162,14 @@ class Evaluation:
         lines = [
             f"votes: {self.up + self.down} ({self.up} up, {self.down} down, {self.withdrawn} withdrawn)",
             f"on analysed items: {self.scored_up + self.scored_down} ({self.scored_up} up, {self.scored_down} down)",
+            f"left out as not blind: {self.not_blind}",
+            f"weeks compared: {self.weeks_compared} (skipped {self.weeks_skipped} with one-sided votes,"
+            f" dropping {self.skipped_votes} votes)",
+            f"votes counted: {self.counted_up + self.counted_down} ({self.counted_up} up, {self.counted_down} down)",
         ]
         if self.auc_fit is not None:
             low, high = self.interval
             lines += [
-                f"weeks compared: {self.weeks_compared} (skipped {self.weeks_skipped} with one-sided votes)",
                 f"AUC fit:   {self.auc_fit:.3f}",
                 f"AUC total: {self.auc_total:.3f}",
                 f"difference: {self.auc_fit - self.auc_total:+.3f}, 90% CI [{low:+.3f}, {high:+.3f}]",
@@ -160,62 +178,93 @@ class Evaluation:
         return "\n".join(lines)
 
 
-def _pooled_auc(weeks: list[tuple[np.ndarray, np.ndarray]]) -> np.ndarray:
+# One compared week: a (votes, 2) array of fit and total, and which of those votes are up-votes.
+Week = tuple[np.ndarray, np.ndarray]
+
+
+def _pooled_auc(weeks: list[Week]) -> np.ndarray:
     """[AUC of fit, AUC of total] over the (up, down) pairs of the same week; a tie counts half.
 
-    Each week is (up rows, down rows) with columns fit, total. Pairs never cross weeks: every held-out
-    week has its own model, so fit values of two weeks are not comparable.
+    Pairs never cross weeks: every held-out week has its own model, so fit values of two weeks are not
+    comparable. A week holding one class only adds no pairs.
     """
     correct, pairs = np.zeros(2), 0
-    for up, down in weeks:
+    for values, is_up in weeks:
+        up, down = values[is_up], values[~is_up]
         margin = up[:, None, :] - down[None, :, :]
         correct += (margin > 0).sum(axis=(0, 1)) + 0.5 * (margin == 0).sum(axis=(0, 1))
         pairs += len(up) * len(down)
     return correct / pairs
 
 
+def _resample(weeks: list[Week], rng: np.random.Generator) -> list[Week]:
+    """One bootstrap round: weeks with replacement, then votes inside each drawn week.
+
+    The class counts of a week are free to vary, so small weeks carry their uncertainty into the
+    interval. A round without a single (up, down) pair is drawn again.
+    """
+    while True:
+        sample = []
+        for week in rng.integers(len(weeks), size=len(weeks)):
+            values, is_up = weeks[week]
+            rows = rng.integers(len(values), size=len(values))   # keeps each vote's fit and total together
+            sample.append((values[rows], is_up[rows]))
+        if any(is_up.any() and not is_up.all() for _, is_up in sample):
+            return sample
+
+
 def evaluate(corpus: Mapping[str, Doc], votes: Mapping[str, dict]) -> Evaluation:
-    """Leave one week out at a time, train on the rest, and compare fit with total on that week's votes."""
+    """Leave one week out at a time, train on the rest, and compare fit with total on that week's votes.
+
+    Training uses every vote; only blind votes on analysed items serve as held-out answers.
+    """
     labels = vote_labels(corpus, votes)
     scored = {i: vote for i, vote in labels.items() if corpus[i].total is not None}
+    blind = blind_ids(corpus, votes)
+    held = {i: vote for i, vote in scored.items() if i in blind}
     result = Evaluation(
         up=sum(v == 1 for v in labels.values()),
         down=sum(v == -1 for v in labels.values()),
         withdrawn=sum(record["vote"] == 0 for record in votes.values()),
         scored_up=sum(v == 1 for v in scored.values()),
         scored_down=sum(v == -1 for v in scored.values()),
+        not_blind=len(scored) - len(held),
     )
-    if len(scored) < MIN_EVAL_VOTES or result.scored_down < MIN_EVAL_DOWN:
+
+    weeks: list[Week] = []
+    for week in sorted({corpus[i].week for i in held}):
+        held_out = [i for i in sorted(held) if corpus[i].week == week]
+        model = None
+        if {held[i] for i in held_out} == {1, -1}:
+            model = train(corpus, labels, frozenset(i for i, doc in corpus.items() if doc.week == week))
+        if model is None:
+            result.weeks_skipped += 1
+            result.skipped_votes += len(held_out)
+            continue
+        fit = model.score({i: corpus[i].text for i in held_out})
+        weeks.append((
+            np.array([[fit[i], corpus[i].total] for i in held_out]),
+            np.array([held[i] == 1 for i in held_out]),
+        ))
+    result.weeks_compared = len(weeks)
+    result.counted_up = sum(int(is_up.sum()) for _, is_up in weeks)
+    result.counted_down = sum(int((~is_up).sum()) for _, is_up in weeks)
+    if (
+        result.counted_up + result.counted_down < MIN_EVAL_VOTES
+        or result.counted_down < MIN_EVAL_DOWN
+        or result.weeks_compared < MIN_EVAL_WEEKS
+    ):
         result.verdict = (
-            f"not enough votes: need {MIN_EVAL_VOTES} on analysed items, {MIN_EVAL_DOWN} of them down"
+            f"not enough votes: need {MIN_EVAL_VOTES} counted votes, {MIN_EVAL_DOWN} of them down,"
+            f" from at least {MIN_EVAL_WEEKS} compared weeks"
         )
         return result
 
-    weeks: list[tuple[np.ndarray, np.ndarray]] = []
-    for week in sorted({corpus[i].week for i in scored}):
-        held_out = [i for i in sorted(scored) if corpus[i].week == week]
-        model = train(corpus, labels, frozenset(i for i, doc in corpus.items() if doc.week == week))
-        if model is None or {scored[i] for i in held_out} != {1, -1}:
-            result.weeks_skipped += 1
-            continue
-        fit = model.score({i: corpus[i].text for i in held_out})
-        rows = {
-            vote: np.array([[fit[i], corpus[i].total] for i in held_out if scored[i] == vote])
-            for vote in (1, -1)
-        }
-        weeks.append((rows[1], rows[-1]))
-    result.weeks_compared = len(weeks)
-    if not weeks:
-        result.verdict = "unclear: no week has both an up-vote and a down-vote; collect 4 more weeks"
-        return result
-
     result.auc_fit, result.auc_total = (float(a) for a in _pooled_auc(weeks))
-    # Paired bootstrap: resample the votes of each week and class, keeping fit and total together.
     rng = np.random.default_rng(RANDOM_STATE)
     differences = []
     for _ in range(BOOTSTRAP_ROUNDS):
-        sample = [tuple(rows[rng.integers(len(rows), size=len(rows))] for rows in week) for week in weeks]
-        auc_fit, auc_total = _pooled_auc(sample)
+        auc_fit, auc_total = _pooled_auc(_resample(weeks, rng))
         differences.append(auc_fit - auc_total)
     low, high = np.percentile(differences, [5, 95])
     result.interval = (float(low), float(high))

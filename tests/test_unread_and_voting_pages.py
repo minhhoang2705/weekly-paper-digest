@@ -12,7 +12,7 @@ from weekly_paper_digest.config import load_config
 from weekly_paper_digest.models import CRITERIA, Item
 from weekly_paper_digest.ranking import weighted_total
 from weekly_paper_digest.site.build import Site
-from weekly_paper_digest.site.voting import starter_sample, weekly_vote_items
+from weekly_paper_digest.site.voting import starter_sample, suggestions, weekly_vote_items
 from weekly_paper_digest.store import load_runs, save_run
 from weekly_paper_digest.votes import save_votes
 
@@ -112,6 +112,39 @@ def test_backfill_drops_an_unread_entry_that_another_week_analysed(tmp_path, llm
     assert _data(tmp_path)["unread"] == []
 
 
+@pytest.mark.parametrize("old, new", [
+    ({"id": "arxiv:2"}, {"id": "arxiv:2", "title": "Renamed"}),                      # same id
+    ({"id": "arxiv:2", "title": "Old title"}, {"id": "arxiv:3", "merged_ids": ["arxiv:2"]}),
+    ({"id": "arxiv:2", "merged_ids": ["arxiv:3"], "title": "Old title"}, {"id": "arxiv:3"}),
+    ({"id": "arxiv:2", "title": "Same Title"}, {"id": "arxiv:3", "title": "same title"}),
+])
+def test_backfill_keeps_only_the_newest_record_of_an_unread_item(tmp_path, old, new):
+    cfg = _config(1)
+    since, until = pipeline.week_window(WEEK)
+    path = tmp_path / "data" / f"{WEEK}.json"
+    rows = []
+    for spec in (old, new):
+        item = _paper(spec["id"], spec.get("title"))
+        item.merged_ids, item.promise = spec.get("merged_ids", []), 3
+        rows.append(item)
+    save_run(path, cfg, WEEK, since, until, [], [], {}, [], unread=[rows[0], _paper("arxiv:9")])
+    save_run(path, cfg, WEEK, since, until, [], [], {}, [], kept=_data(tmp_path), unread=[rows[1]])
+    unread = {r["id"]: r for r in _data(tmp_path)["unread"]}
+    assert set(unread) == {new["id"], "arxiv:9"}
+    assert unread[new["id"]]["title"] == rows[1].title
+
+
+def test_a_down_vote_under_a_merged_id_keeps_the_item_out_of_the_suggestions():
+    items = [
+        {"id": "arxiv:1", "merged_ids": ["hf-model:a/b"], "rank": None, "fit": 0.9, "total": 50.0},
+        {"id": "arxiv:2", "rank": None, "fit": 0.1, "total": 50.0},
+    ]
+    down = {"hf-model:a/b": {"vote": -1, "issue": 2, "at": None}}
+    assert [i["id"] for i in suggestions(items, down)] == ["arxiv:2"]
+    newer_up = {**down, "arxiv:1": {"vote": 1, "issue": 3, "at": None}}           # the newest decision counts
+    assert [i["id"] for i in suggestions(items, newer_up)] == ["arxiv:1", "arxiv:2"]
+
+
 def test_below_the_threshold_the_pipeline_writes_the_same_week(tmp_path, llm):
     crawled, _ = llm
     crawled += [_paper(f"arxiv:{n}") for n in range(1, 8)]
@@ -151,7 +184,7 @@ def test_the_real_archive_builds_and_looks_the_same_below_the_threshold(tmp_path
 
     assert _pages(out) == without
     assert json.loads((out / "assets" / "votes.json").read_text(encoding="utf-8")) == {
-        item_id: record["vote"] for item_id, record in votes.items()
+        item_id: [record["vote"], 0] for item_id, record in votes.items()
     }
     assert "Hợp với anh" not in without["index.html"] and 'data-sort-chip="fit"' not in without["feed.html"]
     assert "Bài liên quan chưa đọc kỹ" not in without["digest/2026-W52.html"]
@@ -198,8 +231,10 @@ def test_blind_page_reveals_no_score_rank_or_fit(tmp_path, low_threshold):
         assert leak not in html, leak
     for item in items:
         assert f"{item.total:.1f}" not in html
+    assert "data-footer-kbd" not in html and "CTRL+K" not in html
     for page in ("index.html", "feed.html"):                                    # other pages keep the search
-        assert "cmd-palette" in (out / page).read_text(encoding="utf-8")
+        other = (out / page).read_text(encoding="utf-8")
+        assert "cmd-palette" in other and "data-footer-kbd" in other
 
 
 def test_weekly_set_mixes_top_others_and_unread():
@@ -244,7 +279,7 @@ def test_suggestions_are_this_weeks_items_outside_the_top_that_were_not_voted_do
     votes = json.loads((out / "assets" / "votes.json").read_text(encoding="utf-8"))
     assert 1 <= len(suggested) <= 5
     assert set(suggested) <= {i.id for i in items[10:]}
-    assert all(votes.get(item_id) != -1 for item_id in suggested)
+    assert all(votes.get(item_id, [0])[0] != -1 for item_id in suggested)
     assert suggested[0] in {i.id for i in items[10:] if "codec" in i.abstract}
     feed = (out / "feed.html").read_text(encoding="utf-8")
     assert 'data-sort-chip="fit"' in feed and 'data-fit="' in feed

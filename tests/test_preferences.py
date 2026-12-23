@@ -3,9 +3,12 @@ import random
 import shutil
 from pathlib import Path
 
+import numpy as np
+
+from weekly_paper_digest import preferences
 from weekly_paper_digest.models import CRITERIA, Item
 from weekly_paper_digest.preferences import (
-    Doc, evaluate, fit_scores, load_corpus, load_preference, main, train, vote_labels,
+    Doc, blind_ids, evaluate, fit_scores, load_corpus, load_preference, main, train, vote_labels,
 )
 from weekly_paper_digest.ranking import popularity, shortlist, top_k
 from weekly_paper_digest.store import item_from_row, load_runs
@@ -157,7 +160,7 @@ def _evaluation_case(text_predicts: bool, total_predicts: bool, per_week: int = 
             words = "neural codec vocoder prosody" if topic_of_text == 1 else "agent orchestration tooling retrieval"
             total = 70 + 10 * vote + rng.random() if total_predicts else rng.uniform(40, 90)
             corpus[item_id] = Doc(item_id, f"{words} study{rng.randrange(50)}", f"2026-W{week:02}", total)
-            votes[item_id] = {"vote": vote, "issue": 1, "at": None}
+            votes[item_id] = {"vote": vote, "issue": 1, "at": None, "blind": True}
     return corpus, votes
 
 
@@ -206,3 +209,185 @@ def test_evaluate_command_prints_the_counts(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "votes: 5 (3 up, 2 down, 0 withdrawn)" in out and "not enough votes" in out
     assert load_votes(root)   # evaluation only reads
+
+
+def test_shortlist_smaller_than_the_exploration_slots_is_the_order_without_votes():
+    items = [_item(f"p{n}", upvotes=n) for n in range(10)]
+    fit = {f"p{n}": 1 - n / 10 for n in range(10)}
+    for size in (0, 3, 5):
+        assert shortlist(items, size, fit) == _shortlist_without_votes(items, size)
+
+
+# --- which votes the rule may be judged on -------------------------------------------------------
+
+class _FixedFit:
+    """Stands in for a trained model, so a test controls exactly what fit says."""
+
+    def __init__(self, fit):
+        self.fit = fit
+
+    def score(self, texts):
+        return {item_id: self.fit[item_id] for item_id in texts}
+
+
+def _weeks_case(weeks: list[list[tuple[int, float, float]]]):
+    """Per week, (vote, fit, total) rows: a corpus, blind votes and the fit of every item."""
+    corpus, votes, fit = {}, {}, {}
+    for week, rows in enumerate(weeks):
+        for n, (vote, item_fit, total) in enumerate(rows):
+            item_id = f"w{week:02}-{n:02}"
+            corpus[item_id] = Doc(item_id, item_id, f"2026-W{week:02}", total)
+            votes[item_id] = {"vote": vote, "issue": 1, "at": None, "blind": True}
+            fit[item_id] = item_fit
+    return corpus, votes, fit
+
+
+def _use_fit(monkeypatch, fit):
+    monkeypatch.setattr(preferences, "train", lambda corpus, labels, exclude=frozenset(): _FixedFit(fit))
+
+
+def test_one_sided_weeks_cannot_carry_a_verdict():
+    """44 up in one week, 14 down in another and one pair in a third: 60 votes, two of them comparable."""
+    corpus, votes = {}, {}
+    for week, vote, count in (("2026-W52", 1, 44), ("2026-W50", -1, 14), ("2026-W51", 1, 1), ("2026-W51", -1, 1)):
+        words = "neural codec vocoder prosody" if vote == 1 else "agent orchestration tooling retrieval"
+        for n in range(count):
+            item_id = f"{week}-{vote}-{n}"
+            # The score is wrong about the one comparable pair and the text is right about it.
+            corpus[item_id] = Doc(item_id, f"{words} study{n}", week, 50.0 if vote == 1 else 90.0)
+            votes[item_id] = {"vote": vote, "issue": 1, "at": None, "blind": True}
+
+    result = evaluate(corpus, votes)
+
+    assert result.verdict.startswith("not enough votes") and result.auc_fit is None
+    assert (result.weeks_compared, result.weeks_skipped, result.skipped_votes) == (1, 2, 58)
+    assert (result.counted_up, result.counted_down) == (1, 1)
+    report = result.report()
+    assert "skipped 2 with one-sided votes, dropping 58 votes" in report
+    assert "votes counted: 2 (1 up, 1 down)" in report and "AUC" not in report
+
+
+def test_the_minimums_apply_to_the_votes_that_are_compared(monkeypatch):
+    two_sided = [(1, 0.9, 80.0)] * 8 + [(-1, 0.1, 40.0)] * 4              # 12 votes, 4 down
+    one_sided = [(1, 0.9, 80.0)] * 6 + [(1, 0.9, 80.0)] * 6
+    corpus, votes, fit = _weeks_case([two_sided] * 4 + [one_sided])
+    _use_fit(monkeypatch, fit)
+    result = evaluate(corpus, votes)
+    assert result.scored_up + result.scored_down == 60                     # enough before the week is dropped
+    assert result.counted_up + result.counted_down == 48
+    assert result.verdict.startswith("not enough votes")
+
+
+def test_fewer_than_four_compared_weeks_give_no_verdict(monkeypatch):
+    week = [(1, 0.9, 40.0)] * 12 + [(-1, 0.1, 80.0)] * 10                  # 22 votes, 10 down
+    for weeks, decided in ((3, False), (4, True)):
+        corpus, votes, fit = _weeks_case([week] * weeks)
+        _use_fit(monkeypatch, fit)
+        result = evaluate(corpus, votes)
+        assert result.counted_up + result.counted_down >= 60 and result.counted_down >= 15
+        assert (result.verdict == "keep") is decided
+        assert result.verdict.startswith("not enough votes") is not decided
+
+
+def test_a_small_lead_that_resampling_can_undo_is_unclear(monkeypatch):
+    plain = [(1, 1.0, 80.0)] * 8 + [(-1, 0.0, 40.0)] * 8
+    total_wrong = [(1, 1.0, 10.0)] * 2 + plain[2:]                         # the score misses two up-votes
+    fit_wrong = [(1, -1.0, 80.0)] + plain[1:]                              # fit misses one
+    corpus, votes, fit = _weeks_case([total_wrong, fit_wrong, plain, plain])
+    _use_fit(monkeypatch, fit)
+    result = evaluate(corpus, votes)
+    low, high = result.interval
+    assert result.auc_fit > result.auc_total and result.auc_fit >= 0.65
+    assert low <= 0 < high
+    assert result.verdict == "unclear: collect 4 more weeks"
+
+
+def test_only_blind_votes_are_judged_but_every_vote_trains(monkeypatch):
+    corpus, votes = _evaluation_case(text_predicts=True, total_predicts=False, weeks=6)
+    seen = [i for i in votes if i.startswith("w0-")]          # one whole week was voted with scores in sight
+    for item_id in seen[:10]:
+        votes[item_id]["blind"] = False
+    for item_id in seen[10:]:
+        del votes[item_id]["blind"]                           # a record without the flag is not blind either
+    calls = []
+    real_train = preferences.train
+
+    def spy(corpus_, labels, exclude=frozenset()):
+        calls.append((dict(labels), exclude))
+        return real_train(corpus_, labels, exclude)
+
+    monkeypatch.setattr(preferences, "train", spy)
+    result = evaluate(corpus, votes)
+
+    assert (result.not_blind, result.weeks_compared) == (20, 5)
+    assert result.counted_up + result.counted_down == 100
+    assert "left out as not blind: 20" in result.report()
+    assert all(set(seen) <= set(labels) for labels, _ in calls)
+
+
+def test_the_held_out_week_never_enters_training(monkeypatch):
+    corpus, votes = _evaluation_case(text_predicts=True, total_predicts=False)
+    # Unique texts, so a text names its week.
+    corpus = {i: Doc(d.id, f"{d.text} id{i.replace('-', 'n')}", d.week, d.total) for i, d in corpus.items()}
+    fitted: list[tuple[set[str], set[str]]] = []
+    real_train, real_score = preferences.train, preferences.PreferenceModel.score
+
+    def spy_train(corpus_, labels, exclude=frozenset()):
+        texts = {corpus_[i].text for i in set(corpus_) - exclude}
+        model = real_train(corpus_, labels, exclude)
+        model.trained_on = texts
+        return model
+
+    def spy_score(model, texts):
+        fitted.append((model.trained_on, set(texts.values())))
+        return real_score(model, texts)
+
+    monkeypatch.setattr(preferences, "train", spy_train)
+    monkeypatch.setattr(preferences.PreferenceModel, "score", spy_score)
+    evaluate(corpus, votes)
+    assert len(fitted) == 5
+    for trained_on, held_out in fitted:
+        weeks = {doc.week for doc in corpus.values() if doc.text in held_out}
+        assert len(weeks) == 1
+        assert len(trained_on) == 80 and not trained_on & held_out
+
+
+def test_an_item_is_blind_only_if_every_vote_under_any_of_its_ids_was():
+    corpus = {"arxiv:1": Doc("arxiv:1", "t", "w", 50.0, aliases=("hf-model:a/b",)), "arxiv:2": Doc("arxiv:2", "u", "w", 50.0)}
+    votes = {
+        "arxiv:1": {"vote": 1, "issue": 2, "at": None, "blind": True},
+        "hf-model:a/b": {"vote": 0, "issue": 1, "at": None, "blind": False},
+        "arxiv:2": {"vote": 1, "issue": 1, "at": None, "blind": True},
+    }
+    assert blind_ids(corpus, votes) == {"arxiv:2"}
+
+
+# --- the interval --------------------------------------------------------------------------------
+
+def test_resampling_draws_weeks_then_votes_and_keeps_the_columns_paired():
+    weeks = [
+        (np.array([[1.0, 10.0], [0.0, 20.0]]), np.array([True, False])),
+        (np.array([[3.0, 30.0], [2.0, 40.0]]), np.array([True, False])),
+    ]
+    rows = {(1.0, 10.0, True), (0.0, 20.0, False), (3.0, 30.0, True), (2.0, 40.0, False)}
+    rng = np.random.default_rng(0)
+    one_sided, repeated_week = False, False
+    for _ in range(500):
+        sample = preferences._resample(weeks, rng)
+        assert any(is_up.any() and not is_up.all() for _, is_up in sample)      # a round without pairs is redrawn
+        for values, is_up in sample:
+            assert {(*row, up) for row, up in zip(values.tolist(), is_up.tolist())} <= rows
+            one_sided |= bool(is_up.all() or not is_up.any())                   # class counts are not fixed
+        repeated_week |= len({values[0, 0] > 1.5 for values, _ in sample}) == 1  # weeks come with replacement
+    assert one_sided and repeated_week
+
+
+def test_weeks_of_one_pair_each_still_give_an_interval_with_width(monkeypatch):
+    good = [(1, 1.0, 40.0), (-1, 0.0, 80.0)]          # fit right, score wrong
+    both = [(1, 1.0, 80.0), (-1, 0.0, 40.0)]          # both right
+    corpus, votes, fit = _weeks_case([good] * 6 + [both] * 4)
+    _use_fit(monkeypatch, fit)
+    monkeypatch.setattr(preferences, "MIN_EVAL_VOTES", 20)
+    monkeypatch.setattr(preferences, "MIN_EVAL_DOWN", 10)
+    low, high = evaluate(corpus, votes).interval
+    assert 0 < low < high <= 1

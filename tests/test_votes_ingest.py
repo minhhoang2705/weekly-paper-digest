@@ -85,7 +85,7 @@ def test_ingesting_again_changes_nothing_even_after_a_newer_issue(root):
     # The old issue could not be closed and is read again, on its own.
     assert ingest(root, [old], OWNER) == [4]
     assert votes_path(root).read_bytes() == first
-    assert load_votes(root)[KNOWN[0]] == {"vote": -1, "issue": 5, "at": "2026-12-05T03:00:00Z"}
+    assert load_votes(root)[KNOWN[0]] == {"vote": -1, "issue": 5, "at": "2026-12-05T03:00:00Z", "blind": False}
 
 
 def test_command_reads_slurped_pages_and_lists_the_issues_to_close(root, tmp_path):
@@ -108,3 +108,57 @@ def test_command_fails_without_writing_when_the_listing_is_unreadable(root, tmp_
 
 def test_the_committed_votes_file_loads():
     assert isinstance(load_votes(Path(".")), dict)
+
+
+def _blind(root):
+    return {item_id: record["blind"] for item_id, record in load_votes(root).items()}
+
+
+def test_the_marker_records_a_blind_vote_and_a_plain_line_is_not_blind(root):
+    assert ingest(root, [_issue(1, f"*+{KNOWN[0]}\r\n+{KNOWN[1]}\r\n*~{KNOWN[2]}")], OWNER) == [1]
+    assert _result(root) == {KNOWN[0]: 1, KNOWN[1]: 1, KNOWN[2]: 0}
+    assert _blind(root) == {KNOWN[0]: True, KNOWN[1]: False, KNOWN[2]: True}
+
+
+@pytest.mark.parametrize("line", ["**+{id}", "+*{id}", "* +{id}", "*{id}", "!+{id}", "*+ {id}", "*+{id} *"])
+def test_a_malformed_marker_rejects_the_line(root, line):
+    assert ingest(root, [_issue(1, line.format(id=KNOWN[0]))], OWNER) == []
+    assert _result(root) == {}
+
+
+@pytest.mark.parametrize("first, second", [("*+", "-"), ("-", "*+"), ("~", "*+"), ("*+", "~")])
+def test_once_not_blind_an_item_stays_not_blind(root, first, second):
+    old, new = _issue(1, f"{first}{KNOWN[0]}"), _issue(2, f"{second}{KNOWN[0]}")
+    ingest(root, [old, new], OWNER)
+    assert _blind(root) == {KNOWN[0]: False}
+    once = votes_path(root).read_bytes()
+    ingest(root, [old, new], OWNER)
+    ingest(root, [old], OWNER)
+    assert votes_path(root).read_bytes() == once
+
+
+def test_an_older_scored_vote_read_late_still_ends_blindness_without_changing_the_vote(root):
+    ingest(root, [_issue(5, f"*-{KNOWN[0]}")], OWNER)
+    assert _blind(root) == {KNOWN[0]: True}
+    ingest(root, [_issue(4, f"+{KNOWN[0]}")], OWNER)
+    assert load_votes(root)[KNOWN[0]] == {"vote": -1, "issue": 5, "at": "2026-12-05T03:00:00Z", "blind": False}
+
+
+@pytest.mark.parametrize("listing", [
+    {"message": "API rate limit exceeded"},
+    [{"number": 1, "title": "reader-votes"}],          # not slurped into pages
+    [None],
+    [[None]],
+    [[{"number": "10"}]],
+    [[{"title": "reader-votes"}]],
+    [[{"number": True}]],
+    [[{"number": 1, "user": "owner"}]],
+    [[{"number": 1, "body": ["+x"]}]],
+])
+def test_a_listing_of_the_wrong_shape_is_an_error_without_a_traceback(root, tmp_path, capsys, listing):
+    source = tmp_path / "issues.json"
+    source.write_text(json.dumps(listing), encoding="utf-8")
+    args = ["--root", str(root), "--issues", str(source), "--owner", OWNER, "--processed-out", str(tmp_path / "p")]
+    assert main(args) == 2
+    assert capsys.readouterr().err.startswith("ERROR: cannot read")
+    assert not votes_path(root).exists() and not (tmp_path / "p").exists()

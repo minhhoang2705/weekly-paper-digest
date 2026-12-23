@@ -32,11 +32,10 @@ def save_run(
     for row in items:
         row["rank"] = ranks.get(row["id"])
     items.sort(key=lambda r: (r["rank"] or 10**6, -r["total"]))
-    pending = {row["id"]: row for row in (kept or {}).get("unread", [])}
-    pending.update((item.id, unread_row(item)) for item in unread or [])
+    pending = _newest_unread([*(unread_row(item) for item in unread or []), *(kept or {}).get("unread", [])])
     # A backfill may find that another week has analysed an entry in the meantime.
     analysed = [*items, *(analysed_rows(path.parent, week) if kept else [])]
-    unread_rows = sorted(without_analysed(pending.values(), analysed), key=lambda r: (-r["promise"], r["id"]))
+    unread_rows = sorted(without_analysed(pending, analysed), key=lambda r: (-r["promise"], r["id"]))
     payload = {
         "week": week,
         "generated_at": now.isoformat(),
@@ -71,6 +70,15 @@ def _row_keys(rows: list[dict]) -> tuple[set[str], set[str]]:
             titles.add(key)
         titles.update(mt for mt in row.get("merged_titles") or () if mt)
     return ids, titles
+
+
+def _newest_unread(rows: list[dict]) -> list[dict]:
+    """`rows` come newest first; drop each one that an earlier row covers by id, merged id or title."""
+    kept: list[dict] = []
+    for row in rows:
+        if without_analysed([row], kept):
+            kept.append(row)
+    return kept
 
 
 def without_analysed(unread: Iterable[dict], analysed: list[dict]) -> list[dict]:
