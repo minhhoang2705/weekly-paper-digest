@@ -12,7 +12,7 @@ from .models import Item, title_key
 ANALYSIS_FIELDS = ("topic", "promise", "scores", "reasons", "summary", "fulltext_source", "fulltext", "analyzed_week")
 
 
-def _write_json(path: Path, payload: object) -> None:
+def write_json(path: Path, payload: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -105,7 +105,7 @@ class State:
 
     def store_analysis(self, item: Item) -> None:
         """Persist a paid-for analysis right away, so a crash later in the run does not waste it."""
-        _write_json(self._analysis_path(item.id), {"id": item.id, **{k: getattr(item, k) for k in ANALYSIS_FIELDS}})
+        write_json(self._analysis_path(item.id), {"id": item.id, **{k: getattr(item, k) for k in ANALYSIS_FIELDS}})
 
     def reuse_analysis(self, item: Item, topics: dict[str, str]) -> bool:
         """Attach the cached analysis of `item.id`; False when there is none or its topic left the config."""
@@ -150,9 +150,9 @@ class State:
             "isca_volumes": dict(sorted(volumes.items())),
             "source_gaps": dict(sorted(self.source_gaps.items())),
         }
-        _write_json(self.path, payload)
+        write_json(self.path, payload)
         if week is not None:
             backlog = {k: e for k, e in sorted(self.backlog.items()) if e["fed"] in (None, week)}
-            _write_json(self.backlog_path, backlog)
+            write_json(self.backlog_path, backlog)
         elif self.backlog or self.backlog_path.exists():
-            _write_json(self.backlog_path, dict(sorted(self.backlog.items())))
+            write_json(self.backlog_path, dict(sorted(self.backlog.items())))

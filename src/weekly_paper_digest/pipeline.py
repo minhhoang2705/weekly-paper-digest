@@ -9,6 +9,7 @@ from .config import Config
 from .http import make_client
 from .llm import LLM
 from .models import Item, title_key
+from .preferences import fit_scores, load_preference
 from .ranking import dedupe, shortlist, top_k, weighted_total
 from .render import render
 from .sources import WINDOWED_SOURCES, PartialFailure, SourceContext, catch_up_start, registry, settle_gap
@@ -158,6 +159,8 @@ def run(
         since = min(since, datetime.fromisoformat(previous["since"]))
         until = window_end = max(window_end, datetime.fromisoformat(previous["generated_at"]))
     state = State.load(root / "state" / "seen.json")
+    # None until enough votes are in; trained before any paid call, so a broken votes file fails early.
+    preference = load_preference(root)
     # Validate credentials before spending minutes crawling.
     llm = None if dry_run else LLM()
 
@@ -223,7 +226,8 @@ def run(
         relevant, triage_warnings = triage(llm, cfg, [i for i in items if not i.scores])
         warnings += triage_warnings
         stats["LLM triage: liên quan"] = len(relevant)
-        short = shortlist(relevant + [i for i in fed if not i.scores] + this_week, cfg.shortlist_size)
+        candidates = relevant + [i for i in fed if not i.scores] + this_week
+        short = shortlist(candidates, cfg.shortlist_size, fit_scores(preference, candidates))
         reused = [i for i in short if i.scores]
         pending = [i for i in short if not i.scores]
         analyzed = analyze(llm, cfg, client, pending)
@@ -242,6 +246,8 @@ def run(
             state.add_backlog([i for i in relevant if "ISCA Archive" in i.sources and i.id not in shortlisted], week)
             stats["ISCA backlog còn chờ"] = sum(e["fed"] is None for e in state.backlog.values())
         scored = reused + analyzed + carried
+        # Related but not read in full (missed the shortlist, or its analysis failed): kept for the site.
+        unread = [i for i in relevant + fed if not i.scores]
         render_cfg = cfg
         if previous:
             # Re-rank old and new rows together; the stored rows themselves are kept untouched.
@@ -260,11 +266,11 @@ def run(
             render_cfg = replace(cfg, models=previous["models"], weights=previous["weights"])
         else:
             ranked = scored
-        top = top_k(ranked, cfg.top_k)
+        top = top_k(ranked, cfg.top_k, fit_scores(preference, ranked))
 
     digest.parent.mkdir(parents=True, exist_ok=True)
     digest.write_text(render(render_cfg, week, since, window_end, top, stats, warnings), encoding="utf-8")
-    save_run(data_path, cfg, week, since, window_end, scored, top, stats, warnings, kept=previous)
+    save_run(data_path, cfg, week, since, window_end, scored, top, stats, warnings, kept=previous, unread=unread)
     state.mark_published(top, week, replace=not backfill)
     state.save(None if backfill else week)
     return RunResult(week, digest, stats, warnings, top)
