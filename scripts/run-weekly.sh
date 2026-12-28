@@ -32,10 +32,10 @@ export GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}"
 
 echo "=== $(date -Is) building $WEEK"
 uv run --frozen weekly-digest
-uv run --frozen weekly-site      # static UI in docs/, served by GitHub Pages
+uv run --frozen weekly-site --refresh-figures      # static UI in docs/, served by GitHub Pages
 
 # Explicit paths, same as the workflow: a stray folder under state/ must never be committed.
-git add -- digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json state/votes.json
+git add -- digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json state/figures.json state/votes.json
 if ! git diff --cached --quiet; then
   git commit -q -m "digest: $WEEK"
 fi

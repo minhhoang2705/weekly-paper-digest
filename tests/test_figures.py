@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from weekly_paper_digest.config import load_config
-from weekly_paper_digest.site import figures
+from weekly_paper_digest.site import build, figures
 from weekly_paper_digest.site.build import Site, caption_text
 from weekly_paper_digest.site.figures import (
     figures_for,
@@ -200,13 +200,207 @@ def test_a_paper_without_html_is_retried_for_four_weeks_only(tmp_path):
     assert cache["2612.00009"]["first_tried"].startswith("2026-12-28")
 
 
-@pytest.mark.parametrize("answer", [
-    (302, "https://arxiv.org/abs/2612.00001"), (200, "<html><body>No HTML for this paper</body></html>"),
-])
-def test_an_abstract_redirect_or_an_unconverted_page_counts_as_no_html(tmp_path, answer):
+NO_HTML_PAGE = "<html><body><h1>No HTML for '1'</h1><p>HTML is not available for the source.</p></body></html>"
+
+
+@pytest.mark.parametrize("answer", [(302, "https://arxiv.org/abs/2612.00001"), (200, NO_HTML_PAGE)])
+def test_an_abstract_redirect_or_the_no_html_page_counts_as_no_html(tmp_path, answer):
     arxiv = _Arxiv({"2612.00001": answer})
     cache = arxiv.refresh(["2612.00001"], tmp_path / "figures.json")
     assert cache["2612.00001"]["status"] == "no_html"
+
+
+@pytest.mark.parametrize("answer", [
+    # A 200 body that stops half way through a figure, with no transport error.
+    (200, '<html><body><article class="ltx_document">' + _figure(_img("a.png"))[:-20]),
+    (200, "<html><body>Down for maintenance</body></html>"),
+    (200, "<html><body>Checking your browser before accessing arxiv.org</body></html>"),
+    (302, "https://elsewhere.example/html/2612.00001"),
+])
+def test_an_odd_or_cut_off_200_is_never_a_final_answer(tmp_path, answer):
+    path = tmp_path / "figures.json"
+    cache = _Arxiv({"2612.00001": answer}).refresh(["2612.00001"], path)
+    assert cache["2612.00001"]["status"] == "failed"
+    assert _Arxiv({"2612.00001": OK_PAGE}).refresh(["2612.00001"], path)["2612.00001"]["status"] == "ok"
+
+
+def test_papers_that_keep_failing_go_to_the_back_and_take_turns(tmp_path):
+    path = tmp_path / "figures.json"
+    bad = [f"2612.{n:05d}" for n in range(1, 8)]
+    good = ["2612.00008", "2612.00009"]
+    pages = {**dict.fromkeys(bad, (503, "")), **dict.fromkeys(good, OK_PAGE)}
+
+    def run(week):
+        arxiv = _Arxiv(pages)
+        arxiv.refresh([*bad, *good], path, now=NOW + timedelta(weeks=week))
+        return arxiv.requests
+
+    assert run(0) == bad[:5]                     # the stop after five failures hides the rest
+    assert run(1) == [*bad[5:], *good, *bad[:5]]  # untried first, so the good ones are reached
+    assert run(2) == bad[:5]                      # all seven failed in the same run, so list order
+    assert run(3) == [*bad[5:], *bad[:3]]         # then the two that have waited longest
+    cache = json.loads(path.read_text(encoding="utf-8"))
+    assert [cache[i]["status"] for i in good] == ["ok", "ok"]
+
+
+def test_a_failed_retry_keeps_the_no_html_record(tmp_path):
+    path = tmp_path / "figures.json"
+    _Arxiv({}).refresh(["2612.00001"], path)
+    cache = _Arxiv({"2612.00001": (503, "")}).refresh(["2612.00001"], path, now=NOW + timedelta(days=7))
+    assert cache["2612.00001"] == {
+        "status": "no_html", "figures": [], "first_tried": "2026-12-28T00:00:00+00:00",
+        "failed_at": "2027-01-04T00:00:00+00:00",
+    }
+
+
+def test_a_trickling_page_is_abandoned_at_its_time_limit(tmp_path):
+    now, reads = [0.0], []
+
+    def trickle():
+        for piece in OK_PAGE[1]:   # one byte per network read, ten seconds apart
+            now[0] += 10.0
+            reads.append(piece)
+            yield piece.encode()
+
+    client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, content=trickle())))
+    cache = refresh_figure_cache(["arxiv:2612.00001"], tmp_path / "figures.json", client=client,
+                                 clock=lambda: now[0])
+    assert cache["2612.00001"]["status"] == "failed"
+    assert len(reads) == figures.PAGE_TIMEOUT_S / 10.0
+
+
+def test_redirects_share_the_page_time_limit(tmp_path):
+    now, requests = [0.0], []
+
+    def slow_redirect(request):
+        requests.append(request.url.path)
+        now[0] += 25.0
+        return httpx.Response(302, headers={"location": f"/html/2612.00001v{len(requests)}"})
+
+    client = httpx.Client(transport=httpx.MockTransport(slow_redirect))
+    refresh_figure_cache(["arxiv:2612.00001"], tmp_path / "figures.json", client=client, clock=lambda: now[0])
+    assert len(requests) == 3   # 60 s: the fourth hop is never started
+
+
+def test_the_wait_between_requests_counts_against_the_budget(tmp_path, monkeypatch):
+    monkeypatch.setattr(figures, "MAX_REFRESH_S", 40.0)
+    ids = [f"2612.{n:05d}" for n in range(1, 10)]
+    arxiv, now, sleeps = _Arxiv(dict.fromkeys(ids, OK_PAGE)), [0.0], []
+
+    def sleep(seconds):
+        sleeps.append(seconds)
+        now[0] += seconds
+
+    cache = arxiv.refresh(ids, tmp_path / "figures.json", clock=lambda: now[0], sleep=sleep)
+    assert len(cache) == 3 and sleeps == [15.0, 15.0]   # no third sleep that would end past 40 s
+
+
+def test_page_requests_use_a_short_read_timeout_and_no_connect_retries(tmp_path, monkeypatch):
+    made = []
+    real_client = httpx.Client
+
+    def recording_client(**kwargs):
+        made.append(kwargs)
+        return real_client(transport=httpx.MockTransport(lambda request: httpx.Response(404)))
+
+    monkeypatch.setattr(figures.httpx, "Client", recording_client)
+    refresh_figure_cache(["arxiv:2612.00001"], tmp_path / "figures.json")
+    assert made[0]["timeout"].read == 15.0 and made[0]["timeout"].connect == 10.0
+    assert "transport" not in made[0]   # the default transport does not retry a failed connect
+
+
+@pytest.mark.parametrize("broken", [
+    "<figcaption>Figure 1 unclosed", "<figcaption/>",
+])
+def test_a_broken_caption_does_not_lose_the_figures_after_it(broken):
+    first = f'<figure class="ltx_figure">{_img("a.png")}{broken}</figure>'
+    html = _page(first + _figure(_img("b.png"), "Figure 2"))
+    assert "b.png" in [f["url"].rsplit("/", 1)[1] for f in parse_figures(html, PAGE)]
+
+
+def test_a_self_closing_figure_does_not_lose_the_figures_after_it():
+    html = _page('<figure class="ltx_figure"/>' + _figure(_img("b.png"), "Figure 2"))
+    assert [f["url"].rsplit("/", 1)[1] for f in parse_figures(html, PAGE)] == ["b.png"]
+
+
+@pytest.mark.parametrize("attrs, size", [
+    ('style="aspect-ratio: 16 / 9"', (640, 360)),
+    ('width="600" style="aspect-ratio: 16 / 9"', (600, 338)),
+    ('style="aspect-ratio:4/3"', (640, 480)),
+    ('style="aspect-ratio:1/1"', (640, 640)),
+    ('style="aspect-ratio:476/246;"', (476, 246)),
+])
+def test_a_css_ratio_is_not_judged_as_pixels(attrs, size):
+    found = parse_figures(_page(_figure(f'<img src="a.png" {attrs}>')), PAGE)
+    assert [(f["width"], f["height"]) for f in found] == [size]
+
+
+@pytest.mark.parametrize("attrs", ['style="aspect-ratio:11/11;"', 'style="aspect-ratio:28/28"', 'width="11"'])
+def test_small_icons_stay_filtered(attrs):
+    assert parse_figures(_page(_figure(f'<img src="a.png" {attrs}>')), PAGE) == []
+
+
+def test_a_width_only_image_in_a_drawing_is_judged_by_its_width():
+    drawing = '<svg><foreignObject><img src="{}" width="{}"></foreignObject></svg>'
+    html = _page(_figure(drawing.format("icon.png", 120)) + _figure(drawing.format("plot.png", 500), "Figure 2"))
+    assert [f["url"].rsplit("/", 1)[1] for f in parse_figures(html, PAGE)] == ["plot.png"]
+
+
+@pytest.mark.parametrize("attrs", ['data="doc.pdf" type="application/pdf"', 'data="clip.mp4"'])
+def test_an_object_that_is_not_an_image_leaves_its_fallback_image(attrs):
+    graphic = f'<object {attrs} width="500" height="400">{_img("fallback.png")}</object>'
+    assert parse_figures(_page(_figure(graphic)), PAGE)[0]["url"].endswith("/fallback.png")
+
+
+def test_an_object_without_a_type_is_taken_by_its_extension():
+    graphic = '<object data="arch.svg" width="500" height="400"></object>'
+    assert parse_figures(_page(_figure(graphic)), PAGE)[0]["url"].endswith("/arch.svg")
+
+
+def test_impossible_sizes_and_blank_captions_in_the_cache_are_ignored():
+    rows = [
+        {"url": "https://arxiv.org/html/a.png", "width": True, "height": 300, "caption": [["text", "   "]]},
+        {"url": "https://arxiv.org/html/b.png", "width": 20000, "height": 40},
+        {"url": "https://arxiv.org/html/c.png", "width": 80, "height": 20000},
+    ]
+    found = figures_for({"2612.00001": {"figures": rows}}, "arxiv:2612.00001")
+    assert [(f["width"], f["height"], f["caption"]) for f in found] == [
+        (None, 300, []), (None, None, []), (None, None, []),
+    ]
+    assert caption_text([["text", "   "]]) == ""
+
+
+def test_a_table_nested_in_a_figure_is_skipped():
+    table = _figure(_img("table.png"), "Table 1", css="ltx_table")
+    html = _page(_figure(table + _img("plot.png"), "Figure 1"))
+    assert [f["url"].rsplit("/", 1)[1] for f in parse_figures(html, PAGE)] == ["plot.png"]
+
+
+def test_a_banner_without_a_caption_gives_way_to_captioned_figures():
+    banner = f'<figure class="ltx_figure">{_img("title.png")}</figure>'
+    html = _page(banner + "".join(_figure(_img(f"{n}.png"), f"Figure {n}") for n in "123"))
+    assert [f["url"].rsplit("/", 1)[1] for f in parse_figures(html, PAGE)] == ["1.png", "2.png", "3.png"]
+    assert parse_figures(_page(banner), PAGE)[0]["url"].endswith("/title.png")
+
+
+def test_a_hidden_thumbnail_gets_no_row_in_the_last_card():
+    css = Path("src/weekly_paper_digest/site/static/style.css").read_text(encoding="utf-8")
+    assert ":has(> .card-fig:not([hidden]))" in css and ":has(> .card-fig) " not in css
+
+
+def test_the_command_line_flag_refreshes_before_building(tmp_path, monkeypatch):
+    root = _site_root(tmp_path)
+    asked = []
+
+    def fake_refresh(item_ids, cache_path):
+        asked.append(cache_path)
+        return {}
+
+    monkeypatch.setattr(build, "refresh_figure_cache", fake_refresh)
+    assert build.main(["--root", str(root), "--out", str(root / "docs")]) == 0
+    assert asked == []
+    assert build.main(["--root", str(root), "--out", str(root / "docs"), "--refresh-figures"]) == 0
+    assert asked == [root / "state" / "figures.json"]
 
 
 @pytest.mark.parametrize("answer", [httpx.ConnectError("down"), (503, ""), (429, ""), (403, "")])
@@ -218,18 +412,9 @@ def test_a_failing_network_keeps_the_good_cache_and_stops_after_a_few_tries(tmp_
     arxiv = _Arxiv(dict.fromkeys(ids, answer))
     cache = arxiv.refresh(ids, path)
     assert len(arxiv.requests) == figures.MAX_CONSECUTIVE_FAILURES
-    assert path.read_text(encoding="utf-8") == good and list(cache) == ["2612.00001"]
-
-
-def test_the_refresh_stops_at_its_time_budget(tmp_path):
-    ids = [f"2612.{n:05d}" for n in range(1, 10)]
-    arxiv = _Arxiv(dict.fromkeys(ids, OK_PAGE))
-    now = [0.0]
-    cache = arxiv.refresh(
-        ids, tmp_path / "figures.json", clock=lambda: now[0],
-        sleep=lambda seconds: now.__setitem__(0, now[0] + figures.MAX_REFRESH_S / 2),
-    )
-    assert len(cache) == len(arxiv.requests) == 3
+    assert cache["2612.00001"] == json.loads(good)["2612.00001"]
+    failed = [entry for key, entry in cache.items() if key != "2612.00001"]
+    assert len(failed) == 5 and all(e["status"] == "failed" and e["figures"] == [] for e in failed)
 
 
 def test_an_unreadable_cache_is_never_overwritten(tmp_path):
@@ -262,7 +447,7 @@ def test_a_normal_build_shows_cached_figures_escaped_and_touches_no_network(tmp_
     (root / "state" / "figures.json").write_text(json.dumps({arxiv_id: {"status": "ok", "figures": [{
         "url": "https://arxiv.org/html/2612.00001v1/a.png", "width": 600, "height": 300,
         "caption": [["text", 'Figure 1: <script>alert("x")</script> '], ["math", "a<b"]],
-    }]}}), encoding="utf-8")
+    }, {"url": "https://arxiv.org/html/2612.00001v1/bare.png", "caption": []}]}}), encoding="utf-8")
 
     def no_network(*args, **kwargs):
         raise AssertionError("a normal build must not use the network")
@@ -277,8 +462,10 @@ def test_a_normal_build_shows_cached_figures_escaped_and_touches_no_network(tmp_
     assert f'class="fig-link" href="https://arxiv.org/abs/{arxiv_id}"' in paper
     assert "<script>alert" not in paper and "&lt;script&gt;alert" in paper
     assert '<span class="math inline">a&lt;b</span>' in paper
-    if "KEY TAKEAWAY" in paper:
-        assert paper.index("KEY TAKEAWAY") < paper.index('class="fig-strip"') < paper.index('id="sec-summary"')
+    assert paper.index("KEY TAKEAWAY") < paper.index('class="fig-strip"') < paper.index('id="sec-summary"')
+    assert paper.count("data-figure>") == 2
+    assert paper.count("onerror=\"this.closest('[data-figure]').hidden = true\"") == 2
+    assert 'bare.png" alt="Figure from ' in paper and 'width="640" height="360"' in paper
     home = (root / "docs" / "index.html").read_text(encoding="utf-8")
     assert home.count('class="card-fig"') == 1
     week = (root / "docs" / "digest" / f"{data.stem}.html").read_text(encoding="utf-8")

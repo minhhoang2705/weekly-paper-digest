@@ -70,3 +70,9 @@ def test_only_the_digest_run_refreshes_figures_and_it_commits_them():
     assert "weekly-site --refresh-figures" in WORKFLOWS[DIGEST]
     assert "state/figures.json" in next(line for line in WORKFLOWS[DIGEST].splitlines() if "git add -- " in line)
     assert "--refresh-figures" not in WORKFLOWS[VOTES]
+
+
+def test_the_local_run_script_publishes_figures_like_the_workflow():
+    script = Path("scripts/run-weekly.sh").read_text(encoding="utf-8")
+    assert "weekly-site --refresh-figures" in script
+    assert "state/figures.json" in next(line for line in script.splitlines() if "git add -- " in line)

@@ -69,7 +69,9 @@ Với item arXiv, trang chi tiết hiện tối đa 3 hình đầu (kèm chú th
 
 - Danh sách hình nằm trong `state/figures.json`. Chỉ `weekly-site --refresh-figures` mới gọi mạng; build thường và `reader-votes.yml` đọc cache.
 - Nguồn là bản HTML của arXiv (`arxiv.org/html/<id>`). Mỗi request cách nhau 15 giây theo `Crawl-delay` trong `robots.txt`; một lần refresh tự dừng sau 20 phút, phần còn lại để lần sau.
-- Bài chưa có HTML được thử lại trong 4 tuần rồi thôi. Lỗi mạng không làm hỏng build và không đổi mục đã có; 5 lỗi liên tiếp thì dừng refresh.
+- Bài chưa có HTML (404, chuyển về trang abstract hoặc trang "No HTML" của arXiv) được thử lại trong 4 tuần rồi thôi.
+- Tải lỗi không phải là câu trả lời về bài: mất mạng, trang bị cắt cụt, trang bảo trì hay chặn bot được ghi `failed` / `failed_at` và thử lại mãi, sau các bài chưa thử. Hình đã có không bị đổi; 5 lỗi liên tiếp thì dừng refresh.
+- Một trang (kể cả chuyển hướng) được tải tối đa 60 giây và không quá thời gian còn lại của lần refresh. Một lần đọc hay kết nối đang treo vẫn chạy đến hết timeout của nó (15 giây / 10 giây mỗi địa chỉ).
 - Hình vẽ bằng TikZ được arXiv nhúng thẳng vào trang nên không có URL để dẫn: những hình này không xuất hiện.
 - Muốn lấy lại một bài (ví dụ bài có bản arXiv mới) thì xóa mục của nó trong `state/figures.json` rồi chạy lại với `--refresh-figures`.
 

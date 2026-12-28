@@ -327,6 +327,7 @@ def caption_text(segments: list[list[str]], limit: int = 250) -> str:
         _tex_expr_to_plain(re.sub(r"(?<!\\)(?=[_^])", "{}", value)) if kind == "math" else value
         for kind, value in segments
     )
+    text = text.strip()
     return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
 
 

@@ -6,6 +6,9 @@ redistribution, so no image file is ever downloaded into the repository.
 `state/figures.json` maps an arXiv id to {"status", "first_tried", "figures"}. A caption is a list of
 ["text", ...] and ["math", <TeX>] segments, so templates escape every part and nothing from the page
 is ever inserted as HTML.
+
+Status "ok" and, after the retry window, "no_html" are final answers about a paper. A failed download
+says nothing about it: it is noted as "failed" or "failed_at" and tried again, after everything else.
 """
 from __future__ import annotations
 
@@ -22,7 +25,7 @@ from urllib.parse import quote, urljoin, urlsplit
 
 import httpx
 
-from ..http import make_client, parse_http_url, safe_stream_get
+from ..http import USER_AGENT, parse_http_url, safe_stream_get
 from .citations import arxiv_base_id
 
 MAX_FIGURES = 3
@@ -31,6 +34,9 @@ REQUEST_INTERVAL_S = 15.0
 # The refresh runs between the paid LLM calls and the commit, so it must not eat the job's timeout.
 # Items left over are picked up by the next run.
 MAX_REFRESH_S = 20 * 60.0
+PAGE_TIMEOUT_S = 60.0   # one page with its redirects and a slow body
+# Shorter than the crawler's: one blocked read or connect can overrun the two limits above by this much.
+PAGE_HTTP_TIMEOUT = httpx.Timeout(15.0, connect=10.0)
 MAX_CONSECUTIVE_FAILURES = 5
 RETRY_WINDOW = timedelta(weeks=4)   # arXiv can publish the HTML version some time after the PDF
 MAX_PAGE_BYTES = 20 * 1024 * 1024
@@ -39,10 +45,21 @@ MAX_CAPTION_CHARS = 1200
 MIN_WIDTH, MIN_HEIGHT = 80, 40
 # Inside a drawing (TikZ becomes inline <svg>) only a large image is the figure itself, not a decoration.
 MIN_WIDTH_IN_DRAWING = 200
+# Beyond this width:height (or height:width) a declared size cannot be right for a figure box.
+MAX_SIZE_RATIO = 10
+MAX_PLAIN_RATIO_TERM = 21   # "16 / 9" is a ratio; LaTeXML's "476/246" is a size in pixels
+IMAGE_SUFFIXES = (".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp")
+# arXiv's own page for a paper it could not convert.
+NO_HTML_MARKER = "HTML is not available for the source"
 
 Segment = list[str]   # ["text" | "math", value]
 _LINE_CONTINUATION_RE = re.compile(r"(?<!\\)%[ \t]*\n\s*")   # LaTeXML wraps long alttext with "%\n"
 _ASPECT_RE = re.compile(r"aspect-ratio\s*:\s*(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)")
+
+
+def _is_arxiv_host(url: str) -> bool:
+    host = urlsplit(url).hostname or ""
+    return host == "arxiv.org" or host.endswith(".arxiv.org")
 
 
 def safe_image_url(value: Any) -> str | None:
@@ -53,20 +70,34 @@ def safe_image_url(value: Any) -> str | None:
     if not url:
         return None
     parts = urlsplit(url)
-    host = parts.hostname or ""
     if parts.scheme != "https" or parts.port not in (None, 443) or "@" in parts.netloc:
         return None
-    if host != "arxiv.org" and not host.endswith(".arxiv.org"):
-        return None
-    return url
+    return url if _is_arxiv_host(url) else None
 
 
 def _dimension(value: Any) -> int | None:
+    if isinstance(value, bool):   # float(True) is 1.0
+        return None
     try:
         number = round(float(value))
     except (TypeError, ValueError, OverflowError):
         return None
     return number if 0 < number <= 20000 else None
+
+
+def _image_size(attrs: dict[str, str]) -> tuple[int | None, int | None, int | None, int | None]:
+    """Declared pixels (to tell icons from figures) and the width and height that reserve the box."""
+    width, height = _dimension(attrs.get("width")), _dimension(attrs.get("height"))
+    found = _ASPECT_RE.search(attrs.get("style", ""))
+    across, down = (float(found[1]), float(found[2])) if found else (0.0, 0.0)
+    if not (across and down):
+        return width, height, width, height
+    plain_ratio = max(across, down) <= MAX_PLAIN_RATIO_TERM and (across != down or across == 1)
+    if not (width or height or plain_ratio):
+        width, height = _dimension(across), _dimension(down)
+    box_width = width or _dimension(height * across / down if height else 640)
+    box_height = height or _dimension(box_width * down / across if box_width else None)
+    return width, height, box_width, box_height
 
 
 class _FigureParser(HTMLParser):
@@ -94,8 +125,9 @@ class _FigureParser(HTMLParser):
         elif tag == "svg" and self._caption is None:
             self._drawing_depth += 1
         elif tag == "figure":
+            self._end_caption()   # an unclosed <figcaption> must not swallow this figure
             inside = any(f is not None for f in self._frames)
-            wanted = inside or "ltx_figure" in classes
+            wanted = (inside or "ltx_figure" in classes) and "ltx_table" not in classes
             self._frames.append({"image": None, "caption": [], "children": []} if wanted else None)
         elif not any(f is not None for f in self._frames):
             return
@@ -111,12 +143,18 @@ class _FigureParser(HTMLParser):
             self._skip(tag)
         elif tag == "br" and self._caption is not None:
             self._caption.append(["text", " "])
-        elif tag in ("img", "object") and self._caption is None:
-            self._add_image(attrs.get("src" if tag == "img" else "data", ""), attrs)
+        elif tag == "img" and self._caption is None:
+            self._add_image(attrs.get("src", ""), attrs)
+        elif tag == "object" and self._caption is None:
+            data, kind = attrs.get("data", ""), attrs.get("type", "").strip().lower()
+            # Anything else (a PDF, a video) keeps its fallback <img> available.
+            if kind.startswith("image/") or (not kind and data.strip().lower().endswith(IMAGE_SUFFIXES)):
+                self._add_image(data, attrs)
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.handle_starttag(tag, attrs)
-        if tag == self._skip_tag or tag == "svg":   # "<math/>" opens and closes at once
+        # "<math/>" and friends open and close at once.
+        if tag == self._skip_tag or tag in ("svg", "figure", "figcaption"):
             self.handle_endtag(tag)
 
     def handle_endtag(self, tag: str) -> None:
@@ -128,12 +166,10 @@ class _FigureParser(HTMLParser):
             return
         if tag == "svg" and self._drawing_depth:
             self._drawing_depth -= 1
-        elif tag == "figcaption" and self._caption is not None:
-            frame = self._frames[-1] if self._frames else None
-            if frame is not None and not frame["caption"]:
-                frame["caption"] = self._caption
-            self._caption = None
+        elif tag == "figcaption":
+            self._end_caption()
         elif tag == "figure" and self._frames:
+            self._end_caption()
             self._close_figure()
 
     def handle_data(self, data: str) -> None:
@@ -143,22 +179,27 @@ class _FigureParser(HTMLParser):
     def _skip(self, tag: str) -> None:
         self._skip_tag, self._skip_depth = tag, 1
 
+    def _end_caption(self) -> None:
+        if self._caption is None:
+            return
+        frame = self._frames[-1] if self._frames else None
+        if frame is not None and not frame["caption"]:
+            frame["caption"] = self._caption
+        self._caption = None
+
     def _add_image(self, src: str, attrs: dict[str, str]) -> None:
         frame = self._frames[-1]
         if frame is None or frame["image"] or not src.strip():
             return
-        width, height = _dimension(attrs.get("width")), _dimension(attrs.get("height"))
-        if not (width and height):
-            ratio = _ASPECT_RE.search(attrs.get("style", ""))
-            width, height = (_dimension(ratio[1]), _dimension(ratio[2])) if ratio else (None, None)
-        if width and height:
-            if min(width, height) < 5 and max(width, height) >= MIN_WIDTH:
-                width = height = None   # arXiv's converter sometimes declares e.g. 1x189 for a full figure
-            elif width < MIN_WIDTH or height < MIN_HEIGHT:
-                return
+        width, height, box_width, box_height = _image_size(attrs)
+        if width and height and min(width, height) < 5 and max(width, height) >= MIN_WIDTH:
+            # arXiv's converter sometimes declares e.g. 1x189 for a full figure
+            width = height = box_width = box_height = None
+        if (width and width < MIN_WIDTH) or (height and height < MIN_HEIGHT):
+            return
         if self._drawing_depth and (width or 0) < MIN_WIDTH_IN_DRAWING:
             return
-        frame["image"] = {"src": src.strip(), "width": width, "height": height}
+        frame["image"] = {"src": src.strip(), "width": box_width, "height": box_height}
 
     def _close_figure(self) -> None:
         frame = self._frames.pop()
@@ -228,9 +269,9 @@ def parse_figures(html: str, page_url: str) -> list[dict]:
             "height": image["height"],
             "caption": _clean_caption(figure["caption"]),
         })
-        if len(figures) == MAX_FIGURES:
-            break
-    return figures
+    # A banner or logo without a caption must not push a captioned figure off the list.
+    captioned = [figure for figure in figures if figure["caption"]]
+    return (captioned or figures)[:MAX_FIGURES]
 
 
 def _read_cache(cache_path: Path) -> dict[str, dict] | None:
@@ -273,22 +314,26 @@ def figures_for(cache: dict[str, dict], item_id: str) -> list[dict]:
         url = safe_image_url(row.get("url")) if isinstance(row, dict) else None
         if not url:
             continue
-        caption = row.get("caption")
+        raw = row.get("caption")
+        caption = [
+            [s[0], s[1]] for s in (raw if isinstance(raw, list) else [])
+            if isinstance(s, list) and len(s) == 2 and s[0] in ("text", "math") and isinstance(s[1], str)
+        ]
+        width, height = _dimension(row.get("width")), _dimension(row.get("height"))
+        if width and height and max(width, height) > MAX_SIZE_RATIO * min(width, height):
+            width = height = None
         out.append({
             "url": url,
             "page": f"https://arxiv.org/abs/{arxiv_id}",
-            "width": _dimension(row.get("width")),
-            "height": _dimension(row.get("height")),
-            "caption": [
-                [s[0], s[1]] for s in (caption if isinstance(caption, list) else [])
-                if isinstance(s, list) and len(s) == 2 and s[0] in ("text", "math") and isinstance(s[1], str)
-            ],
+            "width": width,
+            "height": height,
+            "caption": caption if any(value.strip() for _, value in caption) else [],
         })
     return out[:MAX_FIGURES]
 
 
 def _is_due(entry: Any, now: datetime) -> bool:
-    if not isinstance(entry, dict):
+    if not isinstance(entry, dict) or entry.get("status") == "failed":
         return True
     if entry.get("status") != "no_html":
         return False
@@ -298,24 +343,43 @@ def _is_due(entry: Any, now: datetime) -> bool:
         return True
 
 
-def _fetch_one(client: httpx.Client, arxiv_id: str) -> tuple[str, list[dict]] | str:
+def _queue_order(entry: Any) -> tuple[int, str]:
+    """Never tried, then "no_html" retries, then past failures with the longest-waiting first."""
+    if not isinstance(entry, dict):
+        return 0, ""
+    if entry.get("status") != "failed" and "failed_at" not in entry:
+        return 1, ""
+    return 2, str(entry.get("failed_at", ""))
+
+
+def _fetch_one(
+    client: httpx.Client, arxiv_id: str, deadline: float, clock: Callable[[], float]
+) -> tuple[str, list[dict]] | str:
     """("ok" | "no_html", figures), or the reason of a failure that says nothing about the paper."""
     hops: list[tuple[str, int]] = []
     result = safe_stream_get(
         client, f"https://arxiv.org/html/{arxiv_id}", max_bytes=MAX_PAGE_BYTES,
-        on_response=lambda url, status: hops.append((url, status)),
+        on_response=lambda url, status: hops.append((url, status)), deadline=deadline, clock=clock,
     )
-    if result is None:
-        if hops and hops[-1][1] == 404:
-            return "no_html", []
-        return f"HTTP {hops[-1][1]}" if hops else "no response"
-    body, encoding = result
-    final_url = hops[-1][0]
-    html = body.decode(encoding or "utf-8", errors="replace")
-    # A redirect to the abstract page, or a 200 page that is not a converted paper.
-    if not urlsplit(final_url).path.startswith("/html/") or "ltx_document" not in html:
+    if not hops:
+        return "no response"
+    final_url, status = hops[-1]
+    if not _is_arxiv_host(final_url):
+        return "redirected away from arXiv"
+    if urlsplit(final_url).path.startswith("/abs/") or status == 404:
         return "no_html", []
-    return "ok", parse_figures(html, final_url)
+    if result is None:
+        return f"HTTP {status}, no complete page"
+    body, encoding = result
+    html = body.decode(encoding or "utf-8", errors="replace")
+    if "ltx_document" in html:
+        # A cut-off body can arrive without any transport error; real pages end with </body></html>.
+        if "</html>" not in html[-1024:].lower():
+            return "the page is cut off"
+        return "ok", parse_figures(html, final_url)
+    if NO_HTML_MARKER in html:
+        return "no_html", []
+    return f"HTTP {status}, but not a paper page"   # maintenance, bot check, ...
 
 
 def refresh_figure_cache(
@@ -329,7 +393,8 @@ def refresh_figure_cache(
 ) -> dict[str, dict]:
     """Fetch figures for items that are not cached yet, one request at a time, saving after each.
 
-    Never raises for a network or page problem, and a failed fetch leaves the cache entry as it was.
+    Never raises for a network or page problem, and a failed fetch keeps the figures and status an
+    entry already has.
     """
     cache = _read_cache(cache_path)
     if cache is None:
@@ -338,23 +403,31 @@ def refresh_figure_cache(
     now = now or datetime.now(timezone.utc)
     ids = dict.fromkeys(filter(None, map(arxiv_base_id, item_ids)))   # unique, newest first
     due = [i for i in ids if _is_due(cache.get(i), now)]
-    due.sort(key=lambda i: i in cache)   # never tried before retries
+    due.sort(key=lambda i: _queue_order(cache.get(i)))   # papers that keep failing cannot starve others
     owns_client = client is None
-    client = client or make_client()
+    client = client or httpx.Client(timeout=PAGE_HTTP_TIMEOUT, headers={"User-Agent": USER_AGENT})
     deadline = clock() + MAX_REFRESH_S
     failures = done = 0
     try:
         for position, arxiv_id in enumerate(due):
-            if clock() >= deadline:
+            wait = REQUEST_INTERVAL_S if position else 0.0
+            if clock() + wait >= deadline:
                 break
-            if position:
-                sleep(REQUEST_INTERVAL_S)
+            if wait:
+                sleep(wait)
             try:
-                outcome = _fetch_one(client, arxiv_id)
+                outcome = _fetch_one(client, arxiv_id, min(clock() + PAGE_TIMEOUT_S, deadline), clock)
             except Exception as error:  # noqa: BLE001 - a broken page must not fail the site build
                 outcome = f"{type(error).__name__}: {error}"
+            previous = cache.get(arxiv_id)
+            previous = previous if isinstance(previous, dict) else None
             if isinstance(outcome, str):
+                if clock() >= deadline:   # cut short by the refresh budget, not by the paper
+                    break
                 print(f"figures {arxiv_id}: failed ({outcome}), will try again", flush=True)
+                failed_at = now.isoformat(timespec="seconds")
+                cache[arxiv_id] = {**(previous or {"status": "failed", "figures": []}), "failed_at": failed_at}
+                save_figure_cache(cache_path, cache)
                 failures += 1
                 if failures >= MAX_CONSECUTIVE_FAILURES:
                     print(f"figures: {failures} failures in a row, stopping this refresh", flush=True)
@@ -363,8 +436,7 @@ def refresh_figure_cache(
             failures = 0
             done += 1
             status, figures = outcome
-            previous = cache.get(arxiv_id)
-            first_tried = previous.get("first_tried") if isinstance(previous, dict) else None
+            first_tried = previous.get("first_tried") if previous else None
             cache[arxiv_id] = {
                 "status": status,
                 "first_tried": first_tried or now.isoformat(timespec="seconds"),

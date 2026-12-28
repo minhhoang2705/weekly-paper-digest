@@ -190,21 +190,33 @@ def safe_stream_get(
     require_pdf_magic: bool = False,
     max_redirects: int = 5,
     on_response: Callable[[str, int], None] | None = None,
+    deadline: float | None = None,
+    clock: Callable[[], float] = time.monotonic,
 ) -> tuple[bytes, str | None] | None:
     """Stream-download a public http(s) URL with per-hop SSRF validation and strict byte caps.
 
     `on_response` gets the URL and status of every hop, for callers that must tell a 404 from a
     network failure or resolve relative links against the final URL.
+
+    `deadline` (a `clock()` value) bounds the whole download: it is checked before every hop and after
+    every network read. A read or connect already blocked still runs until the client's own timeout.
     """
     current = parse_http_url(url)
     if not current:
         return None
     resolve_dns = not isinstance(getattr(client, "_transport", None), httpx.MockTransport)
+    # A fixed chunk size makes httpx wait until the chunk is full, so a trickling body would never
+    # reach the deadline check. An uncompressed body keeps one chunk per network read.
+    headers, chunk_size = (None, 65536) if deadline is None else ({"Accept-Encoding": "identity"}, None)
+
+    def expired() -> bool:
+        return deadline is not None and clock() >= deadline
+
     for _ in range(max_redirects + 1):
-        if not is_safe_public_url(current, resolve_dns=resolve_dns):
+        if not is_safe_public_url(current, resolve_dns=resolve_dns) or expired():
             return None
         try:
-            with client.stream("GET", current, follow_redirects=False) as resp:
+            with client.stream("GET", current, follow_redirects=False, headers=headers) as resp:
                 if on_response:
                     on_response(current, resp.status_code)
                 if resp.status_code in _REDIRECT_STATUSES:
@@ -227,7 +239,9 @@ def safe_stream_get(
                         pass
                 buf = bytearray()
                 magic_ok = not require_pdf_magic
-                for chunk in resp.iter_bytes(65536):
+                for chunk in resp.iter_bytes(chunk_size):
+                    if expired():
+                        return None
                     if not chunk:
                         continue
                     buf.extend(chunk)
