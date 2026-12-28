@@ -51,6 +51,8 @@ MAX_PLAIN_RATIO_TERM = 21   # "16 / 9" is a ratio; LaTeXML's "476/246" is a size
 IMAGE_SUFFIXES = (".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp")
 # arXiv's own page for a paper it could not convert.
 NO_HTML_MARKER = "HTML is not available for the source"
+# A converted paper has one of these; a broken conversion can lack the document block.
+PAPER_PAGE_MARKERS = ("ltx_document", "ltx_page_content")
 
 Segment = list[str]   # ["text" | "math", value]
 _LINE_CONTINUATION_RE = re.compile(r"(?<!\\)%[ \t]*\n\s*")   # LaTeXML wraps long alttext with "%\n"
@@ -372,7 +374,7 @@ def _fetch_one(
         return f"HTTP {status}, no complete page"
     body, encoding = result
     html = body.decode(encoding or "utf-8", errors="replace")
-    if "ltx_document" in html:
+    if any(marker in html for marker in PAPER_PAGE_MARKERS):
         # A cut-off body can arrive without any transport error; real pages end with </body></html>.
         if "</html>" not in html[-1024:].lower():
             return "the page is cut off"

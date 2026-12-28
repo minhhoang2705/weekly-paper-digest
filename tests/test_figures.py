@@ -224,6 +224,16 @@ def test_an_odd_or_cut_off_200_is_never_a_final_answer(tmp_path, answer):
     assert _Arxiv({"2612.00001": OK_PAGE}).refresh(["2612.00001"], path)["2612.00001"]["status"] == "ok"
 
 
+def test_a_broken_conversion_without_a_document_block_is_still_a_paper_page(tmp_path):
+    # arXiv can serve a converted page that holds only the bibliography: no <article> at all.
+    page = ('<html><body><div class="ltx_page_main"><div class="ltx_page_content">'
+            '<li class="ltx_bibitem">[1] A reference.</li></div></div></body></html>')
+    whole = _Arxiv({"2612.00001": (200, page)}).refresh(["2612.00001"], tmp_path / "whole.json")
+    assert (whole["2612.00001"]["status"], whole["2612.00001"]["figures"]) == ("ok", [])
+    cut = _Arxiv({"2612.00001": (200, page[:-30])}).refresh(["2612.00001"], tmp_path / "cut.json")
+    assert cut["2612.00001"]["status"] == "failed"
+
+
 def test_papers_that_keep_failing_go_to_the_back_and_take_turns(tmp_path):
     path = tmp_path / "figures.json"
     bad = [f"2612.{n:05d}" for n in range(1, 8)]
