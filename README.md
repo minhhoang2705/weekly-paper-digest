@@ -35,7 +35,13 @@ Cửa sổ quét là **10 ngày** (`lookback_days`): một tuần digest cộng 
 
 **Chấm điểm:** mỗi tiêu chí (novelty, credibility, technical, impact, evidence) được chấm 1–5 kèm lý do, **dựa trên full-text**. Trong cùng một lần gọi LLM, model viết phần phân tích trước rồi mới chấm điểm. Điểm tổng là trung bình có trọng số, quy về thang 0–100. Chỉ bước triage (lọc từ vài trăm xuống 30 ứng viên) dùng abstract. Nếu không lấy được full-text, item được chấm trên abstract, có ghi chú trong UI và cảnh báo trong digest. Chi phí LLM tỉ lệ với `shortlist_size`. Điểm bằng nhau được xếp theo độ hợp gu (chỉ khi mô hình gu đã bật, xem [Bình chọn và học gu](#bình-chọn-và-học-gu)), rồi popularity, rồi evidence, rồi id (cố định giữa các lần chạy) và hiển thị là hạng đồng hạng, ví dụ `=1`.
 
-**Release trên GitHub.** Technical Report chỉ được dùng để đọc và chấm một release khi nó ra trước release không quá `release_report_max_age_days` ngày (mặc định 60). Với arXiv, tháng lấy từ id và tính từ ngày 1 của tháng đó, không tốn thêm request; link không suy ra được ngày thì không tính là mới. Khi không có report mới, release được chấm theo change notes của chính nó: README chỉ là tài liệu nền, model chấm không được đưa số sao và fork, và report cũ chỉ hiện trong digest Markdown dưới nhãn *Tài liệu nền, không phải report mới* (web UI không hiện link này).
+**Release trên GitHub.** Technical Report chỉ được dùng để đọc và chấm một release khi nó là report của chính release đó. Ngày của report được suy từ link, không tốn thêm request: arXiv lấy tháng từ id và tính từ ngày 1, link khác lấy ngày ghi trong đường dẫn. Report được coi là mới khi ra trước release không quá `release_report_max_age_days` ngày (mặc định 60) và ra sau không quá 31 ngày. Cách chọn:
+
+- Link arXiv, dù nằm ở release notes hay README, luôn phải đạt quy tắc ngày.
+- Link ngoài arXiv mà tác giả ghi trong release notes là report thì được tính, trừ khi ngày trong đường dẫn cho thấy nó cũ.
+- Link ngoài arXiv chỉ có trong README thì phải mang ngày còn mới trong đường dẫn (ví dụ `/blog/2026-10-20-<tên project>-...`) và đường dẫn phải chứa tên project.
+
+Khi không có report mới, hoặc có nhưng không tải được, release được chấm theo change notes của chính nó (tải toàn văn từ GitHub, lỗi thì dùng đoạn trích đã lưu lúc crawl): README chỉ là tài liệu nền, model chấm không được đưa số sao và fork, và report cũ chỉ hiện trong digest Markdown dưới nhãn *Tài liệu nền, không phải report mới* (web UI không hiện link này). Release không được gộp với model trên Hugging Face, để report cũ và số sao của project không lẫn vào model mới.
 
 ## Cài đặt
 

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import html
+import logging
 import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import httpx
 import trafilatura
@@ -12,6 +13,8 @@ from markdown_it import MarkdownIt
 
 from .http import github_headers, parse_http_url, safe_stream_get
 from .models import Item, title_key
+
+log = logging.getLogger(__name__)
 
 MAX_PDF_BYTES = 20 * 1024 * 1024
 MAX_HTML_BYTES = 5 * 1024 * 1024
@@ -100,6 +103,7 @@ class FullText:
     label: str                # human-readable origin shown in the digest
     pdf: bytes | None = None
     text: str | None = None
+    release_only: bool = False  # no report to judge a release by: only its own notes may be scored
 
 
 def normalize_arxiv_url(url: str | None) -> str | None:
@@ -156,7 +160,9 @@ def _norm_compare_url(url: str | None) -> str | None:
     return f"{u.scheme.lower()}://{(u.hostname or '').lower()}{u.path.rstrip('/')}"
 
 
-def _is_excluded_url(href: str, own_norm: str | None) -> bool:
+def is_excluded_url(href: str, own_url: str | None) -> bool:
+    """Links that are never a report: the document itself, social and badge hosts, demos, datasets, issue pages."""
+    own_norm = _norm_compare_url(own_url)
     if own_norm and _norm_compare_url(href) == own_norm:
         return True
     u = urlsplit(href)
@@ -296,12 +302,26 @@ def extract_report_link(
     own_title: str | None = None,
 ) -> str | None:
     """Extract a model/repo's own Technical Report / paper / write-up URL in O(N) time using MarkdownIt."""
+    return next(iter(report_links(markdown, own_url=own_url, own_title=own_title)), None)
+
+
+def report_links(
+    markdown: str | None,
+    *,
+    own_url: str | None = None,
+    own_title: str | None = None,
+    unlabelled_blogs: bool = True,
+) -> list[str]:
+    """Every URL that could be the document's report, best first.
+
+    With `unlabelled_blogs=False` a blog counts only when the text calls it a report or blog, not
+    merely because a blog-like URL stands near the top.
+    """
     if not markdown:
-        return None
+        return []
     body = _strip_frontmatter(markdown)
     tokens = _MD.parse(body)
 
-    own_norm = _norm_compare_url(own_url)
     own_slug = own_title.split("/")[-1] if own_title else ""
     own_key = title_key(own_slug)
 
@@ -336,7 +356,7 @@ def extract_report_link(
         if excluded_section or cell_has_foreign_name():
             return
         href = parse_http_url(href_raw)
-        if not href or _is_excluded_url(href, own_norm):
+        if not href or is_excluded_url(href, own_url):
             return
         sent_pre, _ = _sentence_around(prefix, label, suffix)
         if _DERIVATIVE_RE.search(sent_pre):
@@ -396,7 +416,8 @@ def extract_report_link(
             _P3_LABEL_RE.fullmatch(clabel)
             or bool(_P3_PREFIX_RE.search(sent_pre))
             or (
-                not seen_section_heading
+                unlabelled_blogs
+                and not seen_section_heading
                 and is_research_blog_path
                 and bool(clabel)
                 and clabel not in _NON_WRITEUP_NAV_LABELS
@@ -612,13 +633,8 @@ def extract_report_link(
             scan_html(tok.content)
         i += 1
 
-    if p1:
-        return p1[0]
-    if len(p2_ids) == 1 and len(bare_intro_ids) <= 1:
-        return next(iter(p2_ids.values()))
-    if p3:
-        return p3[0]
-    return None
+    single_intro = list(p2_ids.values()) if len(p2_ids) == 1 and len(bare_intro_ids) <= 1 else []
+    return list(dict.fromkeys([*p1, *single_intro, *p3]))
 
 
 def _html_text(client: httpx.Client, url: str) -> str | None:
@@ -696,17 +712,58 @@ def excerpt(markdown: str, limit: int = 2000) -> str:
     return " ".join(body.split())[:limit]
 
 
-def _release_notes_text(item: Item, readme: str | None) -> FullText:
-    """A release without a recent report: its change notes are the document, the README only background."""
-    # sources/github.py puts the notes in their own paragraph of the abstract.
-    marker = f"Release {item.signals.get('release_tag')}: "
-    notes = next((p.removeprefix(marker) for p in item.abstract.split("\n\n") if p.startswith(marker)), "")
-    text = f"# Release Notes ({item.title})\n\n{notes or 'This release published no change notes.'}"
-    label = "release notes"
+# GitHub caps a release body at 125,000 characters.
+MAX_RELEASE_DOC_CHARS = 125_000
+_SECTION_TAG_RE = re.compile(r"<(?=\s*/?\s*(?:release_notes|background_readme))", re.I)
+
+
+def _full_release_notes(client: httpx.Client, repo: str, item: Item) -> str:
+    """The release body with its links, tables and code; the excerpt stored at crawl time if it cannot be read."""
+    tag = str(item.signals.get("release_tag") or "")
+    try:
+        resp = client.get(f"https://api.github.com/repos/{repo}/releases/tags/{quote(tag)}", headers=github_headers())
+        if resp.status_code == 200 and (body := (resp.json().get("body") or "").strip()):
+            return body
+    except (httpx.HTTPError, ValueError, AttributeError):
+        pass
+    # sources/github.py puts the excerpt in its own paragraph of the abstract.
+    marker = f"Release {tag}: "
+    return next((p.removeprefix(marker) for p in item.abstract.split("\n\n") if p.startswith(marker)), "")
+
+
+def _release_fulltext(client: httpx.Client, repo: str, item: Item) -> FullText:
+    """A release with its recent report, or else judged on its notes with the README as background.
+
+    No failed request may turn a release back into "the whole project": the notes section is always
+    built, and without the report the text is marked `release_only`.
+    """
+    notes = _full_release_notes(client, repo, item)[:MAX_RELEASE_DOC_CHARS]
+    try:
+        readme = github_readme(client, repo)
+    except httpx.HTTPError:
+        readme = None
+    readme = (readme or "")[:MAX_RELEASE_DOC_CHARS]
+    label = "release + README" if readme else "release notes"
+    rep = None
+    if item.report_url:
+        try:
+            rep = _fetch_report(client, item.report_url)
+        except Exception as exc:  # noqa: BLE001 - any failure means the release is judged on its notes
+            log.warning("report fetch failed for %s: %s", item.id, exc)
+    if rep:
+        base = f"# Release Notes ({item.title})\n\n{notes}"
+        if readme:
+            base += f"\n\n---\n\n# Repository README\n\n{readme}"
+        if rep.pdf is not None:
+            return FullText(f"{label} + PDF", pdf=rep.pdf, text=base[:MAX_TEXT_CHARS])
+        return FullText(f"{label} + report", text=f"{base}\n\n---\n\nTechnical Report:\n{rep.text}"[:MAX_TEXT_CHARS])
+    # Both parts are third-party text; a part must not be able to close its own section.
+    notes = _SECTION_TAG_RE.sub("&lt;", notes) or "This release published no change notes."
+    text = f"<release_notes>\n{notes}\n</release_notes>"
     if readme:
-        text += f"\n\n---\n\n# Background only: repository README (the project as it already existed)\n\n{readme}"
-        label = "release + README"
-    return FullText(label, text=text[:MAX_TEXT_CHARS])
+        readme = _SECTION_TAG_RE.sub("&lt;", readme)
+        text += f"\n\n<background_readme>\n{readme}\n</background_readme>"
+    return FullText(label, text=text, release_only=True)
 
 
 def fetch_fulltext(client: httpx.Client, item: Item) -> FullText | None:
@@ -737,17 +794,10 @@ def fetch_fulltext(client: httpx.Client, item: Item) -> FullText | None:
         return FullText("bài viết gốc", text=text) if text else None
     if item.kind == "repo":
         repo_slug = item.id.split(":", 1)[1].split("@", 1)[0]
+        if item.is_release:
+            return _release_fulltext(client, repo_slug, item)
         readme = github_readme(client, repo_slug)
-        if item.judged_on_notes:
-            return _release_notes_text(item, readme)
-        release_text = ""
-        if item.id.startswith("gh-release:") or item.signals.get("release_tag"):
-            raw_abs = (item.abstract or "").strip()
-            if raw_abs:
-                if item.id.startswith("gh-release:") and "\n\nREADME: " in raw_abs:
-                    release_text = raw_abs.split("\n\nREADME: ", 1)[0].strip()
-                else:
-                    release_text = raw_abs
+        release_text = (item.abstract or "").strip() if item.signals.get("release_tag") else ""
         if release_text and readme:
             base_md = f"# Release Notes ({item.title})\n\n{release_text}\n\n---\n\n# Repository README\n\n{readme}"
             base_label = "release + README"
