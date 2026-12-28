@@ -189,8 +189,13 @@ def safe_stream_get(
     max_bytes: int,
     require_pdf_magic: bool = False,
     max_redirects: int = 5,
+    on_response: Callable[[str, int], None] | None = None,
 ) -> tuple[bytes, str | None] | None:
-    """Stream-download a public http(s) URL with per-hop SSRF validation and strict byte caps."""
+    """Stream-download a public http(s) URL with per-hop SSRF validation and strict byte caps.
+
+    `on_response` gets the URL and status of every hop, for callers that must tell a 404 from a
+    network failure or resolve relative links against the final URL.
+    """
     current = parse_http_url(url)
     if not current:
         return None
@@ -200,6 +205,8 @@ def safe_stream_get(
             return None
         try:
             with client.stream("GET", current, follow_redirects=False) as resp:
+                if on_response:
+                    on_response(current, resp.status_code)
                 if resp.status_code in _REDIRECT_STATUSES:
                     loc = resp.headers.get("location")
                     if not loc:

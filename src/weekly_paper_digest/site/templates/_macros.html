@@ -50,7 +50,35 @@
 {% endif %}
 {% endmacro %}
 
-{% macro cover_story(item, base) %}
+{# Figure images stay on arXiv. A failed load hides the whole figure; inline, so it cannot run too late. #}
+{% macro figure_link(fig, css, sized=False) %}
+<a class="{{ css }}" href="{{ fig.page }}" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="{{ fig.url }}" alt="{{ fig.alt }}"{% if sized %} width="{{ fig.width if fig.width and fig.height else 640 }}" height="{{ fig.height if fig.width and fig.height else 360 }}"{% endif %} loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+{% endmacro %}
+
+{% macro card_figure(item) %}
+{% if item.figures %}
+<div class="card-fig" data-figure>{{ figure_link(item.figures[0], "card-fig-link") }}</div>
+{% endif %}
+{% endmacro %}
+
+{% macro paper_figures(item) %}
+{% if item.figures %}
+<section class="fig-strip" aria-label="Figures from the paper">
+  {% for fig in item.figures %}
+  <figure class="fig-card" data-figure>
+    {{ figure_link(fig, "fig-link", sized=True) }}
+    {% if fig.caption %}
+    <figcaption>{% for kind, value in fig.caption %}{% if kind == "math" %}<span class="math inline">{{ value }}</span>{% else %}{{ value }}{% endif %}{% endfor %}</figcaption>
+    {% endif %}
+  </figure>
+  {% endfor %}
+</section>
+{% endif %}
+{% endmacro %}
+
+{% macro cover_story(item, base, thumb=False) %}
 <article class="cover-story" aria-label="Cover story">
   <div class="cover-eyebrow">
     <span class="kicker-accent num">COVER PAPER · #{{ item.rank_label | replace("=", "") }}{% if item.rank_label.startswith("=") %} TIED{% endif %}</span>
@@ -65,6 +93,7 @@
   {% if item.summary %}
     <p class="cover-tldr">{{ item.summary.tldr | inline_md }}</p>
   {% endif %}
+  {% if thumb %}{{ card_figure(item) }}{% endif %}
 
   <div class="cover-byline">
     <div class="byline-meta">{{ dates(item) }}</div>
@@ -113,7 +142,7 @@
 </article>
 {% endmacro %}
 
-{% macro dispatch_mini(item, base) %}
+{% macro dispatch_mini(item, base, thumb=False) %}
 <article class="dispatch-mini">
   <div class="dispatch-head">
     <span class="dispatch-rank num">{{ item.rank_label }}</span>
@@ -122,6 +151,7 @@
     <span class="dispatch-score num">{{ "%.1f" | format(item.total) }}</span>
   </div>
   <h3 class="dispatch-title"><a href="{{ base }}items/{{ item.slug }}.html">{{ item.title | tex }}</a></h3>
+  {% if thumb %}{{ card_figure(item) }}{% endif %}
   {% if item.summary %}<p class="dispatch-tldr">{{ item.summary.tldr | inline_md }}</p>{% endif %}
   <div class="dispatch-foot">
     {{ dates(item) }}
@@ -131,7 +161,7 @@
 </article>
 {% endmacro %}
 
-{% macro broadsheet_item(item, base, ranked=True) %}
+{% macro broadsheet_item(item, base, ranked=True, thumb=False) %}
 <article class="bs-item">
   <div class="bs-top">
     <div class="bs-kicker">
@@ -146,6 +176,7 @@
     </div>
   </div>
   <h3 class="bs-title"><a href="{{ base }}items/{{ item.slug }}.html">{{ item.title | tex }}</a></h3>
+  {% if thumb %}{{ card_figure(item) }}{% endif %}
   {% if item.summary %}<p class="bs-tldr">{{ item.summary.tldr | inline_md }}</p>{% endif %}
   <div class="bs-foot">
     <span class="foot-meta">{{ dates(item) }}{% if item.sources %}<span class="dot-sep" aria-hidden="true">·</span><span class="meta-text">{{ item.sources | join(", ") }}</span>{% endif %}</span>

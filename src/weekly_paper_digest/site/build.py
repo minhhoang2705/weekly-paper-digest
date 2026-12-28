@@ -29,6 +29,7 @@ from .analytics import (
     markdown_brief,
 )
 from .citations import fetch_openalex_citations, load_citation_cache
+from .figures import figures_for, load_figure_cache, refresh_figure_cache
 from .icons import icon
 from .radar import radar_svg
 from .voting import blind_card, starter_items, suggestions, weekly_vote_items
@@ -319,6 +320,16 @@ def _tex_expr_to_plain(expr: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+def caption_text(segments: list[list[str]], limit: int = 250) -> str:
+    """A figure caption as plain text for `alt`, with formulas made readable."""
+    # The "{}" ends a command name before "_" or "^", so `\lambda_S` still reads as λ_S.
+    text = "".join(
+        _tex_expr_to_plain(re.sub(r"(?<!\\)(?=[_^])", "{}", value)) if kind == "math" else value
+        for kind, value in segments
+    )
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "…"
+
+
 def plain_tex(text: str) -> str:
     """Convert inline `$…$` / TeX commands to readable Unicode plain text for `<title>`, SVG tooltips, and search."""
     repaired = repair_tex(_HREF_RE.sub(lambda m: m.group(2).strip(), text or ""))
@@ -502,7 +513,8 @@ def _site_public_url(repo_url: str) -> str:
 
 
 class Site:
-    def __init__(self, cfg: Config, root: Path, out: Path, *, refresh_citations: bool = False):
+    def __init__(self, cfg: Config, root: Path, out: Path, *, refresh_citations: bool = False,
+                 refresh_figures: bool = False):
         self.cfg, self.root, self.out = cfg, root, out
         self.runs = load_runs(root / "data")
         for run in self.runs:
@@ -521,6 +533,16 @@ class Site:
             citations_cache = fetch_openalex_citations([i["id"] for i in self.items], cache_path)
         else:
             citations_cache = load_citation_cache(cache_path)
+
+        figure_path = root / "state" / "figures.json"
+        if refresh_figures:
+            figure_cache = refresh_figure_cache([i["id"] for i in self.items], figure_path)
+        else:
+            figure_cache = load_figure_cache(figure_path)
+        for item in self.items:
+            item["figures"] = figures_for(figure_cache, item["id"])
+            for figure in item["figures"]:
+                figure["alt"] = caption_text(figure["caption"]) or f"Figure from {plain_tex(item['title'])}"
 
         self.related_by_id, self.graph_payload = enrich_items_and_build_graph(
             self.items, citations_cache, list(cfg.topics), plain_tex, topic_label_fn=topic_label
@@ -778,9 +800,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--out", type=Path, help="output dir (default: <root>/docs)")
     parser.add_argument("--refresh-citations", action="store_true", help="Refresh OpenAlex citation cache before building")
+    parser.add_argument("--refresh-figures", action="store_true",
+                        help="Fetch arXiv figure previews into state/figures.json before building")
     args = parser.parse_args(argv)
     cfg = load_config(args.root / "config.yaml")
-    site = Site(cfg, args.root, args.out or args.root / "docs", refresh_citations=args.refresh_citations)
+    site = Site(cfg, args.root, args.out or args.root / "docs", refresh_citations=args.refresh_citations,
+                refresh_figures=args.refresh_figures)
     site.build()
     print(f"built {len(site.items)} item pages from {len(site.runs)} runs -> {site.out}")
     return 0

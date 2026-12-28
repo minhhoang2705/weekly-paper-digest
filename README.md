@@ -43,6 +43,7 @@ uv sync
 uv run weekly-digest              # chạy đầy đủ, ghi digests/, data/ và state/
 uv run weekly-digest --dry-run    # chỉ crawl + filter, không gọi LLM, không ghi file
 uv run weekly-site                # build web UI tĩnh từ data/ vào docs/
+uv run weekly-site --refresh-figures   # lấy thêm hình xem trước từ arXiv rồi build
 uv run weekly-preferences --evaluate   # mô hình gu có đoán phiếu tốt hơn điểm tổng không
 python3 -m http.server -d docs 8000   # xem UI ở http://localhost:8000
 uv run pytest -q
@@ -61,6 +62,16 @@ uv run pytest -q
 - **Trends, Research Graph, Compare:** xu hướng theo tuần, đồ thị liên kết giữa các item và bảng so sánh tối đa 3 item. *Research Agent* chưa làm và không hiện trên thanh điều hướng.
 
 Radar dùng thang 1–5 như lúc chấm điểm. *Ranking score* là điểm tổng có trọng số, thang 0–100.
+
+### Hình xem trước
+
+Với item arXiv, trang chi tiết hiện tối đa 3 hình đầu (kèm chú thích) ngay dưới *Key takeaway*, và thẻ top 10 ở Dashboard có một hình nhỏ. Bấm vào hình mở bài trên arXiv. Site **chỉ dẫn link ảnh tới arXiv, không chép ảnh vào repo**, vì nhiều bài dùng giấy phép không cho đăng lại.
+
+- Danh sách hình nằm trong `state/figures.json`. Chỉ `weekly-site --refresh-figures` mới gọi mạng; build thường và `reader-votes.yml` đọc cache.
+- Nguồn là bản HTML của arXiv (`arxiv.org/html/<id>`). Mỗi request cách nhau 15 giây theo `Crawl-delay` trong `robots.txt`; một lần refresh tự dừng sau 20 phút, phần còn lại để lần sau.
+- Bài chưa có HTML được thử lại trong 4 tuần rồi thôi. Lỗi mạng không làm hỏng build và không đổi mục đã có; 5 lỗi liên tiếp thì dừng refresh.
+- Hình vẽ bằng TikZ được arXiv nhúng thẳng vào trang nên không có URL để dẫn: những hình này không xuất hiện.
+- Muốn lấy lại một bài (ví dụ bài có bản arXiv mới) thì xóa mục của nó trong `state/figures.json` rồi chạy lại với `--refresh-figures`.
 
 ## Bình chọn và học gu
 
@@ -89,7 +100,7 @@ Radar dùng thang 1–5 như lúc chấm điểm. *Ranking score* là điểm t�
 Workflow [`.github/workflows/weekly-digest.yml`](.github/workflows/weekly-digest.yml) thay cron của máy chủ cũ. Nó chạy hoàn toàn trên runner của GitHub, không cần máy nào khác.
 
 - **Lịch:** `17 1 * * *` (UTC), tức 08:17 Asia/Saigon mỗi ngày (lệch khỏi phút `:00` vì GitHub trễ lịch nhiều nhất ở đầu giờ). Mỗi tuần ISO (tính theo UTC, cùng quy tắc với `iso_week()` trong code) chỉ build digest **một lần**: nếu `digests/<tuần>.md` đã có thì các ngày sau bỏ qua ngay; nếu thứ Hai lỗi thì hôm sau tự thử lại. Lịch cron chỉ chạy khi workflow nằm trên nhánh mặc định `main`.
-- **Các bước:** cài Python (theo `.python-version`) và uv, `uv sync --frozen`, `weekly-digest`, `weekly-site`, rồi commit `digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json state/votes.json` (chỉ các đường dẫn này) bằng tài khoản `github-actions[bot]` và push lên `main`. Các thư mục backup cũ trong `state/` không bao giờ được stage.
+- **Các bước:** cài Python (theo `.python-version`) và uv, `uv sync --frozen`, `weekly-digest`, `weekly-site --refresh-figures`, rồi commit `digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json state/figures.json state/votes.json` (chỉ các đường dẫn này) bằng tài khoản `github-actions[bot]` và push lên `main`. Các thư mục backup cũ trong `state/` không bao giờ được stage.
 - **Không chạy chồng:** workflow này và `reader-votes.yml` dùng chung nhóm `concurrency` `weekly-digest` với `queue: max`, nên chúng không bao giờ chạy song song và một lần gửi phiếu không hủy mất lần digest đang chờ; job digest có timeout 90 phút.
 - **Quyền:** `contents: write` để push digest, và `pages: write` để yêu cầu GitHub Pages build lại sau khi push. Lý do: tài liệu GitHub nêu rõ commit push bằng `GITHUB_TOKEN` **không** tự kích hoạt Pages build, nên bước cuối gọi API `POST /pages/builds`. Bước này **làm job đỏ nếu lỗi** (digest đã được push trước đó) để chủ repo biết site chưa cập nhật; nhật ký của bước in phản hồi của GitHub (`"status": "queued"` khi thành công). Ngày hôm sau workflow bỏ qua tuần đã build nên sẽ không tự thử lại: xử lý bằng cách đọc lỗi rồi chạy tay `gh api --method POST repos/minhhoang2705/weekly-paper-digest/pages/builds`.
 - **Dry run:** chạy được từ nhánh bất kỳ; không nhận `GEMINI_API_KEY`, không nhận `GITHUB_TOKEN` và không lưu token ghi trong checkout (nên GitHub Search bị giới hạn 10 request/phút và chạy chậm hơn). Lần chạy thật chỉ chạy được từ `main`.
@@ -160,6 +171,7 @@ Thư mục `state/` (được commit):
 - `seen.json`: các item đã đăng để tuần sau không lặp, kèm `source_gaps` để crawl bù. Chạy lại trong **cùng tuần** sẽ thay toàn bộ danh sách đã đăng của tuần đó bằng top mới; backfill chỉ thêm vào, không xóa mục cũ.
 - `votes.json`: phiếu 👍/👎 đã ingest, theo id item (kèm số issue, thời điểm và cờ `blind`).
 - `vote-starter.json`: 40 id của bộ chấm khởi đầu. Xóa file thì site tự chọn lại từ kho hiện có.
+- `figures.json`: URL, chú thích và kích thước hình xem trước theo id arXiv (xem [Hình xem trước](#hình-xem-trước)).
 - `analyses/`: mỗi phân tích full-text đã trả tiền, theo id item. Item quay lại tuần sau (ví dụ repo/model còn trong cửa sổ 30 ngày) dùng lại phân tích và điểm cũ, không tốn thêm, không chiếm chỗ shortlist, và vẫn có thể vào top. Chạy lại cùng tuần cũng dùng lại phân tích của tuần đó. Muốn chấm lại một item thì xóa file của nó.
 - `isca_backlog.json`: bài ISCA đúng topic nhưng trượt shortlist. Mỗi tuần, `isca.backlog_per_week` bài có promise cao nhất được đưa lại vào vòng shortlist, mỗi bài một lần.
 
