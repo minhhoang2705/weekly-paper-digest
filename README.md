@@ -39,7 +39,7 @@ Cửa sổ quét là **10 ngày** (`lookback_days`): một tuần digest cộng 
 
 - Link arXiv, dù nằm ở release notes hay README, luôn phải đạt quy tắc ngày.
 - Link ngoài arXiv mà tác giả ghi trong release notes là report thì được tính, trừ khi ngày trong đường dẫn cho thấy nó cũ.
-- Link ngoài arXiv chỉ có trong README thì phải mang ngày còn mới trong đường dẫn (ví dụ `/blog/2026-10-20-<tên project>-...`) và đường dẫn phải chứa tên project.
+- Từ README chỉ tính link arXiv còn mới. Một model mới mà bài viết chỉ được link từ README được chấm theo release notes, nên có thể xếp thấp hơn.
 
 Khi không có report mới, hoặc có nhưng không tải được, release được chấm theo change notes của chính nó (tải toàn văn từ GitHub, lỗi thì dùng đoạn trích đã lưu lúc crawl): README chỉ là tài liệu nền, model chấm không được đưa số sao và fork, và report cũ chỉ hiện trong digest Markdown dưới nhãn *Tài liệu nền, không phải report mới* (web UI không hiện link này). Release không được gộp với model trên Hugging Face, để report cũ và số sao của project không lẫn vào model mới.
 

@@ -151,20 +151,42 @@ OLD_README = f"# F5-TTS\n[Paper]({OLD_PAPER})\n\n## News\n"
     ("Upgrade, see https://pytorch.org/blog/compile-tips", None, (None, None)),
     (f"[Technical Report](https://lab.example.org/blog/2024-01-05-f5-tts)", None,
      (None, "https://lab.example.org/blog/2024-01-05-f5-tts")),
-    # From the README a write-up needs a date inside the window and the project's name in its path.
-    (NOTES, f"{OLD_README}- [The tiny TTS]({NEW_BLOG})", (NEW_BLOG, OLD_PAPER)),
-    (NOTES, f"{OLD_README}- {NEW_BLOG}", (NEW_BLOG, OLD_PAPER)),
-    (NOTES, f"{OLD_README}- [News](https://lab.example.org/blog/2026-12-24-other-model)", (None, OLD_PAPER)),
-    (NOTES, f"{OLD_README}- [News](https://lab.example.org/blog/f5-tts-small)", (None, OLD_PAPER)),
-    (NOTES, f"{OLD_README}- [News](https://lab.example.org/blog/2025-01-02-f5-tts)", (None, OLD_PAPER)),
-    (NOTES, f"{OLD_README}- [Weights](https://huggingface.co/SWivid/F5-TTS/tree/main/2026-12-24)", (None, OLD_PAPER)),
-    (NOTES, f"{OLD_README}![demo](https://lab.example.org/2026-12-24/f5-tts.png)", (None, OLD_PAPER)),
 ])
 def test_choosing_the_report_of_a_release(notes, readme, chosen):
     assert choose_release_report(
         notes, readme, released=RELEASED, own_url="https://github.com/SWivid/F5-TTS",
         project="SWivid/F5-TTS", max_age_days=60,
     ) == chosen
+
+
+# The blog and config lines of the kyutai-labs/pocket-tts README, in its own order.
+POCKET_README = """# Pocket TTS
+
+[📄 Paper](https://arxiv.org/abs/2509.06926)
+
+## Main takeaways
+* [Pocket TTS: a high-quality TTS with voice cloning that runs on CPU](https://kyutai.org/blog/2026-01-13-pocket-tts) (January 2026)
+* [Building a Pocket TTS with a drifting objective](https://kyutai.org/blog/2026-09-28-pocket-tts-drifting) (September 2026)
+* [The tiny TTS was actually 10x too big](https://kyutai.org/blog/2026-10-20-pocket-tts-small) (October 2026)
+* [Reinforcement learning without knowing the log probability](https://kyutai.org/blog/2026-12-04-pocket-tts-rl) (December 2026)
+
+## Custom configurations
+```bash
+uvx pocket-tts generate --config https://raw.githubusercontent.com/kyutai-labs/pocket-tts/refs/heads/main/pocket_tts/config/english_2026-04.yaml
+```
+"""
+
+
+@pytest.mark.parametrize("released", [
+    datetime(2026, 10, 20, 13, 21, tzinfo=UTC),  # four blog posts, the first recent one about another release
+    datetime(2026, 4, 20, tzinfo=UTC),           # a configuration file with a date in its name
+])
+def test_a_dated_link_from_the_readme_is_not_taken_as_the_report(released):
+    report, background = choose_release_report(
+        "Minor bugfix", POCKET_README, released=released, own_url="https://github.com/kyutai-labs/pocket-tts",
+        project="kyutai-labs/pocket-tts", max_age_days=60,
+    )
+    assert report is None and background == "https://arxiv.org/abs/2509.06926"
 
 
 @pytest.mark.parametrize(("max_age", "report"), [(60, None), (10_000, OLD_PAPER)])
@@ -223,6 +245,26 @@ def test_a_release_is_never_merged_with_a_model(order):
     assert model.id == "hf-model:community/f5-tts" and release.is_release
     assert model.report_url is None and "github_stars" not in model.signals
     assert "Release 1.2.1:" in release.abstract
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+def test_a_release_and_a_model_with_the_same_title_stay_separate(order):
+    model = Item(id="hf-model:fishaudio/fish-speech-1.5", kind="model", title="fishaudio/fish-speech-1.5",
+                 url="https://huggingface.co/fishaudio/fish-speech-1.5", sources=["HF Models"])
+    release = Item(id="gh-release:fishaudio/fish-speech@1.5", kind="repo", title="fishaudio/fish-speech 1.5",
+                   url="https://github.com/fishaudio/fish-speech/releases/tag/v1.5", sources=["GitHub"],
+                   background_url=OLD_PAPER, signals={"github_stars": 20000, "release_tag": "1.5"})
+    merged = dedupe([[model, release][i] for i in order])
+
+    assert {i.id for i in merged} == {model.id, release.id}
+    assert model.report_url is None and "github_stars" not in model.signals
+
+
+@pytest.mark.parametrize(("kind", "report"), [("paper", OLD_PAPER), ("blog", OLD_PAPER), ("model", None), ("repo", None)])
+def test_only_a_paper_or_post_takes_over_a_release_s_older_report(kind, report):
+    keeper = Item(id="other:f5-tts", kind=kind, title="F5-TTS", url="https://example.org/f5-tts", sources=["x"])
+    keeper.merge(_release(background=OLD_PAPER))
+    assert keeper.report_url == report
 
 
 def test_a_new_repo_still_merges_with_its_model():

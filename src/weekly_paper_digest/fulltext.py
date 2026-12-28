@@ -160,9 +160,7 @@ def _norm_compare_url(url: str | None) -> str | None:
     return f"{u.scheme.lower()}://{(u.hostname or '').lower()}{u.path.rstrip('/')}"
 
 
-def is_excluded_url(href: str, own_url: str | None) -> bool:
-    """Links that are never a report: the document itself, social and badge hosts, demos, datasets, issue pages."""
-    own_norm = _norm_compare_url(own_url)
+def _is_excluded_url(href: str, own_norm: str | None) -> bool:
     if own_norm and _norm_compare_url(href) == own_norm:
         return True
     u = urlsplit(href)
@@ -322,6 +320,7 @@ def report_links(
     body = _strip_frontmatter(markdown)
     tokens = _MD.parse(body)
 
+    own_norm = _norm_compare_url(own_url)
     own_slug = own_title.split("/")[-1] if own_title else ""
     own_key = title_key(own_slug)
 
@@ -356,7 +355,7 @@ def report_links(
         if excluded_section or cell_has_foreign_name():
             return
         href = parse_http_url(href_raw)
-        if not href or is_excluded_url(href, own_url):
+        if not href or _is_excluded_url(href, own_norm):
             return
         sent_pre, _ = _sentence_around(prefix, label, suffix)
         if _DERIVATIVE_RE.search(sent_pre):

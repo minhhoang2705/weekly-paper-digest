@@ -108,7 +108,8 @@ class Item:
         else:
             self.code_url = self.code_url or other.code_url or (other.url if other.kind == "repo" else None)
         # A paper or post that absorbs a release keeps showing the release's link, even an older one.
-        self.report_url = self.report_url or other.report_url or other.background_url
+        older = other.background_url if self.kind in ("paper", "blog") else None
+        self.report_url = self.report_url or other.report_url or older
 
         for mid in (other.id, *other.merged_ids):
             if mid and mid != self.id and mid not in self.merged_ids:

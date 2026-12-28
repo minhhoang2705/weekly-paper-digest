@@ -9,19 +9,16 @@ import re
 from datetime import date, datetime
 from urllib.parse import urlsplit
 
-from .fulltext import extract_report_link, is_excluded_url, normalize_arxiv_url, report_links
+from .fulltext import extract_report_link, normalize_arxiv_url, report_links
 from .http import parse_http_url
-from .models import title_key
 
 # A report may follow its release by about a month; a later date is a typo or some other document.
 MAX_DAYS_AFTER_RELEASE = 31
 # 2026-10-20 or 2026/10 in a URL path.
 _URL_DATE_RE = re.compile(r"(?<!\d)(20\d\d)[-/](0[1-9]|1[0-2])(?:[-/](0[1-9]|[12]\d|3[01]))?(?!\d)")
-_URL_RE = re.compile(r"https?://[^\s<>\"'()\[\]`]+")
 # Bare URLs, which GitHub renders as links but CommonMark does not parse.
 _BARE_URL_RE = re.compile(r"(?<![<(\[=\"'])\bhttps?://[^\s<>()\[\]\"'`]+")
 _TRAILING_PUNCTUATION = ".,;:!?*_"
-_MEDIA_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".mp3", ".mp4", ".wav")
 
 
 def report_date(url: str | None) -> date | None:
@@ -52,28 +49,6 @@ def is_recent_report(url: str | None, released: datetime | None, max_age_days: i
     return -MAX_DAYS_AFTER_RELEASE <= (released.date() - dated).days <= max_age_days
 
 
-def _dated_writeups(readme: str, own_url: str, project: str) -> list[str]:
-    """README links whose path names the project, such as /blog/2026-10-20-<project>-small."""
-    name = title_key(project.rsplit("/", 1)[-1])
-    if len(name) < 4:  # too short to tell the project from any other word
-        return []
-    found = []
-    for raw in _URL_RE.findall(readme):
-        url = parse_http_url(raw.rstrip(_TRAILING_PUNCTUATION))
-        if not url or normalize_arxiv_url(url) or is_excluded_url(url, own_url):
-            continue
-        parts = urlsplit(url)
-        host, path = (parts.hostname or "").removeprefix("www."), parts.path.lower()
-        if path.endswith(_MEDIA_SUFFIXES):
-            continue
-        # A GitHub page is a report only as a PDF; a Hugging Face page only as a blog post.
-        if (host == "github.com" and not path.endswith(".pdf")) or (host == "huggingface.co" and not path.startswith("/blog/")):
-            continue
-        if name in title_key(path):
-            found.append(url)
-    return found
-
-
 def choose_release_report(
     notes: str, readme: str | None, *,
     released: datetime | None, own_url: str, project: str, max_age_days: int,
@@ -81,7 +56,7 @@ def choose_release_report(
     """(the report this release is judged by, an older link kept as background).
 
     A link the authors put in the release notes as the report belongs to this release, unless its
-    date says otherwise. A README link has to prove it is recent. An old paper hides neither.
+    date says otherwise. From the README only a recent arXiv link counts. An old paper hides neither.
     """
     def recent(url: str) -> bool:
         return is_recent_report(url, released, max_age_days)
@@ -94,7 +69,6 @@ def choose_release_report(
     candidates = [
         *(u for u in notes_links if recent(u) or (not normalize_arxiv_url(u) and report_date(u) is None)),
         *(u for u in readme_arxiv if recent(u)),
-        *(u for u in _dated_writeups(readme or "", own_url, project) if recent(u)),
     ]
     report = candidates[0] if candidates else None
     # What the notes or the README present as the report, shown as background when it is not this release's.

@@ -29,6 +29,9 @@ def dedupe(items: list[Item]) -> list[Item]:
     by_title: dict[str, Item] = {}
     for item in by_id.values():
         key = title_key(item.title)
+        # A release and a model that share a title stay two items, as in same_project.
+        if (other := by_title.get(key)) and {other.kind, item.kind} == {"model", "repo"} and (other.is_release or item.is_release):
+            key = f"{key} {item.kind}"
         if key and key in by_title:
             keeper = by_title[key]
             # Prefer arXiv identity: it has a stable PDF and HF signals.
