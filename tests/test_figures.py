@@ -372,6 +372,7 @@ def test_impossible_sizes_and_blank_captions_in_the_cache_are_ignored():
 
 def test_a_table_nested_in_a_figure_is_skipped():
     table = _figure(_img("table.png"), "Table 1", css="ltx_table")
+    assert parse_figures(_page(_figure(table, "Figure 1")), PAGE) == []
     html = _page(_figure(table + _img("plot.png"), "Figure 1"))
     assert [f["url"].rsplit("/", 1)[1] for f in parse_figures(html, PAGE)] == ["plot.png"]
 
