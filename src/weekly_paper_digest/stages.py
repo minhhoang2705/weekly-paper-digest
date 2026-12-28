@@ -26,6 +26,14 @@ def _signals(item: Item) -> str:
     return ", ".join(f"{k}={v}" for k, v in item.signals.items()) or "none"
 
 
+def _analysis_signals(item: Item) -> str:
+    """Signals shown to the scorer: stars and forks of an old project say nothing about its new release."""
+    if not item.judged_on_notes:
+        return _signals(item)
+    kept = {k: v for k, v in item.signals.items() if k not in ("github_stars", "github_forks")}
+    return ", ".join(f"{k}={v}" for k, v in kept.items()) or "none"
+
+
 # ---------------------------------------------------------------- triage
 
 class TriageRow(BaseModel):
@@ -190,6 +198,25 @@ RUBRIC = """Score each criterion as an integer 1-5 (1 = very weak, 3 = typical g
   released code/weights. Claims without numbers score low.
 Judge from the full document, not the abstract's claims; when information is missing, score conservatively and say so."""
 
+# Added for a release without a recent report. The README and stars describe the project as it already
+# was, so without these rules a bug-fix release is scored like the original work.
+RELEASE_RULES = """This item is a new release of an existing project and has no recent technical report.
+The rules below override the guidance above.
+- Judge and describe ONLY what this release itself adds, as stated under 'Release Notes'.
+- The README and everything else about the project (earlier paper, architecture, benchmarks, adoption) is
+  BACKGROUND on earlier work. Use it to understand the changes; it earns no score.
+- novelty, technical, impact: rate the changes in the release notes, not the original method or the
+  project's popularity.
+- evidence: count only measurements, comparisons or newly released weights that the release notes give
+  for these changes.
+- credibility: who publishes the release, as usual.
+- Bug fixes, dependency updates, refactoring, documentation and modest speed-ups score 1-2 on novelty,
+  technical, impact and evidence. A release whose notes bring a new model, checkpoint or method and show
+  what it does can score 4-5.
+- Summary: describe the release. 'method' explains the changes; 'results' repeats only numbers from the
+  release notes, otherwise one bullet 'Không được nêu trong tài liệu'. At most one sentence of background.
+  The length targets above are only upper limits here; do not pad."""
+
 
 def _analysis_system(cfg: Config) -> str:
     return (
@@ -219,13 +246,14 @@ def analyze(llm: LLM, cfg: Config, client: httpx.Client, items: list[Item]) -> l
     Ranking therefore reflects the full document. Items whose analysis fails are dropped (and reported); if every one fails the run stops.
     """
     system = _analysis_system(cfg)
+    release_system = f"{system}\n\n{RELEASE_RULES}"
 
     def run(item: Item) -> Item | None:
         try:
             header = (
                 f"Kind: {item.kind}\nTopic: {item.topic}\nTitle: {item.title}\nURL: {item.url}\n"
                 f"Authors/owner: {', '.join(item.authors[:15]) or 'unknown'}\n"
-                f"Sources: {', '.join(item.sources)}\nSignals: {_signals(item)}\n"
+                f"Sources: {', '.join(item.sources)}\nSignals: {_analysis_signals(item)}\n"
                 f"Code: {item.code_url or 'none listed'}\n"
             )
             if item.report_url:
@@ -253,7 +281,7 @@ def analyze(llm: LLM, cfg: Config, client: httpx.Client, items: list[Item]) -> l
                 item.fulltext_source, item.fulltext = ft.label, True
             result = llm.structured(
                 cfg.models["analyze"],
-                system,
+                release_system if item.judged_on_notes else system,
                 contents,
                 Analysis,
                 thinking_level=cfg.thinking_levels.get("analyze"),

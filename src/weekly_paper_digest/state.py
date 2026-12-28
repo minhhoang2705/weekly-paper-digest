@@ -10,6 +10,8 @@ from pathlib import Path
 from .models import Item, title_key
 
 ANALYSIS_FIELDS = ("topic", "promise", "scores", "reasons", "summary", "fulltext_source", "fulltext", "analyzed_week")
+# Bump when releases are analysed under different rules, so an earlier week's score is not carried over.
+RELEASE_RULES_VERSION = 1
 
 
 def write_json(path: Path, payload: object) -> None:
@@ -105,15 +107,25 @@ class State:
 
     def store_analysis(self, item: Item) -> None:
         """Persist a paid-for analysis right away, so a crash later in the run does not waste it."""
-        write_json(self._analysis_path(item.id), {"id": item.id, **{k: getattr(item, k) for k in ANALYSIS_FIELDS}})
+        payload = {"id": item.id, **{k: getattr(item, k) for k in ANALYSIS_FIELDS}}
+        if item.is_release:
+            payload["release_rules"] = RELEASE_RULES_VERSION
+        write_json(self._analysis_path(item.id), payload)
 
-    def reuse_analysis(self, item: Item, topics: dict[str, str]) -> bool:
-        """Attach the cached analysis of `item.id`; False when there is none or its topic left the config."""
+    def reuse_analysis(self, item: Item, topics: dict[str, str], week: str) -> bool:
+        """Attach the cached analysis of `item.id`; False when there is none or its topic left the config.
+
+        A release analysed under older rules is only reused by a rerun of `week` itself, which has to
+        reproduce what that week published.
+        """
         path = self._analysis_path(item.id)
         if not path.exists():
             return False
         cached = json.loads(path.read_text(encoding="utf-8"))
         if cached.get("id") != item.id or cached.get("topic") not in topics:
+            return False
+        outdated = item.is_release and cached.get("release_rules") != RELEASE_RULES_VERSION
+        if outdated and cached.get("analyzed_week") != week:
             return False
         for key in ANALYSIS_FIELDS:
             setattr(item, key, cached.get(key))

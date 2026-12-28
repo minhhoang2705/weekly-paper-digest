@@ -11,6 +11,7 @@ from .llm import LLM
 from .models import Item, title_key
 from .preferences import fit_scores, load_preference
 from .ranking import dedupe, shortlist, top_k, weighted_total
+from .releases import set_aside_old_report
 from .render import render
 from .sources import WINDOWED_SOURCES, PartialFailure, SourceContext, catch_up_start, registry, settle_gap
 from .stages import analyze, triage
@@ -87,6 +88,9 @@ def crawl(
     # Repos/models already come from speech-specific topics/tags.
     items = [i for i in items if i.kind in ("repo", "model") or kw.search(f"{i.title} {i.abstract}")]
     stats["qua keyword filter (chưa từng đăng)"] = len(items)
+    # After dedupe, which still needs the link to fold a release into a paper found in the same crawl.
+    for item in items:
+        set_aside_old_report(item, ctx.cfg.release_report_max_age_days)
     return items, stats, warnings
 
 
@@ -215,7 +219,7 @@ def run(
         # shortlist (no cost, stable score); one from an earlier run of THIS week keeps competing
         # for its shortlist slot, so a rerun reproduces the shortlist instead of buying more.
         score_weights = (previous or {}).get("weights", cfg.weights) if backfill else cfg.weights
-        cached = [i for i in items + fed if state.reuse_analysis(i, cfg.topics)]
+        cached = [i for i in items + fed if state.reuse_analysis(i, cfg.topics, week)]
         for item in cached:
             item.total = weighted_total(item.scores, score_weights)
         carried = [i for i in cached if i.analyzed_week != week]

@@ -28,6 +28,7 @@ class Item:
     pdf_url: str | None = None
     code_url: str | None = None
     report_url: str | None = None
+    background_url: str | None = None   # older report of a release: linked as context, never read or scored
     model_url: str | None = None
     extra_model_urls: list[str] = field(default_factory=list)
     merged_ids: list[str] = field(default_factory=list)
@@ -48,6 +49,15 @@ class Item:
     @property
     def arxiv_id(self) -> str | None:
         return self.id.removeprefix("arxiv:") if self.id.startswith("arxiv:") else None
+
+    @property
+    def is_release(self) -> bool:
+        return self.id.startswith("gh-release:")
+
+    @property
+    def judged_on_notes(self) -> bool:
+        """A release without a recent report: only what the release itself adds may be scored."""
+        return self.is_release and not self.report_url
 
     def to_json(self) -> dict:
         row = asdict(self)

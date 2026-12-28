@@ -696,6 +696,19 @@ def excerpt(markdown: str, limit: int = 2000) -> str:
     return " ".join(body.split())[:limit]
 
 
+def _release_notes_text(item: Item, readme: str | None) -> FullText:
+    """A release without a recent report: its change notes are the document, the README only background."""
+    # sources/github.py puts the notes in their own paragraph of the abstract.
+    marker = f"Release {item.signals.get('release_tag')}: "
+    notes = next((p.removeprefix(marker) for p in item.abstract.split("\n\n") if p.startswith(marker)), "")
+    text = f"# Release Notes ({item.title})\n\n{notes or 'This release published no change notes.'}"
+    label = "release notes"
+    if readme:
+        text += f"\n\n---\n\n# Background only: repository README (the project as it already existed)\n\n{readme}"
+        label = "release + README"
+    return FullText(label, text=text[:MAX_TEXT_CHARS])
+
+
 def fetch_fulltext(client: httpx.Client, item: Item) -> FullText | None:
     """Best available primary content for an item; None means abstract only."""
     if item.kind == "paper":
@@ -725,6 +738,8 @@ def fetch_fulltext(client: httpx.Client, item: Item) -> FullText | None:
     if item.kind == "repo":
         repo_slug = item.id.split(":", 1)[1].split("@", 1)[0]
         readme = github_readme(client, repo_slug)
+        if item.judged_on_notes:
+            return _release_notes_text(item, readme)
         release_text = ""
         if item.id.startswith("gh-release:") or item.signals.get("release_tag"):
             raw_abs = (item.abstract or "").strip()
