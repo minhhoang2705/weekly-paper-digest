@@ -33,7 +33,7 @@ flowchart LR
 
 Cửa sổ quét là **10 ngày** (`lookback_days`): một tuần digest cộng 3 ngày gối đầu lên lần chạy trước, vì cửa sổ kết thúc đúng lúc chạy chứ không phải thứ Hai 01:00 UTC. Nhờ vậy lần chạy trễ (cron GitHub lệch giờ) hoặc chạy bù sau 2 ngày, kể cả khi lịch lệch thêm vài chục phút, không bỏ sót paper. Item đã đăng nằm trong `state/seen.json` và phân tích đã trả tiền nằm trong `state/analyses/`, nên phần gối đầu không bị lặp và không tốn thêm lượt phân tích (chỉ một ít lượt triage rẻ cho item chưa từng đăng). HF Models và GitHub vẫn lọc theo ngày tạo ≤30 ngày, nên mỗi item lưu hai ngày: `found` (lúc nguồn list nó trong cửa sổ quét, với HF Models/GitHub là lúc crawl) và `published` (ngày đăng/tạo gốc). UI hiện cả hai khi chúng khác nhau.
 
-**Chấm điểm:** mỗi tiêu chí (novelty, credibility, technical, impact, evidence) được chấm 1–5 kèm lý do, **dựa trên full-text**. Trong cùng một lần gọi LLM, model viết phần phân tích trước rồi mới chấm điểm. Điểm tổng là trung bình có trọng số, quy về thang 0–100. Chỉ bước triage (lọc từ vài trăm xuống 30 ứng viên) dùng abstract. Nếu không lấy được full-text, item được chấm trên abstract, có ghi chú trong UI và cảnh báo trong digest. Chi phí LLM tỉ lệ với `shortlist_size`. Điểm bằng nhau được xếp theo popularity, rồi evidence, rồi id (cố định giữa các lần chạy) và hiển thị là hạng đồng hạng, ví dụ `=1`.
+**Chấm điểm:** mỗi tiêu chí (novelty, credibility, technical, impact, evidence) được chấm 1–5 kèm lý do, **dựa trên full-text**. Trong cùng một lần gọi LLM, model viết phần phân tích trước rồi mới chấm điểm. Điểm tổng là trung bình có trọng số, quy về thang 0–100. Chỉ bước triage (lọc từ vài trăm xuống 30 ứng viên) dùng abstract. Nếu không lấy được full-text, item được chấm trên abstract, có ghi chú trong UI và cảnh báo trong digest. Chi phí LLM tỉ lệ với `shortlist_size`. Điểm bằng nhau được xếp theo độ hợp gu (chỉ khi mô hình gu đã bật, xem [Bình chọn và học gu](#bình-chọn-và-học-gu)), rồi popularity, rồi evidence, rồi id (cố định giữa các lần chạy) và hiển thị là hạng đồng hạng, ví dụ `=1`.
 
 ## Cài đặt
 
@@ -43,6 +43,7 @@ uv sync
 uv run weekly-digest              # chạy đầy đủ, ghi digests/, data/ và state/
 uv run weekly-digest --dry-run    # chỉ crawl + filter, không gọi LLM, không ghi file
 uv run weekly-site                # build web UI tĩnh từ data/ vào docs/
+uv run weekly-preferences --evaluate   # mô hình gu có đoán phiếu tốt hơn điểm tổng không
 python3 -m http.server -d docs 8000   # xem UI ở http://localhost:8000
 uv run pytest -q
 ```
@@ -51,22 +52,45 @@ uv run pytest -q
 
 `weekly-site` đọc `data/*.json` rồi build một site tĩnh (Jinja2, không cần Node) vào `docs/`. GitHub Pages phục vụ site này từ nhánh `main`, thư mục `/docs`.
 
-- **Dashboard:** top 10 của tuần mới nhất, kèm thống kê crawl và cảnh báo.
-- **Research Feed:** toàn bộ 30 item đã phân tích mỗi tuần; tìm kiếm, lọc theo topic/loại, sắp xếp theo điểm hoặc ngày.
+- **Dashboard:** top 10 của tuần mới nhất, kèm thống kê crawl và cảnh báo. Khi mô hình gu đã bật có thêm mục *Hợp với anh*.
+- **Research Feed:** toàn bộ 30 item đã phân tích mỗi tuần; tìm kiếm, lọc theo topic/loại, sắp xếp theo điểm, ngày hoặc *Hợp với anh*.
+- **Vote (`vote.html`):** trang chấm mù, không hiện điểm, hạng hay độ hợp gu.
 - **Paper detail:** Summary, Auto Analysis (thu gọn / *Full analysis*), card Ranking với radar 5 tiêu chí, lý do từng tiêu chí, strengths/weaknesses/context.
-- **Digest:** lưu trữ theo tuần, có link sang bản Markdown.
+- **Digest:** lưu trữ theo tuần, có link sang bản Markdown và mục *Bài liên quan chưa đọc kỹ*.
 - **Settings:** xem (chỉ đọc) nội dung `config.yaml`.
-- **Trends, Research Graph, Compare, Research Agent:** hiện trong sidebar nhưng đang disable (chưa làm).
+- **Trends, Research Graph, Compare:** xu hướng theo tuần, đồ thị liên kết giữa các item và bảng so sánh tối đa 3 item. *Research Agent* chưa làm và không hiện trên thanh điều hướng.
 
 Radar dùng thang 1–5 như lúc chấm điểm. *Ranking score* là điểm tổng có trọng số, thang 0–100.
+
+## Bình chọn và học gu
+
+**Bình chọn.** Thẻ item ở Dashboard, Digest, Feed, trang chi tiết và trang Vote có hai nút 👍 / 👎; bấm lại nút đang chọn để rút phiếu. Phiếu nằm trong trình duyệt (`localStorage`) cho tới khi bấm **Gửi N bình chọn**: nút này mở sẵn một issue GitHub tên `reader-votes`, và anh phải bấm *Submit* trên GitHub. Một phiếu chỉ được coi là đã gửi khi bản site được build lại có chứa nó; trước đó nó vẫn nằm trong danh sách chờ. Mỗi issue chở tối đa 100 phiếu (giới hạn độ dài URL), phần còn lại gửi ở lần bấm sau. Khi mọi phiếu đã nằm trong một issue mà site chưa nhận, nút đổi thành **Gửi lại N bình chọn**; bấm nhiều lần sẽ đi hết các phiếu.
+
+**Trang chấm mù** (`vote.html`) giấu điểm và hạng để phiếu không bị chúng dẫn dắt. Nó có hai bộ: *Bộ khởi đầu* gồm 40 item trải đều theo topic và dải điểm (cố định trong `state/vote-starter.json`), và bộ của tuần mới nhất gồm top 10, vài item đã phân tích ngoài top và vài bài chưa đọc kỹ, trộn lẫn. **Hãy chấm ở `vote.html` trước khi đọc digest của tuần đó.** Đã thấy điểm hay hạng thì phiếu dễ đi theo điểm, làm phép so sánh giữa độ hợp gu và điểm tổng bị lệch. Vì vậy phiếu được ghi kèm nguồn: một item chỉ được coi là *mù* khi mọi lần chấm nó đều ở `vote.html`; đã chấm ở trang có điểm một lần (kể cả rút phiếu) thì không mù nữa. Phiếu không mù vẫn dùng để huấn luyện, chỉ không dùng để đánh giá. Riêng phiếu ở trang có điểm bị rút trước khi gửi thì chỉ trình duyệt đó nhớ, vì nó không bao giờ tới `state/votes.json`.
+
+**Ingest.** Workflow [`.github/workflows/reader-votes.yml`](.github/workflows/reader-votes.yml) chạy khi chủ repo mở issue `reader-votes`: `weekly-votes` ghi phiếu vào `state/votes.json`, build lại site, push, rồi mới đóng issue. Repo là public nên issue được coi là dữ liệu không tin cậy: chỉ đọc issue của chủ repo, đúng tiêu đề, chỉ nhận dòng dạng `+id`, `-id`, `~id` (rút phiếu), có thể thêm `*` ở đầu (phiếu mù), với id đã có trong `data/`. Issue không có dòng hợp lệ nào được để mở. Nếu workflow lỗi, chạy lại bằng `gh workflow run reader-votes.yml`: nó đọc mọi issue đang mở.
+
+**Mô hình gu.** TF-IDF trên tiêu đề + abstract rồi logistic regression; item chưa chấm được tính là mẫu âm yếu. Chỉ bật khi có ít nhất **15 phiếu 👍 và 5 phiếu 👎**; dưới ngưỡng này thứ tự y như khi không có phiếu. Điểm 5 tiêu chí và điểm tổng **không bao giờ đổi**; độ hợp gu chỉ phá thế hòa:
+
+- top 10: điểm tổng → độ hợp gu → popularity → evidence → id;
+- shortlist 30: `promise` → độ hợp gu → popularity → id, trong đó 5 chỗ vẫn lấy theo thứ tự cũ để mô hình không thu hẹp dần những gì được đọc;
+- site: mục *Hợp với anh* (item của tuần mới nhất ngoài top 10, chưa bị 👎), kiểu sắp xếp cùng tên ở Feed và thứ tự các bài chưa đọc kỹ.
+
+**Bài chưa đọc kỹ.** Item qua được triage nhưng không được phân tích (trượt shortlist hoặc phân tích lỗi) được lưu vào `unread` của `data/<tuần>.json` để vẫn đọc, chấm và học được. Backfill gộp danh sách này và bỏ những mục đã được phân tích.
+
+**Giữ hay bỏ mô hình.** `uv run weekly-preferences --evaluate` chỉ in kết luận, không tự tắt gì. Nó giữ lại từng tuần một, train trên mọi phiếu còn lại và so trên **phiếu mù** của tuần đó (chỉ item đã phân tích, vì cần điểm tổng để so). Tuần chỉ có 👍 hoặc chỉ có 👎 không so được nên bị bỏ. Cần ít nhất **60 phiếu thực sự được so, trong đó 15 phiếu 👎, từ ít nhất 4 tuần**; chưa đủ thì in `not enough votes` kèm số phiếu đã tính và đã bỏ. Đủ rồi thì so AUC (xác suất xếp một bài được 👍 trên một bài bị 👎 cùng tuần) của độ hợp gu với AUC của điểm tổng:
+
+- `remove`: AUC của độ hợp gu dưới 0.65 hoặc không hơn điểm tổng;
+- `keep`: đạt hai điều trên và khoảng tin cậy 90% của hiệu hai AUC nằm trên 0 (bootstrap: lấy lại các tuần, rồi lấy lại phiếu trong mỗi tuần);
+- `unclear`: còn lại, gom thêm 4 tuần.
 
 ## Chạy định kỳ bằng GitHub Actions
 
 Workflow [`.github/workflows/weekly-digest.yml`](.github/workflows/weekly-digest.yml) thay cron của máy chủ cũ. Nó chạy hoàn toàn trên runner của GitHub, không cần máy nào khác.
 
 - **Lịch:** `17 1 * * *` (UTC), tức 08:17 Asia/Saigon mỗi ngày (lệch khỏi phút `:00` vì GitHub trễ lịch nhiều nhất ở đầu giờ). Mỗi tuần ISO (tính theo UTC, cùng quy tắc với `iso_week()` trong code) chỉ build digest **một lần**: nếu `digests/<tuần>.md` đã có thì các ngày sau bỏ qua ngay; nếu thứ Hai lỗi thì hôm sau tự thử lại. Lịch cron chỉ chạy khi workflow nằm trên nhánh mặc định `main`.
-- **Các bước:** cài Python (theo `.python-version`) và uv, `uv sync --frozen`, `weekly-digest`, `weekly-site`, rồi commit `digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json` (chỉ các đường dẫn này) bằng tài khoản `github-actions[bot]` và push lên `main`. Các thư mục backup cũ trong `state/` không bao giờ được stage.
-- **Không chạy chồng:** nhóm `concurrency` đảm bảo hai lần chạy không bao giờ song song; job có timeout 90 phút.
+- **Các bước:** cài Python (theo `.python-version`) và uv, `uv sync --frozen`, `weekly-digest`, `weekly-site`, rồi commit `digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json state/votes.json` (chỉ các đường dẫn này) bằng tài khoản `github-actions[bot]` và push lên `main`. Các thư mục backup cũ trong `state/` không bao giờ được stage.
+- **Không chạy chồng:** workflow này và `reader-votes.yml` dùng chung nhóm `concurrency` `weekly-digest` với `queue: max`, nên chúng không bao giờ chạy song song và một lần gửi phiếu không hủy mất lần digest đang chờ; job digest có timeout 90 phút.
 - **Quyền:** `contents: write` để push digest, và `pages: write` để yêu cầu GitHub Pages build lại sau khi push. Lý do: tài liệu GitHub nêu rõ commit push bằng `GITHUB_TOKEN` **không** tự kích hoạt Pages build, nên bước cuối gọi API `POST /pages/builds`. Bước này **làm job đỏ nếu lỗi** (digest đã được push trước đó) để chủ repo biết site chưa cập nhật; nhật ký của bước in phản hồi của GitHub (`"status": "queued"` khi thành công). Ngày hôm sau workflow bỏ qua tuần đã build nên sẽ không tự thử lại: xử lý bằng cách đọc lỗi rồi chạy tay `gh api --method POST repos/minhhoang2705/weekly-paper-digest/pages/builds`.
 - **Dry run:** chạy được từ nhánh bất kỳ; không nhận `GEMINI_API_KEY`, không nhận `GITHUB_TOKEN` và không lưu token ghi trong checkout (nên GitHub Search bị giới hạn 10 request/phút và chạy chậm hơn). Lần chạy thật chỉ chạy được từ `main`.
 
@@ -134,6 +158,8 @@ Mọi tham số nằm trong [`config.yaml`](config.yaml): cửa sổ quét, `top
 Thư mục `state/` (được commit):
 
 - `seen.json`: các item đã đăng để tuần sau không lặp, kèm `source_gaps` để crawl bù. Chạy lại trong **cùng tuần** sẽ thay toàn bộ danh sách đã đăng của tuần đó bằng top mới; backfill chỉ thêm vào, không xóa mục cũ.
+- `votes.json`: phiếu 👍/👎 đã ingest, theo id item (kèm số issue, thời điểm và cờ `blind`).
+- `vote-starter.json`: 40 id của bộ chấm khởi đầu. Xóa file thì site tự chọn lại từ kho hiện có.
 - `analyses/`: mỗi phân tích full-text đã trả tiền, theo id item. Item quay lại tuần sau (ví dụ repo/model còn trong cửa sổ 30 ngày) dùng lại phân tích và điểm cũ, không tốn thêm, không chiếm chỗ shortlist, và vẫn có thể vào top. Chạy lại cùng tuần cũng dùng lại phân tích của tuần đó. Muốn chấm lại một item thì xóa file của nó.
 - `isca_backlog.json`: bài ISCA đúng topic nhưng trượt shortlist. Mỗi tuần, `isca.backlog_per_week` bài có promise cao nhất được đưa lại vào vòng shortlist, mỗi bài một lần.
 

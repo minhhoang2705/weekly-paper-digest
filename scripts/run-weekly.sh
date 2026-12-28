@@ -35,7 +35,7 @@ uv run --frozen weekly-digest
 uv run --frozen weekly-site      # static UI in docs/, served by GitHub Pages
 
 # Explicit paths, same as the workflow: a stray folder under state/ must never be committed.
-git add -- digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json
+git add -- digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json state/votes.json
 if ! git diff --cached --quiet; then
   git commit -q -m "digest: $WEEK"
 fi

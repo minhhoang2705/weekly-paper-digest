@@ -16,8 +16,10 @@ from mdit_py_plugins.dollarmath import dollarmath_plugin
 
 from ..config import Config, load_config
 from ..models import CRITERIA
+from ..preferences import document, load_preference
 from ..ranking import rank_labels
-from ..store import load_runs
+from ..store import load_runs, without_analysed
+from ..votes import load_votes
 from .analytics import (
     bibtex_entry,
     build_rss_xml,
@@ -29,6 +31,7 @@ from .analytics import (
 from .citations import fetch_openalex_citations, load_citation_cache
 from .icons import icon
 from .radar import radar_svg
+from .voting import blind_card, starter_items, suggestions, weekly_vote_items
 
 HERE = Path(__file__).parent
 KIND_LABEL = {"paper": "Paper", "blog": "Blog", "repo": "Repo", "model": "Model"}
@@ -505,6 +508,12 @@ class Site:
         for run in self.runs:
             run["window_days"] = window_days(run)
         self.items = collect_items(self.runs)
+        analysed = [row for run in self.runs for row in run["items"]]
+        for run in self.runs:
+            # Data files written before unread items were kept have no such key.
+            run["unread"] = without_analysed(run.get("unread", []), analysed)
+        self.votes = load_votes(root)
+        self._apply_preference()
         self.public_url = _site_public_url((cfg.site or {}).get("repo_url", ""))
 
         cache_path = root / "state" / "citations.json"
@@ -545,7 +554,21 @@ class Site:
             latest_week=self.runs[0]["week"] if self.runs else None,
             total_items_count=len(self.items),
             total_weeks_count=len(self.runs),
+            fit_active=self.fit_active,
+            blind=False,
         )
+
+    def _apply_preference(self) -> None:
+        """Set `fit` on every item and unread row; None while there are too few votes."""
+        model = load_preference(self.root, self.runs)
+        rows = [*self.items, *(row for run in self.runs for row in run["unread"])]
+        fit = model.score({r["id"]: document(r["title"], r.get("abstract")) for r in rows}) if model else {}
+        for row in rows:
+            row["fit"] = fit.get(row["id"])
+        self.fit_active = model is not None
+        for run in self.runs:
+            if self.fit_active:  # like every other ranking, fit only orders items of equal promise
+                run["unread"] = sorted(run["unread"], key=lambda r: (-r["promise"], -r["fit"], r["id"]))
 
     def page(self, template: str, dest: str, active: str | None, **ctx) -> None:
         depth = dest.count("/")
@@ -660,6 +683,16 @@ class Site:
             encoding="utf-8",
         )
 
+        # What this build received, as id -> [vote, blind]: the browser counts a vote as sent only once
+        # it shows up here.
+        (self.out / "assets" / "votes.json").write_text(
+            json.dumps(
+                {item_id: [record["vote"], int(record.get("blind", False))] for item_id, record in sorted(self.votes.items())},
+                separators=(",", ":"),
+            ),
+            encoding="utf-8",
+        )
+
         # Static RSS 2.0 feed of weekly top ranked papers.
         (self.out / "feed.xml").write_text(
             build_rss_xml((self.cfg.site or {}).get("title", "Research Monitor"), self.public_url, self.runs, by_id, plain_tex, topic_label_fn=topic_label),
@@ -676,8 +709,9 @@ class Site:
             top3_by_week[run["week"]] = ranked_rows[:3]
             topic_counts_by_week[run["week"]] = _topic_counts(ranked_rows)
 
+        latest_items = [by_id[r["id"]] for r in latest["items"]] if latest else []
         self.page("dashboard.html", "index.html", "Dashboard", run=latest, top=latest_top,
-                  featured=latest_featured,
+                  featured=latest_featured, suggested=suggestions(latest_items, self.votes),
                   topic_counts=_topic_counts(latest_top),
                   total_items=len(self.items), total_weeks=len(self.runs))
         tag_counts: dict[str, int] = {}
@@ -722,6 +756,13 @@ class Site:
                       topic_counts=_topic_counts(top), is_latest=(idx == 0),
                       newer_week=newer_week, older_week=older_week,
                       telemetry_sources=telemetry_sources, telemetry_funnel=telemetry_funnel)
+        starter = starter_items(self.root, self.items, list(self.cfg.topics))
+        weekly = weekly_vote_items(latest["week"], latest_items, latest["unread"]) if latest else []
+        self.page("vote.html", "vote.html", "Vote", blind=True,
+                  vote_sets=[
+                      ("starter", "Bộ khởi đầu", [blind_card(r) for r in starter]),
+                      ("week", f"Tuần {latest['week']}" if latest else "Tuần này", [blind_card(r) for r in weekly]),
+                  ])
         self.page("trends.html", "trends.html", "Trends", trends=self.trends)
         self.page("graph.html", "graph.html", "Research Graph", graph_meta=self.graph_payload["meta"])
         default_compare = [i["slug"] for i in latest_top[:3]] if latest_top else [i["slug"] for i in feed[:3]]

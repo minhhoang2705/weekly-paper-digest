@@ -2,12 +2,17 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from .fulltext import normalize_arxiv_url
 from .http import parse_http_url
 from .models import CRITERIA, Item, title_key
+
+# Shortlist slots filled by the order used without votes, so the model cannot narrow what gets read
+# down to what was already liked.
+EXPLORE_SLOTS = 5
 
 _TRACKING_PARAMS = frozenset({"ref", "fbclid", "gclid"})
 _HF_PAPER_PATH_RE = re.compile(r"^/papers/(\d{4}\.\d{4,5})(?:v\d+)?/?$", re.I)
@@ -174,9 +179,18 @@ def popularity(item: Item) -> float:
     return math.log1p(raw)
 
 
-def shortlist(items: list[Item], size: int) -> list[Item]:
-    ranked = sorted(items, key=lambda i: (-i.promise, -popularity(i), i.id))
-    return ranked[:size]
+def shortlist(items: list[Item], size: int, fit: Mapping[str, float] | None = None) -> list[Item]:
+    """Highest triage promise; `fit` (item id -> reader preference) only breaks ties in it.
+
+    With a fit, the last EXPLORE_SLOTS places go to the best remaining items of the order without one.
+    """
+    plain = sorted(items, key=lambda i: (-i.promise, -popularity(i), i.id))
+    if not fit:
+        return plain[:size]
+    by_fit = sorted(items, key=lambda i: (-i.promise, -fit.get(i.id, 0.0), -popularity(i), i.id))
+    chosen = by_fit[: max(size - EXPLORE_SLOTS, 0)]
+    taken = {i.id for i in chosen}
+    return chosen + [i for i in plain if i.id not in taken][: size - len(chosen)]
 
 
 def weighted_total(scores: dict[str, int], weights: dict[str, float]) -> float:
@@ -186,10 +200,14 @@ def weighted_total(scores: dict[str, int], weights: dict[str, float]) -> float:
     return round((mean - 1) / 4 * 100, 1)
 
 
-def top_k(items: list[Item], k: int) -> list[Item]:
-    """Highest totals; ties fall back to popularity, then evidence, then id, so reruns give the same order."""
+def top_k(items: list[Item], k: int, fit: Mapping[str, float] | None = None) -> list[Item]:
+    """Highest totals; ties fall back to reader fit, popularity, evidence, then id, so reruns give the same order."""
+    fit = fit or {}
     scored = [i for i in items if i.scores]
-    return sorted(scored, key=lambda i: (-i.total, -popularity(i), -i.scores.get("evidence", 0), i.id))[:k]
+    return sorted(
+        scored,
+        key=lambda i: (-i.total, -fit.get(i.id, 0.0), -popularity(i), -i.scores.get("evidence", 0), i.id),
+    )[:k]
 
 
 def rank_labels(totals: list[float]) -> list[str]:

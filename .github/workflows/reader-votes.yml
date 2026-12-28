@@ -1,0 +1,110 @@
+name: Reader votes
+
+# The site prefills an issue titled "reader-votes"; this workflow folds it into state/votes.json,
+# rebuilds the site, pushes and closes the issue. The repository is public, so the issue body is
+# untrusted: it is only read from a file by weekly-votes and never reaches the shell.
+on:
+  issues:
+    types: [opened]
+  # Retries after a failed run (every open vote issue is read each time) and rebuilds the site.
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  votes:
+    # A first filter only: these comparisons ignore case, so weekly-votes checks author and title again.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.user.login == github.repository_owner && github.event.issue.title == 'reader-votes')
+    # Shared with weekly-digest.yml: both write docs/ and push to main. Declared on the job, not the
+    # workflow, because a workflow-level group is joined before `if` is read, so any stranger's issue
+    # would take a place in the queue the digest waits in.
+    concurrency:
+      group: weekly-digest
+      cancel-in-progress: false
+      queue: max
+    # contents: push the votes. pages: ask GitHub Pages to rebuild. issues: close what was ingested.
+    permissions:
+      contents: write
+      pages: write
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Refuse to run from another branch
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [[ "$REF" != refs/heads/main ]]; then
+            echo "::error::This workflow pushes to main, so it must be started from main (this one is $REF)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The newest main, not the commit that existed when the issue was opened: a run that waited
+          # behind a digest run must build on what that run pushed.
+          ref: main
+
+      - name: Install Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Ingest the open vote issues
+        id: ingest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&creator=$OWNER&per_page=100" > "$RUNNER_TEMP/issues.json"
+          uv run --frozen weekly-votes --issues "$RUNNER_TEMP/issues.json" --owner "$OWNER" --processed-out "$RUNNER_TEMP/processed.txt"
+          echo "count=$(wc -l < "$RUNNER_TEMP/processed.txt")" >> "$GITHUB_OUTPUT"
+
+      - name: Build the site
+        run: uv run --frozen weekly-site
+
+      - name: Commit and push
+        id: push
+        run: |
+          git add -- state/votes.json docs
+          # weekly-site rewrites the feed's lastBuildDate on every run, so that alone is not a change.
+          if git diff --cached --quiet -- . ':(exclude)docs/feed.xml'; then
+            echo "Nothing changed, nothing to commit."
+            git reset --quiet
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "votes: ingest reader votes"
+          # main may have moved while the run was going: replay the commit on top once.
+          git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      # Also when nothing was pushed but issues are still open: an earlier run pushed their votes and
+      # failed afterwards, possibly before Pages was asked to rebuild.
+      - name: Ask GitHub Pages to rebuild
+        if: steps.push.outputs.pushed == 'true' || steps.ingest.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+      # Reached only when every step above succeeded, so the votes are on main.
+      - name: Close the ingested issues
+        if: steps.ingest.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          while read -r number; do
+            [[ "$number" =~ ^[0-9]+$ ]] || continue
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --reason completed
+          done < "$RUNNER_TEMP/processed.txt"

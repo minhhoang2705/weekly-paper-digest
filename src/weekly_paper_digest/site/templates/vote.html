@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import vote_buttons, topic_slug %}
+{% block title %}Blind Voting{% endblock %}
+{% block content %}
+{# Blind on purpose: a visible score would pull the vote towards it. Cards only get what blind_card() passes. #}
+<header class="editorial-header">
+  <div class="editorial-header-main">
+    <span class="kicker-accent">BLIND VOTING</span>
+    <h1 class="display-title">Chấm mù</h1>
+    <p class="display-sub">Điểm và hạng được giấu để phiếu không bị chúng dẫn dắt. Bấm lại nút đang chọn để rút phiếu.</p>
+  </div>
+</header>
+
+<div class="facet-group vote-tabs" role="group" aria-label="Vote set">
+  {% for key, label, cards in vote_sets %}
+    <button class="seg-btn" type="button" data-vote-tab="{{ key }}" aria-pressed="false">{{ label }} · <span class="num" data-vote-progress="{{ key }}">0/{{ cards | length }}</span></button>
+  {% endfor %}
+</div>
+
+{% for key, label, cards in vote_sets %}
+<section class="vote-set" data-vote-set="{{ key }}" aria-label="{{ label }}">
+  {% for card in cards %}
+  <article class="vote-card">
+    <div class="unread-meta">
+      {% if card.topic %}<span class="topic-label topic-fg-{{ topic_slug(card.topic) }}">{{ card.topic | topic_label }}</span>{% endif %}
+      <span class="mono-tag">{{ kind_label[card.kind] | upper }}</span>
+    </div>
+    <h2 class="vote-card-title">{{ card.title | tex }}</h2>
+    {% if card.excerpt %}<p class="vote-card-excerpt">{{ card.excerpt | tex }}</p>{% endif %}
+    {% if card.abstract %}
+      <details class="unread-abstract"><summary>Đọc hết abstract</summary><p>{{ card.abstract | tex }}</p></details>
+    {% endif %}
+    <div class="vote-card-foot">
+      <a class="btn-text-sm" href="{{ card.url | url }}" target="_blank" rel="noopener">Source {{ icon("arrow-up-right", 13) }}</a>
+      {{ vote_buttons(card.id) }}
+    </div>
+  </article>
+  {% else %}
+  <p class="display-sub">Chưa có bài nào trong bộ này.</p>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

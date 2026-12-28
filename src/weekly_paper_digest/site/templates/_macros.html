@@ -15,6 +15,13 @@
 {% for c in criteria %}{{ c | capitalize }} {{ scores[c] }}/5{% if not loop.last %} · {% endif %}{% endfor %}
 {%- endmacro %}
 
+{% macro vote_buttons(item_id) %}
+<span class="vote-pair" role="group" aria-label="Vote on this item">
+  <button class="chip-act vote-btn" type="button" data-vote-id="{{ item_id }}" data-vote-value="1" aria-pressed="false" aria-label="Vote up" title="Vote up">👍</button>
+  <button class="chip-act vote-btn" type="button" data-vote-id="{{ item_id }}" data-vote-value="-1" aria-pressed="false" aria-label="Vote down" title="Vote down">👎</button>
+</span>
+{% endmacro %}
+
 {% macro micro_bars(scores) %}
 <span class="vu-mini" aria-hidden="true" title="{{ score_summary_title(scores) }}">
   {% for c in criteria %}<span class="vu-bar" title="{{ c | capitalize }}: {{ scores[c] }}/5" style="--v: {{ scores[c] }}"></span>{% endfor %}
@@ -92,6 +99,7 @@
     {% if item.code_url and item.code_url != item.url %}
       <a class="btn btn-text" href="{{ item.code_url | url }}" target="_blank" rel="noopener">Code {{ icon("arrow-up-right", 14) }}</a>
     {% endif %}
+    {{ vote_buttons(item.id) }}
   </div>
 
   {% if item.summary and item.summary.strengths %}
@@ -118,6 +126,7 @@
   <div class="dispatch-foot">
     {{ dates(item) }}
     {% if item.sources %}<span class="dot-sep" aria-hidden="true">·</span><span class="meta-text">{{ item.sources | join(", ") }}</span>{% endif %}
+    {{ vote_buttons(item.id) }}
   </div>
 </article>
 {% endmacro %}
@@ -141,6 +150,7 @@
   <div class="bs-foot">
     <span class="foot-meta">{{ dates(item) }}{% if item.sources %}<span class="dot-sep" aria-hidden="true">·</span><span class="meta-text">{{ item.sources | join(", ") }}</span>{% endif %}</span>
     {% if item.authors %}<span class="bs-authors">{{ item.authors[:3] | join(", ") }}{% if item.authors | length > 3 %} +{{ item.authors | length - 3 }}{% endif %}</span>{% endif %}
+    {{ vote_buttons(item.id) }}
   </div>
 </article>
 {% endmacro %}
@@ -156,6 +166,7 @@
   data-tags="{{ item.all_tags | join('|') }}"
   data-week="{{ item.week }}"
   data-score="{{ item.total }}"
+  {% if item.fit is not none %}data-fit="{{ item.fit }}"{% endif %}
   data-date="{{ item.published or item.get('found') or '' }}"
   data-text="{{ item.search_text }}">
   <div class="cat-top">
@@ -187,6 +198,7 @@
       {% if item.authors %}<span class="cat-authors">{{ item.authors[:4] | join(", ") }}{% if item.authors | length > 4 %} +{{ item.authors | length - 4 }}{% endif %}</span>{% endif %}
     </div>
     <div class="cat-foot-actions">
+      {{ vote_buttons(item.id) }}
       <button class="chip-act" type="button" data-save-btn="{{ item.slug }}" aria-pressed="false" title="Save for later">Save</button>
       <button class="chip-act" type="button" data-compare-btn="{{ item.slug }}" data-compare-title="{{ item.title | plain_tex }}" aria-pressed="false" title="Add to side-by-side comparison">+ Compare</button>
     </div>
@@ -240,8 +252,23 @@
           <a class="btn btn-outline" href="{{ item.code_url | url }}" target="_blank" rel="noopener">Code {{ icon("arrow-up-right", 14) }}</a>
         {% endif %}
       </div>
+      {{ vote_buttons(item.id) }}
     </div>
   </div>
+</article>
+{% endmacro %}
+
+{% macro unread_item(row) %}
+<article class="unread-item">
+  <div class="unread-meta">
+    {% if row.topic %}<span class="topic-label topic-fg-{{ topic_slug(row.topic) }}">{{ row.topic | topic_label }}</span>{% endif %}
+    <span class="mono-tag">{{ kind_label[row.kind] | upper }}</span>
+  </div>
+  <h3 class="unread-title"><a href="{{ row.url | url }}" target="_blank" rel="noopener">{{ row.title | tex }} {{ icon("arrow-up-right", 13) }}</a></h3>
+  {% if row.abstract %}
+    <details class="unread-abstract"><summary>Abstract</summary><p>{{ row.abstract | tex }}</p></details>
+  {% endif %}
+  {{ vote_buttons(row.id) }}
 </article>
 {% endmacro %}
 
