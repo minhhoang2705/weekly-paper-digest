@@ -68,6 +68,22 @@ def test_only_the_first_three_figures_and_never_tables_or_icons():
     assert found[0]["caption"] == [["text", "Figure 1: code."]]
 
 
+def test_a_large_image_inside_a_drawing_counts_but_icons_in_it_do_not():
+    drawing = ('<svg class="ltx_picture"><g><foreignObject>{}</foreignObject></g><svg/></svg>')
+    html = _page(
+        _figure(drawing.format(_object("tikz-wrapped.svg")), "Figure 1: Overview.")
+        + _figure(drawing.format(_img("robot-icon.png", 120, 120)), "Figure 2: Diagram with icons.")
+        + _figure(_img("after.png"), "Figure 3: Plain.")
+    )
+    assert [f["url"].rsplit("/", 1)[1] for f in parse_figures(html, PAGE)] == ["tikz-wrapped.svg", "after.png"]
+
+
+def test_an_impossible_declared_size_is_dropped_instead_of_the_figure():
+    html = _page(_figure(_img("broken-size.png", 1, 189)) + _figure(_img("dot.png", 3, 3), "Figure 2"))
+    found = parse_figures(html, PAGE)
+    assert [(f["url"].rsplit("/", 1)[1], f["width"], f["height"]) for f in found] == [("broken-size.png", None, None)]
+
+
 def test_panels_share_the_parent_caption_but_numbered_figures_side_by_side_stay_separate():
     panels = "".join(_figure(_img(f"{n}.png"), f"({n}) panel", css="ltx_figure ltx_figure_panel") for n in "ab")
     captioned = parse_figures(_page(_figure(f"<div>{panels}</div>", "Figure 1: Both panels.")), PAGE)

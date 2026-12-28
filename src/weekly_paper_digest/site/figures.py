@@ -37,6 +37,8 @@ MAX_PAGE_BYTES = 20 * 1024 * 1024
 MAX_CAPTION_CHARS = 1200
 # Smaller graphics are inline icons (GitHub, Hugging Face logos), not figures.
 MIN_WIDTH, MIN_HEIGHT = 80, 40
+# Inside a drawing (TikZ becomes inline <svg>) only a large image is the figure itself, not a decoration.
+MIN_WIDTH_IN_DRAWING = 200
 
 Segment = list[str]   # ["text" | "math", value]
 _LINE_CONTINUATION_RE = re.compile(r"(?<!\\)%[ \t]*\n\s*")   # LaTeXML wraps long alttext with "%\n"
@@ -76,6 +78,7 @@ class _FigureParser(HTMLParser):
         self.figures: list[dict] = []
         self._frames: list[dict | None] = []   # open <figure> tags; None marks tables and listings
         self._caption: list[Segment] | None = None
+        self._drawing_depth = 0   # inside inline <svg>, whose <foreignObject> may hold the real image
         self._skip_tag: str | None = None      # subtree being ignored, e.g. the MathML inside <math>
         self._skip_depth = 0
 
@@ -88,6 +91,8 @@ class _FigureParser(HTMLParser):
         classes = attrs.get("class", "").split()
         if tag == "base" and self.base_href is None:
             self.base_href = attrs.get("href")
+        elif tag == "svg" and self._caption is None:
+            self._drawing_depth += 1
         elif tag == "figure":
             inside = any(f is not None for f in self._frames)
             wanted = inside or "ltx_figure" in classes
@@ -102,7 +107,7 @@ class _FigureParser(HTMLParser):
                 if tex:
                     self._caption.append(["math", tex])
             self._skip(tag)
-        elif tag == "svg" or (self._caption is not None and "ltx_note" in classes):
+        elif tag == "svg" or (self._caption is not None and "ltx_note" in classes):   # svg: in a caption
             self._skip(tag)
         elif tag == "br" and self._caption is not None:
             self._caption.append(["text", " "])
@@ -111,7 +116,7 @@ class _FigureParser(HTMLParser):
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.handle_starttag(tag, attrs)
-        if tag == self._skip_tag:   # "<math/>" opens and closes at once
+        if tag == self._skip_tag or tag == "svg":   # "<math/>" opens and closes at once
             self.handle_endtag(tag)
 
     def handle_endtag(self, tag: str) -> None:
@@ -121,7 +126,9 @@ class _FigureParser(HTMLParser):
                 if not self._skip_depth:
                     self._skip_tag = None
             return
-        if tag == "figcaption" and self._caption is not None:
+        if tag == "svg" and self._drawing_depth:
+            self._drawing_depth -= 1
+        elif tag == "figcaption" and self._caption is not None:
             frame = self._frames[-1] if self._frames else None
             if frame is not None and not frame["caption"]:
                 frame["caption"] = self._caption
@@ -144,7 +151,12 @@ class _FigureParser(HTMLParser):
         if not (width and height):
             ratio = _ASPECT_RE.search(attrs.get("style", ""))
             width, height = (_dimension(ratio[1]), _dimension(ratio[2])) if ratio else (None, None)
-        if width and height and (width < MIN_WIDTH or height < MIN_HEIGHT):
+        if width and height:
+            if min(width, height) < 5 and max(width, height) >= MIN_WIDTH:
+                width = height = None   # arXiv's converter sometimes declares e.g. 1x189 for a full figure
+            elif width < MIN_WIDTH or height < MIN_HEIGHT:
+                return
+        if self._drawing_depth and (width or 0) < MIN_WIDTH_IN_DRAWING:
             return
         frame["image"] = {"src": src.strip(), "width": width, "height": height}
 
