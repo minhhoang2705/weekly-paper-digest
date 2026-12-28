@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.36607",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 5,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Bài báo kết hợp mạch lạc slot-selective CrossLink, zero-CE paralinguistic self-distillation, single-spine 128K interleaving và post-hoc MTP để xây dựng native full-duplex voice CUA mã nguồn mở ở cấp độ mô hình, dù thành phần CrossLink kế thừa từ công trình tiền nhiệm Skydive Duo.",
+  "credibility": "Công trình đến từ đội ngũ tác giả tại XPeng Inc. và nhiều đại học lớn kèm cam kết công bố mã nguồn/trọng số, nhưng mới ở dạng preprint arXiv chưa phản biện và bỏ qua thông tin cụ thể về dữ liệu huấn luyện lẫn cấu hình GPU đo đạc.",
+  "technical": "Thiết kế kiến trúc và tối ưu hóa hệ thống rất sâu và chặt chẽ, từ tính chất non-audio invariance, exact tiled full-vocab KL đến five-slot zero-copy state arena (<0.1 ms), register-fused multi-step GDN recurrence, shared-KV GQA và vectorized P2P all-reduce.",
+  "impact": "Mở ra bản tham chiếu mã nguồn mở đầu tiên cho native full-duplex voice CUA tốc độ dưới 1 giây kèm triển khai thực tế trên macOS (SkydiveHUD), công bố mã nguồn, trọng số, runtime và bộ benchmark Skydive-12/Skydive-Real-20, dù chưa có tín hiệu cộng đồng thực tế.",
+  "evidence": "Cung cấp hệ thống thực nghiệm và ablation toàn diện (Hard-CE vs Zero-CE, TP=1/2/8, k=2..7, overlap, orthogonal composition, macOS thực tế), nhưng bị hạn chế nhẹ do thiếu chi tiết phần cứng/dữ liệu huấn luyện và bộ voice OSWorld mang bias từ TTS."
+ },
+ "summary": {
+  "tldr": "**Skydive-Neo** là một native full-duplex voice computer-use agent (CUA) mã nguồn mở xây dựng trên frozen 27B hybrid VLM và 27-layer ViT mà không chỉnh sửa trọng số backbone ($\\Delta W=0$). Nhờ kết hợp causal audio adapter, slot-selective CrossLink ports (0.43% VLM ports) qua zero-CE self-distillation, single-spine 128K interleaving và post-hoc MTP, mô hình đạt độ trễ 470 ms (208.5 TPS ở TP=2; 662.6 TPS ở TP=8) và 47.50% trên voice OSWorld-Verified.",
+  "problem": "Các desktop CUA mã nguồn mở hiện nay vẫn bị khóa theo lượt bằng văn bản, chiếm dụng bàn phím và chuột, trong khi OpenAI Skydive lại đóng nguồn. Việc huấn luyện native full-duplex voice CUA đối mặt ba nút thắt: (1) end-to-end audio fine-tuning làm suy giảm semantic comprehension, pixel-level GUI grounding và tool-calling priors; (2) cascaded ASR phải chờ hết câu, đánh mất paralinguistic cues và gây hallucination khi nhận diện sai; (3) dual-backbone speech models bị audio-visual clock tearing khi kết hợp audio liên tục với screenshot đột biến, kèm độ trễ autoregressive nhiều giây.",
+  "method": "Skydive-Neo giữ đóng băng hoàn toàn 64-layer 27B hybrid VLM ($d=5,120$, gồm 48 lớp Gated DeltaNet [GDN] xen kẽ 3:1 với 16 lớp full-attention tại $\\mathcal{I}_{\\text{FA}}=\\{3,7,\\dots,63\\}$) cùng 27-layer ViT (720P/1080P), chia làm 3 giai đoạn: **Stage I (Slot-Selective CrossLink Audio Bridging):** Luồng audio 16 kHz đi qua frozen 24-layer causal AuT (stride $\\Delta\\tau=240\\text{ ms}$/slot), frozen 15B MoE acoustic-semantic encoder + CAM++ prosody extractor và 16-station causal audio adapter (0.98B) để xuất $\\{s_t^{(k)}\\}_{k=1}^{16}$ và $s_t^{(0)}$. Tín hiệu được bơm vào VLM chỉ tại audio slots `<N>` ($\\mu_t=1$; $\\mu_t=0$ ở mọi token khác để bảo toàn non-audio invariance $y_t|_{\\mu_t=0}\\equiv W n_t$) qua Layer-0 và 16 full-attention stations bằng low-rank projections ($r=192$, zero-init $B_{(\\cdot)}=0$, 187.4M params = 0.43% VLM ports, 0 ms added latency): $h_t^{(0)}=e_t+\\mu_t B_0(A_0 s_t^{(0)})$ và $p_t^{(l)}=W_p^{(l)}n_t^{(l)}+\\mu_t B_p^{(l)}(A_{\\text{attn}}^{(l)}s_t^{(l)})$ cho $p\\in\\{q,k,v\\}$ (tương tự cho output và SwiGLU). Huấn luyện dùng **Zero-CE Text-Teacher Self-Distillation** ($\\lambda_{\\text{CE}}=0$) với exact 256-token tiled full-vocab forward KL (248K vocab), khoảng cách trạng thái $d(u,v)=(1-\\cos(u,v))+\\beta\\text{SmoothL1}(u,v)$ trên assistant tokens ($\\lambda_{\\text{hid}}=0.5$) và pre-decision anchors ($\\lambda_{\\text{anc}}=1.0$), kèm EOT/diarization gate KL ($\\lambda_{\\text{gate}}=0.3$): $$\\mathcal{L}_{\\text{bridge}}=\\frac{1}{|\\mathcal{S}_{\\text{asst}}|}\\sum_{t\\in\\mathcal{S}_{\\text{asst}}}\\left(\\text{KL}(P_T\\|P_S)+\\lambda_{\\text{hid}}d(\\tilde{h}_t^S,\\tilde{h}_t^T)\\right)+\\frac{\\lambda_{\\text{anc}}}{|\\mathcal{S}_{\\text{anc}}|}\\sum_{u\\in\\mathcal{S}_{\\text{anc}}}d(\\tilde{h}_u^S,\\tilde{h}_u^T)+\\lambda_{\\text{gate}}\\mathcal{L}_{\\text{gate}}+\\lambda_{\\text{reg}}\\|\\theta_{\\text{link}}-\\theta_0\\|_2^2$$ **Stage II (Single-Spine 128K Interleaving):** Xếp xen kẽ screenshots, `<N>` slots, `<think>` micro-reasoning và tool calls (`computer_use`, `reply`) trên một causal spine 128K dùng 3D M-RoPE, kèm distant screenshot folding ($K_{\\max}=5$) và five-slot zero-copy state arena (Sys, Screen, Turn 0, Live, Reply; phục hồi < 0.1 ms). **Stage III (Post-Hoc MTP):** Gắn 1 lớp MTP (424.7M, gated GQA + SwiGLU, dùng chung $W_{\\text{head}}$) huấn luyện two-step self-chained ($p_{\\text{chain}}=0.65,\\gamma_1=1.0,\\gamma_2=0.45,\\alpha=0.5$) để draft $k\\in\\{3,6\\}$ token, xác minh song song bằng register-fused multi-step GDN recurrence, shared-KV GQA, vectorized P2P all-reduce và speech-overlapped ViT/AuT pre-encoding.",
+  "setup": "**Benchmarks:** (1) Self-converted TTS OSWorld-Verified (64 tác vụ phân tầng trên 10 domain, 0% text leakage; báo cáo cả All-64 và Clean-40 sau khi lọc 24 prompt lỗi TTS); (2) 24 bước spoken GUI tự nhiên (8 trajectories) và 5 lệnh adversarial dưới 4 điều kiện âm học (human mic $-24.9\\text{ dBFS}$, neural TTS $-18.4\\text{ dBFS}$, quiet $-36.5\\text{ dBFS}$, adaptive gain $-27.6\\text{ dBFS}$) cùng code-switching ZH-EN; (3) **Skydive-12** (12 kịch bản song ngữ ZH/EN, 6 chế độ full-duplex, zero training overlap); (4) **Skydive-Real-20** (20 luồng disfluency song ngữ với budget 200 `<think>` tokens); (5) Triển khai thực tế trên macOS 30 fps ($1280\\times 720$) cùng SkydiveHUD. **Baselines:** 27B VLM (Text Input), OpenAI Skydive (Voice Ref.), Hard-CE Bridging, Zero-CE CrossLink-Only, Streaming ASR + 27B Cascade, Sequential Bridged 27B (no MTP). **Metrics & Compute:** Forward KL, teacher agreement, Pass@1/Pass@2, GUI step accuracy, median pixel drift, TPS, acceptance rate, voice TTFT, EOT latency; chạy trên TP=1, 2, 8 GPUs (loại GPU cụ thể và chi tiết dữ liệu huấn luyện không được nêu trong tài liệu).",
+  "results": [
+   "**Cross-modal alignment & Voice OSWorld-Verified (Clean-40):** Joint zero-CE giảm validation KL 58.3% ($0.142\\to 0.059$, giảm 67.1% trên GUI rollouts xuống 0.037, EOT gate KL = 0.0026); đạt **47.50% Pass@1** (**57.50% Pass@2**), tiệm cận closed-source Skydive ($\\approx 51.76\\%$) so với text input 60.00%, tránh sụp đổ của Hard-CE (17.50%–22.50%).",
+   "**Spoken GUI grounding & Acoustic audit:** Giữ **91.67% step accuracy** (0.0 px median drift, 100.0% action-type parity, 0.9999 AuT cosine) và đạt **5/5** trên human mic, neural TTS, quiet speech ($-36.5\\text{ dBFS}$) cùng **1/1** code-switch (Streaming ASR chỉ đạt 3/5 human mic, 4/5 TTS và 0/1 code-switch).",
+   "**Full-duplex desktop & macOS thực tế:** Đạt **50.0%** (6/12) trên Skydive-12 và **65.0%** (13/20) trên Skydive-Real-20; trên macOS thực tế đạt trung bình **887.7 ms** EOT latency (100% lượt < 1.0 s, 100% screen pre-hit), mid-task override mở Notes trong 965.3 ms (< 0.1 ms swap), và distant screenshot folding giảm **48.2%** context ($7,102\\to 3,680$ tokens).",
+   "**Lossless MTP & Overlap (Skydive-12, TP=2, $k=3$, 0% pruning):** Tăng tốc độ decode từ **44.5 lên 208.5 TPS** (3.70 tok/verify, 89.33% accept), giảm server EOT latency $3.65\\times$ từ **1,714.7 ms** (ASR cascade $\\approx 2,230\\text{ ms}$) xuống **470.2 ms** (70/70 bước < 1 s).",
+   "**High-throughput scaling & Latent-speculative synergy (Skydive-Real-20, TP=8, $k=6$):** Joint distillation nâng 6-draft acceptance thêm +7.55 điểm phần trăm ($61.98\\%\\to 69.53\\%$, 5.13 tok/verify), đạt **662.6 TPS** (đỉnh 829 TPS), **312.6 ms** voice TTFT và **255.2 ms** ReAct step latency.",
+   "**Orthogonal multi-organ composition:** Gắn post-hoc MTP giữ $\\Delta W=0$, tăng tốc reflex mode $2.48\\times$ (xuống **471.4 ms**, 91.67% acc) và deliberative `<think>` mode $2.63\\times$ (xuống **782.0 ms**, 83.33% acc, xử lý sửa lỗi trong câu mất 680.2 ms)."
+  ],
+  "limitations": "Tài liệu không nêu rõ nguồn gốc, quy mô tập dữ liệu huấn luyện (chỉ đề cập tổng quát 128K trajectories) cũng như chủng loại GPU cụ thể dùng để đo latency và TPS. Bộ voice OSWorld-Verified được tự tổng hợp qua TTS (24/64 prompt gặp lỗi phát âm và written-literal bias như đường dẫn, công thức) nên chỉ mang tính tham chiếu chẩn đoán. Ngoài ra, tỷ lệ hoàn thành trên Skydive-12 mới đạt 50.0% (6/12), Skydive-Real-20 đạt 65.0% (13/20), vẫn hơi kém hơn OpenAI Skydive trong thực tế; các ý tưởng on-demand ViT/OS grep và tactile RUA chưa có thực nghiệm kiểm chứng.",
+  "takeaways": "Giữ đóng băng hoàn toàn VLM và dùng slot-selective CrossLink (0.43% params) kết hợp zero-CE full-vocab KL self-distillation là giải pháp thực dụng giúp bổ sung năng lực giọng nói full-duplex mà không làm hỏng GUI grounding hay reasoning priors. Đồng thời, đồng thiết kế single-spine 128K, zero-copy state arena và post-hoc MTP cho thấy một phát hiện quan trọng: latent alignment chặt hơn trực tiếp khuếch đại tỷ lệ chấp nhận của speculative decoding, mang lại độ trễ dưới 1 giây mà không cần cắt giảm token hình ảnh hay từ vựng.",
+  "strengths": [
+   "Đóng băng 100% VLM, zero-drift GUI grounding",
+   "Zero-CE self-distillation giữ paralinguistic cues tốt",
+   "Single-spine 128K loại bỏ audio-visual clock tearing",
+   "Post-hoc MTP và overlap đạt 662.6 TPS lossless",
+   "Công bố mã nguồn, trọng số và benchmark mới"
+  ],
+  "weaknesses": [
+   "Thiếu thông tin dữ liệu huấn luyện và phần cứng GPU",
+   "Voice OSWorld tự tổng hợp TTS có bias",
+   "Tỷ lệ pass Skydive-12 mới đạt 50.0%",
+   "Phần thảo luận RUA và RSI chưa thực nghiệm"
+  ],
+  "context": "Qize Yu, Yue Chen, Hongming Chen, Ziteng Cui, Minghua He cùng các cộng sự (XPeng Inc., Peking University, HKU, CAS, NUS, HKUST (GZ), Zhejiang University, Nanjing University); preprint arXiv:2612.36607v1 (22/12/2026), phát hành mã nguồn, trọng số và benchmark."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

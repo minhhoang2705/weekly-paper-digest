@@ -1,0 +1,51 @@
+{
+ "id": "pwc:137088",
+ "topic": "Speech LLM",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Kết hợp kiến trúc lai 3:1 GDN/Attention với latent MoE (61B/3.9B) và bộ nén ngữ cảnh audio bất đối xứng 2x/8x để hợp nhất TTS điều khiển bằng prompt, descriptive ASR và Omni trong một mô hình nền tảng là bước tiến đáng kể dù kế thừa từ ZONOS3-Mini.",
+  "credibility": "Phát hành chính thức từ Zyphra với weights Apache 2.0 trên Hugging Face, mã nguồn trên GitHub và hỗ trợ SGLang day-0 giúp kiểm chứng được, nhưng đây mới là technical blog của doanh nghiệp chứ chưa qua phản biện khoa học.",
+  "technical": "Thiết kế kiến trúc và hệ thống chi tiết, thực chiến (ZAC 1, SuperBPE 40,960, latent MoE 256 experts, nén audio 16-layer transformer, 17M speaker pairs, Muon+AdamW WSD và 8-bit quantization giữ CE lệch 0.001), chỉ thiếu mô tả công thức toán học và ablation.",
+  "impact": "Mô hình mở Apache 2.0 hợp nhất TTS/ASR/Omni kèm SGLang streaming, chạy gọn trên 1x H100 (8-bit) với độ trễ voice-agent 0.6–0.85 s có giá trị ứng dụng cao, nhưng mức độ phổ biến thực tế mới ở giai đoạn đầu (83 GitHub stars) và chưa có bản post-trained.",
+  "evidence": "Có số liệu rõ ràng trên ZTTS2-Eval, Higgs Multilingual Eval (checkpoint 110k) và benchmark độ trễ/lượng tử hóa cùng weights mở, nhưng văn bản thiếu con số WER cụ thể của ASR, toàn bộ điểm số Audio Understanding, đánh giá MOS và ablation."
+ },
+ "summary": {
+  "tldr": "ZONOS3-Small là mô hình audio-language kiến trúc Mixture-of-Experts (61B tổng tham số, 3.9B active) do Zyphra phát hành dưới giấy phép Apache 2.0, hợp nhất TTS, ASR và audio understanding trong một checkpoint duy nhất. Mô hình chuyển cơ chế điều khiển giọng nói, cảm xúc, môi trường âm thanh và định dạng phiên âm sang natural language prompt và inline tags, giúp các voice agent biểu cảm tự nhiên mà vẫn giữ ưu thế của hệ thống cascaded.",
+  "problem": "ZONOS3-Mini trước đó tối ưu chất lượng voice cloning thời gian thực trên điện thoại với các trục điều khiển tường minh (accent, pacing, emotion), nhưng phải đánh đổi độ tự nhiên (naturalness) để lấy khả năng kiểm soát. ZONOS3-Small mở rộng quy mô active parameters gấp ~40 lần và mở rộng mục tiêu huấn luyện sang audio intelligence đa nhiệm, đưa việc điều khiển TTS/ASR vào ngôn ngữ tự nhiên để vừa giữ độ tự nhiên cao vừa đáp ứng tương tác phức tạp.",
+  "method": "ZONOS3-Small kế thừa nền tảng ZONOS3-Mini và thay đổi 4 yếu tố chính. **Codec & Tokenizer:** Giữ nguyên Zyphra Audio Codec 1 (ZAC 1) ở 15 fps với 10 codebooks, đồng thời mở rộng từ vựng SuperBPE từ 8,192 lên 40,960 entries, giúp nén thêm 1.37x nội dung văn bản trên cùng FLOP budget và giảm TTS WER. **Backbone:** Gồm 48 layers (width 2,560) với tỷ lệ lai 3:1 giữa Gated DeltaNet (36 GDN layers; 12 Q/K heads, 24 V heads) và global attention (12 layers), giữ Attention Residuals từ Mini. Khối FFN dùng latent MoE gồm 256 experts (8 active/token) định tuyến trong không gian latent 640 chiều, tạo thành 61B tổng tham số và 3.9B active. **Audio Input Compression:** Audio đầu vào chỉ đọc (voice references, clip ASR/Omni) đi qua 16-layer transformer encoder (tương tự Kimi K2/3 và DSV4* image encoders) để nén 2x cho voice reference và 8x cho ASR/Omni trước khi vào backbone, giúp huấn luyện nhanh hơn 1.29× và tăng tốc inference prefill ~5x. Mỗi request hỗ trợ tối đa 240 giây reference audio (nhiều clip/người nói); mô hình bỏ speaker embedding riêng do kém ổn định khi huấn luyện dài và thay bằng ghép cặp 17 triệu same-speaker clip pairs. **Dữ liệu & Huấn luyện:** Dữ liệu được định dạng kiểu chat tương tự Fish Audio Drama 3 tại load time (đơn/đa lượt, streaming lookahead, có/không nhãn người nói và pause). Tỷ lệ pretraining gồm 58% (~5M giờ) speech-text hai chiều, 35% (1.1 trillion tokens) text, 4% (2.2M giờ) raw audio continuation, 1.4% (~330k giờ) audio+NL/translation và 0.8% (~19k giờ) SFT-quality audio+NL; huấn luyện 269,000 steps với global batch size 12M tokens/step bằng Muon và AdamW theo lịch warmup-stable-decay (decay 20% cuối).",
+  "setup": "**Benchmarks:** Đánh giá TTS trên ZTTS2-Eval (clean: 35 ngôn ngữ, in-the-wild: 20 ngôn ngữ), Zyphra TTS Capability Index v1 và Higgs Multilingual Eval (110 ngôn ngữ); ASR trên HuggingFace Open ASR leaderboard (general English, Multilingual, long-form English); Audio Understanding trên các benchmark công khai (tên cụ thể không được nêu trong tài liệu). **Baselines:** ZONOS3-Mini, Whisper-Large-V3, Canary-1B-v2 và các hệ thống mở/độc quyền khác. **Triển khai:** Hỗ trợ day-0 qua SGLang với một endpoint OpenAI-style chat completions (streaming cả text và audio). Chạy full bf16 cần 3x H100 (2 GPU tensor-parallel cho backbone + 1 GPU cho codec); bản 8-bit experts chiếm 58 GB, chạy trên 1x H100 (80 GB). Weights mở trên Hugging Face (Apache 2.0) và có API trên Zyphra Inference Cloud.",
+  "results": [
+   "**ZTTS2-Eval (TTS):** Đạt clean-set WER thấp nhất trong 23 hệ thống full-coverage (4.84%) và in-the-wild WER thấp thứ hai (4.7%).",
+   "**TTS Capability Index v1 & Higgs Multilingual:** Xếp hạng 9/38 trên Zyphra TTS Capability Index v1, đạt 53.9 so với 44.6 của ZONOS3-Mini (reference mode). Checkpoint sớm (step 110,000/269,000) trên Higgs Multilingual Eval (110 ngôn ngữ) đạt 18.8% overall error rate và 0.673 speaker similarity (hạng 5/14, vượt ZONOS3-Mini ở 69/110 ngôn ngữ).",
+   "**HuggingFace Open ASR Leaderboard:** Vượt Whisper-Large-V3 và Canary-1B-v2 trên general English; hạng 3 trung bình trên Multilingual (hạng 1 nhóm open model); hạng 9 trên long-form English (hạng 5 nhóm open model) — giá trị WER chi tiết không được nêu trong tài liệu.",
+   "**Tốc độ inference (bf16 trên 3x H100):** Đạt RTF = 0.17 cho 1 request TTS đơn lẻ, thông lượng 12.4 requests/s ở 32 concurrent requests và thời gian tới âm thanh đầu tiên là 0.28 s khi streaming.",
+   "**Lượng tử hóa 8-bit & Voice-agent loop:** Bản 8-bit experts (58 GB, 1x H100) giữ audio cross-entropy teacher-forced chênh lệch dưới 0.001 so với bf16 (5.960 vs 5.961). Trong vòng lặp voice agent (ZONOS3-Small ASR + text LLM + ZONOS3-Small TTS), âm thanh đầu tiên xuất hiện sau 0.6–0.85 s kể từ khi người dùng ngừng nói."
+  ],
+  "limitations": "Phiên bản phát hành hiện tại mới là base checkpoint (chưa qua post-training), nên độ ổn định tuân thủ chỉ dẫn phức tạp có thể chưa đạt tối đa. Mô hình đòi hỏi hạ tầng server lớn (1x H100 với 8-bit hoặc 3x H100 với bf16), không phù hợp thiết bị biên/di động. Tài liệu báo cáo thiếu số liệu định lượng cụ thể cho ASR leaderboards, các benchmark Audio Understanding, đánh giá chủ quan MOS và thí nghiệm ablation; kết quả Higgs Multilingual Eval mới đo trên checkpoint giữa chừng (step 110,000).",
+  "takeaways": "Với kỹ sư xây dựng voice agent, ZONOS3-Small cung cấp một lựa chọn Apache 2.0 thực dụng trên 1 GPU 80 GB (8-bit, SGLang): dùng chung một mô hình làm cả descriptive ASR (trích xuất lời nói kèm cảm xúc/ngữ cảnh) và prompt-controlled TTS nối với text LLM ở giữa, đạt độ trễ đầu-cuối 0.6–0.85 s. Thiết kế nén audio đầu vào bất đối xứng (2x/8x), latent MoE lai GDN/Attention và bỏ speaker embedding rời là các điểm kiến trúc đáng tham khảo khi mở rộng Speech LLM.",
+  "strengths": [
+   "Kiến trúc latent MoE lai GDN/Attention hiệu quả",
+   "Điều khiển TTS/ASR linh hoạt qua prompt, inline tags",
+   "Hợp nhất TTS, ASR, Omni giấy phép Apache 2.0",
+   "Hỗ trợ SGLang day-0, 8-bit chạy trên 1x H100",
+   "Nén audio đầu vào 2x/8x tăng tốc prefill ~5x"
+  ],
+  "weaknesses": [
+   "Mới là base checkpoint, chưa qua post-training",
+   "Thiếu số liệu định lượng ASR, Omni và MOS",
+   "Yêu cầu phần cứng server nặng (58 GB ở 8-bit)",
+   "Không công bố thí nghiệm ablation chi tiết"
+  ],
+  "context": "Phát triển bởi Zyphra; công bố dưới dạng technical report kèm weights Apache 2.0 trên Hugging Face (7 artifacts) và mã nguồn runtime chính thức trên GitHub (83 stars)."
+ },
+ "fulltext_source": "report HTML",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

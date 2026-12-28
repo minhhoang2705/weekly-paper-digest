@@ -1,0 +1,49 @@
+{
+ "id": "gh-release:swivid/f5-tts@1.2.1",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 5,
+  "technical": 5,
+  "impact": 5,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Phát triển từ mô hình filler-padded CFM của E2 TTS nhưng giải quyết căn bản vấn đề entanglement bằng ConvNeXt V2 + DiT và đề xuất Sway Sampling áp dụng tổng quát không cần retrain.",
+  "credibility": "Thực hiện bởi nhóm nghiên cứu speech uy tín (X-LANCE Lab SJTU, Cambridge) với báo cáo kỹ thuật chi tiết, mã nguồn và checkpoints công khai minh bạch.",
+  "technical": "Thiết kế chặt chẽ với hàng loạt ablation sâu (kiến trúc, ODE solver, vocoder, thí nghiệm leak-and-override, quy mô dữ liệu 24h–95Kh) cùng triển khai tối ưu Triton/TensorRT-LLM.",
+  "impact": "Mức độ phổ biến rất lớn (15,835 GitHub stars, 2,335 forks), mã nguồn và trọng số mở, demo công khai, hỗ trợ deploy thời gian thực (RTF 0.0394) và Sway Sampling hữu ích cho toàn mảng CFM TTS.",
+  "evidence": "Đánh giá toàn diện cả khách quan (WER, SIM-o, UTMOS, RTF) lẫn chủ quan (CMOS/SMOS với 20 người bản xứ) trên 4 bộ test đối chiếu với 10 baseline mạnh cùng code tái lập đầy đủ."
+ },
+ "summary": {
+  "tldr": "F5-TTS là hệ thống zero-shot TTS hoàn toàn non-autoregressive dựa trên Flow Matching với Diffusion Transformer (DiT) và ConvNeXt V2, loại bỏ duration predictor lẫn phoneme alignment. Chiến lược Sway Sampling lúc inference cải thiện rõ rệt độ trung thực, độ tự nhiên và đạt RTF 0.15 trên PyTorch (0.0394 với Triton/TRT-LLM). Bản mã nguồn mở v1.2.1 cùng checkpoints đạt 15,835 GitHub stars, trở thành chuẩn mực mới cho NAR TTS.",
+  "problem": "Các mô hình AR TTS chịu độ trễ cao và exposure bias, còn NAR TTS truyền thống (Voicebox, NaturalSpeech 3) cần phoneme alignment cứng nhắc làm giảm độ tự nhiên. E2 TTS bỏ alignment bằng cách pad ký tự với filler tokens cho bằng độ dài mel, nhưng ghép trực tiếp khiến đặc trưng ngữ nghĩa và âm học bị trộn lẫn sâu (entanglement), dẫn tới hội tụ chậm và kém bền vững khi zero-shot (lỗi alignment không sửa được bằng re-ranking).",
+  "method": "F5-TTS giữ pipeline tối giản text-in speech-out nhưng cải thiện mạnh độ bền vững qua hai đóng góp: **DiT + ConvNeXt V2** và **Sway Sampling**. Mô hình học tác vụ text-guided speech infilling trên mel spectrogram $x_1\\in\\mathbb{R}^{F\\times N}$ bằng hàm mất mát OT-CFM: $\\mathcal{L}_{\\text{CFM}}(\\theta)=\\mathbb{E}_{t,q(x_1),p(x_0)}\\|v_t((1-t)x_0+tx_1)-(x_1-x_0)\\|^2$, với đầu vào gồm noisy speech $(1-t)x_0+tx_1$ và masked speech $(1-m)\\odot x_1$ (mask 70%–100% frames). Văn bản (ký tự tiếng Anh, full pinyin tiếng Trung qua `jieba`/`pypinyin`, vocab 2546) được pad bằng filler token $\\langle F\\rangle$ thành $z=(c_1,\\dots,c_M,\\langle F\\rangle,\\dots,\\langle F\\rangle)$ dài $N$. Khác với flat U-Net của E2 TTS, F5-TTS cộng sinusoidal PE vào $z$ rồi xử lý qua **4 lớp ConvNeXt V2** (512/1024 dim) trước khi nối với speech (thêm conv PE), giúp text có không gian biểu diễn riêng để dễ align. Backbone gồm **22 lớp DiT** (16 heads, 1024/2048 dim, tổng 335.8M tham số) dùng **RoPE** và **adaLN-zero** điều kiện hóa theo flow step $t$. CFG huấn luyện 2 bước (drop masked speech 0.3; drop cả speech và text 0.2). Lúc inference, thời lượng ước lượng theo tỷ lệ ký tự $y_{\\text{gen}}/y_{\\text{ref}}$, dùng Euler ODE solver, CFG $\\alpha=2$, vocoder Vocos/BigVGAN và **Sway Sampling** không cần train lại: $f_{\\text{sway}}(u;s)=u+s\\cdot(\\cos(\\frac{\\pi}{2}u)-1+u)$ ($u\\sim\\mathcal{U}[0,1]$, $s\\in[-1,\\frac{2}{\\pi-2}]$). Với $s=-1$, các bước tích phân dồn về $t\\to 0$, giúp định hình sớm alignment và cấu trúc âm học. Bản v1.2.1 cập nhật tăng tốc train, sửa lỗi mask sampling, DiT text cache và chuẩn hóa ký tự fullwidth.",
+  "setup": "**Huấn luyện**: Base model (335.8M) học trên ~95K giờ Anh–Trung từ Emilia (mel 100-dim, 24 kHz, hop 256), 1.2M updates, batch 307,200 frames (0.91h), AdamW (LR đỉnh 7.5e-5, warmup 20K), >1 tuần trên 8× A100 80G. Ablation models (~158M) học trên WenetSpeech4TTS (945h), LibriTTS (585h), LJSpeech (24h). **Đánh giá**: Test trên LibriSpeech-PC test-clean (1127 mẫu), Seed-TTS test-en (1088) & test-zh (2020), ELLA-V (100 câu khó) so với VALL-E 2, MELLE, Voicebox, NaturalSpeech 3, DiTTo-TTS, FireRedTTS, CosyVoice, MaskGCT, Seed-TTS_DiT và E2 TTS (333.2M). **Metrics**: WER (Whisper-large-v3/Paraformer-zh), SIM-o (WavLM-large), CMOS/SMOS (20 người bản xứ), UTMOS, RTF (RTX 3090). **Cài đặt**: `pip install f5-tts`, Python >=3.10, hỗ trợ CUDA/ROCm/XPU/Apple Silicon, Docker, Gradio/CLI và Triton/TRT-LLM.",
+  "results": [
+   "**LibriSpeech-PC test-clean**: F5-TTS 32 NFE đạt WER **2.42%**, SIM-o **0.66**, RTF **0.31**; 16 NFE đạt WER **2.53%**, RTF **0.15** — vượt E2 TTS (WER 2.95%, SIM-o 0.69, RTF 0.68), CosyVoice (3.59%, RTF 0.92) và FireRedTTS (2.69%, RTF 0.84).",
+   "**Seed-TTS test-en**: F5-TTS 32 NFE đạt WER **1.83%**, SIM-o **0.67**, CMOS **0.31**, SMOS **3.89**, vượt E2 TTS (WER 2.19%, CMOS 0.06, SMOS 3.81), MaskGCT (2.623%) và sát Seed-TTS_DiT (1.733%, SIM-o 0.790%).",
+   "**Seed-TTS test-zh**: F5-TTS 32 NFE đạt WER **1.56%**, SIM-o **0.76**, CMOS **0.21**, SMOS **3.83**, vượt E2 TTS (WER 1.97%, CMOS -0.04, SMOS 3.44), CosyVoice (3.10%) và MaskGCT (2.273%).",
+   "**Ablation & Sway Sampling**: Trên 155M model (945h ZH, w/o SS), F5-TTS đạt WER **4.17%** vs E2 TTS **9.63%** (lỗi WER>50% ở 7% mẫu). Thêm SS ($s=-1$, 32 NFE) trên test-zh giúp F5-TTS cải thiện WER 1.93%→**1.58%**, SIM-o 0.69→**0.75**, UTMOS 2.58→**2.91**; E2 TTS cũng giảm WER 1.97%→**1.77%**.",
+   "**Câu khó & Runtime**: Trên ELLA-V, F5-TTS đạt WER **4.40%** (Del 2.40%, Ins 0.18%) vs E2 TTS (8.58%) và CosyVoice (8.30%). Runtime Triton/TRT-LLM (L20, 16 NFE, Vocos) đạt RTF **0.0394** (latency **253 ms**, concurrency 2) so với **0.1467** PyTorch offline."
+  ],
+  "limitations": "Chuỗi mel spectrogram vẫn dài hơn nhiều so với text, hạn chế hiệu suất so với biểu diễn liên tục nén hơn. Mô hình chưa kiểm soát được chi tiết paralinguistic như cảm xúc, còn bỏ từ khi gặp chuỗi từ lặp (Del 2.40% trên ELLA-V) và ước lượng thời lượng đơn giản theo tỷ lệ ký tự. Dù code dùng MIT License, checkpoints chỉ cấp phép CC-BY-NC (phi thương mại) do tập Emilia, và chưa có cơ chế watermark chống giả mạo giọng nói.",
+  "takeaways": "F5-TTS chứng minh NAR TTS không cần duration predictor hay phoneme alignment vẫn đạt độ bền vững cao nếu tinh chỉnh text độc lập (ConvNeXt V2) trước khi đưa vào DiT. Sway Sampling ($s<0$) là kỹ thuật plug-and-play áp dụng ngay cho mọi mô hình Flow Matching hiện có mà không cần huấn luyện lại. Hệ sinh thái mở hoàn chỉnh (Gradio, Docker, Triton/TRT-LLM) cùng RTF 0.0394 giúp kỹ sư dễ dàng ứng dụng và tinh chỉnh.",
+  "strengths": [
+   "Pipeline tối giản, bỏ duration và phoneme alignment",
+   "Sway Sampling plug-and-play, không cần huấn luyện lại",
+   "Hội tụ nhanh, vượt trội E2 TTS về độ bền vững",
+   "Mã nguồn mở đầy đủ, hỗ trợ Triton/TRT-LLM (RTF 0.0394)"
+  ],
+  "weaknesses": [
+   "Checkpoints giới hạn phi thương mại (CC-BY-NC) do tập Emilia",
+   "Thiếu kiểm soát cảm xúc và yếu tố paralinguistic",
+   "Còn bỏ từ khi gặp chuỗi lặp, chưa có watermark"
+  ],
+  "context": "Yushen Chen, Zhikang Niu, Ziyang Ma, Keqi Deng, Chunhui Wang, Jian Zhao, Kai Yu, Xie Chen (X-LANCE Lab SJTU, Univ. of Cambridge, Geely); arXiv:2410.06885v3 (05/2025) & GitHub release v1.2.1."
+ },
+ "fulltext_source": "release + README + PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

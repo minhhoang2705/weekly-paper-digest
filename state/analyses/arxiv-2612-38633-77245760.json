@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.38633",
+ "topic": "TTS",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Thiết lập hướng AR Waveform Space đầu tiên cho pretrained LLM ở patch 1,024 samples (24 Hz) không cần codec/vocoder, kết hợp hiệu quả chunk-AR flow matching với time-frequency decoupling dù kế thừa nền tảng từ Dragon-FM, JiT và PixelDiT.",
+  "credibility": "Đồng tác giả từ Microsoft (Yanqing Liu) có nền tảng mạnh về TTS, nhưng tài liệu là preprint arXiv chưa qua bình duyệt và không có mã nguồn hay audio demo để kiểm chứng độc lập.",
+  "technical": "Chẩn đoán sắc bén 'Three Walls' cùng thiết kế attention, phân cấp 24->96 Hz và time-gated supervision chặt chẽ, dù còn thiếu vài chi tiết triển khai cụ thể như kiến trúc frozen waveform encoder, kích thước Refiner và các ngưỡng thời gian gating.",
+  "impact": "Ý tưởng có tiềm năng lớn cho Omni-LLM không tokenizer, nhưng bị giới hạn tối đa 3 điểm vì không phát hành mã nguồn, trọng số, demo công khai hay bằng chứng triển khai thực tế.",
+  "evidence": "Kết quả trên 2 benchmark chuẩn kèm chuỗi ablation và chẩn đoán tín hiệu rất thuyết phục (Bảng 4–8), nhưng thiếu đánh giá chủ quan của con người (MOS/SMOS) và mới chỉ kiểm thử trên tiếng Anh."
+ },
+ "summary": {
+  "tldr": "**VOX** là framework TTS đơn giai đoạn đầu tiên cho phép text LLM pretrained (**Qwen3-4B**) sinh trực tiếp raw waveform 24 kHz ở kích thước patch lớn 1,024 samples (24 Hz) mà không cần discrete audio codec, duration predictor hay vocoder ngoài. Nhờ kết hợp chunk-wise causal AR flow matching (có KV-cache, dừng động) với thiết kế phân tách thời gian–tần số, VOX đạt **2.59% WER**, **0.66 SIM-O** và **3.89 UTMOS** trên Seed-TTS-Eval (EN).",
+  "problem": "Các hệ thống zero-shot TTS hiện đại vẫn phụ thuộc vào pipeline 2 giai đoạn (neural codec hoặc mel/latent kèm vocoder riêng), gây nút cổ chai lượng tử hóa và lỗi tái tạo không thể sửa end-to-end. Những mô hình raw-waveform gần đây (WavTTS, BareWave) là NAR DiT huấn luyện từ đầu, đòi hỏi ước lượng độ dài cố định, không hỗ trợ KV-cache, tốn $O(L^2)$ toàn câu và không tương thích với Omni-LLM causal. Khi mở rộng chunk-AR sang patch lớn 1,024 samples ở 24 kHz, xuất hiện 3 rào cản (Three Walls): khoảng cách ngữ nghĩa–pha, nút cổ chai tần số–độ phân giải và sự vướng mắc speaker–ngữ cảnh.",
+  "method": "**Chunk-AR Flow Matching trên Raw Waveform**: Audio ở $f_s=24,576\\text{ Hz}$ được chia thành patch không chồng lấp 1,024 samples (24 Hz, 41.67 ms/patch) và gom thành chunk 2 giây ($K=48$ patches). Khởi tạo từ Qwen3-4B (36 layers), VOX dùng **Hybrid Causal–Blockwise Attention Mask**: causal trên text $\\mathbf{c}$, raw prompt $\\mathbf{P}$ và lịch sử sạch $\\mathbf{X}^{(<k)}$ (tái sử dụng KV-cache), và bidirectional trong noisy chunk $\\mathbf{y}_t^{(k)}=(1-t)\\mathbf{z}^{(k)}+t\\mathbf{X}^{(k)}$ (chung RoPE position ID liên tục với $\\mathbf{X}^{(k)}$). Theo $x$-prediction, mạng dự đoán trực tiếp waveform sạch $\\hat{\\mathbf{X}}_1^{(k)}$ và suy ra vận tốc $\\hat{\\mathbf{v}}_t^{(k)}=(\\hat{\\mathbf{X}}_1^{(k)}-\\mathbf{y}_t^{(k)})/\\max(1-t,\\epsilon_{\\min})$. Một **Dynamic Stop Head** tuyến tính $p_{\\text{stop},j}^{(k)}=\\sigma(\\mathbf{w}_{\\text{stop}}^\\top\\mathbf{h}_{\\text{coarse},j}^{(k)}+b_{\\text{stop}})$ quyết định điểm dừng động. **Time–Frequency Decoupling cho 3 rào cản**: (1) *Wall 1*: **Acoustic Grounding** bổ sung residual features từ frozen pretrained waveform encoder qua time-conditioned projection vào đầu vào; **Time-Gated WavLM REPA** căn chỉnh hidden state tầng 12 ($\\mathbf{h}_{\\text{mid}}$) với frozen WavLM-Large base chỉ ở giai đoạn sớm ($t\\le t_{\\text{repa}}$): $\\mathcal{L}_{\\text{REPA}}=\\mathbb{E}_{t\\le t_{\\text{repa}}}[1-\\cos(\\psi(\\mathbf{h}_{\\text{mid}}),\\Phi_{\\text{WavLM}}(\\mathbf{x}))]$. (2) *Wall 2*: **Dual-Resolution Hierarchy** gồm Semantic Backbone 24 Hz (1,024 samples/token) và **Harmonic Refiner 96 Hz** (256 samples/token) upsample $\\mathbf{h}_{\\text{coarse}}$ lên $4\\times$, kết hợp có cổng thời gian với $\\mathbf{y}_t$ để xuất $\\hat{\\mathbf{X}}_{\\text{final}}$. (3) *Wall 3*: **Decoupled Speaker Conditioning** trích xuất embedding 256-d L2-normalized $\\mathbf{e}_{\\text{spk}}$ từ toàn bộ reference waveform sạch bằng frozen ECAPA-TDNN, đưa vào cả 2 tầng qua zero-init projections, kèm **Late-Time Speaker Supervision** $\\mathcal{L}_{\\text{spk}}=\\mathbb{E}_{t\\ge t_{\\text{spk}}}[1-\\cos(\\Phi_{\\text{spk}}(\\hat{\\mathbf{X}}_{\\text{final}}),\\mathbf{e}_{\\text{spk}})]$. **Hàm mất mát & Inference**: $\\mathcal{L}=\\mathcal{L}_{\\text{FM}}+\\mathcal{L}_{\\text{mel}}+\\lambda_{\\text{repa}}\\mathcal{L}_{\\text{REPA}}+\\mathcal{L}_{\\text{stop}}+\\lambda_{\\text{spk}}\\mathcal{L}_{\\text{spk}}$ với $\\mathcal{L}_{\\text{mel}}$ chỉ bật ở $t\\ge t_{\\text{mel}}$. Inference dùng 16-step second-order Midpoint ODE (32 NFE/chunk 2s, batched CFG) trên shifted power time grid cùng Stochastic Weight Averaging (SWA).",
+  "setup": "**Dữ liệu & Huấn luyện**: Khởi tạo từ Qwen3-4B (36 layers), huấn luyện trên **100K giờ Emilia** (resample về 24,576 Hz, active-speech RMS normalization). Áp dụng WavLM REPA ở Layer 12 ($\\lambda_{\\text{repa}}=0.05$), $\\lambda_{\\text{spk}}=0.14$, giới hạn $\\mathcal{L}_{\\text{stop}}$ cho mẫu có điều kiện. Dùng AdamW ($\\beta_1=0.9,\\beta_2=0.95$), FSDP trên **8× A100 GPUs** có gradient clipping; SWA trung bình checkpoint qua 120k–140k steps. **Benchmarks & Metrics**: Zero-shot TTS tiếng Anh trên **Seed-TTS-Eval (EN)** và **LibriSpeech-PC test-clean**; đo **WER (%)** (Whisper-large-v3), **SIM-O** (WavLM-Large SV-finetuned), **UTMOS**, Silence Floor (dBFS), Boundary $\\Delta\\text{LSD}$, RTF và TTFB (PyTorch eager mode thuần trên 1× NVIDIA A100 80GB PCIe, batch size 1, không compile/quantization). **Baselines**: AR codec (CosyVoice 1/2, Llasa-1B, Spark-TTS, FireRedTTS), NAR mel/latent (MaskGCT, E2-TTS, F5-TTS, ZipVoice, LongCat-AudioDiT) và NAR waveform (BareWave, WavTTS).",
+  "results": [
+   "**Seed-TTS-Eval (EN) (Bảng 2)**: VOX (+SWA, 32 NFE) đạt **2.59% WER**, **0.66 SIM-O**, **3.89 UTMOS** (VOX Base: 2.92% / 0.65 / 3.88); ở 48 NFE đạt **2.57% WER**, **0.67 SIM-O**, **3.90 UTMOS**. Vượt CosyVoice (4.29% / 0.61), Llasa-1B (3.22% / 0.57), ngang CosyVoice 2 về WER (2.57%) nhưng cao hơn về SIM-O (0.66–0.67 vs. 0.65); vượt BareWave (0.60 SIM-O, 3.72 UTMOS), song WER cao hơn WavTTS (1.50% @ 16 kHz) và F5-TTS (1.65%).",
+   "**LibriSpeech-PC test-clean (Bảng 3)**: VOX (+SWA, 32 NFE) đạt **3.09% WER**, **0.648 SIM-O**, **3.96 UTMOS**, đứng thứ hai về SIM-O (chỉ sau CosyVoice 2: 0.659), vượt BareWave (0.614), E2-TTS Base (0.632 SIM-O, 4.32% WER) và F5-TTS Base (0.597 SIM-O, 3.17% WER).",
+   "**Ablation Pretraining & Thiết kế (Bảng 4–6)**: Khởi tạo từ Qwen3-4B giảm WER từ **4.45%** (random init, 0.57 SIM-O) xuống **2.92%** (0.65 SIM-O). Kết hợp Refiner 96 Hz và Speaker Conditioning giảm WER từ 3.52%/3.25% xuống 2.92% và tăng SIM-O từ 0.56/0.61 lên 0.65. Dùng $v$-prediction thay $x$-prediction sụp đổ (**12.92% WER**, **0.15 SIM-O**, **2.00 UTMOS**); bỏ time-gating cho REPA/Mel tăng WER lên 3.70%/3.80% và làm tăng silence floor thêm 18–20 dB ($-68.4\\rightarrow-48.4/-50.1\\text{ dBFS}$).",
+   "**Tốc độ giải mã & Chẩn đoán đa phân giải (Bảng 7–8)**: Ở 16 NFE (8.0 passes/s), VOX đạt real-time streaming (**RTF = 0.912**, **TTFB = 2,164 ms**, **2.97% WER**); ở 32 NFE đạt RTF = 1.593, TTFB = 3,429 ms (PyTorch eager chưa tối ưu). Harmonic Refiner 96 Hz nâng tỷ lệ năng lượng 4–12 kHz từ **4.66%** lên **5.10%**, hạ silence floor từ $-64.8$ xuống $-68.4\\text{ dBFS}$ và đạt Boundary $\\Delta\\text{LSD}=-0.79\\text{ dB}\\le 0$."
+  ],
+  "limitations": "Khử nhiễu ODE lặp nhiều bước (32 NFE/chunk 2s) vẫn chậm hơn mô hình single-pass (RTF = 1.593, TTFB = 3,429 ms ở PyTorch eager), cần distillation về 1–4 NFE (như MeanFlow). Thực nghiệm hiện chỉ đánh giá tiếng Anh ở kích thước chunk cố định 2 giây, chưa thử nghiệm đa ngôn ngữ hay chunk ngắn hơn (500 ms/1 s) để giảm TTFB. Bài báo thiếu đánh giá chủ quan của con người (MOS/SMOS), không nêu chi tiết kiến trúc của frozen waveform encoder trong Acoustic Grounding hay số tham số của Harmonic Refiner, và không công bố mã nguồn/weights.",
+  "takeaways": "VOX cho thấy text LLM pretrained có thể trực tiếp sinh raw waveform 24 kHz ở frame rate thấp (24 Hz) với KV-cache mà không cần codec hay vocoder, mở ra hướng xây dựng Omni-LLM đa phương thức thống nhất. Các kỹ sư TTS có thể áp dụng ngay 3 bài học thực nghiệm cốt lõi: dùng $x$-prediction thay $v$-prediction ở không gian waveform thô, phân tách giám sát theo flow-time (early-time REPA cho ngữ âm, late-time Mel/Speaker để giữ khoảng lặng sạch và âm sắc chuẩn), và tách riêng clean speaker embedding khỏi AR prompt prefix.",
+  "strengths": [
+   "Loại bỏ hoàn toàn codec, vocoder và duration predictor",
+   "Tương thích trực tiếp với pretrained LLM và KV-cache",
+   "Thiết kế time-frequency decoupling bài bản, rõ ràng",
+   "Ablation sâu sắc kiểm chứng từng thành phần cốt lõi",
+   "Điều chỉnh NFE linh hoạt lúc inference không cần retrain"
+  ],
+  "weaknesses": [
+   "Mô hình lớn 4B, độ trễ TTFB còn cao (>2 giây ở 16 NFE+)",
+   "WER vẫn kém đáng kể so với WavTTS và F5-TTS",
+   "Chưa có đánh giá chủ quan MOS và thử nghiệm đa ngôn ngữ",
+   "Không công bố mã nguồn, trọng số hay audio demo"
+  ],
+  "context": "Albert Du (Independent Researcher) và Yanqing Liu (Microsoft); preprint trên arXiv (arXiv:2612.38633v1, tháng 12/2026), chưa công bố mã nguồn hay trọng số."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

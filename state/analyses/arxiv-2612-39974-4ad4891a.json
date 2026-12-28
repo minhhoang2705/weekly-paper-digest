@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.39974",
+ "topic": "Speech LLM",
+ "promise": 5,
+ "scores": {
+  "novelty": 5,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đề xuất một hệ hình mới chuyển đổi speech thành biểu diễn ngữ âm-âm học thuần văn bản đủ chi tiết để tái tạo waveform (SpectroText), giúp text LLM đóng băng thực hiện cả hiểu, sửa và sinh tiếng nói cùng khả năng học skill dạng văn bản.",
+  "credibility": "Thực hiện bởi nhóm nghiên cứu uy tín từ FAIR (Meta Superintelligence Labs) và UT Austin kèm trang demo công khai, tuy hiện mới ở dạng preprint arXiv chưa qua phản biện ngang hàng.",
+  "technical": "Thiết kế pipeline trích xuất đặc trưng vật lý chặt chẽ, decoder Gemma-4 E2B + Conformer được chính quy hóa bài bản, cơ chế decoder sheet và học skill không rò rỉ benchmark, kèm phân tích Phone Recovery sâu sắc; điểm trừ nhẹ là phụ thuộc bộ công cụ tiếng Anh sẵn có và chi phí token suy luận lớn.",
+  "impact": "Ý tưởng mở ra hướng kết nối trực tiếp tiến bộ của text LLM/agent sang speech với bằng chứng tương quan mạnh và có trang demo, nhưng chưa phát hành mã nguồn hay trọng số, còn giới hạn ở tiếng Anh và chưa có bằng chứng triển khai thực tế.",
+  "evidence": "Đánh giá định lượng toàn diện trên 5 bài toán (tái tạo, MMAU, SpeechEditBench, Seed-TTS-eval, MFSE) với 5 frontier LLM, 13 LLM mở rộng, nhiều baseline mạnh và ablation rõ ràng, song thiếu đánh giá nghe chủ quan từ người thật và chưa có mã nguồn để tái lập."
+ },
+ "summary": {
+  "tldr": "SpeechReader đề xuất một hướng tiếp cận mới: thay vì fine-tune text LLM để hiểu âm thanh, hệ thống chuyển spectrogram tiếng nói thành **SpectroText** — chuỗi văn bản thuần mô tả từng phone cùng các đại lượng vật lý (duration, pitch, loudness, formants, spectral envelope) — đi kèm một decoder tái tạo lại tiếng nói. Nhờ đó, các text LLM đóng băng chưa từng nghe audio có thể trực tiếp hiểu, chỉnh sửa và tổng hợp tiếng nói, đồng thời giữ nguyên khả năng suy luận và tính giải thích hoàn toàn bằng văn bản.",
+  "problem": "Các Speech LLM hiện tại thường ghép speech encoder hoặc neural audio codec với text LLM rồi fine-tune trên lượng lớn dữ liệu cặp speech-text. Cách làm này tốn kém compute, phải huấn luyện lại cho từng thế hệ LLM mới, làm suy giảm năng lực văn bản gốc của LLM và tạo ra các biểu diễn ẩn (latent) không thể đọc hay kiểm chứng. Ngược lại, các biểu diễn đọc được như rich transcript hay style caption lại quá thô, không đủ chi tiết âm học để tái tạo chính xác tín hiệu gốc.",
+  "method": "SpeechReader giữ cấu trúc autoencoder của audio codec nhưng ép nút cổ chai thành văn bản chuẩn hóa **SpectroText** $z$: $z=E(\\mathbf{x}),\\ \\hat{\\mathbf{S}}=D_\\theta(z),\\ \\hat{\\mathbf{x}}=V(\\hat{\\mathbf{S}})$, với $\\mathbf{S}\\in\\mathbb{R}^{F\\times T}$ là BigVGAN-v2 log-mel spectrogram (24 kHz, 100 bands, hop 256 mẫu / 10.7 ms). **Encoder $E$** hoàn toàn tất định, không huấn luyện, ghép từ các công cụ sẵn có: Whisper-large-v3 nhận diện từ, `wav2vec2-lv-60-espeak-cv-ft` (CTC, 59 token espeak tiếng Anh) trích xuất phone và khoảng lặng ($\\ge 80$ ms) rồi gióng hàng bằng CMUdict, WORLD Harvest kết hợp harmonic tracker trích xuất pitch glide (`f0=a>b`), mel-LPC đo formants `F1-F4`, Praat/Parselmouth đo `hnr`, WORLD CheapTrick đo `h1h2`, và trích xuất `L`, `cog`, phổ 17 điểm (0–8 kHz). Cú pháp SpectroText gồm phần header (`@voice`, `@phone` tùy chọn, `@floor`) và mỗi dòng cho một phone/pause kèm chú thích `# word`, đạt bitrate nén 2.38 kbps. **Chỉ decoder $D_\\theta$ được huấn luyện** qua mục tiêu tái tạo thuần túy không cần nhãn hay văn bản cặp: $\\theta^\\star=\\arg\\min_\\theta\\mathbb{E}_{\\mathbf{x}\\sim\\mathcal{D}}[\\mathcal{L}(D_\\theta(E(\\mathbf{x})),\\mathbf{S})]$, dùng $\\ell_1$ loss (trọng số 1 dưới 8 kHz, 0.1 trên 8 kHz). Kiến trúc $D_\\theta$ dùng Gemma-4 E2B (1.88B tham số fine-tune, 2.75B bảng embedding đóng băng) đọc toàn bộ SpectroText, gộp hidden state mỗi dòng (mean + final token) về 768 chiều, lặp theo duration cộng với MLP vị trí tương đối, qua prediction head 74.0M tham số gồm 8 khối Conformer-style (bidirectional attention + RoPE, GLU + depthwise conv kernel 7) hồi quy ra 100 mel bands (hiệu năng ngang flow-matching nên chọn hồi quy), sau đó BigVGAN-v2 fine-tune tái tạo waveform. Khi huấn luyện, header `@voice`/`@phone` lấy từ bản thu khác cùng người nói ($p=0.5$) và bỏ `@phone` ($p=0.3$). Khi suy luận, một **frozen text LLM** $M$ đọc $z$ cùng định nghĩa cú pháp (zero-shot), *decoder sheet* hiệu chuẩn, ví dụ few-shot, hoặc *learned skill* (văn bản hướng dẫn do agent tự tinh chỉnh qua thử-sai trên dữ liệu ngoài benchmark) để trả lời hoặc viết ra $z'=M(q,z)$.",
+  "setup": "Decoder huấn luyện 91,600 bước (7.46 epochs, ~522 s audio/bước) trong 25.2 giờ trên 64 GPU H200; BigVGAN-v2 fine-tune 40k bước trên 100,001 mẫu đầu ra hồi quy (chọn checkpoint bước 34k theo dev UTMOS). Đánh giá 5 frontier text LLM đóng băng: 4 open-weight (DeepSeek-V4-Pro, MiMo-V2.6-Pro, GLM-5.3, Kimi-K3) và 1 closed-weight (GPT-6 Astra, low reasoning effort), cùng 13 open LLM khác cho phân tích Phone Recovery. Các benchmark gồm: **Reconstruction** (LibriTTS-R test-clean, EmoV-DB, VoxPopuli, Common Voice; WER, SIM, PESQ, Mel/STFT, UTMOS; so với Mimi, DAC, EnCodec, ProsodyLM, FunAudioLLM, Parler-TTS, NVVSpeech); **Understanding** (MMAU test-mini, 976 câu; so với 7 open audio/omni LLM như Qwen3-Omni, MOSS-Audio, Step-Audio-R1.1, Audio Flamingo Next); **Editing** (SpeechEditBench tiếng Anh, 8 tác vụ; so với Gemini-Live, GPT-Realtime, Qwen3-Omni, Step-Audio-EditX...); **Voice Cloning** (Seed-TTS-eval tiếng Anh, 1,077 mẫu; so với Qwen3-TTS, OmniVoice, CosyVoice3, F5-TTS...); và **Multi-turn Feedback Speech Editing (MFSE)** (50 câu LibriTTS-R, tối đa 8 lượt, 3 seeds, phản hồi tương đối về pitch/loudness).",
+  "results": [
+   "**Tái tạo (Reconstruction)**: SpeechReader đạt WER ngang ngửa neural codecs (LibriTTS-R 2.43% vs Mimi 4.4 kbps 2.41%, DAC 2.48%; vượt xa biểu diễn đọc được Parler-TTS 5.28%), SIM đạt 0.75–0.86 (LibriTTS-R 0.86 vs Mimi 2.2 kbps 0.84, Parler-TTS 0.19), UTMOS trung bình 4.02 (cao hơn bản gốc 3.91 và topline 3.86 do khử nhiễu nền), nhưng PESQ (1.63–2.00) thấp hơn codecs (2.55–3.51).",
+   "**Hiểu tiếng nói (MMAU test-mini)**: Ở chế độ zero-shot, GPT-6 Astra đạt **83.7%** trên nhánh Speech, vượt mọi open speech LLM được thử nghiệm (cao nhất là MOSS-Audio-8B-Thinking đạt 80.9%); 4 open LLM đạt 72.9–76.0%. Few-shot ($k\\le 8$) tăng thêm tối đa 4.4 điểm (GPT-6 Astra đạt 76.2% toàn bộ), nhưng toàn bộ text LLM đều thua audio LLM trên Sound và Music (Overall zero-shot 58.9–71.8% vs 78.7% của Qwen3-Omni-30B-A3B-Instruct).",
+   "**Chỉnh sửa tiếng nói (SpeechEditBench)**: Zero-shot prosody đạt **93.1–95.8%** (so với tối đa 66.2% của GPT-Realtime và 42.0% của Qwen3-Omni). Khi thêm decoder sheet + learned skill (học bằng DeepSeek-V4-Pro và chuyển sang 4 LLM còn lại không cần sửa), compositional edit đạt tới **18.9%** (Kimi-K3, GPT-6 Astra), vượt Gemini-Live (12.0%) 6.9 điểm và MiMo-Audio-Instruction (8.5%) 10.4 điểm; speaker edit tăng +25–41 điểm lên 63.5–67.7%; trung bình đạt 48.1–49.0%. Tuy nhiên vẫn thua closed LLM ở emotion (11.5% vs 31.1%) và style (27.7% vs 69.0%).",
+   "**Nhân bản giọng nói (Seed-TTS-eval)**: Learned skill giảm WER của 4 open LLM từ 2 đến 5 lần (DeepSeek-V4-Pro giảm từ 28.6% xuống **5.37%**; cả 4 open LLM đạt 5.37–6.32% WER, SIM 0.417–0.420, UTMOS 2.85–2.87), GPT-6 Astra đạt 4.0% WER / 3.06 UTMOS ở 4-shot. Dù vậy vẫn còn khoảng cách lớn so với TTS chuyên dụng (Qwen3-TTS: 1.54% WER, 0.708 SIM, 4.16 UTMOS; ground-truth SpectroText giải mã: 2.65% WER, 0.589 SIM, 3.81 UTMOS).",
+   "**Chỉnh sửa phản hồi đa lượt (MFSE)**: Cả 4 open LLM đều đạt mục tiêu pitch ẩn trong **98.0–100%** hội thoại (trung bình 1.9–3.6 lượt, WER <1%), vượt xa hướng dẫn 1 lượt cho sẵn Hz chính xác (88% toàn câu / 82% một từ) và hệ thống rule-based (92%/94%). Nhánh loudness đạt 98.0–100% trong 1.9–2.7 lượt (WER 0%).",
+   "**Ablation & Phân tích**: Bỏ `@voice`/`@phone` làm SIM giảm 0.094 và PESQ giảm 0.28; bỏ formants dòng phone làm SIM giảm 0.025. Trên bài kiểm tra Phone Recovery (47,321 phone bị che), GPT-6 Astra đoán đúng chính xác 43.8% (đúng nguyên âm/phụ âm 89.9%), và điểm này tương quan rất chặt với hiệu năng 3 benchmark chính trên 17 open LLM (Spearman $|\\rho|=0.89$–$0.93$, mạnh hơn quy mô tham số $0.72$–$0.79$)."
+  ],
+  "limitations": "Hệ thống hiện chỉ hỗ trợ tiếng Anh ở cả encoder lẫn decoder. Do encoder chỉ trích xuất từ và phone, âm thanh môi trường, âm nhạc, tiếng vang phòng và âm phi ngôn ngữ (cười, ho, thở dài) bị mất hoặc nén thành phổ nhiễu nền trung bình, dẫn đến kém trên MMAU Sound/Music và chỉnh sửa môi trường âm học (tối đa 11% khi thêm reverb/ambient). Độ tương đồng người nói bị nghẽn bởi decoder, còn độ tự nhiên khi voice cloning bị nghẽn bởi SpectroText do LLM sinh ra. Ngoài ra, chi phí token suy luận rất cao (ví dụ 65,109 ký tự cho một câu voice cloning 3 giây) và tác giả chưa công bố mã nguồn hay trọng số.",
+  "takeaways": "SpeechReader chứng minh một mô hình thiết kế đáng chú ý cho kỹ sư speech: tách rời hoàn toàn bài toán tái tạo âm học (huấn luyện một lần trên dữ liệu không nhãn) khỏi năng lực suy luận của LLM bằng một giao diện văn bản chuẩn hóa vật lý. Cách làm này cho phép tận dụng ngay mọi tiến bộ của text LLM và hệ sinh thái agent (few-shot, tự học skill, phản hồi đa lượt) mà không sợ catastrophic forgetting, đồng thời mở ra khả năng kiểm toán trực tiếp từng bước suy luận âm học — dù hiện tại phù hợp nhất cho chỉnh sửa prosody/tương tác và cần tối ưu độ trễ, đa ngôn ngữ cũng như độ trung thực timbre trước khi thay thế TTS chuyên dụng.",
+  "strengths": [
+   "Biểu diễn văn bản hoàn toàn đọc được và tái tạo được",
+   "Không cần fine-tune LLM hay dữ liệu cặp speech-text",
+   "Tính giải thích 3 cấp độ từ tín hiệu đến skill",
+   "Tận dụng trực tiếp skill learning và phản hồi đa lượt",
+   "Thử nghiệm rộng trên 5 frontier LLM và nhiều benchmark"
+  ],
+  "weaknesses": [
+   "Chỉ hỗ trợ tiếng Anh và tiếng nói thuần",
+   "Chưa mở mã nguồn hay trọng số decoder",
+   "Chất lượng voice cloning còn thua TTS chuyên dụng",
+   "Chi phí token suy luận rất lớn cho tác vụ sinh"
+  ],
+  "context": "Yi-Jen Shih (UT Austin, FAIR Meta Superintelligence Labs), Haohe Liu, Puyuan Peng, David Harwath (UT Austin) và Abdelrahman Mohamed (FAIR, Meta Superintelligence Labs); preprint arXiv:2612.39974v1 (12/2026) kèm trang demo công khai."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

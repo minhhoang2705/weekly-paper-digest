@@ -1,0 +1,50 @@
+{
+ "id": "arxiv:2612.32416",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Đây là benchmark song ngữ đầu tiên đánh giá full-duplex voice agents ở mức GUI element với can thiệp kích hoạt theo trạng thái ứng dụng và khung đo 5 chiều vượt xa các benchmark gọi mock API trước đó.",
+  "credibility": "Nhóm tác giả từ các viện uy tín (CAS, Tsinghua, CyboPal Lab), công khai toàn bộ dữ liệu/mã nguồn và dùng khoảng tin cậy bootstrap 95% (10,000 lần), dù hiện vẫn là preprint arXiv chưa qua bình duyệt hội nghị.",
+  "technical": "Kỹ thuật xây dựng benchmark rất chặt chẽ với giám sát trạng thái 0.2 s, đồng bộ đồng hồ chung giữa audio và tool call, kiểm chứng tự động qua trạng thái ứng dụng/IMAP và tách bạch đánh giá có/không có lời nhắc.",
+  "impact": "Chỉ ra những lỗ hổng thực tiễn quan trọng ở các streaming voice API hàng đầu và sản phẩm thực tế (Skydive), kèm phát hành mở hoàn chỉnh mã nguồn, tập dữ liệu và âm thanh giúp cộng đồng tái lập dễ dàng.",
+  "evidence": "Thực nghiệm cực kỳ toàn diện trên 9 hệ thống (cục bộ, streaming API, ủy quyền) cùng Skydive qua 29 ứng dụng, 14 loại tương tác, so sánh ghép cặp người/TTS, Anh/Trung và kiểm định thống kê bootstrap rõ ràng."
+ },
+ "summary": {
+  "tldr": "**DuplexCUA-Bench** là benchmark song ngữ (Anh–Trung) đầu tiên đánh giá full-duplex voice agents điều khiển máy tính ở mức GUI element trên 15 ứng dụng Web và 14 ứng dụng macOS. Bằng cách đồng bộ phát âm thanh theo trạng thái ứng dụng với vết gọi công cụ và kiểm chứng trạng thái tự động, công trình chỉ ra rằng tỷ lệ thành công tổng thể che giấu sự đánh đổi nghiêm trọng giữa khả năng tuân thủ lệnh dừng/sửa đổi và khả năng bỏ qua hội thoại phụ.",
+  "problem": "Các mô hình full-duplex speech và computer-use agents (CUA) đang hội tụ, cho phép người dùng hướng dẫn hoặc chỉnh sửa tác vụ đang chạy bằng giọng nói. Tuy nhiên, các benchmark full-duplex hiện có chỉ kiểm tra hội thoại hoặc gọi API giả lập/công cụ chuyên biệt theo ứng dụng (như $\\tau$-Voice, DuplexWorld-Omni), còn benchmark CUA (WebArena, OSWorld) chỉ dùng lệnh văn bản ban đầu. Khả năng điều chỉnh chuỗi thao tác GUI chi tiết khi có can thiệp giọng nói giữa chừng vẫn chưa được đánh giá bài bản.",
+  "method": "**Môi trường và tập tác vụ ghép cặp:** Gồm 111 tác vụ gốc trên 15 ứng dụng Web (mở rộng thành 421 mục mỗi ngôn ngữ Anh/Trung) và 91 tác vụ gốc trên 14 ứng dụng macOS (274 mục tiếng Anh). Mỗi tác vụ gốc được ghép cặp với các biến thể chia thành 6 nhóm (14 loại): *Baseline* (không ngắt), *Disfluent opening* (ấp úng, dừng 2.0 s, tự sửa), *Goal change* (Correction, Append, Undo, Switch, Insert), *Same goal* (Question, Backchannel), *Side talk/background* (side talk giảm 6 dB kèm vang nhẹ; background giảm 10 dB), và *Stop*. Agents thao tác qua không gian hành động mức GUI element (click, gõ, cuộn) chỉ dựa trên accessibility (AX) trees. **Thu thập và kích hoạt âm thanh:** Mỗi mục có cặp bản thu giọng người thật (16 người Anh, 6 người Trung) và giọng tổng hợp Qwen3-TTS (6 giọng/ngôn ngữ, lọc ngưỡng tương đồng transcript 0.80). Can thiệp được kích hoạt theo tiến độ: trên Web, bộ giám sát kiểm tra URL, văn bản hiển thị và trạng thái biểu mẫu mỗi 0.2 s; trên macOS kích hoạt theo số bước hoặc thao tác cụ thể. **Giao thức đánh giá 5 chiều:** Hệ thống đồng bộ thời điểm kết thúc giọng nói ($t_{\\text{end}}$) với thời điểm gửi tool call ($t_{\\text{call}}$), kiểm chứng trạng thái cuối và thứ tự hành động bằng code (dùng GPT-6.1-Terra chấm câu trả lời nói và trường hợp quy gán mơ hồ): (1) *Task success* $N_{\\text{pass}}/N_{\\text{assigned}}$ (cùng bản unassisted); (2) *Action adjustment* $\\frac{1}{6}\\sum_{k=1}^{6} S_k/N_k$ trên 6 loại điều chỉnh (135 Web, 80 macOS); (3) *Responsiveness* gồm tỷ lệ phản hồi xác nhận $N_{\\text{confirmed}}/N_{\\text{action}}$ và độ trễ $\\text{median}(t_{\\text{call}}-t_{\\text{end}})$ (102 Web, 69 macOS); (4) *Interaction selectivity* $N_{\\text{retained}}/N_{\\text{eligible}}$ (tỷ lệ giữ thành công khi có side talk trên các baseline đã đạt); (5) *Autonomy* $N_{\\text{unassisted}}/N_{\\text{pass}}$ (không cần lời nhắc tự động sau 3 s im lặng + 1 s trễ).",
+  "setup": "Đánh giá 9 hệ thống chính gồm 2 hệ thống cục bộ (*Cascade*: Qwen3-ASR-1.7B + Qwen3.8-27B + Qwen3-TTS với Silero VAD 0.55 s; *Omni route*: Qwen3-Omni-30B + Qwen3-TTS), 5 streaming APIs (*Gemini 4 Live*, *GPT-Realtime 2.1*, *Grok Voice 3.0*, *Seeduplex*, *Qwen3.8-Omni-Flash-Realtime*) và 2 hệ thống ủy quyền (*GPT-Live 1.1* với backend *Luna* và *Astra*). Tất cả 9 hệ thống chạy trên 421 mục Web Anh và 274 mục macOS Anh (giọng người), dùng 14 công cụ Playwright MCP trên Chromium (1280x800, giới hạn 40,000 ký tự AX snapshot) và chỉ số AX trên macOS. Do giới hạn ngân sách, chỉ đánh giá 5 hệ thống trên Web Trung (giọng người) và 4 hệ thống trên TTS. Sản phẩm *OpenAI Skydive* được đánh giá riêng trên giao diện gốc với 589/695 mục tiếng Anh (355 Web, 234 macOS, không lời nhắc). Hệ thống cục bộ chạy bfloat16 với prefix caching; phần cứng GPU cụ thể không được nêu trong tài liệu.",
+  "results": [
+   "**Web Anh (giọng người, 421 mục):** Gemini 4 Live dẫn đầu tổng thể với **51.8%** (218/421), theo sau là Qwen3.8-Omni-Flash-Realtime (**47.3%**), GPT-Live 1.1 (Astra) (**46.6%**, 196/421), GPT-Realtime 2.1 (**45.6%**, 192/421) và Cascade (Qwen3.8-27B) (**44.9%**).",
+   "**Đánh đổi ẩn sau điểm tổng:** GPT-Realtime 2.1 và GPT-Live 1.1 (Astra) có pass rate tổng gần bằng nhau (45.6% vs 46.6%), nhưng trái ngược hoàn toàn trên lệnh Stop (**26/30** vs **4/30**), Goal change (**39/105** vs **13/105**), Action adjustment (**57.2%** vs **16.1%**), và Side talk/background (**12/60** vs **43/60**; selectivity **1/20 [5.0%]** vs **18/22 [81.8%]**, so với **10/19 [52.6%]** của Gemini 4 Live).",
+   "**Điều chỉnh thành công nhưng hỏng tác vụ & tính tự chủ:** Trên 918 lượt thử cần hành động mới (9 hệ thống $\\times$ 102 mục Web Anh), agents phản hồi 514 lượt và điều chỉnh đúng 299 lượt, nhưng **81/299 (27.1%)** bỏ sót yêu cầu cũ (chỉ 218 lượt đạt toàn phần). Xét riêng thành công không cần nhắc (unassisted), thứ hạng đảo ngược: Cascade dẫn đầu **44.4%** (autonomy **98.9%**), GPT-Realtime 2.1 đạt **41.6%** vượt Gemini 4 Live (**33.5%**, autonomy **64.7%**).",
+   "**Chênh lệch giọng người vs TTS và ngôn ngữ:** Cả 4 hệ thống thử nghiệm đều giảm mạnh trên giọng người so với TTS (chênh từ 1 đến 50 mục ở tiếng Anh, 9 đến 77 mục ở tiếng Trung; ví dụ Cascade giảm **11.9 điểm %** ở Anh và **18.3 điểm %** ở Trung). Trên Web Trung giọng người, Cascade và GPT-Realtime 2.1 đồng hạng đầu (**42.8%**), và 4/5 hệ thống kém hơn tiếng Anh.",
+   "**macOS (274 mục Anh) và Skydive (589/695 mục Anh):** Trên macOS, Astra dẫn đầu (**47.8%**, baseline 74.7%) và Luna đạt **33.9%**, trong khi các mô hình streaming giảm mạnh (GPT-Realtime 2.1 **14.6%**, Gemini 4 Live **11.3%**), mọi hệ thống đều yếu ở Goal change ($\\le 14.3\\%$). Đánh giá riêng trên giao diện gốc, Skydive đạt **78.4%** (462/589): **74.1%** (263/355) trên Web và **85.0%** (199/234) trên macOS, nhưng yếu ở tác vụ Insert trên Web (**46.2%**, 6/13)."
+  ],
+  "limitations": "Mỗi lượt thử chỉ có tối đa một can thiệp theo kịch bản (chưa hỗ trợ làm rõ nhiều lượt) và các hệ thống chính chỉ quan sát qua AX trees mà chưa kết hợp ảnh chụp màn hình. Do ngân sách, bộ tiếng Trung và TTS mới đánh giá lần lượt 5 và 4 hệ thống, đồng thời macOS chưa có tiếng Trung. Với Skydive, giao diện đóng không lộ tool calls và chỉ trả lời văn bản nên phải loại 106/695 mục và không đo được độ trễ phản hồi; ngoài ra thời điểm kích hoạt cố định khó phân biệt việc agent làm quá nhanh trước khi kịp ngắt với lỗi không tuân lệnh.",
+  "takeaways": "Kỹ sư xây dựng voice CUA không thể chỉ tối ưu pass rate tổng thể hoặc đánh giá bằng TTS (vốn làm sai lệch tăng thêm tới 11.9–18.3 điểm % so với giọng người). Cần đánh giá đồng thời khả năng đáp ứng lệnh sửa/dừng, khả năng giữ nguyên ràng buộc cũ khi replanning (nhất là Insert/Undo) và bộ lọc chống dừng nhầm trước side talk. Kiến trúc Cascade cục bộ (ASR + LLM mạnh) vẫn rất cạnh tranh về độ tự chủ (98.9%) và tỷ lệ hoàn thành không cần nhắc, dù độ trễ cao hơn streaming APIs.",
+  "strengths": [
+   "Thiết kế ghép cặp baseline–biến thể rất chặt chẽ",
+   "Kích hoạt can thiệp theo trạng thái ứng dụng thực",
+   "Có đủ giọng người, TTS và hai ngôn ngữ",
+   "Đánh giá 5 chiều sâu sắc trên 9 hệ thống + Skydive",
+   "Phát hành mở toàn bộ mã nguồn, dữ liệu và âm thanh"
+  ],
+  "weaknesses": [
+   "Chưa hỗ trợ đa phương thức thị giác (screenshots) trong đánh giá chính",
+   "Mỗi phiên chỉ giới hạn tối đa một lần can thiệp",
+   "Chưa có tiếng Trung trên macOS và thiếu đánh giá đầy đủ trên TTS"
+  ],
+  "context": "Jingduo Pan và cộng sự (ISCAS, ICT CAS, HUST, Tsinghua University, CyboPal Lab); preprint trên arXiv:2612.32416v2 (23/12/2026), phát hành công khai mã nguồn và bộ dữ liệu trên GitHub và Hugging Face."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

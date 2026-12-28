@@ -1,0 +1,49 @@
+{
+ "id": "pwc:137207",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 3,
+  "impact": 4,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Áp dụng khung full-duplex 80 ms và Depth Transformer kế thừa từ Moshi lên LLM tiếng Nhật cùng quy trình 4 giai đoạn có RL thời điểm nói là đóng góp kỹ thuật đáng chú ý cho tiếng Nhật, nhưng không tạo ra paradigm hoàn toàn mới.",
+  "credibility": "Phát hành chính thức từ sáng kiến LLM-jp và nhóm tác giả uy tín trong lĩnh vực đối thoại tiếng Nhật (SLUD lần thứ 108, hỗ trợ ABCI 3.0 của AIST) kèm mã nguồn và trọng số công khai minh bạch.",
+  "technical": "Thiết kế ghép nối module hợp lý, quy trình dữ liệu 4 giai đoạn quy mô lớn và tối ưu bộ nhớ chạy trên GPU 24 GB rõ ràng, nhưng tài liệu không trình bày chi tiết công thức loss, cơ chế căn chỉnh 80 ms hay thuật toán RL.",
+  "impact": "Có mã nguồn suy luận chính thức, trọng số mở Apache 2.0 trên Hugging Face và khả năng chạy đối thoại thời gian thực trên GPU 24 GB phổ thông, hữu ích trực tiếp cho cộng đồng voice agent tiếng Nhật dù độ phổ biến ban đầu còn mới (3 GitHub stars).",
+  "evidence": "Dù có phát hành code/weights và mô tả quy trình đánh giá đa chiều (Spoken Dialogue Arena, Full-Duplex-Bench-JA, LLM-as-a-judge), tài liệu hoàn toàn thiếu các bảng số liệu định lượng và ablation study."
+ },
+ "summary": {
+  "tldr": "**LLM-jp-Live-v1** là mô hình đối thoại giọng nói full-duplex (đồng thời hai chiều) tiếng Nhật mã nguồn mở, xây dựng trên nền `LLM-jp-4-8B-Instruct`. Mô hình xử lý âm thanh người dùng và đồng thời sinh văn bản cùng giọng nói hệ thống theo từng khung 80 ms mà không cần bộ phát hiện ranh giới phát ngôn ngoài, cho phép tự xử lý backchannel, ngắt lời và nối tiếp hội thoại trên một GPU 24 GB.",
+  "problem": "Các hệ thống đối thoại giọng nói truyền thống thường phụ thuộc vào bộ phát hiện ranh giới phát ngôn (VAD/endpointing) từ bên ngoài và vận hành bán song công, gây khó khăn cho giao tiếp tự nhiên như xen lời (barge-in), phát âm phản hồi ngắn (backchannel/相づち) hay tự nói lại khi đối phương im lặng. Dự án hướng tới xây dựng một mô hình full-duplex tiếng Nhật thống nhất từ LLM tiếng Nhật sẵn có, có thể triển khai thực tế với chi phí phần cứng vừa phải.",
+  "method": "**Kiến trúc 3 thành phần:** (1) **Audio encoder** dùng encoder của `Whisper large-v3` (giữ nguyên trọng số); (2) **LLM** là `LLM-jp-4-8B-Instruct` gắn thêm adapter **LoRA** (trọng số gốc giữ nguyên); (3) **Audio decoder** dùng **Depth Transformer** của Moshi (khởi tạo từ `kyutai/moshiko-pytorch-bf16` và tiếp tục huấn luyện) kết hợp audio codec **Mimi** (giữ nguyên trọng số). Phần trọng số được huấn luyện có khoảng 960 triệu tham số (9.6億, BF16, ~1.9 GB trong `model.safetensors`). Vì cấu trúc khác Moshi gốc, mô hình không tương thích `moshi.server` mà dùng mã suy luận riêng, vận hành đồng bộ theo bước thời gian 80 ms cho cả đầu vào âm thanh lẫn đầu ra text/audio. **Quy trình huấn luyện 4 giai đoạn:** Giai đoạn 1 nối audio input vào LLM để trả lời chỉ dẫn/câu hỏi giọng nói (ReazonSpeech 5,000 giờ + dữ liệu tổng hợp 4,040 giờ). Giai đoạn 2 học đối thoại đa lượt, căn chỉnh văn bản trả lời trên trục thời gian 80 ms để sinh giọng nói (~3.2 triệu hội thoại tổng hợp). Giai đoạn 3 học đối thoại full-duplex (chồng lấp, ngắt lời, 相づち) và chuẩn hóa giọng hệ thống về một người nói duy nhất (8,770 giờ full-duplex tổng hợp đa người nói + 5,378 giờ một người nói phía hệ thống + 167 giờ `LLM-jp-Zoom1`). Giai đoạn 4 áp dụng reinforcement learning (RL) cho thời điểm nói trên ~306 nghìn phân đoạn cắt từ Giai đoạn 3. Một phần dữ liệu tổng hợp dùng TTS `FireRedTTS-2` (huấn luyện thêm trên `LLM-jp-Zoom1`), còn giọng hệ thống được quy về 1 giọng giả tưởng bằng `RVC`. Chi tiết hàm mất mát, cơ chế căn chỉnh 80 ms và thuật toán RL: Không được nêu trong tài liệu.",
+  "setup": "**Môi trường và triển khai:** Yêu cầu Linux, Python 3.12, NVIDIA GPU bộ nhớ ≥ 24 GB (đã kiểm chứng trên NVIDIA H200 và RTX A5000 24 GB) và ~23 GB dung lượng đĩa để tự tải các thành phần frozen lần đầu. Cung cấp web UI live (`llmjp_live.server`, cổng `localhost:8998`, phục vụ 1 người/lần) và suy luận file (`llmjp_live.offline` xuất `out.wav` stereo và `out.txt`). Tham số sinh mặc định: text (`temperature=0.7`, `top-p=0.9`, chỉnh được), audio (`temperature=0.8`, `top-k=250`, cố định). **Khung đánh giá:** So sánh với các mô hình full-duplex tiếng Nhật gồm `Haru 122B` (`Haru-122B-A10B-Preview`) và `Haru 4B` trên Spoken Dialogue Arena (blind A/B 1–2 phút, thang 5 bậc), hỏi đáp tiếng Nhật (JaQuAD, MT-Bench tổng hợp bằng CosyVoice2 giọng JVS; ELYZA, Spoken-ELYZA từ VoiceBench-ja; chấm bằng `Gemma 4 31B` trung bình 5 lần), Full-Duplex-Bench-JA (đo TOR trên 202 mẫu ngập ngừng, 191 mẫu 相づち, 163 mẫu chuyển lượt) và bài kiểm tra ngắt lời. **Compute huấn luyện:** ABCI 3.0 (số GPU/giờ không được nêu trong tài liệu).",
+  "results": [
+   "**Chất lượng âm thanh so với baseline:** Tài liệu chỉ nêu nhận xét định tính rằng `Haru 122B` và `Haru 4B` đạt điểm đánh giá chất lượng âm thanh cao hơn `LLM-jp-Live-v1` trên Spoken Dialogue Arena.",
+   "**Số liệu định lượng các benchmark:** Bảng điểm Spoken Dialogue Arena (tỷ lệ thắng, điểm 5 bậc), điểm hỏi đáp tiếng Nhật (JaQuAD, MT-Bench, ELYZA, Spoken-ELYZA), tỷ lệ TOR trên Full-Duplex-Bench-JA và độ trễ/độ liên quan khi ngắt lời không được nêu trong tài liệu (chỉ dẫn sang `EVALUATION.md`).",
+   "**Tiêu thụ tài nguyên suy luận:** Sử dụng ~21.9 GiB VRAM trên NVIDIA H200; bật `--embed-on-cpu` (mặc định `auto` khi VRAM < 30 GB) giảm 1.6 GB VRAM và tăng 1.6 GB RAM CPU.",
+   "**Quy mô trọng số phát hành:** Chỉ cần phân phối ~1.9 GB (`model.safetensors`, ~960 triệu tham số BF16) cho phần huấn luyện, tách biệt với ~23 GB trọng số gốc của Whisper large-v3, LLM-jp-4-8B-Instruct và Mimi."
+  ],
+  "limitations": "Mô hình đang ở giai đoạn thử nghiệm (prototype), có thể trả lời thiếu tự nhiên, sai sự thật hoặc chứa bias/nội dung không phù hợp từ dữ liệu huấn luyện. Cửa sổ đối thoại giới hạn 12 phút (quá thời gian sẽ xóa toàn bộ ngữ cảnh trước đó). Khi chạy live chỉ hỗ trợ 1 người dùng/server và bắt buộc dùng tai nghe để tránh echo. Trong tài liệu hiện có, toàn bộ bảng số liệu đánh giá định lượng và chi tiết kỹ thuật huấn luyện (loss, RL) bị lược bỏ, trỏ sang các tệp ngoài.",
+  "takeaways": "Kiến trúc ghép nối dạng module (giữ đóng băng Whisper encoder, LLM nền và Mimi codec; chỉ huấn luyện LoRA + Moshi Depth Transformer ~960M tham số) là hướng tiếp cận thực dụng để chuyển đổi LLM bản địa thành mô hình full-duplex mà vẫn giữ dung lượng phân phối nhỏ (~1.9 GB) và chạy thời gian thực trên GPU 24 GB. Tuy nhiên, kỹ sư cần tự kiểm tra `EVALUATION.md` và model card trước khi đánh giá độ sẵn sàng sản xuất.",
+  "strengths": [
+   "Mã nguồn suy luận và trọng số mở Apache 2.0",
+   "Chạy full-duplex thực tế trên GPU 24 GB",
+   "Quy trình dữ liệu 4 giai đoạn có RL timing",
+   "Kiến trúc module tận dụng LLM tiếng Nhật sẵn có"
+  ],
+  "weaknesses": [
+   "Thiếu hoàn toàn bảng số liệu đánh giá định lượng",
+   "Chất lượng âm thanh thua Haru 4B và 122B",
+   "Giới hạn ngữ cảnh đối thoại tối đa 12 phút",
+   "Không nêu chi tiết thuật toán huấn luyện và RL"
+  ],
+  "context": "Nhóm tác giả Keigo Kojima, Shinya Fujie, Shinnosuke Takamichi, Tetsuji Ogawa, Ryuichiro Higashinaka (dự án LLM-jp, hỗ trợ tính toán ABCI 3.0/AIST); trình bày tại hội thảo SLUD lần thứ 108 (11/2026) và phát hành repo/weights mở `llm-jp/llm-jp-live-v1`."
+ },
+ "fulltext_source": "report HTML",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

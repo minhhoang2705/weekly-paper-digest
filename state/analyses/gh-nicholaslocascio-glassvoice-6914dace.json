@@ -1,0 +1,51 @@
+{
+ "id": "gh:nicholaslocascio/glassvoice",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Kết hợp mô phỏng đường phát âm 3D MRI 83 cơ với bộ điều khiển motor/DIVA huấn luyện bằng TR-SAPI, surrogate khả vi và PanPhon GRPO trực tiếp trên simulator là hướng tiếp cận hiếm và sáng tạo dù kế thừa nền tảng Chimera.",
+  "credibility": "Là dự án cá nhân trên GitHub chưa qua phản biện học thuật, nhưng độ tin cậy được củng cố nhờ mã nguồn mở MIT, trọng số int8/FP32 công khai, demo chạy thật trên trình duyệt và 92/92 test Rust vượt qua.",
+  "technical": "Kỹ thuật hệ thống và ML rất sâu (engine vật lý 3D 48 kHz bằng Rust/WASM, runtime SIMD128 int8 82 KB, nút cổ chai 26 cơ 100 Hz và GRPO trên simulator thật), chỉ trừ điểm vì README thiếu chi tiết toán học và kiến trúc mạng.",
+  "impact": "Có giá trị thực tiễn cao cho TTS siêu nhẹ phía client và biến đổi giọng nói giải phẫu, kèm mã nguồn/trọng số mở, demo công khai không cần server và mức quan tâm ban đầu tốt (84 sao, 6 fork trên GitHub).",
+  "evidence": "Cung cấp nhiều chỉ số định lượng rõ ràng (eSTOI, STOI, WER, CER, PFER, độ trễ 83 ms) và trọng số tái lập được, nhưng chỉ đối chiếu với phiên bản cũ nội bộ v14b, thiếu đánh giá MOS, thiếu baseline TTS ngoài và thiếu ablation."
+ },
+ "summary": {
+  "tldr": "**Glassvoice** là hệ thống mô phỏng vật lý 3D giải phẫu đường phát âm người (48 kHz, không dùng neural vocoder hay ghép âm) kết hợp bộ điều khiển neural siêu nhỏ (`3.2 MB` Fast Motor hoặc `9.7 MB` HD DIVA `v20-GRPO`), chạy hoàn toàn cục bộ trên trình duyệt qua Rust + WebAssembly. Bằng cách chỉ dự đoán quỹ đạo cơ ở 100 Hz thay vì waveform, mô hình đạt `16.5%` non-whisper WER chỉ từ `22.9 giờ` dữ liệu và cho phép chỉnh sửa giải phẫu trực tiếp cùng `/IPA/`.",
+  "problem": "Các hệ thống neural TTS phổ biến cần từ 80M đến 1.6B tham số (`160 MB` đến `3 GB`) và từ hàng trăm đến hơn 100,000 giờ âm thanh (như Kokoro-82M hay F5-TTS) để học lại toàn bộ vật lý âm học và waveform từ đầu. Cách tiếp cận hộp đen này nặng khi triển khai phía client và thiếu khả năng điều khiển trực tiếp các đặc tính giải phẫu như chiều dài dây thanh, tỷ lệ đường thanh quản, thì thầm mở thanh môn hay kỹ thuật thanh nhạc.",
+  "method": "Kế thừa ý tưởng từ **Chimera** của Jameson Hodge và mở rộng từ mô hình âm học 2D lên giải phẫu 3D đầy đủ, Glassvoice tách biệt phần vật lý âm học và phần điều khiển thần kinh: (1) **3D Physical Vocal-Tract Engine v30** (`live-sim.wasm`, `18.0 MB`) mô phỏng 48 kHz theo thời gian thực gồm phổi, dây thanh 2 lớp, 83 cơ giải phẫu, mạc thanh quản, đường phát âm 3D MRI 32 trạm với bức xạ môi tròn, khe thanh môn mở cho thì thầm vật lý (`GlottalChink`), rung môi/lưỡi, vỡ giọng, dây thanh giả ghép cặp (`FalseFolds`) cho hát họng/growl và `PlosiveBurst` kích hoạt theo vận tốc. (2) **Nút cổ chai cơ sinh học 100 Hz**: thay vì sinh 48,000 mẫu/giây, mạng neural chỉ dự đoán **26 quỹ đạo cơ ở 100 Hz** (giảm 480x tốc độ đầu ra). (3) **Các mô-đun neural `int8` trên trình duyệt** (chạy trên runtime `chimera-nn.wasm` `82 KB` Rust SIMD128 không phụ thuộc ngoài, tương quan `>0.9998` so với FP32): gồm **Fast Motor v20-GRPO** (`3.22M` tham số, `3.2 MB` int8), **American Duration Network v15** (`272K`, `282 KB` int8), và chuỗi mặc định **HD DIVA v20-GRPO** (`9.7 MB` int8) ghép giữa **HD DIVA Acoustic Conformer** (`7.19M`, `7.0 MB`) với bộ giải ngược **FastInverseV6-TR** (`2.71M`, `2.7 MB`). (4) **Quy trình huấn luyện**: dùng `22.9 giờ` dữ liệu kết hợp **Trust-Region Real-Simulator Inversion (`TR-SAPI`)**, mô hình vật lý khả vi thay thế `14.3M` tham số, tự gán nhãn 0-step `FastInverseV3`, và học tăng cường **zero-leakage phoneme-aligned PanPhon GRPO RL** trực tiếp trên hơn `10,240` lần mô phỏng 3D 48 kHz thật bằng Rust. Chi tiết kiến trúc tầng và hàm mất mát cụ thể: Không được nêu trong tài liệu.",
+  "setup": "**Dữ liệu huấn luyện**: `22.9 giờ` (`25,806` clip, ~250 người nói từ LibriTTS-R + Meta Expresso). **Tập đánh giá & baseline**: tập cố định `am_val32`, toàn bộ `8,595` clip Expresso, Official PhonBench (`xlsr53`), tập unseen `xlsr53` Overrides và bài hát song ca 3D (*Baby, It's Cold Outside*); chỉ so sánh định lượng trực tiếp với phiên bản cũ nội bộ `v14b` (56-min), không có bảng benchmark trực tiếp với neural TTS ngoài. **Chỉ số**: eSTOI, STOI, MR-STFT (dB), Pure TTS WER/CER, PhonBench PFER, Overrides Acc, sai số cao độ (cents). **Sử dụng & yêu cầu**: hỗ trợ tiếng Anh Mỹ (4 giọng `Jerry`, `Talia`, `Thomas`, `Elisabeth`), từ điển `cmudict-us.json` (`125,924` từ, `3.7 MB`) và ghi đè `/IPA/` hoặc `[ARPABET]`; chạy tĩnh trên Chrome/Safari/Firefox (`python3 -m http.server 8000`), không cần GPU/server; hỗ trợ build từ mã nguồn Rust + `wasm32-unknown-unknown` (`+simd128`). Tài nguyên tính toán huấn luyện: Không được nêu trong tài liệu.",
+  "results": [
+   "**Trần vật lý 3D 48 kHz (`TR-SAPI` trên `am_val32`)**: đạt `0.8186 eSTOI` (`0.8468` non-whisper, `0.6259` whisper), `0.8703 STOI`, `2.89 dB MR-STFT`, `8.87%` overall CER (`6.76%` non-whisper CER); trung bình `0.7974 eSTOI` trên toàn bộ `8,595` clip Expresso (`p90 = 0.8874`).",
+   "**HD DIVA v20-GRPO (`7.0 MB + 2.7 MB`) trên `am_val32`**: đạt `22.4%` overall Pure TTS WER (`16.5%` non-whisper WER, `9.18%` CER, giảm `-88.3 pts` so với `110.7%` của `v14b`), `72.4%` unseen `xlsr53` Overrides Acc (`+9.0 pts` so với `v14b`), và `29.8%` Official PhonBench PFER (giảm `-15.4 pts` so với `45.14%` của `v14b`).",
+   "**Fast Motor v20-GRPO (`3.22M` / `3.2 MB`) trên `am_val32`**: đạt `25.0%` Pure TTS WER / `14.2%` CER (`18.9%` non-whisper WER / `10.4%` CER, giảm `-85.7 pts` so với `v14b`), `31.0%` Official PhonBench PFER (`-14.2 pts` so với `v14b`) và `64.3%` Overrides Acc.",
+   "**Sao chép giọng 0-step trên trình duyệt (`FastInverseV6-TR`, `2.71M` / `2.7 MB`)**: đạt `0.7341 eSTOI` (`0.7651` non-whisper), `0.8235 STOI`, `2.98 dB MR-STFT`, `13.0%` non-whisper WER và `6.37%` non-whisper CER trên `am_val32` chỉ trong một lượt `83 ms` trên WASM.",
+   "**Hát song ca 3D & kiểm thử**: bài *Baby, It's Cold Outside* đạt `0.636` mean eSTOI (`0.730` peak, sai số cao độ trung vị `7.8-17.3` cents); bộ kiểm thử vật lý Rust đạt `92/92` bài pass."
+  ],
+  "limitations": "Chất lượng TTS neural vẫn còn khoảng cách lớn so với trần vật lý của chính nó (`16.5%` non-whisper / `22.4%` overall WER so với `6.76%` non-whisper CER của bộ mô phỏng) và chưa đuổi kịp độ tự nhiên (MOS) của các mô hình neural TTS 100M–1.6B tham số. Âm bật nhanh (rapid stop bursts) và đồng cấu âm nhanh (fast coarticulation) vẫn khó mô phỏng chính xác dưới động lực học chất lưu 3D. Tài liệu chưa có đánh giá con người (MOS), chưa so sánh trực tiếp với baseline TTS ngoài, chỉ hỗ trợ tiếng Anh Mỹ và chưa công bố bài báo kỹ thuật chi tiết.",
+  "takeaways": "Glassvoice chứng minh tiền nghiệm vật lý giải phẫu 3D có thể nén bài toán tổng hợp tiếng nói xuống biên độ dữ liệu cực thấp (`22.9 giờ`) và dung lượng siêu nhỏ (`3.2–9.7 MB` trọng số) chạy mượt ngay trên trình duyệt không cần GPU. Đối với kỹ sư speech, hướng kết hợp bộ mô phỏng khả vi/surrogate với GRPO trực tiếp trên simulator mở ra khả năng điều khiển phát âm `/IPA/`, biến đổi giọng nói theo giải phẫu và tạo hiệu ứng thanh nhạc mà TTS hộp đen khó đạt được.",
+  "strengths": [
+   "Mô phỏng vật lý 3D 48 kHz không vocoder",
+   "Trọng số int8 siêu nhỏ chạy 100% WASM",
+   "Hiệu quả dữ liệu cao chỉ 22.9 giờ",
+   "Điều khiển giải phẫu trực tiếp và inline /IPA/",
+   "Mã nguồn MIT, trọng số và demo đầy đủ"
+  ],
+  "weaknesses": [
+   "WER còn cao và chưa có đánh giá MOS",
+   "Chỉ so sánh với baseline nội bộ v14b",
+   "Âm bật nhanh và đồng cấu âm còn khó",
+   "Thiếu tài liệu toán học và ablation chi tiết"
+  ],
+  "context": "Phát triển bởi nicholaslocascio (cá nhân, xây dựng trên Chimera của Jameson Hodge); phát hành mã nguồn mở MIT trên GitHub kèm trọng số trên Hugging Face và demo web."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

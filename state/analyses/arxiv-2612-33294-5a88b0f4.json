@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2612.33294",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đóng khung bài toán chỉnh sửa cảm xúc yếu thành hai điểm gãy kiến trúc (lập kế hoạch và điều kiện âm học gốc) và đề xuất cơ chế phối hợp 5-field planning + native-condition transport cùng giao thức phân tách nhân quả 2×2 rất mạch lạc.",
+  "credibility": "Tác giả từ Tencent và Đại học Chiết Giang (Zhou Zhao), báo cáo thống kê chặt chẽ (paired bootstrap CI, Holm-corrected Wilcoxon) và minh bạch cả nhược điểm suy giảm WavLM SpkSim, dù hiện mới là bản preprint trên arXiv.",
+  "technical": "Thiết kế kỹ thuật chặt chẽ với gated AdaLN depth injection, counterfactual NLL ranking và huấn luyện realization 2 giai đoạn trên không gian CAM++ gốc, thích ứng linh hoạt qua 3 kiến trúc token-TTS khác nhau.",
+  "impact": "Phương pháp gọn nhẹ (~16.35M tham số, ~20 GPU-hours) và có giá trị thực tiễn cao cho TTS biểu cảm, nhưng bị giới hạn ở mức 3 do chưa có bằng chứng phát hành công khai code/weights hoàn chỉnh hay triển khai/ứng dụng thực tế.",
+  "evidence": "Thực nghiệm vững trên 3 backbone với các baseline mạnh (gồm cả CoCoEmo đã tinh chỉnh), ablation đầy đủ từng thành phần/nhánh và kiểm chứng chéo bằng DSP SDHR, Qwen3-Omni cùng MOS người nghe, chỉ hạn chế ở tập ESD 4 cảm xúc và cỡ mẫu human eval 20 câu."
+ },
+ "summary": {
+  "tldr": "PATHOS-TTS là framework chỉnh sửa cảm xúc nhân quả theo hai nhánh cho TTS dựa trên token (CosyVoice3, IndexTTS2, Qwen3-TTS), xử lý đồng thời sự thiếu ngữ cảnh khi lập kế hoạch token và nhiễu cảm xúc nguồn trong điều kiện âm học. Nhờ kết hợp đặc tả 5 trường, depth injection, counterfactual ranking và dịch chuyển điều kiện gốc (native-condition transport), phương pháp tăng mạnh độ chính xác cảm xúc mục tiêu mà không cần thêm nhánh điều kiện phụ.",
+  "problem": "Các hệ thống token-based TTS hiện đại giữ tốt độ tự nhiên và danh tính người nói nhưng phản hồi yếu với lệnh đổi cảm xúc khi giữ nguyên văn bản và người nói. Dựa trên lý thuyết tạo giọng (trait–state view), bài báo chỉ ra hai điểm gãy nhân quả: (1) một nhãn cảm xúc đơn lẻ không đủ xác định cách thể hiện phù hợp ngữ cảnh trước bước lập kế hoạch; (2) kế hoạch speech-token mang cảm xúc mục tiêu bị suy giảm khi giải mã vì điều kiện âm học trích từ audio tham chiếu (ví dụ CAM++) vẫn mang lẫn dấu vết cảm xúc nguồn cùng đặc trưng người nói.",
+  "method": "PATHOS-TTS ánh xạ một đặc tả có cấu trúc 5 trường $Q_e=(Q_{\\text{sc}},Q_{\\text{act}},Q_{\\text{prag}},Q_{\\text{pro}},e)$ (scene, speech act, pragmatic mode, prominence, affect $e$) lên hai giao diện gốc của token-based TTS mà không thêm nhánh phụ: **PATH I (Planning Path)** can thiệp $\\text{do}(H=H_e)$ với $H_e\\sim p_\\theta(H\\mid X,Q_e)$ và **PATH II (Realization Path)** can thiệp $\\text{do}(U=U_e)$ với $U_e=\\text{Norm}(U_N+W_\\psi(U_N,e))$ trước khi decoder tạo $m_e\\sim p_\\phi(m\\mid H_e,U_e)$ ($\\text{Norm}(\\cdot)$ chuẩn hóa về chuẩn $\\ell_2$ của $U_N$). Ở **PATH I**, hệ thống dùng `emotion2vec` (để gắn nhãn yếu pool dữ liệu chung) và `Qwen3-Omni` trích xuất 4 trường ngữ cảnh từ audio thường thành tiền tố `instruct_token`. Hidden state $\\mathbf{s}_{\\text{EOP}}$ của token `<|endofprompt|>` qua encoder $\\mathbf{z}=\\text{Enc}_\\omega(\\mathbf{s}_{\\text{EOP}})$ được bơm vào các tầng sâu $l\\in\\mathcal{D}$ bằng gated AdaLN khởi tạo 0: $\\mathbf{h}_l\\leftarrow\\mathbf{h}_l+\\tanh(g_l)[\\boldsymbol{\\gamma}_l(\\mathbf{z})\\odot\\mathbf{h}_l+\\boldsymbol{\\beta}_l(\\mathbf{z})]$. Huấn luyện dùng LoRA ($r=8,\\alpha=16$) cùng hàm mục tiêu $\\mathcal{L}_{\\text{plan}}=\\ell(H;X,Q^+)+\\lambda_{\\text{cf}}[\\rho+\\ell(H;X,Q^+)-\\ell(H;X,Q^-)]_+$ với $Q^-$ chỉ đổi nhãn $e^-\\neq e^+$. Ở **PATH II** (minh họa trên CosyVoice3 Flow), mạng residual $W_\\psi$ học dịch chuyển trong không gian CAM++ ($\\mathbb{R}^{192}$) qua 2 giai đoạn trên cặp trung tính–mục tiêu (tổng hợp + thật cùng người nói/câu): bước 1 tối ưu $\\mathcal{L}_{\\text{map}}=1-\\cos(U_e,U_T)+\\lambda_{\\text{mse}}\\|U_e-U_T\\|_2^2$; bước 2 cố định $W_\\psi$ và tinh chỉnh readout của Flow bằng $\\mathcal{L}_{\\text{real}}=\\mathcal{L}_{\\text{CFM}}(\\mathbf{m}_T\\mid H,U_e)$. Khi suy luận chỉ cần $X,Q_e,S_N$.",
+  "setup": "Đánh giá định hướng theo cặp trên **536 cặp neutral–target** thuộc tập held-out **ESD** (1 mốc trung tính, 4 cảm xúc mục tiêu). Dữ liệu huấn luyện gồm ESD (nhãn cảm xúc gốc), pool Emilia và 2 bộ cặp tổng hợp giữ lại **73,450/8,488** và **120,702/13,659** cặp train/dev sau lọc `emotion2vec` $\\ge 0.70$. Ba backbone: **CosyVoice3** (chính, dual-path, 16.35M tham số huấn luyện, ~20 GPU-hours trên server 8×H20), **IndexTTS2** (+7.5M tham số, 8.4k bước, GPT blocks 16–23) và **Qwen3-TTS** (talker layers 20–27). Baselines: giao diện lệnh chính thức, instruction-only fine-tuning và **CoCoEmo** (mặc định $\\alpha=3$ và tuned $\\alpha$). Thước đo: `emotion2vec` (TAA, Macro-F1, TAP, $A_e$, $S_{\\text{rel}}$, E-SIM), độ khớp DSP độc lập **SDHR** (16 ô đặc trưng $F_0$/RMS, Wilcoxon + Holm), chấm audio-only bằng `Qwen3-Omni`, Whisper WER, WavLM SpkSim và MOS 5 điểm (20 mẫu ESD cho Emo/Nat-MOS, 20 mẫu LibriSpeech cho Spk-MOS).",
+  "results": [
+   "**CosyVoice3 (ESD held-out, Table 1)**: PATHOS-TTS đạt TAA **0.694**, Macro-F1 **0.788**, $A_e$ **0.934**, $S_{\\text{rel}}$ **0.550**, E-SIM **0.800**, WER **0.040**, Emo.-MOS **3.71**, Nat.-MOS **3.63**, Spk.-MOS **3.70**; vượt xa official instruction (TAA **0.348**, Macro-F1 **0.404**, $S_{\\text{rel}}$ **0.069**, Emo.-MOS **2.62**) và CoCoEmo mặc định (TAA **0.137**, Macro-F1 **0.208**) lẫn dev-tuned (TAA **0.229**, Macro-F1 **0.310**).",
+   "**IndexTTS2 & Qwen3-TTS (Table 1)**: Trên IndexTTS2, PATHOS-TTS đạt TAA **0.703**, Macro-F1 **0.772**, $S_{\\text{rel}}$ **0.755**, Emo.-MOS **3.71**, SpkSim **0.901** so với official (**0.548** / **0.490** / **3.53**) và CoCoEmo dev-tuned (**0.445** / **0.559**). Trên Qwen3-TTS (chỉ tinh chỉnh planning ở Table 1), TAA tăng từ **0.144** lên **0.218**, Macro-F1 từ **0.205** lên **0.274**, Emo.-MOS từ **3.03** lên **3.28**; khi bổ sung realization (Fig. 4c), TAA tăng thêm **+0.387** (đạt **0.560** với adapted readout).",
+   "**Kiểm chứng độc lập với emotion2vec**: `Qwen3-Omni` (chỉ nghe audio) chấm TAA tăng từ **28.35%** (CosyVoice3 official) lên **44.59%** (**+16.24 pp**, 95% CI [12.97, 19.69]). Chỉ số DSP thuần **SDHR** đạt **15/16** (**0.938**) ở TN và TT so với **10/16** (**0.625**) ở NN instr. và **14/16** (**0.875**) ở NT instr.",
+   "**Phân tách hai nhánh (CosyVoice3, Table 2 & Fig. 4b)**: So với NN instr. (TAA **0.139**), chỉ realization (NT) đạt **0.291** (+0.152), chỉ planning (TN) đạt **0.576** (+0.437), kết hợp TT đạt **0.694** (tương tác sub-additive **−0.094**). Planning chi phối trên CosyVoice3/IndexTTS2, còn realization chi phối trên Qwen3-TTS.",
+   "**Ablation thành phần (Tables 3 & 4)**: Trong Full TT, kết hợp Depth + CF-NLL đạt TAA **0.694** / F1 **0.788** so với instruction-only **0.504** / **0.596**; xáo trộn thứ tự 5 trường giảm xuống **0.499** / **0.578**; chỉ dùng nhãn cảm xúc (Affect-only) giảm còn **0.554** / **0.624** (trong thử nghiệm khớp template plain LoRA, 5 trường vẫn tăng e2v TAA từ **32.71%** lên **35.82%**, +3.11 pp).",
+   "**Đánh đổi speaker similarity**: Trên 536 cặp ESD với CosyVoice3, WavLM SpkSim của PATHOS-TTS giảm nhẹ so với bản official (**0.8899** vs. **0.9193**; chênh lệch theo cặp **−0.0294**, 95% CI [−0.0342, −0.0244]) dù Spk.-MOS vẫn cao (**3.70** vs. **3.60**)."
+  ],
+  "limitations": "Đánh đổi rõ nhất là WavLM speaker similarity trên CosyVoice3 giảm có ý nghĩa thống kê (−0.0294) và không đạt non-inferiority so với bản gốc do dịch chuyển CAM++ vẫn vướng quyện giữa cảm xúc và âm sắc người nói. Thử nghiệm tập trung chủ yếu vào 4 cảm xúc rời rạc trên ESD với cỡ mẫu đánh giá người nghe nhỏ (20 mẫu ESD, 20 mẫu LibriSpeech), chưa kiểm chứng cho hội thoại dài, cảm xúc liên tục hay đa ngôn ngữ. Nhãn yếu có độ chấp nhận chưa tuyệt đối (chuyên gia duyệt 84.6% Emilia, 72.3% ESD), CF-NLL tốn thêm lượt tính âm mỗi bước, và phân tách nhân quả chỉ có hiệu lực bên trong bộ tổng hợp chứ không định danh nhân quả tự nhiên của tiếng nói người.",
+  "takeaways": "Kỹ sư xây dựng TTS biểu cảm dựa trên token không nên chỉ tối ưu prompt hoặc ép cảm xúc ở riêng LM hay riêng decoder: cần đồng bộ cùng mục tiêu cảm xúc qua cả lập kế hoạch ngữ điệu lẫn điều kiện âm học gốc (nhất là nơi speaker embedding đi vào Flow/LM). Việc tận dụng không gian điều kiện sẵn có (như CAM++) kết hợp thích nghi nhẹ readout và counterfactual ranking là hướng khả thi, chi phí thấp (~16.35M tham số, ~20 GPU-hours) để nâng cao độ tuân thủ cảm xúc, nhưng cần giám sát chặt chỉ số giữ danh tính người nói.",
+  "strengths": [
+   "Chẩn đoán đúng hai điểm gãy nhân quả trong token-TTS",
+   "Can thiệp trực tiếp trên giao diện gốc, không thêm nhánh phụ",
+   "Kiểm chứng đa backbone và thước đo độc lập (SDHR, Qwen3-Omni, MOS)"
+  ],
+  "weaknesses": [
+   "Giảm WavLM speaker similarity trên CosyVoice3",
+   "Chỉ đánh giá 4 cảm xúc ESD, mẫu human eval nhỏ",
+   "Chưa xác nhận phát hành công khai code và weights"
+  ],
+  "context": "Zixun Sun, Ruisi Ye, Zikai Huang, Mingye Xu (Tencent) và Zhou Zhao (Zhejiang University); arXiv preprint (20/12/2026, bản quyền định dạng AAAI 2027), nêu liên kết GitHub cho tài liệu liên quan."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

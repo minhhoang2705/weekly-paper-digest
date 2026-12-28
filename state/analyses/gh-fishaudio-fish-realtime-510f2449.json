@@ -1,0 +1,51 @@
+{
+ "id": "gh:fishaudio/fish-realtime",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Kết hợp kiến trúc lai Gated DeltaNet + full-attention cho direct audio reasoning không qua ASR, ATD 320 ms không dùng VAD với 6 trạng thái full-duplex và runtime dual-stream `think_while_speaking` training-free là tổ hợp kỹ thuật mới mẻ và thực dụng.",
+  "credibility": "Phát hành chính thức từ Fish Audio với trọng số mở trên Hugging Face, demo trực tiếp tại `fish.ai`, hai technical report đính kèm và kết quả trên Artificial Analysis S2S v2.1, dù chưa qua peer-review và còn chi tiết ngày leaderboard `Dec 11, 2026` cần kiểm chứng.",
+  "technical": "Thiết kế hệ thống và serving có chiều sâu rõ rệt (3-token MTP speculative decoding, dynamic FP8 KV cache + CUDA graphs, Day-0 `vLLM-Omni`/`SGLang-Omni`, `continue_final_message` dual-stream), dù README chưa nêu chi tiết huấn luyện.",
+  "impact": "Cung cấp bộ trọng số mở hoàn chỉnh, hỗ trợ Day-0 các serving framework phổ biến, tương thích OpenAI Realtime, có live demo và đạt 247 GitHub stars / 21 forks, mang lại giá trị ứng dụng cao cho cộng đồng voice agent tự triển khai.",
+  "evidence": "Có nhiều số liệu định lượng mạnh trên 3.306 mẫu benchmark công khai và đo đạc serving trên B200/H200, nhưng điểm S2S v2.1 thuộc endpoint hosted dùng Live 3 đóng, điểm standalone là tự đánh giá bằng GPT-5 Mini judge và nhiều phần của `think_while_speaking` chưa được xác minh."
+ },
+ "summary": {
+  "tldr": "**Fish Realtime** (`fishaudio/fish-realtime`) là kho mã nguồn và trọng số mở của Fish Audio cho voice agent full-duplex thời gian thực, gồm mô hình suy luận âm thanh trực tiếp **Realtime1-Mini** (35B-A3B) và bộ phát hiện lượt nói **Realtime1-Mini-ATD** (4B). Dự án hỗ trợ Day-0 trên `vLLM-Omni`/`SGLang-Omni`, kèm runtime thử nghiệm `think_while_speaking` không cần huấn luyện lại giúp giảm tới 9,8× độ trễ p90.",
+  "problem": "Các hệ thống voice agent truyền thống phụ thuộc vào pipeline ASR trung gian và bộ phát hiện giọng nói VAD đơn giản, gây mất thông tin âm học, khó xử lý hội thoại full-duplex (ngắt lời, backchannel, tiếng nền bên thứ ba) và chịu độ trễ cao khi mô hình phải suy luận trong khối `<think>` trước khi bắt đầu nói. Fish Realtime giải quyết đồng thời bài toán suy luận trực tiếp trên âm thanh thô, kiểm soát lượt nói đa ngôn ngữ độ trễ thấp và giảm thời gian chờ phản hồi giọng nói trong triển khai thực tế.",
+  "method": "Hệ thống gồm hai mô hình cốt lõi xây dựng quanh causal streaming audio encoder và kiến trúc backbone lai **Gated DeltaNet + full-attention**. Thứ nhất, **Realtime1-Mini-Thinker** (35B-A3B với 3B tham số hoạt động + causal encoder) đọc trực tiếp âm thanh thô theo chiều nhân quả mà không qua ASR trung gian, thực hiện suy luận tường minh trong khối `<think>`, rồi sinh văn bản dễ đọc hoặc tool call. Thứ hai, **Realtime1-Mini-ATD** (4B backbone + 0.6B causal encoder) thực hiện phát hiện lượt nói đa ngôn ngữ mỗi 320 ms mà không dùng VAD, phân loại 6 trạng thái: `eager end of turn`, `resumed`, `end of turn`, `backchannel`, `turn taken` và `third party`. Để phục vụ độ trễ thấp, hệ thống duy trì persistent GPU session caching cho cả hai mô hình: Thinker chạy trên SGLang với 3-token MTP speculative decoding, còn ATD dùng dynamic FP8 KV caching kết hợp CUDA graphs. Ở tầng ứng dụng, thư mục `realtime/` ghép ATD, Thinker và TTS `S2-Pro` sau giao thức OpenAI Realtime (`/v1/realtime`). Điểm mới đáng chú ý là runtime **training-free dual-stream** `think_while_speaking/` cho phép Thinker nguyên bản phát đoạn nói trong khi `<think>` vẫn đang chạy thông qua cơ chế `continue_final_message` tại chỗ (giữ nguyên `chat_template.jinja`) trên `/v1/chat/completions`, hỗ trợ chuyển nóng giữa chế độ **Think-First** và **Speak-First** (dùng MPS v2+A2 dynamic opener, không dùng câu đệm cứng). Chi tiết hàm mất mát, công thức và dữ liệu huấn luyện không được nêu trong tài liệu (chỉ dẫn liên kết tới hai file PDF technical report).",
+  "setup": "Hệ thống hỗ trợ Day-0 trên `vLLM-Omni` và `SGLang-Omni`, đi kèm OpenAI Realtime WebSocket server, giao diện trình duyệt AudioWorklet, CLI phát lại WAV offline và các bộ đánh giá `evals/tau_voice/` (τ-Voice 1.0/2.0 với người gọi mô phỏng dùng trọng số mở), `evals/audio_understanding/`, `evals/duplex_interaction/` và `bench/`. Khi tự triển khai mã nguồn mở, mô hình ghép với Fish Speech / `S2-Pro` để phát TTS streaming; trong khi API thương mại (`fish.ai`) chạy lớp tương tác speech-to-speech full-duplex **Fish Audio Live 3** trên stack khác. Tập dữ liệu đánh giá gồm Artificial Analysis Speech-to-Speech v2.1, MMAU test-mini, MMSU, MMAR, Audio MultiChallenge (GPT-5 Mini judge), Big-Bench Audio và VoiceBench (3.306 mẫu cho `think_while_speaking`). Phần cứng benchmark serving là 1× B200 (Thinker) và 1× H200 (ATD). Danh sách ngôn ngữ hỗ trợ cụ thể của ATD và yêu cầu VRAM tối thiểu không được nêu trong tài liệu.",
+  "results": [
+   "**Artificial Analysis Speech-to-Speech v2.1** (production endpoint chính thức, leaderboard ghi nhận ngày Dec 11, 2026): đạt **84.9 S2S Index** (#5/23 hệ thống), **99.7 Big Bench Audio** (#1 trong nhóm flagship các lab lớn), **80.7 τ-Voice 2.0** (#1 nhóm flagship; **95.3** telecom), **76.8 Arena** (Elo 1008) và **82.6 Task Success**.",
+   "**Standalone Thinker (offline text-output, tự đánh giá, GPT-5 Mini judge)**: đạt **MMAU test-mini 76.9**, **MMSU 84.3**, **MMAR 72.0** và **Audio MultiChallenge 63.6% APR**.",
+   "**Runtime `think_while_speaking` chế độ Think-First** (3.306 mẫu public benchmark trên `vLLM-Omni`): độ trễ p90 speech-interactive **1.92s** so với Native **4.91s** (giảm **2.6×**), trên AudioMC đạt **2.17s** so với **9.75s** (giảm **4.5×**), giữ chất lượng **63.94% AudioMC APR**, **97.7% Big-Bench Audio**, **73.0% isolated MMAR**, và **0.00%** empty replies so với Native **1.65%**.",
+   "**Runtime `think_while_speaking` chế độ Speak-First** (MPS v2+A2 dynamic opener): đạt độ trễ **0.36s p50** / **0.50s p90** (giảm **9.8×** p90 so với Native **4.91s**) mà không dùng filler phrase cứng.",
+   "**Hiệu năng serving**: Realtime1-Mini đạt **77–85 ms TTFT** và **367 tok/s** trên 1× B200 (checkpoint trước đó); ATD đạt **7.5 ms** median cho 1 phiên và chịu tải **640 concurrent sessions** tại **53.3 ms p99** trên 1× H200."
+  ],
+  "limitations": "Điểm Artificial Analysis S2S v2.1 được đo trên production endpoint chạy Fish Audio Live 3 đóng và stack phục vụ riêng, không phản ánh trực tiếp chất lượng của pipeline tự triển khai ghép `S2-Pro`. Tài liệu README không trình bày kiến trúc chi tiết, dữ liệu huấn luyện hay ablation; điểm standalone Thinker là tự đánh giá bằng GPT-5 Mini judge. Với `think_while_speaking`, các phần `evals/duplex_interaction`, `evals/tau_voice`, TTS `sgl-omni` cục bộ và Thinker trên `SGLang-Omni` chưa được xác minh. Giấy phép là Fish Audio Community License v1.1 thay vì giấy phép mở chuẩn như Apache 2.0/MIT.",
+  "takeaways": "Các kỹ sư speech có thể dùng ngay bộ trọng số mở Realtime1-Mini + ATD kết hợp `S2-Pro` qua `vLLM-Omni`/`SGLang-Omni` và giao thức OpenAI Realtime để dựng voice agent full-duplex tự host với chi phí suy luận tối ưu (3B tham số hoạt động). Cơ chế ATD 320 ms không dùng VAD và kỹ thuật dual-stream `think_while_speaking` tận dụng `continue_final_message` là hai mẫu thiết kế thực tiễn giá trị cao giúp cắt giảm độ trễ cảm nhận mà không cần huấn luyện lại mô hình.",
+  "strengths": [
+   "Mở trọng số Thinker 35B-A3B và ATD 4B",
+   "Hỗ trợ Day-0 trên vLLM-Omni và SGLang-Omni",
+   "Dual-stream think-while-speaking giảm tới 9,8× p90",
+   "ATD không VAD phân loại 6 trạng thái full-duplex",
+   "Hiệu năng serving cao trên B200 và H200"
+  ],
+  "weaknesses": [
+   "Điểm S2S v2.1 thuộc bản hosted dùng Live 3 đóng",
+   "Nhiều kiểm thử của think_while_speaking chưa xác minh",
+   "README thiếu chi tiết huấn luyện và dữ liệu",
+   "Dùng Community License v1.1 thay vì Apache/MIT"
+  ],
+  "context": "Fish Audio Team (`fishaudio`) phát hành kho mã nguồn mở trên GitHub (247 stars, 21 forks) kèm trọng số Hugging Face, demo `fish.ai` và hai technical report năm 2026."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

@@ -1,0 +1,50 @@
+{
+ "id": "gh:yang-yizhe/opendive",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Tích hợp sáng tạo giữa pipeline giọng nói full-duplex 4 lớp thuần Swift 6/ANE, reversible ducking barge-in phân biệt backchannel và speculative commit gate cho desktop CUA dù các mô hình thành phần đều là mã nguồn mở có sẵn.",
+  "credibility": "Dự án cá nhân minh bạch trên GitHub với mã nguồn MIT, tài liệu bảo mật/kiến trúc rõ ràng, bản phát hành thực tế và 4 video demo, nhưng không thuộc tổ chức nghiên cứu lớn hay hội nghị peer-reviewed và app chưa notarized.",
+  "technical": "Thiết kế hệ thống sâu và chỉn chu: không phụ thuộc Python/Electron, xử lý tọa độ đa màn hình `captureFrame`, hardware AEC + CoreML INT8 ANE, NDJSON streaming CUA, guardrails chống double-click và log observability JSONL.",
+  "impact": "Có mã nguồn mở, bộ cài sẵn và demo giải quyết bài toán thực tế cho macOS voice agent, nhưng mức độ phổ biến còn sớm (97 stars, 8 forks, v0.2.0) và bị giới hạn ở Apple Silicon cùng UI ưu tiên tiếng Trung.",
+  "evidence": "Tài liệu không có đánh giá định lượng (WER, độ trễ end-to-end, tỷ lệ thành công tác vụ trên benchmark chuẩn hay so sánh baseline), chỉ dựa vào 4 video demo và bộ tự kiểm thử 90 checks không kèm báo cáo kết quả."
+ },
+ "summary": {
+  "tldr": "OpenDive (v0.2.0) là một desktop operator thuần Swift 6 cho macOS (Apple Silicon), kết hợp pipeline giọng nói full-duplex 4 lớp chạy hoàn toàn on-device với cloud Computer-Use Agent (CUA). Dự án nổi bật nhờ cơ chế semantic end-of-turn (Smart Turn v3.2), speculative commit gate giúp thực thi gần như không trễ, và local fast path cho thao tác tức thì mà không cần Python hay Electron.",
+  "problem": "Các trợ lý giọng nói và desktop agent hiện nay thường phụ thuộc vào push-to-talk, dễ ngắt lời sai khi người dùng ngập ngừng, chịu độ trễ mạng cao cho các tác vụ đơn giản, hoặc cồng kềnh do yêu cầu Python, Node.js, Electron hay WebSocket cục bộ. Ngoài ra, các agent điều khiển giao diện (CUA) hay gặp lỗi double-click, lệch tọa độ trên đa màn hình và rủi ro quyền riêng tư khi gửi luồng âm thanh thô lên cloud.",
+  "method": "OpenDive xây dựng kiến trúc lai thuần Swift 6 gồm 6 lớp chính: (1) **Hearing (4-layer full-duplex on-device)**: kết nối hardware `VoiceProcessingIO` AEC của macOS $\\rightarrow$ FluidAudio `LocalVQE` v1.3 $\\rightarrow$ `Silero VAD` $\\rightarrow$ `Paraformer-large-zh` (CoreML INT8 ANE) phát streaming partial transcripts và bản ghi cuối cục bộ, loại bỏ hoàn toàn `SFSpeechRecognizer` để tránh popup quyền TCC. Khi TTS phát, **Reversible Ducking Barge-in** giảm âm lượng lúc người dùng nói, tự khôi phục nếu chỉ là backchannel (\"嗯/好/ok\"), và hủy ngay với stop words hoặc lệnh thật. (2) **Semantic endpointing**: sau ~150 ms im lặng từ VAD, `Smart Turn v3.2 CoreML` (16.8 MB, 8M tham số, chạy CPU) đánh giá kết thúc lượt nói ($p \\ge 0.5$ sẽ chốt; xác suất thấp giữ mở lượt với bounded hold, có fallback timeout cố định nếu lỗi tải model). (3) **Voice-Light private speculative commit gate**: partial transcript kích hoạt trước tiền nhận thức (pre-perception) và suy luận ngầm nhưng khóa mọi tác động desktop/giọng nói sau cổng commit; nếu final transcript khớp, lệnh thực thi với độ trễ 0 ms, còn nếu có chỉnh sửa, hệ thống tái sử dụng nhận thức đã chụp mới $< 1.2\\text{ s}$. (4) **Local fast path**: xử lý không qua mạng cho mở/chuyển app, URL, cuộn trang, chuyển trang, âm lượng và stop words. (5) **Cloud CUA & Perception**: gửi tóm tắt AX tree và ảnh Set-of-Mark dùng hệ tọa độ `captureFrame` thống nhất (hỗ trợ đa màn hình có offset âm, Vision OCR, click chuẩn hóa `0...1`) tới `DeepSeek-V4.1-Flash` (hoặc DeepSeek Official, OpenRouter, endpoint OpenAI-compatible; Gemini Live tùy chọn). Hành động stream về dạng NDJSON, mặc định tắt thinking và chỉ bật tạm thời khi bước phức tạp hoặc lỗi lặp. (6) **Guardrails & UI**: khóa idempotency, cửa sổ ổn định 200 ms, hủy hành động cũ khi cửa sổ đổi, giới hạn bước/no-progress, cùng giao diện notch/island không chiếm focus và chú thích màn hình `⌥D`.",
+  "setup": "**Yêu cầu hệ thống**: macOS 14 Sonoma trở lên, Apple Silicon (arm64), micro, API key tương thích DeepSeek (hoặc endpoint cục bộ tương thích OpenAI); build từ mã nguồn cần Swift 6.2+ (v0.1.0 dùng Xcode 27 / Swift 6.4). **Cài đặt & mô hình**: bộ cài `.pkg`/`.zip` khoảng 9 MB (ad-hoc signed, chưa notarized), tải mô hình lúc chạy qua Hugging Face / HF-Mirror gồm `Silero VAD`, `LocalVQE v1.3`, `Paraformer-large-zh INT8 ANE`, `Smart Turn v3.2 CoreML` (~17 MB) và `Kokoro ANE` TTS tùy chọn (`voiceReplyEnabled = false` mặc định). **Quyền & bảo mật**: cần Microphone, Accessibility, Screen Recording; API key lưu trong macOS Keychain (`service = com.opendive.app`), log vận hành ghi tại `~/Library/Logs/OpenDive/runtime-YYYY-MM-DD.jsonl`. **Ngôn ngữ & kiểm thử**: tài liệu song ngữ Anh-Trung, UI v0.1.0 ưu tiên tiếng Trung; có runner `OpenDiveSelfTest` 90 checks. Dataset và baseline đánh giá: Không được nêu trong tài liệu.",
+  "results": [
+   "Số liệu benchmark định lượng (WER, MOS, độ trễ end-to-end thực tế, tỷ lệ thành công tác vụ và so sánh với baseline): Không được nêu trong tài liệu.",
+   "Cơ chế Voice-Light speculative commit gate đạt độ trễ commit 0 ms khi final transcript khớp với partial transcript, và tái sử dụng nhận thức đã chụp trong cửa sổ $< 1.2\\text{ s}$ khi final transcript thay đổi.",
+   "Pipeline endpointing cục bộ chạy `Smart Turn v3.2 CoreML` dung lượng 16.8 MB (8M tham số, CPU) sau ~150 ms im lặng từ VAD với ngưỡng $p \\ge 0.5$, trong khi bộ cài ứng dụng chỉ khoảng 9 MB.",
+   "Hệ thống kiểm soát an toàn dùng cửa sổ ổn định 200 ms sau thao tác, tự nhả quyền điều khiển ở chế độ Drive khi chuột vật lý dịch chuyển $> 30\\text{ px}$, và tự ngủ sau 5 phút không có hoạt động giọng nói (giữ mô hình ấm).",
+   "Cung cấp 4 video demo màn hình thật trên website (chơi 2048 end-to-end, thao tác hộp thư bằng giọng nói, xóa file có xác nhận an toàn, tra thời tiết đa thành phố) và bộ tự kiểm thử `OpenDiveSelfTest` 90 checks (không nêu kết quả chi tiết)."
+  ],
+  "limitations": "Tài liệu không công bố bất kỳ benchmark thực nghiệm nào về WER, độ trễ toàn trình hay tỷ lệ hoàn thành tác vụ so với các CUA/voice agent khác. Về mặt sản phẩm ở bản v0.2.0: chỉ hỗ trợ Apple Silicon (không có bản Intel), ký ad-hoc chưa notarized nên cần vượt Gatekeeper thủ công, UI ưu tiên tiếng Trung, phím tắt đánh thức mặc định (`option+cmd+space`) dễ trùng Finder, quyền Screen Recording dễ vướng TCC cũ cần khởi động lại/reset, và ASR kết hợp fuzzy matching có thể mở nhầm ứng dụng gần tên.",
+  "takeaways": "OpenDive là một kiến trúc tham khảo thực dụng cho kỹ sư speech và AI agent muốn xây dựng voice desktop operator độ trễ thấp, riêng tư cao trên macOS. Các mẫu thiết kế đáng chú ý gồm: kết hợp hardware `VoiceProcessingIO` AEC với CoreML INT8 ANE streaming ASR, reversible ducking barge-in phân biệt backchannel, speculative execution sau private commit gate để ẩn độ trễ CUA, và bộ guardrail chống double-click khi thao tác giao diện.",
+  "strengths": [
+   "Kiến trúc thuần Swift 6, không cần Python/Electron",
+   "Voice pipeline 4 lớp full-duplex chạy on-device ANE",
+   "Speculative commit gate giảm trễ thực thi xuống 0 ms",
+   "Hệ thống guardrails và bảo mật Keychain chặt chẽ",
+   "Mã nguồn mở MIT kèm bộ cài và 4 demo"
+  ],
+  "weaknesses": [
+   "Thiếu hoàn toàn số liệu benchmark và so sánh baseline",
+   "Chỉ hỗ trợ Apple Silicon, bản cài chưa notarized",
+   "UI ưu tiên tiếng Trung, còn lỗi TCC và phím tắt"
+  ],
+  "context": "Dự án mã nguồn mở độc lập của `yang-yizhe` trên GitHub (v0.2.0, giấy phép MIT, 97 stars, 8 forks)."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

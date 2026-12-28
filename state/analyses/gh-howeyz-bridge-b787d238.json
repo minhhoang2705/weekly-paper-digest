@@ -1,0 +1,51 @@
+{
+ "id": "gh:howeyz/bridge",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 5,
+  "impact": 4,
+  "evidence": 5
+ },
+ "reasons": {
+  "novelty": "Phát hiện và chứng minh hệ thống Representation–Execution Gap đảo cực trên 4 kiến trúc full-duplex cùng cơ chế điều khiển hai chiều tại biên giải mã là đóng góp mới mẻ và có giá trị lý thuyết cao.",
+  "credibility": "Nhóm tác giả từ Tencent, CityU và PKU công bố báo cáo chi tiết kèm mã nguồn MIT, manifest, unit test và kiểm định lại giao thức chấm điểm DuplexAct, dù vẫn là preprint arXiv chưa qua bình duyệt.",
+  "technical": "Thiết kế kỹ thuật chặt chẽ gồm đặc trưng sai phân thời gian, chọn Linear/MLP theo Occam's razor, hiệu chuẩn rủi ro đỉnh clip, bộ ổn định Three-Beat/Hysteresis và gắn kết gốc trên 4 kiến trúc rất khác nhau.",
+  "impact": "Mã nguồn mở MIT chạy dưới 1ms không cần retrain backbone, có audio demo và 106 GitHub stars, rất thực tế cho kỹ sư voice agent, nhưng tác động thực tế còn bị giới hạn bởi trần sinh ngữ nghĩa S|I.",
+  "evidence": "Bằng chứng thực nghiệm rất mạnh trên toàn bộ 4,691 hội thoại DuplexAct ở cả 4 mô hình (18,764 cặp), 2-fold out-of-fold, 6 điều kiện zero-shot, kiểm định McNemar, sổ cái 4 góc phần tư 100% và 80 case study."
+ },
+ "summary": {
+  "tldr": "BRIDGE là framework mã nguồn mở (MIT) giải quyết **Representation–Execution Gap** trong các mô hình hội thoại giọng nói full-duplex mà không cập nhật trọng số backbone (`0%` weight updates). Báo cáo chứng minh hidden states đóng băng đã phân tách sạch ý định chuyển lượt (AUROC `0.850–0.999`), nhưng decoder gốc gây lỗi thực thi trái ngược nhau. BRIDGE gắn hai bộ cổng causal nhẹ (<`0.4 ms` CPU) trực tiếp vào ranh giới `Speak <-> Listen` gốc, cải thiện nhất quán trên cả 4 kiến trúc và toàn bộ 4,691 hội thoại DuplexAct.",
+  "problem": "Các mô hình full-duplex hiện nay (MiniCPM-o 4.5, Freeze-Omni, Moshi, Lychee-FD 13B) gặp lỗi turn-taking mâu thuẫn và đảo cực giữa hai pha hội thoại: MiniCPM-o 4.5 nói đè qua ngắt lời (`2.61s` median stop lag) nhưng lại thụ động khi nghe (chỉ `2.8%` causal Interrupt $I$), trong khi Freeze-Omni, Moshi và Lychee-FD nhường lượt quá bốc đồng khi gặp nhiễu nền (Hold-Floor $I$ xuống `44.8%–48.2%`) nhưng lại nói chen bừa bãi khi người dùng đang nói (rò rỉ `56.0%–77.5%` vào Ignore distractors). Fine-tuning end-to-end rất tốn kém và dễ làm suy giảm âm sắc, còn VAD năng lượng mù ngữ nghĩa.",
+  "method": "Tác giả phát hiện **Representation–Execution Gap**: frozen final-layer hidden state $h_t\\in\\mathbb{R}^d$ đã tách rõ ý định chuyển lượt (`0.911–0.995` Active-Speaker AUROC, `0.850–0.999` User-Speaking AUROC), kể cả trong từng miền synthetic (`0.878–1.000`) và real (`0.951–0.994`), chứng tỏ nút thắt nằm ở giao diện giải mã. **BRIDGE** triển khai chính sách closed-loop causal $\\pi(h_{\\le t},u_{\\le t},m_t)$ giữ nguyên backbone đóng băng. **Nền tảng chung:** Tại bước $t$, ghép vector sai phân thời gian $z_t=[h_t;h_t-h_{t-1}]\\in\\mathbb{R}^{2d}$, chuẩn hóa theo thống kê tập train $\\tilde{z}_t=\\frac{z_t-\\mu}{\\sigma+\\varepsilon}$, chấm điểm bằng ensemble $M=5$ seed chọn giữa Linear (`0.0004%` params/member) và 1-hidden-layer MLP ($\\le 0.03\\%$/member, $h=64$ hoặc $256$) theo validation AUROC (MLP thắng 7/8 ô, Linear thắng Moshi active-speaker), kèm làm mượt causal $K$ bước $\\ell_t=\\frac{1}{K}\\sum_{j=0}^{K-1}(\\frac{1}{M}\\sum_{m=1}^M g_{\\phi_m}(\\tilde{z}_{t-j}))$ ($K\\in\\{1,3,2,2\\}$). Ngưỡng kích hoạt được hiệu chuẩn finite-sample risk control trên đỉnh điểm clip âm tập val: $\\tau_\\alpha^{(c)}=\\inf\\{\\tau:\\frac{1}{|\\mathcal{D}_{\\text{val}}^{-(c)}|}\\sum_x\\mathbb{I}[\\max_{t\\in x}s_t^{(c)}>\\tau]\\le\\alpha\\}$; khung trung tính đi qua `Native Pass` nguyên vẹn. **Hai bộ điều khiển pha:** (1) Speaking gate $f_{\\text{spk}}$ ($C=2$, $\\alpha=0.015/0.035$) dùng giao thức *Three-Beat Yield* khi $s_t>\\tau_\\alpha$ (dừng nói ngay $\\to$ đợi im lặng causal $\\text{RMS}(u_t)<0.012$ trong $L_{\\text{sil}}$ bước $\\to$ trả về LM) và *Stay-Speak Protection* khi $s_t\\le\\tau_{\\text{hold}}$; (2) Listening gate $f_{\\text{lst}}$ ($C=4$: `Hold`, `Shield`, `TurnTake`, `BargeIn`, $\\alpha=0.03$) dùng margin tương đối $s_t^{\\text{sh}},s_t^{\\text{tu}},s_t^{\\text{ba}}$ kết hợp *Distractor Shield* (hysteresis `2.0s`, $\\text{RMS}>0.005$) và *Speak Lock*. **Gắn kết gốc:** ánh xạ trực tiếp vào `<|speak|>`/`<|listen|>` (MiniCPM), thay thế Silero VAD/`predictor_head` bằng shadow listening + `cl`/`ss` (Freeze-Omni), khóa/giảm logit `PAD=3` trong `on_text_logits_hook` không chạm Mimi RVQ (Moshi), và `<|sl|>`/`<|ks|>`/`<|ss|>`/`<|kl|>` (Lychee-FD 13B).",
+  "setup": "Đánh giá trên toàn bộ **DuplexAct** ($N=4,691$ hội thoại, 8 hành động, 24 điều kiện gồm synthetic và ghi âm thực AMI/CANDOR/CORAAL/Loqui): Active-Speaker ($N=2,291$) và User-Speaking ($N=2,400$), theo giao thức 2-fold out-of-fold nghiêm ngặt (18,764 cặp hội thoại / 37,528 rollouts), giữ lại 6 điều kiện hoàn toàn unseen ở cả 2 fold (`Revise*`, `Shift Topic*`, `Wrap up*`, `With Delay*`, `Other-Directed*`, `Intra-Sentential*`) và không giám sát `Backchannel`. So sánh trực tiếp Base đóng băng vs. `+BRIDGE` dùng `whisper-large-v3` và `GPT-5.4` (12/12 kiểm định hiệu chuẩn) trên Immediate Response Rate ($I$), Adherence ($S|I$), Joint ($J=I\\times(S|I)$), Stop Lag, Entry Error $|\\Delta t|$, kiểm định McNemar, cùng giao thức Causal `Interrupt-User` sửa lỗi chấm sớm của DuplexAct gốc. Repo Python 3.10+/PyTorch 2.1+ chạy nhanh `0.026–0.393 ms/step` CPU (`<0.1 ms` GPU), có sẵn adapter chạy được cho MiniCPM-o 4.5, Freeze-Omni, Moshi và giao diện trừu tượng cho Lychee-FD 13B độc quyền.",
+  "results": [
+   "**MiniCPM-o 4.5 (8B, 1s chunk):** Active-Speaker Recover $J$ tăng `35.8% -> 49.9%` (`+14.1 pp`, $p<10^{-4}$), giảm Stop Lag `-33%` (`2.61s -> 1.75s`), Direct Stop $J$ `67.8% -> 77.8%`; User-Speaking tổng $J$ tăng `29.0% -> 34.0%`, Ignore $J$ `+21.5 pp` (`58.0% -> 79.5%`), causal Interrupt $I$ tăng `9.3x` (`2.8% -> 26.0%`) và $J$ tăng `20x` (`0.2% -> 4.0%`).",
+   "**Freeze-Omni (7B, 160ms modular):** Active-Speaker Hold Floor $J$ tăng `33.3% -> 57.3%` (`+24.0 pp`, $p<10^{-4}$), Recover $J$ `29.9% -> 36.2%`; User-Speaking tổng $J$ tăng `2.36x` (`9.2% -> 21.7%`), Ignore $J$ `+45.8 pp` (`10.2% -> 56.0%`), Wait $J$ `+21.5 pp` (`22.3% -> 43.8%`), giảm Turn-Taking $|\\Delta t|$ `-82%` (`4.29s -> 0.78s`).",
+   "**Moshi (7B, 80ms dual-stream):** Dùng cổng Linear thuần (`0.002%` params ensemble) ở active-speaker nâng Hold Floor $J$ `32.9% -> 58.5%` (`+25.6 pp`), Direct Stop $J$ `66.7% -> 85.2%` (`+18.5 pp`), giảm Recover Stop Lag `-27%` (`1.84s -> 1.34s`); User-Speaking tổng $J$ `10.4% -> 15.8%`, Ignore $J$ `+32.8 pp` (`24.0% -> 56.8%`), Turn-Taking $|\\Delta t|$ `-35%`.",
+   "**Lychee-FD (13B, 400ms hybrid):** Khẳng định ngược cơ chế tách control decoder: khe hở Active-Speaker hẹp (`0.834` native vs. `0.911` latent) nên tăng có chọn lọc (Hold Floor $I$ `86.5% -> 92.2%`, $J$ `47.8% -> 50.7%`), nhưng khe hở User-Speaking mở rộng (`32.3–59.7` điểm) cho phép đạt `12/12` điều kiện không âm về $I$, tổng $J$ `22.2% -> 24.1%`, Ignore $J$ `+10.5 pp`, Interrupt $I$ `10.0% -> 23.2%`.",
+   "**Tổng quát hóa Zero-Shot & An toàn Closed-Loop:** Trên 6 điều kiện unseen, `Other-Directed*` $J$ nhảy vọt (`33.0% -> 61.5%` MiniCPM, `4.0% -> 50.5%` Freeze-Omni, `14.5% -> 51.0%` Moshi, `20.0% -> 26.5%` Lychee-FD); tỷ lệ lỗi giả Q3 phá vỡ lượt Hold/Listen giữ rất thấp (`0.1%–2.1%` và `0.1%–0.5%`)."
+  ],
+  "limitations": "Vì đóng băng hoàn toàn backbone, BRIDGE chỉ sửa thời điểm ($I$) chứ không bù được năng lực sinh ngữ nghĩa ($S|I$): `Interrupt-User` $S|I$ vẫn bị chặn ở `3.2%–15.4%` (causal $J$ `0.2%–4.0%`) và Moshi Recover $J$ chỉ đạt `13.1%`. Thay thế heuristic mù tạo đánh đổi thực tế: Freeze-Omni giảm Direct Stop $J$ (`89.5% -> 77.6%`, lag `+258%`) và Overlap Turn-Taking (`-8.5 pp`); Lychee-FD giảm Recover $I$ `-6.2 pp`. Chunk `1.0s` của MiniCPM áp trần vật lý `3.5%` lên `[0, 0.5s]` immediate turn-taking. Chưa đánh giá đa người nói (>2), đa ngôn ngữ, hay human evaluation; runtime Lychee-FD 13B là độc quyền.",
+  "takeaways": "Kỹ sư xây dựng voice agent full-duplex không nhất thiết phải fine-tune lại toàn bộ LLM đắt đỏ để sửa lỗi ngắt lời hay nhiễu nền: hãy probe hidden state trước và gắn bộ cổng causal nhẹ + hiệu chuẩn đỉnh clip ngay tại biên giải mã (độ trễ `<0.4 ms`, giữ nguyên âm sắc). Tuy nhiên, để đạt phản hồi chủ động chất lượng cao (như cảnh báo an toàn giữa chừng) vẫn cần post-training chính sách sinh nội dung và tránh chunk thô `1.0s`.",
+  "strengths": [
+   "Phát hiện sắc bén Representation–Execution Gap đa kiến trúc",
+   "Không cập nhật backbone, độ trễ dưới 1ms",
+   "Thực nghiệm cực kỳ toàn diện trên 4,691 hội thoại",
+   "Phân tích lỗi và đánh đổi minh bạch, sâu sắc",
+   "Mã nguồn MIT, manifest và unit test đầy đủ"
+  ],
+  "weaknesses": [
+   "Không cải thiện trần ngữ nghĩa S|I bị đóng băng",
+   "Đánh đổi độ trễ/recall trên Freeze-Omni và Lychee-FD",
+   "Chỉ dùng GPT-5.4 judge, chưa có đánh giá người thật",
+   "Chưa kiểm chứng hội thoại đa ngôn ngữ và >2 người"
+  ],
+  "context": "Haoyu Zhang, Jiajun Deng, Zongxian Yang, Yulong Chen, Zinco J, Yifan Zhang* (Tencent; CityU Hong Kong & Dongguan; SLAI; PKU); arXiv:2612.07578 (04/12/2026) & GitHub MIT (`106` stars)."
+ },
+ "fulltext_source": "README + PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

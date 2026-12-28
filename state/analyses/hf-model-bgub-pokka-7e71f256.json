@@ -1,0 +1,51 @@
+{
+ "id": "hf-model:bgub/pokka",
+ "topic": "TTS",
+ "promise": 5,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Kết hợp hiệu quả các kỹ thuật hiện đại (RoPE Prefix-LM, LSD flow head, Kyutai Mimi, Vocos, lượng tử hóa Q8, Rust runtime) thành gói TTS đa ngôn ngữ streaming rất gọn nhẹ, dù không đề xuất mô thức sinh âm thanh mới về mặt lý thuyết.",
+  "credibility": "Dự án độc lập có mã nguồn mở Apache-2.0, trọng số công khai, demo trực tiếp tại pokka.bgub.dev và phản hồi cộng đồng tốt (161 HF likes), nhưng chưa qua bình duyệt khoa học và tài liệu chi tiết nằm ngoài model card.",
+  "technical": "Chất lượng kỹ thuật hệ thống cao với Rust runtime 7.8 MB chạy Metal/WebGPU/CPU/WASM, flow head Q8_64 pre-fused, Vocos streaming cho Mimi latents, POS tagger 1.29 MB đạt 98.9% trong 0.005 ms và TTFA dưới 10–37 ms.",
+  "impact": "Giá trị ứng dụng cao nhờ mở trọng số Apache-2.0, có gói PyPI, chạy trực tiếp trên thiết bị/trình duyệt cho 25 ngôn ngữ kèm voice cloning, và đã có tín hiệu quan tâm mạnh (161 HF likes, trending #84).",
+  "evidence": "Cung cấp số liệu định lượng rõ ràng về tốc độ M4 Pro, EN Studio, Seed-TTS-Eval và MiniMax 21 ngôn ngữ, nhưng trong tài liệu chỉ so trực tiếp với Kokoro-82M (8 ngôn ngữ, không voice cloning) và thiếu đánh giá người thật cũng như ablation."
+ },
+ "summary": {
+  "tldr": "**Pokka 1.0** là họ mô hình TTS streaming đa ngôn ngữ gọn nhẹ (25 ngôn ngữ, gồm tiếng Việt), hỗ trợ zero-shot voice cloning và 40 giọng studio tích hợp, chạy trên một **Rust runtime** thống nhất (Metal, WebGPU, CPU SIMD, WASM) không cần PyTorch/MLX. Bản **Pokka Mini** (`162 MB` Q8) đạt `75.4×` real-time (`8.7 ms` TTFA) trên Apple M4 Pro, mở ra lựa chọn TTS cục bộ tốc độ cực cao dưới giấy phép Apache-2.0.",
+  "problem": "Các mô hình TTS đa ngôn ngữ hỗ trợ voice cloning thường nặng, phụ thuộc vào PyTorch/MLX hoặc cloud, kèm frontend xử lý văn bản rườm rà (dính giấy phép GPL hoặc gói phụ thuộc hàng trăm MB) và độ trễ khởi phát (TTFA) cao. Pokka 1.0 hướng tới bài toán tổng hợp giọng nói cục bộ, sạch, tốc độ cực nhanh cho đọc bài viết/sách, trợ lý giọng nói, accessibility và ứng dụng on-device/trình duyệt mà không cần gọi cloud.",
+  "method": "**Kiến trúc & Thành phần:** Pokka 1.0 gồm hai phiên bản: **Pokka** (`421M` tham số, 25 ngôn ngữ, `497 MB` Q8 / `1.68 GB` FP32) và **Pokka Mini** (`91M` backbone / `120M` kèm vocoder, 15 ngôn ngữ, `162 MB` Q8 / `440 MB` FP32; bản web slim `143 MB` bỏ encoder). Mô hình sử dụng kiến trúc **Full RoPE Prefix-LM** kết hợp **LSD flow head** (được pre-fuse ở định dạng `Q8_64` trong gói Q8) để dự đoán latent 32 chiều của **Kyutai Mimi**, sau đó giải mã dạng streaming bằng **Pokka Vocos** (vocoder Q8 tích hợp, bản FP32 độc lập `115 MB`). Zero-shot voice cloning (từ clip 5 giây, hỗ trợ cross-lingual) dùng bộ mã hóa **FP16 Mimi** chạy trong `~7.6 ms` trên Metal (CPU encoder trên CPU/WebGPU; bản web nhận preset hoặc latent `[frames, 32]`). **Frontend zero-GPL (`10.3 MB`):** Chuẩn hóa văn bản tất định (số, tiền tệ, ngày tháng, đơn vị, viết tắt), luật ngữ âm/trọng âm cho 25 ngôn ngữ (tiếng Anh dùng phonetic tokens `~5.5` tokens/từ), tích hợp bộ gắn nhãn POS tiếng Anh Averaged Perceptron thuần Rust nặng `1.29 MB` (`98.9%` độ chính xác trên 731 Misaki heteronyms, chi phí `0.005 ms`). **Huấn luyện & Runtime:** Quy trình được liệt kê gồm pretraining (`700k` bước cho Pokka / `400k` cho Pokka Mini), data controls, clean annealing, CFG sweep, `B=1` distillation, huấn luyện Pokka Vocos và xuất Q4/Q8 thuần NumPy (công thức hàm mất mát và dữ liệu huấn luyện chi tiết không được nêu trong tài liệu). Toàn bộ suy luận chạy trên Rust runtime `7.8 MB` (`pokka._native`, CLI `pokka-cli`, WASM SIMD128) với cùng một định dạng gói Q8.",
+  "setup": "**Cài đặt & Sử dụng:** Hỗ trợ Python 3.12+ qua `pip install pokka-tts` (prebuilt wheels cho macOS Apple Silicon, Linux `x86_64`/`aarch64`, Windows `x64`), tự động chọn backend theo thứ tự Metal → WebGPU → CPU; tiếng Nhật cần cài thêm `pokka-tts[cjk]` (`pyopenjtalk-plus`). **Ngôn ngữ:** 15 ngôn ngữ chung (`en` gồm US/GB/AU, `es`, `fr`, `de`, `it`, `pt` BR/PT, `ru`, `ar` 5 biến thể, `zh`, `ja`, `ko`, `hi`, `cs`, `uk`, `fa`) và 10 ngôn ngữ riêng của Pokka (`tr`, `id`, `pl`, `nl`, `vi`, `yue`, `sv`, `ur`, `th`, `bn`). **Đánh giá:** Đo tốc độ/TTFA trên Apple M4 Pro; đánh giá chất lượng trên EN Studio (`N=50`), Seed-TTS-Eval (`200` EN + `200` ZH, 400 người nói chưa gặp, ZH dùng `paraformer-zh`), MiniMax 21 ngôn ngữ (`N=150`/ngôn ngữ, shared-14 `N=2,100`) theo WER/CER, UTMOS22, WavLM SIM, Praat HNR, pitch curvature; đối chiếu trực tiếp với `Kokoro-82M (MLX BF16)` (`355 MB` weights+voices, `~791 MB` gồm frontend, 8 ngôn ngữ). Compute huấn luyện không được nêu trong tài liệu.",
+  "results": [
+   "**Tốc độ & TTFA (Apple M4 Pro):** Pokka đạt `24.6×` RT Metal / `9.7×` RT CPU (`35.5 ms` TTFA; `37.0 ms` trên 3 câu); Pokka Mini đạt `75.4×` RT Metal / `39.7×` RT CPU (`15.1 ms` TTFA; `8.7 ms` trên 3 câu, `78.5×` trên đoạn văn); Pokka Mini Web đạt `72.4×` RT Metal / `40.2×` RT CPU / `17.6×` RT WebGPU (`8.3 ms` TTFA); vượt xa độ trễ của Kokoro-82M (`32.5×` Metal / `13.6×` CPU, `532.8 ms` TTFA).",
+   "**EN Studio (`N=50`):** Pokka đạt `1.32%` WER (`0.81%` prose), `4.325` UTMOS22 (`11.85 dB` Praat HNR, `12.25 ¢` pitch curvature); Pokka Mini đạt `1.20%` WER (`0.54%` prose), `4.061` UTMOS; Pokka Mini Web đạt `1.08%` WER (`0.40%` prose), `4.027` UTMOS — so với Kokoro-82M đạt `0.84%` WER (`0.67%` prose), `4.398` UTMOS.",
+   "**Zero-shot Seed-TTS-Eval (`200+200`):** Pokka đạt `1.40%` EN WER, `0.9338` WavLM SIM và `2.22–2.65%` ZH CER (`paraformer-zh`); Pokka Mini đạt `1.49%` EN WER và `0.9238` WavLM SIM; tốt hơn mức `1.91%` EN WER của Kokoro-82M (không hỗ trợ voice cloning).",
+   "**Đa ngôn ngữ MiniMax:** Pokka đạt `2.88%` macro error trên cả 21 ngôn ngữ (`3.36%` trên shared-14, `2.08%` Cantonese CER); Pokka Mini đạt `2.78%` trên shared-14 với `0` cap-hits trong 2,100 clip (Kokoro-82M chỉ hỗ trợ 8 ngôn ngữ).",
+   "**Frontend tiếng Anh:** Bộ gắn nhãn POS Averaged Perceptron `1.29 MB` thuần Rust đạt `98.9%` độ chính xác heteronym trên 731 Misaki heteronyms với độ trễ chỉ `0.005 ms`."
+  ],
+  "limitations": "Pokka 1.0 không hỗ trợ điều khiển cảm xúc sân khấu (`[whispering]`, `[crying]`, `[shouting]`), hát hay hiệu ứng âm thanh, và không phải mô hình hội thoại full-duplex. Do dùng phonetic tokens cho tiếng Anh (`~5.5` tokens/từ), đầu vào dài phải tách câu qua `generate`/`stream` thay vì gọi một lần 1,000 token. Chất lượng chưa đồng đều giữa các ngôn ngữ (nhóm ít tài nguyên kém tự nhiên hơn tiếng Anh/châu Âu/CJK). Ngoài ra, tài liệu model card chưa công bố chi tiết siêu tham số kiến trúc, dữ liệu huấn luyện, đánh giá MOS từ người thật, hay bảng so sánh số liệu trực tiếp với các baseline voice cloning khác như Qwen3-TTS hay Pocket TTS (chỉ dẫn link ngoài).",
+  "takeaways": "Pokka 1.0 là lựa chọn triển khai thực tế rất mạnh cho kỹ sư speech cần TTS on-device, đa ngôn ngữ (có tiếng Việt), độ trễ cực thấp (`8.7–37 ms` TTFA) và không muốn gánh dependency nặng của PyTorch/MLX hay frontend dính GPL. Gói Vocos streaming độc lập cho latent Mimi 32 chiều và kiến trúc Rust runtime đa nền tảng (Metal/WebGPU/CPU/WASM) cũng là nguồn tham khảo kỹ thuật giá trị cho hệ thống triển khai mô hình âm thanh thế hệ mới.",
+  "strengths": [
+   "Rust runtime gọn nhẹ, không phụ thuộc PyTorch/MLX",
+   "Tốc độ 75.4x RT và TTFA 8.7 ms ấn tượng",
+   "25 ngôn ngữ kèm zero-shot voice cloning 5 giây",
+   "Frontend zero-GPL tích hợp sẵn bộ POS tagger Rust",
+   "Mở toàn bộ mã nguồn, trọng số Apache-2.0"
+  ],
+  "weaknesses": [
+   "Không hỗ trợ cảm xúc sân khấu hoặc hát",
+   "Chất lượng ngôn ngữ ít tài nguyên chưa đồng đều",
+   "Model card thiếu chi tiết kiến trúc và dữ liệu",
+   "Chưa có số liệu so sánh trực tiếp baseline cloning"
+  ],
+  "context": "Dự án nghiên cứu độc lập của tác giả bgub (được General Translation tài trợ), phát hành mã nguồn mở Apache-2.0 trên HuggingFace và GitHub (161 HF likes, trending #84)."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

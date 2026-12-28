@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.38500",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 3,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Chuyển đổi turn-based omni model sang streaming interaction zero-shot chỉ bằng SFT mô tả từng giây và gỡ bỏ hướng dẫn tưởng tượng khi suy luận là hướng tiếp cận mới mẻ, gọn nhẹ dù kế thừa ý tưởng text-centric post-training của MLLM.",
+  "credibility": "Nghiên cứu do nhóm CUHK và Qwen Team (Alibaba Token Hub) — đơn vị phát triển dòng Qwen-Omni uy tín — thực hiện và công khai mã nguồn, nhưng mới ở dạng preprint arXiv chưa qua bình duyệt.",
+  "technical": "Quy trình ChatML 1 giây, 72 task card, kiểm định định dạng và hàm mất mát có trọng số được trình bày mạch lạc, song bỏ sót nhiều chi tiết tái lập quan trọng như giá trị $\\lambda$, tên LLM sinh dữ liệu và chi phí tính toán.",
+  "impact": "Mã nguồn đã được công khai (44 GitHub stars, 19 HF upvotes) và phương pháp giải quyết trực tiếp nút thắt dữ liệu streaming audio-visual cho omni agent, dù mới dừng ở text query/reply và chưa chứng minh trên full-duplex speech thực tế.",
+  "evidence": "Đánh giá đồng bộ trên 23,705 câu hỏi thuộc 6 benchmark vượt 4 SOIM mã nguồn mở ở 5/6 bộ, nhưng thiếu trầm trọng các thí nghiệm ablation, thiếu đối chứng với base model `Qwen3-Omni` và chưa đo độ trễ suy luận."
+ },
+ "summary": {
+  "tldr": "**Imagining** là phương pháp huấn luyện chỉ dùng văn bản (text-only SFT) giúp chuyển đổi mô hình omni theo lượt (turn-based) như `Qwen3-Omni-30B-A3B-Instruct` thành mô hình tương tác luồng đa phương thức (SOIM). Bằng cách hướng dẫn mô hình 'tưởng tượng' luồng video/audio-visual qua mô tả từng giây trên 36,000 hội thoại tổng hợp, mô hình chuyển giao zero-shot sang luồng thực và vượt 4 baseline mã nguồn mở trên 5/6 benchmark.",
+  "problem": "Các mô hình SOIM cần xử lý từng đoạn luồng audio/video và quyết định chủ động khi nào trả lời hoặc giữ im lặng (`[silence]`) qua nhiều tình huống phức tạp (hỏi trước khi có câu trả lời, một câu hỏi kích hoạt nhiều phản hồi). Khác với dữ liệu audio-only dễ tổng hợp bằng TTS/text-to-audio, dữ liệu streaming video và audio-visual rất khó thu thập, tốn công gán mốc thời gian chính xác, còn video tổng hợp dài thường đắt đỏ và nhiều lỗi hình ảnh. Tác giả đặt giả thuyết kỹ năng quyết định thời điểm phản hồi có thể học từ văn bản thuần rồi chuyển giao sang luồng thực.",
+  "method": "**Imagining** chỉ fine-tune thành phần ngôn ngữ (đóng băng vision và audio encoder) của `Qwen3-Omni-30B-A3B-Instruct` theo định dạng hội thoại ChatML với mỗi lượt tương ứng 1 giây. Điểm mới là cơ chế tách system prompt giữa huấn luyện và suy luận: khi huấn luyện, mô hình nhận **Shared System Prompt** kèm **Additional Training Instruction** (`# Text-Only Imagination`) quy định thẻ `[Video-Only]`, `[Audio-Visual]`, `[Text]` và cách theo dõi sự kiện liên tục theo từng lát cắt 1 giây; khi suy luận, phần hướng dẫn tưởng tượng bị gỡ bỏ, chỉ giữ Shared System Prompt và đưa đặc trưng thật từ encoder đóng băng vào các vị trí `<|video_pad|>` và `<|audio_pad|>` xen kẽ. Để tổng hợp dữ liệu, nhóm thiết kế 72 task card dựa trên định nghĩa kỹ năng của 6 benchmark (không xem ví dụ benchmark để tránh rò rỉ dữ liệu), kết hợp một đoạn văn tiếng Anh ngẫu nhiên làm bối cảnh để LLM sinh trọn vẹn hội thoại từng giây trong một lần gọi, sau đó kiểm định định dạng bằng luật cứng và tự động gán `[silence]` cho các giây không trả lời. Tập dữ liệu gồm 36,000 hội thoại huấn luyện (500/card: 31,776 video-only, 4,224 audio-visual) và 1,800 hội thoại validation (25/card). Hàm mục tiêu trung bình mất mát trên tập $\\mathcal{D}$ là $\\mathcal{L}_{\\mathcal{D}}(\\theta)=\\frac{1}{|\\mathcal{D}|}\\sum_{d\\in\\mathcal{D}}L_d(\\theta)$ với $\\ell_{d,t}(\\theta)=-\\log p_\\theta(x_{d,t}\\mid x_{d,<t})$, trong đó mất mát hội thoại $d$ gán trọng số $\\lambda$ cho token trả lời ($\\mathcal{R}_d$) và 1 cho lượt im lặng ($\\mathcal{S}_d$): $$L_d(\\theta)=\\frac{\\lambda\\sum_{t\\in\\mathcal{R}_d}\\ell_{d,t}(\\theta)+\\sum_{t\\in\\mathcal{S}_d}\\ell_{d,t}(\\theta)}{|\\mathcal{R}_d|+|\\mathcal{S}_d|}$$ (giá trị cụ thể của $\\lambda$ không được nêu trong tài liệu).",
+  "setup": "Huấn luyện `Qwen3-Omni-30B-A3B-Instruct` với AdamW ($\\beta_1=0.9$, $\\beta_2=0.95$, $\\epsilon=10^{-8}$), weight decay 0.01, grad clip 1.0, peak/min LR $10^{-5}/10^{-6}$ (Cosine Decay, warmup 50 bước), batch size hiệu dụng $32\\times 4=128$ hội thoại, context length 65,536 token, BF16, 500 bước; chọn checkpoint tốt nhất tại bước 250 (validation loss 0.2696). Tài nguyên tính toán (GPU/thời gian) và LLM sinh dữ liệu: Không được nêu trong tài liệu. So sánh với 4 SOIM mã nguồn mở (tắt bộ nhớ tùy chọn, tắt speech synthesis, context gốc 40,960 mở rộng bằng YaRN khi cần): `MiniCPM-o 4.5`, `Gander`, `Realtime-Venus-Omni`, `Sage-Interaction`. Đánh giá thống nhất trên 23,705 câu hỏi truy vấn văn bản thuộc 6 benchmark (thang 0–100): `ProactiveVideoQA` (1,427; PAUC $\\omega=0.5$), `OmniPro` (2,700; Joint F1), `StreamingBench` (4,500), `OVBench` (7,090), `ODV-Bench` (6,348), `OVO-Bench` (1,640).",
+  "results": [
+   "`StreamingBench` (Video & Audio-Visual, accuracy): **71.16**, vượt mạnh nhất `Sage-Interaction` (**61.02**, +10.14), `Realtime-Venus-Omni` (**39.71**), `MiniCPM-o 4.5` (**30.82**) và `Gander` (**28.71**).",
+   "`OVO-Bench` (Video, accuracy): **69.16**, dẫn trước 9.23 điểm so với baseline cao nhất `Sage-Interaction` (**59.93**), tiếp theo là `Realtime-Venus-Omni` (**48.12**), `MiniCPM-o 4.5` (**30.65**) và `Gander` (**28.30**).",
+   "`ODV-Bench` (Video lái xe, accuracy trên câu đã trả lời): **57.14**, cao hơn `Sage-Interaction` (**55.39**), `Realtime-Venus-Omni` (**51.22**), `MiniCPM-o 4.5` (**49.27**) và `Gander` (**47.87**).",
+   "`ProactiveVideoQA` (PAUC tại $\\omega=0.5$) và `OmniPro` (Audio-Visual, Joint F1): đạt **36.11** (nhỉnh hơn `Sage-Interaction` **35.71** và `Gander` **35.66**) và **22.69** (hơn `MiniCPM-o 4.5` **22.61** chỉ 0.08 điểm, vượt `Realtime-Venus-Omni` **18.01** và `Sage-Interaction` **14.86**).",
+   "`OVBench` (Video tối đa 32s, 2 FPS, accuracy): xếp thứ 3 với **51.57**, kém `Sage-Interaction` (**56.46**, -4.89) và `Realtime-Venus-Omni` (**53.57**, -2.00), nhưng cao hơn `Gander` (**50.75**) và `MiniCPM-o 4.5` (**27.66**)."
+  ],
+  "limitations": "Bài báo thiếu hoàn toàn ablation study: không so sánh với base model `Qwen3-Omni` chưa fine-tune, không phân tích ảnh hưởng của trọng số $\\lambda$ (thậm chí không công bố giá trị $\\lambda$), không kiểm chứng tác động của Additional Training Instruction hay quy mô dữ liệu. Ngoài ra, tài liệu không nêu LLM sinh dữ liệu, nguồn corpus tiếng Anh hay chi phí tính toán. Thử nghiệm chỉ dùng truy vấn và phản hồi văn bản (tắt speech synthesis), chưa đánh giá voice full-duplex (barge-in, audio query, độ trễ thực tế), và 72 task card thiết kế theo định nghĩa của chính 6 benchmark nên khả năng khái quát hóa ngoài phân phối chưa rõ.",
+  "takeaways": "Với kỹ sư xây dựng voice/omni agent, kết quả này cho thấy kỹ năng quyết định thời điểm im lặng và phản hồi chủ động (proactive turn-taking) có thể tách rời khỏi việc thu thập dữ liệu streaming audio-visual đắt đỏ và huấn luyện hiệu quả bằng SFT thuần văn bản trên LLM backbone. Cách thiết kế system prompt có thể gỡ bỏ lúc suy luận cùng pipeline sinh dữ liệu theo task card và format validation là công thức thực dụng để nhanh chóng nâng cấp các omni model turn-based sẵn có sang chế độ streaming.",
+  "strengths": [
+   "Huấn luyện SOIM hoàn toàn bằng dữ liệu văn bản",
+   "Chuyển giao zero-shot mạnh sang luồng đa phương thức",
+   "Dẫn đầu 5/6 benchmark với 23,705 câu hỏi",
+   "Thiết kế prompt chuyển chế độ đơn giản, sạch",
+   "Công khai mã nguồn và protocol đánh giá chi tiết"
+  ],
+  "weaknesses": [
+   "Thiếu hoàn toàn ablation và đối chứng base model",
+   "Thiếu chi tiết trọng số lambda và LLM sinh dữ liệu",
+   "Chưa đánh giá đầu vào/đầu ra giọng nói và latency",
+   "Task card bám sát định nghĩa 6 benchmark đánh giá"
+  ],
+  "context": "Haolin He, Zheqi Dai cùng nhóm tác giả tại CUHK, Qwen Team (Alibaba Token Hub), Fudan University và SJTU; preprint arXiv:2612.38500 (23/12/2026), mã nguồn mở trên GitHub (44 stars, 19 HF upvotes)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

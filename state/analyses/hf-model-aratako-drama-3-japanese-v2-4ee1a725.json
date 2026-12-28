@@ -1,0 +1,50 @@
+{
+ "id": "hf-model:Aratako/Drama-3-Japanese-v2",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 2,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Đây là bản fine-tune thích nghi ngôn ngữ tiếng Nhật bằng LoRA trên nền `fishaudio/drama-3` với chuẩn caption/tag đã có, mang tính kỹ thuật ứng dụng hơn là đổi mới phương pháp.",
+  "credibility": "Phát hành chính thức từ nhà phát triển uy tín trong cộng đồng TTS tiếng Nhật (Aratako) với benchmark minh bạch (kể cả kết quả thua bản gốc), dù không qua phản biện học thuật.",
+  "technical": "Công thức fine-tune hợp lý (LoRA r=32 kết hợp embeddings và audio decoder với learning rate phân biệt trên 82,000 giờ dữ liệu, tương thích hoàn toàn SGLang-Omni), nhưng thiếu chi tiết về xử lý dữ liệu và tài nguyên huấn luyện.",
+  "impact": "Cung cấp trọng số mở, Demo Space công khai, hỗ trợ triển khai drop-in qua SGLang-Omni và đạt mức quan tâm tốt ban đầu (56 likes, trending #53) cho cộng đồng TTS tiếng Nhật.",
+  "evidence": "Có đánh giá định lượng bài bản với 5 lần lặp trên JKYB-Parakeet và JVS so với bản gốc Drama 3, nhưng thiếu benchmark tự động/MOS cho voice design, style caption, tag control và chưa so sánh với v1 hay các baseline tiếng Nhật khác."
+ },
+ "summary": {
+  "tldr": "**Aratako/Drama-3-Japanese-v2** là bản fine-tune tiếng Nhật của `fishaudio/drama-3` trên khoảng 82,000 giờ giọng nói tiếng Nhật, hỗ trợ tổng hợp đơn người nói với Voice/Style caption tách biệt, voice cloning (tối đa 3 clip) và inline tag chuẩn Drama 3. Mô hình tương thích drop-in với SGLang-Omni/Fish Speech, cải thiện rõ rệt độ chính xác đọc Kanji (94.81% so với 93.20%) nhưng hơi giảm nhẹ điểm tương đồng khi voice cloning.",
+  "problem": "Mô hình nền đa ngôn ngữ `fishaudio/drama-3` vẫn còn hạn chế về độ chính xác đọc Kanji tiếng Nhật (Reading Accuracy 93.20% và Target Kana-CER không cắt ngưỡng tới 21.02% do một số đầu ra không dừng). Trong khi đó, bản v1 trước đây dùng một caption gộp chung và hệ thống tag tiếng Nhật riêng không tương thích với chuẩn của Drama 3. Phiên bản v2 nhằm cải thiện khả năng đọc tiếng Nhật, đồng bộ hóa chuẩn điều khiển tag/caption và giữ nguyên khả năng tương thích với hạ tầng suy luận gốc.",
+  "method": "Mô hình được fine-tune từ `fishaudio/drama-3` (revision `2026-10-29`) trên khoảng **82,000 giờ** dữ liệu tiếng Nhật trong **1 epoch**, dùng chung tập dữ liệu và chú thích tự động với `Aratako/Irodori-TTS-v5-Small`. **Công thức huấn luyện:** áp dụng LoRA (rank `32`, alpha `32`) kết hợp cập nhật **token embeddings** và **audio decoder** bằng bộ tối ưu **AdamW** với learning rate phân biệt: `2e-4` (LoRA), `2e-5` (embeddings) và `5e-5` (audio decoder). Kiến trúc và codec giữ nguyên từ Drama 3 nên checkpoint có thể thay thế trực tiếp vào pipeline suy luận gốc. **Điểm mới so với v1:** (1) Tách caption đơn thành **Voice caption** (ai nói) và **Style caption** (nói như thế nào), viết trước văn bản theo đúng thứ tự `[voice: ...][style: ...]text` (không chứa dấu ngoặc vuông hoặc ký tự xuống dòng), hỗ trợ cả tiếng Nhật và tiếng Anh; (2) Thay hệ thống tag tiếng Nhật của v1 (`[笑いながら]`) bằng free-form tag tiếng Anh (như `[soft breathy giggle]`, `[pause]`, `[calm, matter-of-fact]`) và 7 scoped tag của Drama 3 (như `<whisper>...</whisper>`, `<emphasis>...</emphasis>`, `<slow>...</slow>`, `<soft>...</soft>`); (3) Hỗ trợ voice cloning tối đa 3 clip tham chiếu cùng người nói kèm transcript qua trường `references`. Mỗi yêu cầu chỉ chọn reference audio hoặc Voice caption (không dùng cùng lúc), nhưng cả hai đều kết hợp được với Style caption và inline tag.",
+  "setup": "**Triển khai & sử dụng:** Hỗ trợ tiếng Nhật (`ja`), phục vụ qua Fish Speech hoặc `SGLang-Omni` (`sgl-omni serve --model-path Aratako/Drama-3-Japanese-v2 --port 8000`) với endpoint `/v1/audio/speech`; có Demo Space công khai trên Hugging Face và tài liệu hướng dẫn tag/caption dùng chung từ repo `Aratako/Irodori-TTS` (lưu ý guidance-scale của Irodori-TTS không áp dụng). Phần cứng huấn luyện, batch size và số tham số: Không được nêu trong tài liệu. **Đánh giá:** Chạy bằng `SGLang-Omni v0.3.0` (temperature `0.7`, top-p `0.7`, top-k `30`, tối đa `2,048` acoustic frames ≈ `95.1` giây), mỗi mẫu sinh 5 lần độc lập lấy trung bình, chấm mọi đầu ra kể cả rỗng/bị cắt. **Baseline:** `fishaudio/drama-3`. **Benchmark:** (1) *JKYB-Parakeet* (13,536 văn bản × 5 lần, không reference/caption/tag) đo Reading Accuracy, Target/Sentence Kana-CER, Text CER; (2) *JVS* (100 người nói × 5 câu × 5 lần, 1 hoặc 3 reference, không caption) đo CAM++/ERes2Net Similarity & Top-1, Whisper CER.",
+  "results": [
+   "**Đọc Kanji (JKYB-Parakeet):** Reading Accuracy đạt **94.81%** (vượt 93.20% của Fish Audio Drama 3); Text CER giảm từ 5.78% xuống **4.33%**.",
+   "**Lỗi Kana (JKYB-Parakeet):** Target Kana-CER giảm từ 21.02% xuống **6.43%** (bản gốc bị kéo cao bởi một số đầu ra không dừng); Target Kana-CER clipped giảm từ 5.42% xuống **4.07%**; Sentence Kana-CER giảm từ 2.37% xuống **1.00%**.",
+   "**Voice Cloning 1-ref (JVS):** CAM++ Similarity đạt **0.7324** (thấp hơn **0.7529** của Drama 3), ERes2Net Similarity **0.7037** (so với **0.7230**), CAM++ Top-1 **97.72%** (so với **98.04%**), ERes2Net Top-1 tăng nhẹ lên **96.00%** (so với 95.52%), Whisper CER tăng từ **2.73%** lên **3.25%**.",
+   "**Voice Cloning 3-ref (JVS):** CAM++ Similarity đạt **0.7739** (thấp hơn **0.7883** của Drama 3), ERes2Net Similarity **0.7433** (so với **0.7569**), CAM++ Top-1 **99.56%** (so với **99.96%**), ERes2Net Top-1 **99.36%** (so với **99.92%**), Whisper CER **3.07%** (so với **2.77%**).",
+   "**Điều khiển giọng & phong cách:** Voice design, Style caption và inline tag chưa có benchmark định lượng hay đánh giá chủ quan (MOS), chỉ minh họa qua các mẫu audio."
+  ],
+  "limitations": "Mô hình chỉ fine-tune cho tiếng Nhật đơn người nói; hiệu năng đa ngôn ngữ, hội thoại nhiều người nói, chỉnh sửa âm thanh, đối thoại nhiều lượt hay director's notes không nằm trong phạm vi huấn luyện/đánh giá. Voice cloning chỉ huấn luyện tối đa 3 clip tham chiếu. Mô hình vẫn kế thừa lỗi ổn định của Drama 3 (khoảng lặng dài, không dừng trước giới hạn độ dài hoặc dừng giữa câu). Xung đột giữa reference audio, caption và tag có thể gây ghi đè hoặc giảm chất lượng; tag hiếm kém ổn định do nhãn huấn luyện được gán tự động. Chưa có benchmark tự động hay MOS cho voice design, style caption và tag.",
+  "takeaways": "Đây là checkpoint thực dụng, tích hợp drop-in ngay vào SGLang-Omni/Fish Speech cho các kỹ sư cần TTS tiếng Nhật đọc Kanji chính xác hơn và biểu cảm linh hoạt bằng Voice/Style caption và tag mà không cần tự huấn luyện trên 82,000 giờ dữ liệu. Tuy nhiên, nếu bài toán ưu tiên độ giống giọng tối đa và CER thấp nhất khi voice cloning trên JVS, `fishaudio/drama-3` gốc vẫn nhỉnh hơn nhẹ. Cần lưu ý điều khoản giấy phép `fish-audio-community-license` v1.0 khi triển khai và tránh truyền các chỉ dẫn mâu thuẫn giữa reference audio, caption và tag.",
+  "strengths": [
+   "Cải thiện rõ rệt độ chính xác đọc Kanji/Kana",
+   "Tương thích drop-in với Fish Speech và SGLang-Omni",
+   "Tách bạch Voice caption, Style caption và Drama 3 tags",
+   "Báo cáo benchmark minh bạch cả điểm suy giảm"
+  ],
+  "weaknesses": [
+   "Giảm nhẹ speaker similarity và Whisper CER trên JVS",
+   "Chưa có benchmark tự động hay MOS cho caption/tags",
+   "Thiếu so sánh với v1 và Irodori-TTS-v5-Small",
+   "Không công bố chi tiết dữ liệu và chi phí huấn luyện"
+  ],
+  "context": "Phát triển bởi Aratako (tác giả Irodori-TTS), phát hành mở trên Hugging Face (56 likes, trending #53) kèm Demo Space theo giấy phép Fish Audio Community License v1.0."
+ },
+ "fulltext_source": "model card",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

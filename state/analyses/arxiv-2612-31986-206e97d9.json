@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.31986",
+ "topic": "Speech LLM",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Bài báo chẩn đoán rõ khoảng cách truy vấn nói so với văn bản (tới 15.0 pp), đề xuất pipeline tổng hợp hội thoại nói nhúng vào âm thanh hiện trường có kiểm định chặt và mở rộng sampling-based fine-tuning thành VSFT có lấy mẫu lần hai theo gợi ý sự kiện.",
+  "credibility": "Nghiên cứu từ nhóm tác giả Meta và Johns Hopkins University (bao gồm Alan Yuille) kèm kho mã nguồn chính thức `facebookresearch/Omnistream`, nhưng hiện vẫn là tiền ấn phẩm arXiv chưa qua bình duyệt.",
+  "technical": "Thiết kế hệ thống dữ liệu 6 bước và công thức VSFT chặt chẽ, xử lý phù hợp đặc thù đầu vào của 3 kiến trúc Omni-LLM khác nhau kèm các đối chứng sâu (SFT, text rewrites, GRPO, OPD), chỉ thiếu chi tiết siêu tham số LoRA và compute.",
+  "impact": "Giải quyết trực tiếp bài toán thích ứng tương tác giọng nói đa lượt mà không quên năng lực gốc cho Omni-LLM mã nguồn mở và có dẫn link repo chính thức từ Meta, dù chưa có tín hiệu áp dụng hay trọng số được xác nhận độc lập.",
+  "evidence": "Bằng chứng thực nghiệm mạnh trên 3 backbone, 1 benchmark nội miền và 4 benchmark ngoài (gồm QIVD thu giọng người thật) cùng nhiều ablation có kiểm soát, nhưng bị trừ điểm vì hoàn toàn dựa vào LLM grader `gpt-oss-20B` mà không có đánh giá con người."
+ },
+ "summary": {
+  "tldr": "**OmniStream** là framework thích ứng các Omni-LLM tiền huấn luyện sang tương tác hội thoại đa lượt bằng giọng nói trên luồng audio-visual nhân quả. Framework kết hợp pipeline tổng hợp dữ liệu 6 bước (**OmniStream-Instruct**, 94.6K lượt), kiến trúc đầu vào xen kẽ và **Verified Sampling Fine-Tuning (VSFT)**, giúp tăng độ chính xác đa lượt trên Qwen3-Omni từ 20.1% lên 42.6% và chuyển giao tốt sang 4 benchmark ngoài mà không suy giảm năng lực gốc.",
+  "problem": "Các Omni-LLM mạnh về hiểu đa phương thức với truy vấn văn bản nhưng hụt hơi khi tương tác thực tế vì hai khoảng cách: (1) thay câu hỏi văn bản bằng giọng nói làm giảm độ chính xác tới 15.0 điểm phần trăm (như Gemma-4-E4B-it giảm từ 62.7% xuống 47.7% trên Daily-Omni); (2) thiếu khả năng bám lịch sử hội thoại đa lượt với câu hỏi rút gọn trên luồng audio-visual. Trong khi đó, SFT tiêu chuẩn trên đáp án off-policy gây lệch phân phối và làm giảm hiệu năng đa phương thức sẵn có.",
+  "method": "**Định nghĩa tác vụ & kiến trúc xen kẽ**: Ở lượt $i$, đoạn $x_i=(v_i,a_i)$ gồm khung hình video (2 fps, tối đa 45 khung/đoạn) và âm thanh hiện trường có nhúng trực tiếp câu hỏi nói (tuyệt đối không đưa transcript vào mô hình). Mô hình nhận tiền tố xen kẽ $p_i=[x_1,y_1,\\dots,x_{i-1},y_{i-1},x_i]$ và dự đoán đáp án văn bản tự hồi quy $p_\\theta(y_i|p_i)=\\prod_{t=1}^{|y_i|}p_\\theta(y_{i,t}|p_i,y_{i,<t})$. Khi huấn luyện chỉ tính loss trên đáp án lượt hiện tại; khi đánh giá dùng chính đáp án mô hình đã sinh làm lịch sử. **Pipeline tổng hợp dữ liệu 6 bước (OmniStream-Instruct)**: Tạo 94,619 lượt / 63,360 hội thoại (70,449 lượt audio-visual từ 10,961 video egocentric, exocentric, third-person và 24,170 lượt audio-only): (1) trích xuất caption gắn mốc thời gian; (2) sinh QA đơn lượt bằng `gpt-oss-20B` với bằng chứng kết thúc trước thời điểm hỏi; (3) ghép chuỗi theo thời gian và viết lại thành câu hỏi nối tiếp phụ thuộc ngữ cảnh; (4) viết lại theo văn phong nói tự nhiên (từ đệm, rút gọn, đa dạng cảm xúc); (5) tổng hợp giọng nói bằng `Qwen3-TTS-12Hz-1.7B-Base` nhất quán theo ngữ cảnh (ưu tiên giọng trong video hoặc ngân hàng 102 người nói), cân chỉnh âm lượng cao hơn nền ~3 dB (cửa sổ 20 s) kèm fade, ducking, peak limiting và bỏ mẫu chồng lấn (biên 0.25 s); (6) lọc kiểm định đa tầng (luật, `gpt-oss-20B`, VLM, ASR; giữ ngưỡng gold $\\ge 0.85$, silver $\\ge 0.75$, train-only $\\ge 0.65$). **Verified Sampling Fine-Tuning (VSFT)**: Lấy mẫu từ mô hình gốc đóng băng $p_0$: thử $y_0\\sim p_0(\\cdot|x)$ và giữ nếu bộ kiểm định $I_x(y_0)=1$; nếu sai, lấy mẫu lần hai kèm sự kiện tham chiếu $y_1\\sim p_0(\\cdot|x,h_x)$ (nâng tỷ lệ đích do mô hình sinh trên Qwen3-Omni từ 28% lên 70%); nếu vẫn sai mới quay về $y_{\\text{ref}}$. Phân phối giám sát là $p_{\\text{new}}(y|x)=I_x(y)[p_0(y|x)+\\alpha_x p_0(y|x,h_x)]+(1-Z_x)\\mathbf{1}[y=y_{\\text{ref}}]$, tối ưu loss SFT tiêu chuẩn $\\mathcal{L}_{\\text{VSFT}}=-\\mathbb{E}_{(x,y)\\sim\\mathcal{D}_{\\text{VSFT}}}\\log p_\\theta(y|x)$ bằng LoRA.",
+  "setup": "**Mô hình**: Fine-tune 3 họ backbone bằng LoRA gồm `Qwen3-Omni-30B-A3B-Instruct`, `Nemotron-3-Nano-Omni-30B-A3B` và `Gemma-4-E4B-it` (Gemma-4 truyền audio tách riêng tối đa 30 s, 16 kHz mono do không có đầu vào audio-in-video). **Nguồn dữ liệu**: CaptainCook4D, Ego4D, Ego-Exo4D, HD-EPIC, HoloAssist, Perception Test, AMI và hội thoại nói tổng hợp (có mở rộng từ OASST2). **Baselines**: Mô hình tiền huấn luyện, SFT đáp án gốc, SFT đáp án viết lại bằng text-model, cùng hậu huấn luyện tiếp với GRPO và OPD (teacher `Qwen3-Omni-Thinking` tắt reasoning). **Benchmarks & chấm điểm**: Nội miền `OmniStream-Bench` (1,334 đơn lượt; 787 lượt / 317 hội thoại đa lượt, tối đa 4 lượt) và 4 benchmark ngoài: `QIVD` (câu hỏi nói do người thật thu), `EgoConv` (video-text), `OmniMMI` (streaming AV: SG, MD, SI), `AudioMC` (audio-only, rubric pass rate). Giải mã greedy tối đa 256 token; chấm điểm bằng `gpt-oss-20B` (temperature 0). **Tài nguyên tính toán & cấu hình LoRA**: Không được nêu trong tài liệu.",
+  "results": [
+   "`Qwen3-Omni-30B-A3B-Instruct` (VSFT): External Overall đạt 50.41% (+5.49 pp so với Pretrained 44.92%, vượt SFT 44.95%) gồm QIVD 65.52% (+10.69), EgoConv 43.06% (+7.54), OmniMMI 36.45% (+2.49, trong khi SFT tụt còn 29.64%), AudioMC 56.60% (+1.23); trên OmniStream-Bench đạt ST 41.90% (+20.99) và MT 42.57% (+22.49).",
+   "`Nemotron-3-Nano-Omni-30B-A3B` (VSFT): External Overall đạt 48.12% (+4.21 pp so với Pretrained 43.91%, vượt SFT 47.01%) gồm QIVD 65.59% (+5.14), EgoConv 42.02% (+8.14), OmniMMI 34.56% (+2.19), AudioMC 50.29% (+1.34); trên OmniStream-Bench đạt ST 38.46% (+29.24) và MT 24.90% (+9.53).",
+   "`Gemma-4-E4B-it` (VSFT): External Overall đạt 38.36% (+5.70 pp so với Pretrained 32.66%, vượt SFT 37.49%) gồm QIVD 44.86% (+4.45), OmniMMI 27.57% (+0.94), AudioMC giữ 52.16% (SFT giảm còn 49.24%), ngoại lệ EgoConv đạt 28.83% thấp hơn SFT 36.04%; OmniStream-Bench ST 34.48% (+16.41) và MT 27.06% (+13.59).",
+   "So sánh giám sát trên `Qwen3-Omni` (Table 2): VSFT vượt SFT đáp án gốc +9.07 pp (QIVD), +4.10 pp (EgoConv), +6.81 pp (OmniMMI), +1.87 pp (AudioMC) và vượt cả SFT text-model rewrites trên toàn bộ 4 benchmark ngoài với độ chính xác nội miền tương đương.",
+   "Ablation dữ liệu & hậu huấn luyện (Tables 3, 7, 9): Spoken-style rewriting tăng +0.55/+0.77 pp và context-matched voices tăng +1.72/+1.78 pp trên QIVD/OmniMMI; reference fallback tăng OS-ST 3.07–5.02 pp so với loại bỏ mẫu lỗi; GRPO/OPD sau VSFT chỉ cải thiện thêm tối đa 1.3 pp trên external benchmarks."
+  ],
+  "limitations": "Toàn bộ đánh giá dựa vào LLM grader (`gpt-oss-20B`), không có đánh giá con người. Mô hình chỉ sinh văn bản, chưa đánh giá đầu ra giọng nói, độ trễ real-time hay tương tác full-duplex; phần dữ liệu proactive/silent (6,716 lượt) chưa được đưa vào huấn luyện chính. VSFT kém SFT ở miền mà mô hình gốc quá yếu (Gemma-4 trên EgoConv: gốc 11.44%, VSFT 28.83% so với SFT 36.04%). Chi phí tính toán và siêu tham số LoRA không được nêu trong tài liệu.",
+  "takeaways": "Khi thích ứng Omni-LLM cho trợ lý giọng nói trên thiết bị biên hoặc robot, SFT trực tiếp trên đáp án mẫu dễ làm suy giảm năng lực đa phương thức gốc; VSFT cho thấy giữ phân phối đích gần mô hình gốc kết hợp lấy mẫu có gợi ý sự kiện là giải pháp gọn nhẹ và mang lại mức tăng lớn hơn nhiều so với chạy thêm RL (GRPO/OPD). Đồng thời, tối ưu độ chân thực của TTS (nhúng vào âm thanh hiện trường, khớp giọng nói với ngữ cảnh) giúp cải thiện rõ khả năng chuyển giao sang giọng nói người thật.",
+  "strengths": [
+   "Pipeline tổng hợp hội thoại nói nhúng nền chân thực",
+   "VSFT bảo toàn năng lực gốc vượt trội SFT",
+   "Kiểm chứng nhất quán trên 3 họ Omni-LLM",
+   "Chuyển giao tốt sang nhiều cấu hình đa phương thức",
+   "Ablation kỹ về TTS, fallback, GRPO và OPD"
+  ],
+  "weaknesses": [
+   "Chỉ chấm tự động bằng gpt-oss-20B, thiếu human eval",
+   "Chưa đánh giá đầu ra giọng nói và full-duplex",
+   "VSFT kém SFT khi mô hình gốc quá yếu",
+   "Thiếu chi tiết siêu tham số LoRA và compute"
+  ],
+  "context": "Xingrui Wang, Nilesh Kulkarni, Varun Nagaraja và Alan Yuille (Meta & Johns Hopkins University); tiền ấn phẩm arXiv:2612.31986 (12/2026), kèm trang dự án và mã nguồn tại github.com/facebookresearch/Omnistream."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

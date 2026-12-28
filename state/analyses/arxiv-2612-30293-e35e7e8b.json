@@ -1,0 +1,49 @@
+{
+ "id": "arxiv:2612.30293",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 4,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đề xuất khung đánh giá hợp nhất rất sáng tạo cho full-duplex RAG với mục tiêu tìm kiếm động theo bằng chứng khả dụng (SOURCE/REFERENCE) và độ chính xác theo deadline, chỉ ra rõ các nghịch lý của benchmark truyền thống.",
+  "credibility": "Là bản preprint tác giả đơn lẻ chưa qua bình duyệt (email miền `lguplus.co.kr`), có công bố minh bạch việc dùng AI hỗ trợ và kiểm tra tái lập chi tiết nhưng chưa có xác nhận từ hội nghị uy tín.",
+  "technical": "Thiết kế phương pháp và thống kê chặt chẽ, từ công thức mục tiêu động, khớp phân vị P70 cho lịch trình FIXED, kiểm định bootstrap 10,000 mẫu với simultaneous bands đến phân tích nguyên nhân hao hụt thông tin qua từng tầng.",
+  "impact": "Các phát hiện có giá trị thực tiễn cao cho thiết kế và đánh giá voice agent, nhưng bị giới hạn ở mức 3 do chưa phát hành mã nguồn/bộ dữ liệu công khai và chưa có tín hiệu áp dụng rộng rãi ngoài trang audio demo.",
+  "evidence": "Bằng chứng thực nghiệm dày đặc với 4,660 replays chính và 32,760 replays mở rộng trên 11 hệ thống kèm 12 phụ lục kiểm tra độ nhạy, nhưng thiếu đánh giá con người và chưa mở mã nguồn/dữ liệu để kiểm chứng độc lập."
+ },
+ "summary": {
+  "tldr": "**AICC Bench** là benchmark đánh giá hội thoại full-duplex gồm 1,092 cuộc gọi tiếng Anh có kịch bản (Web và 6 tài liệu kỹ thuật), hợp nhất trên một trục thời gian cả quyết định tìm kiếm theo bằng chứng khả dụng lẫn độ chính xác lời nói theo deadline. Bài báo cho thấy nhãn search cố định sai lệch ít nhất 17.4% và chỉ khoảng một nửa câu trả lời đúng đến tai người gọi trong 5 giây dù trên 75% phản hồi trễ đã bắt đầu nói trước 2 giây.",
+  "problem": "Các trợ lý thoại full-duplex có thể tìm kiếm khi đang nghe và nói trong lúc chờ kết quả, nhưng các benchmark hiện nay đánh giá rời rạc tool selection, evidence reuse, turn-taking và spoken accuracy. Việc gắn một nhãn search/skip cố định cho câu hỏi follow-up không hợp lý vì mỗi hệ thống có lịch sử truy xuất khác nhau; đồng thời, thời điểm bắt đầu nói (onset delay) và điểm cuối cùng không cho biết người gọi có thực sự nghe được đáp án đúng trước lượt nói kế tiếp hay không.",
+  "method": "**Dữ liệu**: Gồm hai tập bổ trợ (1,092 cuộc gọi đánh giá, 4.81 giờ tiếng người gọi, 5,622 lượt, 1,910 câu hỏi kiến thức; 932 cuộc gọi held-out; 9,240 cuộc gọi huấn luyện riêng). Tập **Web** (892 cuộc gọi từ MS MARCO; index chính 979,110 đoạn, small pool 559 đoạn) kiểm tra tái sử dụng bằng chứng qua follow-up (674/768 follow-up dẫn lại nguồn cũ). Tập **Docs** (200 cuộc gọi, 250 câu hỏi; 25,251 đoạn gồm 19,989 đoạn từ Kubernetes, PostgreSQL, CPython, Spark, Terraform AWS, CloudNativePG và 5,262 đoạn nhiễu) nhắm vào thông tin đặc thù phiên bản. Giọng người gọi được tổng hợp ở 24 kHz bằng Qwen3-TTS, phát lại giống hệt nhau với khung 20 ms trên cùng một đồng hồ. **Mục tiêu tìm kiếm động**: Tại thời điểm quyết định $d_{si}$ của hệ thống $s$ ở lượt $i$, tập đoạn đã giao trước đó cho passage $p$ là $H_{si}(p)=\\{x\\mid(j,e,p,x)\\text{ delivered},j<i,e<d_{si}\\}$. Mục tiêu **SOURCE** yêu cầu tìm kiếm nếu thiếu trích dẫn $(p,q)\\in E_i$: $y^S_{si}=K_i\\mathbf{1}\\{\\exists(p,q)\\in E_i:\\forall x\\in H_{si}(p),q\\not\\preceq x\\}$. Mục tiêu **REFERENCE** kiểm tra thêm liệu bản tóm tắt của reader ($B_{si}$) có đủ thông tin không: $y^R_{si}=K_i\\mathbf{1}\\{y^S_{si}=1\\lor B_{si}=0\\}$. Hệ thống được chấm bằng $F_{1,s}=2\\sum_i y_{si}a_{si}/(\\sum_i y_{si}+\\sum_i a_{si})$ kèm độ phủ **Hit**, vì index khó hơn có thể làm tăng $F_1$ giả tạo khi $\\Delta T/\\Delta Y>T/(Y+A)$. **Độ chính xác theo deadline và lịch trình**: Chế độ **FIXED** cố định lượt gọi kế tiếp $t_{i+1}=o_i+g^{\\text{in}}_i+(1.15924r_i+6.82911)+g^{\\text{out}}_i$ (khớp phân vị P70 từ 2,009 phản hồi hiệu chuẩn, mô phỏng tỷ lệ overlap ~27%); chế độ **WAIT** chờ 240 ms sau khi trợ lý nói và xử lý xong (timeout 120 s). Lời nói trợ lý được gỡ băng bằng Whisper large-v3-turbo, chấm bằng DeepSeek-V4.1-Flash với công thức $A(\\tau)=N^{-1}\\sum_{i=1}^N G_i(w_i)G_i(w^{\\le\\tau_i}_i)$ tại 5 s, 10 s, *Cut* và *Full* để loại trừ mâu thuẫn về sau.",
+  "setup": "**Thử nghiệm chính (FIXED)**: 5 hệ thống chạy trên 932 cuộc gọi held-out (732 Web trên index 979,110 đoạn; 200 Docs trên 25,251 đoạn), 2 GPU H100/cuộc gọi (4,660 replays, 8,050 câu hỏi), dùng chung BM25 ($k_1=1.2, b=0.75$, top-5). Ba trợ lý full-duplex dùng chung reader Qwen4-35B-A3B FP8: **MoshiRAG**, **AmphionLive-4B**, **Realtime1-Mini**. Hai streaming cascade gồm MiMo-V2.5-ASR + **Qwen3.8-27B** hoặc **Qwen4-35B-A3B** + Qwen3-TTS. **So sánh FIXED vs WAIT**: 32,760 replays trên 1,092 cuộc gọi, 15 cấu hình của 11 hệ thống (gồm 6 mô hình không retrieval: Moshika, Moshiko, GLM-4-Voice-of-Reason-9B, MiniCPM-o-4.5, Step-Audio-2-mini, Step-Audio-2-mini-Think; và buffered cascade dùng BM25/Dense `pplx-embed-0.6B`). **Thống kê**: Bootstrap ghép cặp 10,000 mẫu (simultaneous bands $\\pm 5.1$ điểm trên Web, $\\pm 9.3$ trên Docs); độ đồng thuận giữa 2 LLM grader (DeepSeek-V4.1-Flash và Qwen4-35B-A3B) đạt 95.6% (Cohen's $\\kappa=0.903$).",
+  "results": [
+   "**Giá trị truy xuất & nhãn động**: Thay nguồn trích dẫn trên Docs bằng kết quả cạnh tranh làm text reader giảm từ **238 xuống 99/250** câu đúng (-55.6 điểm). Trên 171 Web follow-up, tìm thêm tăng accuracy reader **+36.2 điểm** (54.6% lên 90.8%) khi thiếu bằng chứng so với chỉ **+0.3 điểm** (98.8% lên 99.1%) khi đã có; nhãn cố định gây bất đồng tối thiểu **17.4%** (545/3,140 quyết định).",
+   "**Hiệu năng held-out FIXED (Table 3)**: **Realtime1-Mini** dẫn đầu spoken accuracy với **60.1%** Full (**35.9%** tại 5 s) trên Web và **68.4%** Full (**14.0%** tại 5 s, **96.2%** SOURCE F1) trên Docs; vượt xa MoshiRAG (**25.5%** Web, **20.4%** Docs dù Web SOURCE F1 cao nhất **68.1%**) và AmphionLive-4B (**27.0%** Web, **10.4%** Docs). Streaming cascade Qwen3.8-27B và Qwen4-35B-A3B đạt **39.9%** / **21.5%** trên Web và **16.8%** / **4.4%** trên Docs.",
+   "**Onset nhanh không đồng nghĩa trả lời kịp**: Gộp 3 trợ lý full-duplex, chỉ **887/1,779** câu trả lời đúng kịp mốc 5 s, dù **691/892** câu trễ đã bắt đầu nói trước 2 s. Trên 280 câu Web cả MoshiRAG và Realtime1-Mini đều đúng, MoshiRAG nói trước 229 lần nhưng trong 127 câu chỉ một bên kịp 5 s, bên nói sau thắng **93/127** (73.2%).",
+   "**Hao hụt từ reader sang lời nói**: Trên 132 câu Docs mà cả Realtime1-Mini và MoshiRAG nhận đủ nguồn và tóm tắt đúng trước khi hết lời, Realtime1-Mini nói đúng **113** câu so với **43** của MoshiRAG (chênh 53.0 điểm).",
+   "**Tác động của index, deadline và streaming**: Mở rộng Web index từ 559 lên 979,110 đoạn làm MoshiRAG giảm **15.1 điểm** accuracy (40.7% xuống 25.5%) nhưng tăng **+13.0 điểm** Search F1 khi đóng băng quyết định. Trên 503 câu Web chế độ WAIT, đổi hạn từ *Cut* sang *Full* đảo ngược xếp hạng MoshiRAG vs buffered Qwen3.8-27B (**170 vs 85** tại *Cut* thành **222 vs 326** tại *Full*). Streaming playout nâng accuracy Web của Qwen3.8-27B từ **14.6% lên 39.9%** (+25.4 điểm)."
+  ],
+  "limitations": "Dữ liệu chỉ gồm kịch bản tiếng Anh cố định với giọng tổng hợp Qwen3-TTS, nên chưa đánh giá được đa ngôn ngữ, môi trường âm học nhiễu hay người gọi điều chỉnh câu hỏi theo phản hồi thực tế. Việc chấm điểm phụ thuộc vào Whisper large-v3-turbo (lỗi ASR chung có thể lọt qua kiểm tra chéo 2 LLM grader) và không có đánh giá con người. Dữ liệu câu hỏi do các LLM (DeepSeek-V4.1-Flash, GPT-6 Luna, GPT-6.1 Terra) tạo và kiểm duyệt. Benchmark và mã nguồn mới ở trạng thái hứa hẹn phát hành, chưa công khai trong tài liệu.",
+  "takeaways": "Khi đánh giá trợ lý thoại full-duplex, kỹ sư cần đo spoken accuracy tại các mốc deadline thực tế (5 s, Cut, Full) thay vì chỉ nhìn onset latency hay final accuracy, đồng thời luôn báo cáo độ phủ bằng chứng (Hit) cùng Search F1 trên chung một index. Về thiết kế hệ thống, nên cho phép reader đọc lại passage gốc thay vì chỉ lưu tóm tắt (giúp phục hồi tới 99.6% độ chính xác khi tóm tắt thiếu ý mà không cần search lại), ưu tiên streaming playout và tối ưu khâu truyền đạt ngắn gọn từ reader sang mô hình nói.",
+  "strengths": [
+   "Mục tiêu tìm kiếm động theo bằng chứng thực tế",
+   "Chấm spoken accuracy theo deadline trên cùng trục thời gian",
+   "Phân tích định lượng sâu, kiểm định bootstrap chặt chẽ",
+   "So sánh rộng 11 hệ thống ở hai chế độ FIXED/WAIT"
+  ],
+  "weaknesses": [
+   "Chưa phát hành công khai bộ dữ liệu và mã nguồn",
+   "Chỉ có tiếng Anh tổng hợp, thiếu người gọi thích ứng",
+   "Phụ thuộc hoàn toàn vào ASR Whisper và LLM grader"
+  ],
+  "context": "Sungguk Cha (`sungguk@lguplus.co.kr`), arXiv preprint (arXiv:2612.30293v1, 18/12/2026), kèm trang audio demo `sunggukcha.github.io/aicc-bench/`."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

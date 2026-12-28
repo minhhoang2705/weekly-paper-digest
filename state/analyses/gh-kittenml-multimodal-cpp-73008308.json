@@ -1,0 +1,51 @@
+{
+ "id": "gh:kittenml/multimodal.cpp",
+ "topic": "TTS",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 4,
+  "impact": 3,
+  "evidence": 2
+ },
+ "reasons": {
+  "novelty": "Hợp nhất nhiều tác vụ TTS, ASR, ảnh và video vào một runtime C++ tương thích OpenAI, nhưng phần lõi chủ yếu tích hợp từ các dự án mã nguồn mở có sẵn như ggml, llama.cpp, whisper.cpp và ONNX Runtime.",
+  "credibility": "Là bản phát hành chính thức của KittenML với mã nguồn mở Apache 2.0 và trọng số GGUF công khai trên Hugging Face, nhưng chưa có số liệu benchmark hay kiểm chứng độc lập trong tài liệu.",
+  "technical": "Thiết kế hệ thống C++ đa nền tảng ấn tượng (CPU/CUDA/ROCm/Metal, Android, iPhone), hỗ trợ nhiều mức lượng tử hóa (tới iq3_xxs/ternary), streaming PCM/SSE/WebSocket, nạp/dỡ mô hình theo nhu cầu và build tối giản.",
+  "impact": "Có mã nguồn mở, trọng số công khai và khả năng triển khai cục bộ/streaming thực tế, nhưng tín hiệu áp dụng cộng đồng còn rất sớm (52 GitHub stars, 9 forks) và chưa có bằng chứng triển khai rộng rãi.",
+  "evidence": "Tài liệu tuyên bố là engine nhanh nhất và ít bộ nhớ nhất nhưng hoàn toàn thiếu số liệu định lượng (latency, VRAM/RAM, WER/MOS) trong README, chỉ dẫn tới ảnh và liên kết ngoài."
+ },
+ "summary": {
+  "tldr": "`KittenML/multimodal.cpp` là engine suy luận C++ thuần (không cần Python khi chạy) cho phép chạy cục bộ các mô hình TTS, ASR, phân loại âm thanh, diarization, tạo ảnh và tạo video qua một CLI duy nhất và HTTP server tương thích OpenAI. Dự án hỗ trợ đa phần cứng (CPU, CUDA, ROCm, Metal) từ máy chủ đến Android/iPhone, tập trung vào triển khai offline và tiết kiệm bộ nhớ nhờ lượng tử hóa GGUF.",
+  "problem": "Triển khai cục bộ các mô hình đa phương thức (giọng nói, nhận dạng tiếng nói, ảnh, video) thường đòi hỏi môi trường Python nặng nề, nhiều engine rời rạc và bộ nhớ lớn, gây khó khăn khi chạy trên thiết bị biên hoặc phục vụ đồng thời nhiều người dùng. `multimodal.cpp` giải quyết vấn đề này bằng một binary C++ thống nhất, hỗ trợ chạy offline, nạp/dỡ mô hình linh hoạt và giao tiếp qua chuẩn OpenAI API.",
+  "method": "`multimodal.cpp` được viết bằng C++ (xây dựng và benchmark cùng `KittenML/inferencekit`), tích hợp nhiều dự án nền tảng gồm `ggml`, `llama.cpp`, `whisper.cpp`, `audio.cpp`, `edge-dit.cpp`, `stable-diffusion.cpp`, `speech.cpp`, `qwentts.cpp`, `kitten-inference`, `ONNX Runtime`, `eSpeak NG`, `FFmpeg` và `go-ios`. Kiến trúc gồm ba phần chính: (1) **Runtime đa backend và lượng tử hóa**: sử dụng mô hình định dạng GGUF (lưu tại `KittenML/multimodal.cpp-ggufs` trên Hugging Face), cho phép chọn độ chính xác theo cú pháp `model:precision` từ `f32`, `bf16`, `f16`, `fp8`, `nvfp4` đến `q8_0`, `q4_k`, `q2_k`, `iq3_xxs`, `int8`, `int4`, `ternary` và `mixed`. Hệ thống tự tải mô hình lần đầu (hỗ trợ resume và kiểm tra toàn vẹn), nạp theo yêu cầu (on-demand) và tự giải phóng khi rảnh (unload when idle). (2) **Pipeline Speech & Audio**: mảng TTS hỗ trợ voice cloning từ đoạn ghi âm ngắn (`Qwen3-TTS Base`, `OmniVoice`, `BreezeTTS 2`, `Chatterbox Turbo`) kèm lưu giọng theo tên, phối nhiều giọng bằng `[voice:NAME]`, chèn khoảng nghỉ `[pause:1s]`, điều chỉnh tốc độ, streaming qua PCM/SSE/WebSocket và xuất WAV, MP3, Opus, AAC, FLAC hoặc PCM. Mảng ASR hỗ trợ thu trực tiếp từ micro (`multimodal listen`), WebSocket, OpenAI Realtime session, lọc im lặng bằng VAD (`--set vad=true`) và xuất phụ đề SRT/WebVTT. (3) **Giao diện triển khai**: cung cấp CLI (`multimodal run/pull/serve/listen/show/mcp`), server OpenAI-compatible (`/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/images/generations`, `/v1/clips`), Web UI tích hợp sẵn, tương thích Open WebUI, `llama-swap` và giao thức MCP cho Claude/Cursor, đồng thời hỗ trợ build tối giản theo từng mô hình (`--only`).",
+  "setup": "**Cài đặt & Giấy phép**: Cài qua `install.sh` (yêu cầu `curl`) hoặc biên dịch từ mã nguồn; mã nguồn phát hành dưới giấy phép Apache 2.0, chạy offline sau khi tải trọng số. **Yêu cầu phần cứng**: Linux CPU x86-64 (AVX2) hoặc ARM64 với glibc >= 2.36 (bản CUDA/ROCm và mọi bản tới v0.1.4 cần glibc 2.38); NVIDIA CUDA 12.8 trên Linux (Turing `sm_75` đến Blackwell `sm_120`) và CUDA 13.0 trên Windows (bản dựng sẵn cho RTX 40 series và L4); AMD ROCm (RDNA2–RDNA4, Instinct MI300/MI350, cần `/dev/kfd`); Apple Silicon (macOS 15+); Windows x64 + PowerShell; Android 10+ (arm64, ARMv8.2-A qua Termux hoặc adb); iPhone iOS 17.4+ (cần cáp USB, Apple ID và máy tính host). **Mô hình hỗ trợ**: 19 backend TTS (gồm `kokoro`, `qwen3-tts-base/custom`, `chatterbox-turbo`, `breeze`, `omnivoice`, `kitten-tts`, `vieneu-v3-turbo`), 12 mục ASR (`whisper-large-v3-turbo`, `parakeet`, `moonshine-streaming`, `nemotron-3.5-asr-streaming`, `qwen3-asr`, `cohere-transcribe-2.0`, `indic-conformer`), cùng diarization, speaker embedding, sound classification, 6 mô hình ảnh và 3 mô hình video.",
+  "results": [
+   "**Số liệu benchmark độ trễ và bộ nhớ**: Không được nêu trong tài liệu (README chỉ dẫn tới ảnh `docs/benchmark-latency.png` và trang ngoài `docs/benchmarks.md`, không ghi trực tiếp con số so sánh với PyTorch hay engine khác).",
+   "**Độ phủ mô hình giọng nói & âm thanh**: Hỗ trợ 19 mục backend TTS, 12 mục ASR (14 biến thể), 2 mục diarization (`nemotron-3-diarization`, `wespeaker-resnet34-lm`), 1 speaker embedding và 1 sound classification (`ast-audioset`).",
+   "**Độ phủ đa phương thức mở rộng**: Tích hợp thêm 6 mục mô hình tạo/sửa ảnh (hỗ trợ tối đa 10 ảnh mỗi request, gồm `flux`, `flux2`, `qwen-image-2.1`, `z-image`, `minimax-h3-image`) và 3 mục mô hình tạo video (`ltx-2.5`, `ltx-2.5-distilled`, `wan2.2-ti2v-5b`).",
+   "**Hỗ trợ nền tảng & độ chính xác**: Chạy trên 7 môi trường mục tiêu (Linux CPU, NVIDIA CUDA, AMD ROCm, macOS Apple Silicon, Windows, Android, iPhone) với nhiều mức lượng tử hóa từ `f32` xuống tới `iq3_xxs`, `q2_k`, `int4` và `ternary` tùy mô hình.",
+   "**Tín hiệu tiếp nhận cộng đồng**: Repo hiện đạt `52` GitHub stars và `9` forks, đi kèm kho trọng số GGUF công khai trên Hugging Face (`KittenML/multimodal.cpp-ggufs`)."
+  ],
+  "limitations": "Tài liệu README không trình bày bất kỳ số liệu định lượng nào về độ trễ, tốc độ sinh (RTF), mức chiếm dụng RAM/VRAM hay chất lượng đầu ra (WER, MOS) để kiểm chứng tuyên bố nhanh nhất và ít bộ nhớ nhất. Một số mô hình bị giới hạn nền tảng hoặc cần thành phần bổ sung (`mithi` vẫn cần text frontend bằng Python và thiết lập cục bộ, `kyutai` chỉ chạy `bf16` trên CPU, `chatterbox-turbo-clone` chỉ hỗ trợ CPU và Metal trên iPhone). Các backend Vulkan, OpenCL, tăng tốc NPU di động và GPU Android hiện chưa có sẵn (mới nằm trong roadmap).",
+  "takeaways": "Với kỹ sư hệ thống giọng nói, `multimodal.cpp` là một công cụ đóng gói thực dụng giúp triển khai nhanh nhiều mô hình TTS/ASR hiện đại (gồm cả streaming ASR/TTS và voice cloning) trong một dịch vụ C++ không cần Python, dễ ghép vào hạ tầng OpenAI-compatible hoặc MCP. Tuy nhiên, trước khi đưa vào môi trường production, đội ngũ kỹ thuật cần tự đo đạc benchmark thực tế (độ trễ gói đầu tiên, thông lượng đồng thời, chất lượng sau lượng tử hóa) vì tài liệu chưa cung cấp số liệu đối chiếu cụ thể.",
+  "strengths": [
+   "Engine C++ thuần không cần Python khi chạy",
+   "Hỗ trợ 19 TTS, 12 ASR và ảnh/video",
+   "Đa nền tảng từ CUDA/ROCm đến Android/iPhone",
+   "Có streaming SSE/WebSocket, OpenAI API và MCP",
+   "Hỗ trợ lượng tử hóa đa dạng và build tối giản"
+  ],
+  "weaknesses": [
+   "Không có số liệu benchmark trong văn bản README",
+   "Một số mô hình bị giới hạn thiết bị/Python",
+   "Chưa có Vulkan, OpenCL, NPU hay GPU Android",
+   "Mức độ phổ biến cộng đồng còn rất sớm"
+  ],
+  "context": "Phát triển bởi KittenML, phát hành mã nguồn mở trên GitHub theo giấy phép Apache 2.0 kèm kho mô hình GGUF trên Hugging Face."
+ },
+ "fulltext_source": "README",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

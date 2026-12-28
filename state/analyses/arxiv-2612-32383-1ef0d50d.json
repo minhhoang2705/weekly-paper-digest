@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.32383",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Kiến trúc cộng tác fast–slow bất đồng bộ đã được khai phá bởi nhiều công trình gần đây, nhưng sự kết hợp giao diện delegation 4-token độc lập schema, huấn luyện 2 giai đoạn với WiSE-FT LoRA concatenation không cần RL và atomic TTS cache reset là giải pháp kỹ thuật tinh gọn, mới mẻ.",
+  "credibility": "Nhóm tác giả từ ICT/CAS (Yang Feng) có uy tín vững chắc trong mảng speech LLM (LLaMA-Omni, BayLing-Duplex) và đã công khai mã nguồn chính thức, dù bài báo hiện mới ở dạng arXiv preprint chưa qua bình duyệt.",
+  "technical": "Thiết kế hệ thống chặt chẽ và rõ ràng từ nhịp 1s-clock, Causal ASR Grounding không lookahead, giữ nguyên KV cache khi ngắt TTS, đến trộn LoRA bảo toàn hạng và kiểm chứng wall-clock concurrency.",
+  "impact": "Việc hạ rào cản huấn luyện agentic full-duplex xuống ~1,082 giờ dữ liệu và 1.32% tham số kèm mã nguồn mở và artifact HF mang lại giá trị ứng dụng cao cho cộng đồng nghiên cứu và kỹ sư voice agent.",
+  "evidence": "Thực nghiệm toàn diện trên 4 bộ benchmark chuẩn (FDB v3.0/v1.5/v1.0, VoiceBench), có ablation VAD/grounding, thử nghiệm zero-shot tool và đo đạc streaming thực tế, chỉ thiếu human evaluation và chi tiết phần cứng."
+ },
+ "summary": {
+  "tldr": "**LiveAct** là framework speech-to-speech full-duplex dạng agentic gọn nhẹ xây dựng trên MiniCPM-o 4.5 (8.61B), tách biệt điều khiển lượt nói theo nhịp 1s khỏi quá trình gọi tool bất đồng bộ. Chỉ tinh chỉnh 1.32% tham số trên 1,081.57 giờ dữ liệu mà không cần RL, LiveAct đạt hiệu năng mã nguồn mở dẫn đầu trên Full-Duplex-Bench v3.0 (62.0% Pass@1) và v1.5 (0.8235 Macro Avg), đồng thời bảo toàn trí tuệ hội thoại trên VoiceBench.",
+  "problem": "Các mô hình speech full-duplex đòi hỏi phản hồi tức thời ở mức giây (xử lý ngập ngừng, bỏ qua backchannel/nhiễu nền, dừng ngay khi người dùng barge-in), trái ngược hoàn toàn với tác vụ agentic cần suy luận nhiều bước, ràng buộc tool schema phức tạp và độ trễ thực thi biến thiên. Nhúng tool trực tiếp vào mô hình âm thanh nguyên khối khiến khó mở rộng schema và dễ sai tham số khi nói vấp; ngược lại, các hệ thống fast–slow hiện có thường đòi hỏi hàng chục nghìn giờ SFT và RL tốn kém, dễ gây catastrophic forgetting.",
+  "method": "LiveAct giữ nguyên bộ mã hóa Whisper-medium streaming $E_{\\text{stream}}$, vision encoder và native TTS stack (25 Hz `minicpmtts` + CosyVoice2 `Token2wav` 24 kHz) của MiniCPM-o 4.5, chỉ cập nhật 1.32% tham số (113.3M: 92.3M LoRA $r=32, \\gamma=64$ trên LLM $F_\\theta$ và 21.0M trên lớp chiếu $P_\\phi$). Trên nhịp **1s-Clock** ($\\Delta=1\\text{s}, S=16\\text{ kHz}$), mỗi 1s-Unit $x_t = \\mathbf{x}[\\tau_{t-1}:\\tau_t)$ được mã hóa thành $(h_t, e_t) = E_{\\text{stream}}(x_t, e_{t-1}), u_t = P_\\phi(h_t)$, và $F_\\theta$ cập nhật KV cache sống: $(d_t, c_t, y_t, K_t) = F_\\theta(K_{t-1}, u_t, R_t)$. Giao diện chỉ dùng 4 ký hiệu độc lập schema: `<|listen|>`, `<|speak|>`, `<delegate>` (gửi chỉ dẫn ngôn ngữ tự nhiên $q_t$, ẩn khỏi TTS để phát filler ngắn) và `<delegate_result>` (nạp kết quả vào KV cache; serialize qua `<tool_call>`/`<tool_response>`). **Non-Blocking Harness** gồm: (1) bộ điều phối bất đồng bộ với công tắc **Causal ASR Grounding** $g\\in\\{0,1\\}$: $b_t^{(g)}=q_t$ nếu $g=0$ và $(q_t, \\text{ASR}(a_t))$ nếu $g=1$ (dùng Whisper-large-v3 trên tiền tố nhân quả $a_t=\\mathbf{x}[0:\\tau_t)$); (2) backend Agentic LLM $\\mathcal{A}$ (mặc định Qwen3.8-27B); (3) **Spoken Normalization** $\\mathcal{N}$ chuyển đổi số/tiền tệ/ID rồi nạp $m_t = \\text{Wrap}_{\\text{res}}(\\mathcal{N}(\\mathcal{A}(b_t^{(g)})))$ vào KV cache không cần rollback. Khi `<|listen|>` xuất hiện giữa lượt nói, **Instant Barge-in Abort** dừng sinh token, áp dụng 20 ms cosine fade-out và chỉ reset cache TTS/Flow/HiFT trong khi giữ nguyên $K_t$. Huấn luyện dùng class-weighted cross-entropy $\\mathcal{L} = -\\frac{1}{Z}\\sum_{t,k} w_{t,k} \\log p_{\\theta,\\phi}(o_{t,k}\\mid o_{<t,k}, u_{\\le t}, R_{\\le t})$ qua 2 giai đoạn (Stage I học turn-taking/delegation; Stage II thêm trộn nhiễu nền xác suất 0.60), rồi trộn tuyến tính không cần train lại theo WiSE-FT qua LoRA concatenation bảo toàn hạng: $\\theta_\\alpha = (1-\\alpha)\\theta_{\\text{I}} + \\alpha\\theta_{\\text{II}}, \\phi_\\alpha = (1-\\alpha)\\phi_{\\text{I}} + \\alpha\\phi_{\\text{II}}$ ($\\alpha=0.85$).",
+  "setup": "Huấn luyện trên 55,929 episodes (1,081.57 giờ gồm khoảng lặng chờ backend/TTS): 521.71 giờ agentic tổng hợp từ APIGen-MT, GlaiveFC, ToolACE, UserBench (viết lại qua Qwen3.8-27B, tổng hợp giọng Qwen3-TTS, kiểm định Whisper-large-v3) và 559.86 giờ hội thoại chung (InstructS2S, `general_interrupt`, Fisher), kèm 496 validation episodes (16.52 giờ), 918 clip nhiễu nền/backchannel/side-talk (48.55 phút) và 240 clip room noise (8.0 phút). Tối ưu bằng AdamW, BF16 PyTorch DDP (Stage I 1,500 bước, Stage II 200 bước); cấu hình phần cứng GPU và thời gian huấn luyện: Không được nêu trong tài liệu. Đánh giá trên **FDB v3.0** (100 mẫu), **FDB v1.5** (498 cặp), **FDB v1.0** (727 clip), **VoiceBench** (9 tập, 7,346 mẫu, 1s streaming S2T) và đo tải wall-clock, so sánh với các mô hình đóng (GPT-Realtime/2, Gemini Live 2.0/2.5/3.1, SeedDuplex 1.2.6.1, Qwen-Audio-3.0/3.1-Realtime) và mở (Moshi, Freeze-Omni, PersonaPlex, Gander, AmphionLive-1.0-9B, MiniCPM-o 4.5).",
+  "results": [
+   "**FDB v3.0 (Agentic)**: LiveAct + Whisper + Qwen3.8-27B đạt **62.0%** Pass@1, **97.0%** Tool F1, **68.7%** Arg Acc, **100.0%** Turn-Take và chỉ **3.0%** Early Intr (Task Lat 7.52s), vượt các mô hình mở (Gander 40.0%, AmphionLive-1.0-9B 52.0%) và nhiều hệ thống đóng (GPT-Realtime 60.0%, SeedDuplex 1.2.6.1 60.0%, GPT-Realtime-2 56.0%); bản Native đạt 58.0% Pass@1, 97.7% Tool F1, 6.50s Task Lat.",
+   "**FDB v1.5 (Overlap)**: Tại $\\alpha=0.85$, LiveAct đạt **0.8235** Macro Avg (User Intr 0.7350, Backchannel 0.9490, Talk Others 0.7900, BG Speech 0.8200), vượt xa MiniCPM-o 4.5 (0.6446), Freeze-Omni (0.5050), GPT-Realtime-2 (0.5009) và Qwen-Audio-3.0 (0.7350), chỉ sau Qwen-Audio-3.1-Realtime dùng RL (0.9111).",
+   "**FDB v1.0 (Turn-taking)**: Giảm Pause Syn xuống **0.044** (vs 0.095 của MiniCPM-o 4.5), tăng Smooth TOR từ 0.639 lên **0.824** và giảm gần một nửa Smooth Lat từ 1.954s xuống **0.979s** (nhanh hơn GPT-Realtime 1.470s và Gemini Live 2.0 1.301s), Intr Lat 1.234s, Intr GPT-4o 4.039.",
+   "**VoiceBench (Spoken Intelligence)**: Cải thiện trung bình 9 tập con từ **66.10** (Base MiniCPM-o 4.5) lên **68.60** (**+2.50**), bảo toàn tốt năng lực hội thoại chung mà không bị catastrophic forgetting.",
+   "**Streaming Efficiency & Ablations**: Trung bình bước nghe 103.9 ms, bước nói ổn định 787.4 ms (tổng 992.1 ms); thực thi bất đồng bộ giảm 4.1× độ trễ âm thanh đầu tiên (7.68s xuống **1.88s**, mốc trả lời đầy đủ 8.50s). Trên 100 mẫu FDB v3.0 chạy wall-clock, giữ **97.4%** Tool F1 (so với Silero VAD 800 ms chỉ đạt 68.2%), phát không ngắt quãng ở 72/100 lượt và định tuyến đúng 12/12 câu hỏi với 3 API mới (zero-shot)."
+  ],
+  "limitations": "Response Quality trên FDB v3.0 (59.0–60.0%) vẫn kém xa các hệ thống đóng hàng đầu (GPT-Realtime-2 88.0%, GPT-Realtime 79.2%, SeedDuplex 78.1%) do tóm tắt streaming quá ngắn và lỗi phát âm sau thực thi. Trên VoiceBench, điểm AdvBench giảm từ 96.54 xuống 87.69 (rủi ro refusal drift) và SD-QA giảm từ 56.78 xuống 48.10; Pause Can takeover trên FDB v1.0 tăng từ 0.088 lên 0.250. Hệ thống mới chỉ thử nghiệm tiếng Anh với API mô phỏng, còn xuất hiện playback deficit ở 28/100 lượt streaming thực tế, thiếu human evaluation và chưa nêu chi phí compute.",
+  "takeaways": "Các kỹ sư voice agent có thể áp dụng trực tiếp kiến trúc giao diện 4 token độc lập schema kết hợp WiSE-FT LoRA merging để điều chỉnh linh hoạt ngưỡng barge-in/kháng nhiễu mà không phải huấn luyện lại hay dùng RL tốn kém. Việc tách Causal ASR Grounding tùy chọn giúp giải quyết điểm yếu nhận diện mã chữ-số/tên riêng của frontend nhỏ chỉ với đánh đổi ~1s độ trễ, trong khi cơ chế atomic TTS cache reset giữ nguyên LLM KV cache là mẫu thiết kế thực tiễn cho mọi hệ thống streaming S2S.",
+  "strengths": [
+   "Tách biệt schema tool khỏi frontend S2S",
+   "Chỉ cần 1,082h dữ liệu và 1.32% params",
+   "Trộn WiSE-FT cân bằng barge-in và nhiễu",
+   "Đạt SOTA mã nguồn mở FDB v3.0/v1.5",
+   "Đo kiểm thực tế wall-clock concurrency chi tiết"
+  ],
+  "weaknesses": [
+   "Response Quality thấp hơn hệ thống đóng",
+   "Giảm điểm AdvBench (nguy cơ refusal drift)",
+   "Chỉ thử nghiệm tiếng Anh và API giả lập",
+   "Thiếu human eval và thông tin GPU compute"
+  ],
+  "context": "Shoutao Guo, Mengyu Bu, Yan Zhou, Yun Hong, Yang Feng (ICT/CAS & UCAS); arXiv preprint (arXiv:2612.32383, 12/2026), mã nguồn mở tại github.com/ictnlp/LiveAct."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

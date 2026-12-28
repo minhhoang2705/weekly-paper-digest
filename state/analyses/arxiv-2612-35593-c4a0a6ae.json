@@ -1,0 +1,51 @@
+{
+ "id": "arxiv:2612.35593",
+ "topic": "Voice Agent",
+ "promise": 5,
+ "scores": {
+  "novelty": 4,
+  "credibility": 4,
+  "technical": 4,
+  "impact": 4,
+  "evidence": 4
+ },
+ "reasons": {
+  "novelty": "Đề xuất lịch trình act-first System 1 kết hợp post-action System 2 trong cùng một VLM trên shared rolling context có truy hồi keyframe không cần huấn luyện lại, cùng benchmark Skydive-Arena lấp khoảng trống đánh giá full-duplex desktop.",
+  "credibility": "Thực hiện bởi nhóm MiG Team (Nanjing University) có bề dày công trình về omni-modal/duplex (VITA-1.5, Freeze-Omni, Light-Omni) và công bố mã nguồn chính thức được cộng đồng chú ý mạnh, dù hiện là technical report trên arXiv chưa qua bình duyệt.",
+  "technical": "Thiết kế hệ thống chặt chẽ và thực dụng (streaming line-by-line, tái sử dụng 35.3% KV prefix-cache, lọc 73.1% silent ticks, rule-based compaction 0 ms) đi kèm phân tích cơ chế, độ nhạy cửa sổ và phân tích lỗi rõ ràng.",
+  "impact": "Mã nguồn mở đạt 1,556 GitHub stars và 92 HF upvotes, chứng minh hiệu quả training-free ngay cả trên VLM 9B với độ trễ dưới 1 giây, mang lại bản thiết kế trực tiếp cho các real-time desktop agent mã nguồn mở.",
+  "evidence": "Thực nghiệm rất dày dặn trên 3 benchmark (kể cả so sánh trực tiếp với OpenAI Skydive), đủ ablation 5 thành phần, kiểm chứng 4 backbone và profiling latency/token, dù còn thiếu đánh giá end-to-end qua TTS trên OmniInteract và human evaluation chính thức."
+ },
+ "summary": {
+  "tldr": "**MiniSkydive** là một full-duplex desktop agent mã nguồn mở, không cần huấn luyện lại (**training-free**), cho phép hợp tác thời gian thực qua luồng giọng nói và màn hình trực tiếp trên một VLM sẵn có. Hệ thống tách biệt nhận thức liên tục với thực thi, hợp nhất hành động nhanh (System 1) và suy luận hậu kiểm (System 2) trên chung một ngữ cảnh trượt, đạt độ trễ dưới 1 giây trong khi vượt trội các real-time CUA và mô hình full-duplex hiện tại.",
+  "problem": "Các computer-use agent (CUA) mã nguồn mở hiện nay vẫn vận hành theo vòng lặp half-duplex từng lượt: chờ người dùng nói xong, chụp ảnh tĩnh và tốn nhiều giây suy luận chain-of-thought (CoT) trước mỗi thao tác, khiến chúng thất bại khi màn hình thay đổi liên tục hoặc bị ngắt lời. Ngược lại, các mô hình full-duplex đa phương thức (như MiniCPM-o 4.5) chủ yếu tối ưu cho hội thoại và grounding GUI kém, còn kiến trúc tách rời frontend–backend lại làm phân mảnh lịch sử tương tác và gây trôi tọa độ thị giác trên tác vụ dài.",
+  "method": "MiniSkydive mở khóa khả năng full-duplex trên một VLM sẵn có $f_\\theta$ (mặc định `DeepSeek-V4.1-Flash`) qua ba thiết kế phối hợp: **(1) Decoupled Perception and Execution**: chạy nền luồng âm thanh $A_{\\le t}$ và màn hình $V_{\\le t}$ theo $u_t=\\Phi_{\\text{aud}}(A_{\\le t})$, $\\mathcal{I}_t=\\Phi_{\\text{vis}}(V_{\\le t})$, $\\text{wake}(t)=\\mathbb{I}[u_t\\neq\\emptyset]\\vee\\mathbb{I}[\\mathcal{I}_t\\neq\\emptyset]$. $\\Phi_{\\text{aud}}$ kết hợp `Silero-VAD` (ngưỡng 0.5, phát `partial_speech` mỗi 250 ms sau 300 ms có tiếng nói) và `Qwen3-ASR-1.7B` (~45 ms/đoạn trên H800); $\\Phi_{\\text{vis}}$ lấy mẫu màn hình (85 ms trên Skydive-Arena, 120 ms khi hoạt động / 600 ms khi rảnh, 1 fps trên OmniInteract) và đánh thức khi pixel thay đổi 0.35%–2.0% (tối đa 5 frame). Hành động (GUI primitives, GPU overlay trong suốt không chiếm chuột, HUD reply/silence) được stream từng dòng và thực thi ngay; khi có **speech barge-in**, các lệnh chờ bị hủy lập tức. **(2) System 1–2 Coordination trên shared context $H_t$**: cùng một trọng số $f_\\theta$ đổi chế độ qua tham số inference: $\\mathbf{a}_t\\sim f_\\theta(\\cdot\\mid H_t,\\mathcal{I}_t,u_t,z=\\emptyset)$ (`thinking=\"disabled\"`) để System 1 stream chuỗi hành động ngắn tức thì; sau burst hành động hoặc khi kẹt, System 2 chạy hậu kiểm với `effort=\"low\"`: $(z_t,v_t)\\sim f_\\theta(\\cdot\\mid H_t\\oplus\\mathbf{a}_t,I_t^+)$ trên ảnh sau hành động $I_t^+$, xuất JSON $v_t$ để kiểm chứng, lập kế hoạch hoặc gọi `run_bash`/`recall_history` rồi bỏ token nháp $z_t$. Trên cảnh động, System 2 chạy bất đồng bộ ở nền. **(3) Rolling Context & Memory Recall**: tách ngữ cảnh hoạt động bị chặn bởi ngân sách $W$ (mặc định $W=16$) khỏi kho lưu trữ thô $\\mathcal{M}_t=\\{(\\tau_i,x_i)\\}_{i=1}^{N_t}$ trên đĩa: $H_{t+1}=\\mathcal{C}_W(H_t\\oplus\\delta_t\\oplus\\mathcal{R}(\\mathcal{M}_t,\\psi_t))$, $\\mathcal{R}(\\mathcal{M}_t,[t_a,t_b])=\\{(\\tau,x)\\in\\mathcal{M}_t\\mid\\tau\\in[t_a,t_b]\\}$. $\\mathcal{C}_W$ dùng 3 quy tắc tất định không tốn LLM: ghim system prompt và mục tiêu, lọc các tick `[SILENT]` thụ động (loại 73.1% tick trên OmniInteract), và xóa payload ảnh ở lượt cũ trong khi giữ log văn bản có mốc thời gian; System 2 truy hồi sự kiện/keyframe theo khoảng $\\psi_t=[t_a,t_b]$ khi cần.",
+  "setup": "Đánh giá trên 3 benchmark: **(1) OSWorld-Verified**: 360 tác vụ Ubuntu (1920×1080, giới hạn 30 bước), đo Avg, SR và Avg Steps; thêm subset 20 tác vụ để đo latency/wall-clock/token. **(2) Skydive-Arena** (mới đề xuất): 13 tác vụ tương tác trình duyệt tất định, đồng hồ non-blocking, âm thanh tổng hợp sẵn tiếng Anh (1280×800), thang độ khó L1–L5 hiệu chuẩn bởi người chơi thử, chấm điểm programmatic 0–1,000 qua 5 nhóm (Dynamic Vision, Audio-Visual, Collaboration, Long-Horizon Memory, Comprehensive). **(3) OmniInteract**: 250 video audio-visual streaming, chấm bằng judge `DeepSeek-V4-Pro` trên Global IA-QTF1, 1Q1A, Proactive, Nested, Multi-Turn, Realtime, NCCS và latency (text trực tiếp không qua neural TTS; gắn TTS thực tế thêm ~100–150 ms). Backbone chung là `DeepSeek-V4.1-Flash` cho MiniSkydive, Baseline CUA (`effort=\"high\"`), Freefall và Open-Skydive; so sánh thêm GUI-Owl-1.5-32B, OpenCUA-72B, Qwen3-Omni-30B, MiniCPM-o 4.5, Gemini 2.5 Flash Live, AURA và bản đóng OpenAI Skydive. Các mô hình open-weight và pipeline ASR chạy cục bộ trên NVIDIA H800 GPU.",
+  "results": [
+   "**OSWorld-Verified (360 tasks)**: MiniSkydive đạt **47.5%** Avg (**47.2%** SR) trong **16.8** bước, ngang Baseline CUA (**47.2%** Avg, 20.6 bước — ít hơn 18.4% bước) và vượt Freefall (**19.4%**, +28.1%), Open-Skydive (**14.4%**, +33.1%), GUI-Owl-1.5-32B (**39.2%**) và MiniCPM-o 4.5 (**0.3%**). Trên subset 20 tác vụ, median latency giảm **3.4×** so với Baseline CUA (**806 ms** vs. **2,702 ms**) ở cùng 75.0% SR với wall-clock **109.2 s** vs. **142.7 s**.",
+   "**Skydive-Arena (13 tasks)**: Dẫn đầu toàn bộ mã nguồn mở với **453.0/1,000** điểm (vượt Open-Skydive **226.8** thêm +226.2 điểm / +22.6%, Freefall **200.4**, Baseline CUA **342.8** thêm +110.2 điểm, Qwen3-Omni-30B **45.8**, MiniCPM-o 4.5 **12.3**); là phương pháp mở duy nhất không bị điểm 0 ở game nào, tiệm cận bản đóng Skydive (**814.7**) ở Studio (889 vs. 938), Courier (934 vs. 1000), Desk (924 vs. 989) và vượt ở Robot (**456** vs. **311**).",
+   "**OmniInteract (250 videos)**: Đạt **0.4940** Global IA-QTF1, **0.8284** Proactive, **0.8072** Nested và **0.5309** NCCS tại độ trễ thấp nhất **865 ms**; vượt tất cả mô hình full-duplex/omni-modal ít nhất **+0.129** Global IA-QTF1 (Qwen3-Omni-30B: **0.3649** ở 1,875 ms; AURA: **0.3630**; MiniCPM-o 4.5: **0.3445** ở 897 ms; Gemini 2.5 Flash Live: **0.3440**) và gấp **4.8×** NCCS của Open-Skydive (**0.1107**).",
+   "**Tính tổng quát training-free (OmniInteract)**: Tăng Global IA-QTF1 trên `Qwen3.5-9B` (+0.070 lên **0.401**, NCCS **0.409** — vượt mọi baseline omni/duplex), `Qwen3.5-35B-A3B` (+0.096 lên **0.427**), `DeepSeek-V4.1-Flash` (+0.078 lên **0.494**) kèm nhanh hơn **1.1×–2.1×**; trên `Qwen3-Omni-30B-A3B` tăng NCCS **5.7×** (0.074 lên **0.423**).",
+   "**Ablations chính**: Bỏ System 2 làm OSWorld giảm **25.8%** (xuống 21.7%); bỏ Shared Context làm Skydive-Arena tụt **185.3** điểm (xuống 267.7); bỏ Rolling Memory & Recall làm Skydive-Arena giảm **172.2** điểm và OmniInteract NCCS sụp xuống **0.0205**; bỏ Decoupled Streaming làm Proactive giảm từ 0.8284 xuống **0.3365**."
+  ],
+  "limitations": "Kiến trúc training-free hiện tại có ba hạn chế chính: (1) kém Baseline CUA trên tác vụ bảng tính cần suy luận công thức phức tạp trước khi gõ (LibreOffice Calc: **29.8%** vs. **44.7%**); (2) System 2 chạy nền gây tranh chấp nhẹ trên tác vụ phản xạ dưới giây (bỏ System 2 tăng Foley từ 52 lên 93, That từ 330 lên 530), đồng thời pipeline VAD+ASR làm mất tín hiệu âm học phi lời nói (cao độ, nhịp điệu), khiến các game nhạc Chorus/Duet bị chặn dưới 100 điểm so với 430/754 của Skydive end-to-end; (3) coaching chủ động không có prompt trên split 1QnA của OmniInteract vẫn dưới **0.05** IA-QTF1. Ngoài ra, đánh giá OmniInteract xuất text trực tiếp không qua TTS thực tế.",
+  "takeaways": "Các kỹ sư xây dựng voice/desktop agent có thể đạt phản hồi full-duplex dưới 1 giây mà không cần duplex post-training bằng cách chuyển CoT từ trước hành động sang hậu kiểm bất đồng bộ (post-action System 2) trên cùng một VLM và chia sẻ KV prefix-cache (tái sử dụng 35.3%). Việc lọc tick `[SILENT]` và nén ảnh theo quy tắc kèm truy hồi keyframe theo nhu cầu giúp giữ độ trễ phẳng (0.76–0.99 s suốt 30 bước) mà không làm rơi mục tiêu lồng nhau; tuy nhiên cần bộ mã hóa âm thanh thô nếu ứng dụng đòi hỏi hiểu nhạc hoặc âm thanh môi trường.",
+  "strengths": [
+   "Training-free, áp dụng được trên nhiều VLM sẵn có",
+   "Hợp nhất System 1/2 chung context không phân mảnh",
+   "Giữ độ trễ phẳng dưới 1 giây trên tác vụ dài",
+   "Đề xuất benchmark Skydive-Arena tất định, programmatic",
+   "Mã nguồn mở kèm ablation và profiling chi tiết"
+  ],
+  "weaknesses": [
+   "Pipeline VAD+ASR mất tín hiệu âm học phi lời nói",
+   "Còn khoảng cách lớn với bản đóng Skydive (453 vs 814.7)",
+   "Kém pre-reasoning trên tác vụ công thức phức tạp",
+   "Đánh giá OmniInteract bỏ qua độ trễ và lỗi TTS"
+  ],
+  "context": "MiG Team (Chang Nie, Xiaoyu Liu, Yuhao Ji, Shaoqi Dong, Yuxuan Du, Chaoyou Fu), Nanjing University; Technical Report trên arXiv (21 Dec 2026) kèm mã nguồn mở trên GitHub (1,556 stars, 92 HF upvotes)."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

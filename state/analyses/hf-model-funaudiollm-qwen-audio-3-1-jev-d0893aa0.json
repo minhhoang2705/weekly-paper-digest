@@ -1,0 +1,51 @@
+{
+ "id": "hf-model:FunAudioLLM/Qwen-Audio-3.1-Jev",
+ "topic": "Speech Understanding",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 4,
+  "technical": 3,
+  "impact": 4,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Ý tưởng typed decision primitives kế thừa từ TypeSafe AI Jev, Gemini Decisions API và AudioJev, nhưng đóng góp mới ở việc hợp nhất cả ba primitive trong pretrained LALM với heterogeneous SFT và mở rộng sang streaming readout trên bản Tiny.",
+  "credibility": "Do nhóm Token Foundry (Alibaba Group / FunAudioLLM) phát hành chính thức kèm weights, SDK, repo GitHub và demo kiểm chứng được, dù là technical report arXiv chưa qua peer-review.",
+  "technical": "Thiết kế decision head, masked logits, ordinal CDF+SmoothL1 loss và streaming `<decide_streaming>` rõ ràng và chặt chẽ, nhưng thiếu thông tin dữ liệu huấn luyện, chi tiết tối ưu và nghiên cứu ablation.",
+  "impact": "Giải quyết trực tiếp bài toán quyết định âm thanh thông lượng cao với trọng số mở cho cả Base và Tiny, tích hợp Transformers/vLLM/FunASR và tín hiệu đón nhận tốt (140 HF likes, 2,436 downloads), dù giấy phép CC BY-NC-SA 4.0 hạn chế dùng thương mại.",
+  "evidence": "Báo cáo đo đạc bài bản trên 32 cấu hình complete-clip, 2 tác vụ streaming và kiểm thử 64-slot stability, nhưng thiếu hoàn toàn external baselines và không có số liệu đo latency/throughput thực tế."
+ },
+ "summary": {
+  "tldr": "**Qwen-Audio-Jev** là họ mô hình quyết định âm thanh của Token Foundry (Alibaba Group) gồm `Qwen-Audio-3.1-Jev` (35B-A3B MoE) và `Qwen-Audio-3.1-Jev-Tiny` (0.8B dense), gắn thêm decision head chuyên dụng lên pretrained LALM để xuất trực tiếp xác suất hoặc điểm số qua ba primitive **CHOICE**, **NOUL**, **SCORE** mà không cần sinh văn bản autoregressive. Mô hình loại bỏ chi phí decoding và text parsing trong các hệ thống thông lượng cao, đồng thời bản Tiny hỗ trợ quyết định streaming theo chu kỳ 160 ms.",
+  "problem": "Các LALM hiện nay có thể hiểu âm thanh theo hướng dẫn ngôn ngữ tự nhiên, nhưng việc sinh câu trả lời dạng văn bản autoregressive tạo ra chi phí tính toán và độ trễ lớn trong các ứng dụng xử lý khối lượng âm thanh cao hoặc cần ra quyết định liên tục (phân loại, kiểm tra nhị phân, chấm điểm). Ngoài ra, văn bản sinh ra cần bước parsing và validation phức tạp trước khi phần mềm downstream tiêu thụ. Do đó cần một giao diện thống nhất giữ được đặc tả tác vụ bằng ngôn ngữ tự nhiên nhưng xuất trực tiếp kết quả trong không gian đáp án hữu hạn.",
+  "method": "**Kiến trúc nền và hai biến thể:** Xuất phát từ LALM gồm audio encoder $E_\\theta$, adaptor $A_\\theta$ (gom khung kề để downsample và chiếu sang chiều ẩn decoder) và LLM decoder $D_\\theta$ tạo đặc trưng $\\mathbf{a}=A_\\theta(E_\\theta(x))$, được SFT trước trên dữ liệu hiểu âm thanh bằng teacher forcing: $p_\\theta(y|x,u)=\\prod_{\\ell=1}^L p_\\theta(y_\\ell|y_{<\\ell},\\mathbf{a},u)$. `Qwen-Audio-3.1-Jev` kết hợp audio encoder ~636M tham số (full attention) với `Qwen3.5-35B-A3B` MoE (40 layers, $d=2048$, 256 routed experts, 8 experts/token, 35B tổng / 3B active), chỉ chạy non-streaming. `Qwen-Audio-3.1-Jev-Tiny` kết hợp encoder ~160M tham số (160 ms local attention) với `Qwen3.5-0.8B` dense (24 layers, $d=1024$), hỗ trợ cả non-streaming và streaming. **Jev Decision Head:** Chuỗi đầu vào xếp theo thứ tự câu hỏi $q$, đặc tả đáp án $c$, đặc trưng âm thanh $\\mathbf{a}$ và token quyết định học được (`<decide>` cho toàn clip, hoặc `<decide_streaming>` xen kẽ sau mỗi chunk 160 ms ở bản Tiny). Trạng thái decoder tại vị trí decision token $t_\\star$ là $h_\\star=\\mathbf{H}_{t_\\star}$ với $\\mathbf{H}=D_\\theta(\\mathrm{Fuse}(\\mathrm{Embed}(\\mathrm{Serialize}(q,c)),\\mathbf{a},e_{\\mathrm{decide}}))$, đi qua 3 phép chiếu affine riêng: $z^{\\mathrm{Choice}}=W_C h_\\star+b_C$ ($W_C\\in\\mathbb{R}^{64\\times d}$, $2\\le N\\le 64$, masked softmax), $z^{\\mathrm{Noul}}=W_N h_\\star+b_N$ ($W_N\\in\\mathbb{R}^{1\\times d}$, $p_{\\mathrm{true}}=\\sigma(z^{\\mathrm{Noul}})$), và $z^{\\mathrm{Score}}=W_S h_\\star+b_S$ ($W_S\\in\\mathbb{R}^{10\\times d}$, $2\\le K\\le 10$, masked softmax cho $p_k$ và điểm kỳ vọng $\\hat{s}_{\\mathrm{idx}}=\\sum_{k=0}^{K-1} k p_k$, chuẩn hóa $\\hat{s}_{\\mathrm{norm}}=\\hat{s}_{\\mathrm{idx}}/(K-1)$). **Huấn luyện dị thể (Heterogeneous SFT):** Tối ưu đồng thời toàn bộ mô hình; mỗi mẫu chỉ kích hoạt loss của primitive tương ứng: Choice dùng CE kèm random permutation ứng viên; Noul dùng BCE; Score dùng $\\ell_i^{\\mathrm{score}}=C_i+\\lambda_{\\mathrm{cdf}}D_i+\\lambda_{\\mathrm{mean}}H(\\hat{s}_i-s_i^\\star)$ ($\\lambda_{\\mathrm{cdf}}=0.25$, $\\lambda_{\\mathrm{mean}}=0.10$, kết hợp CE, bình phương sai lệch CDF thứ tự $D_i$ và SmoothL1 $H$). Tổng loss là $\\mathcal{L}_{\\mathrm{SFT}}=\\mathcal{L}_{\\mathrm{dec}}+\\lambda_{\\mathrm{lb}}\\mathcal{L}_{\\mathrm{lb}}^{\\mathrm{Jev}}+\\mathcal{L}_{\\mathrm{rz}}$ cho bản MoE và $\\mathcal{L}_{\\mathrm{dec}}$ cho bản Tiny. Điểm mới là thống nhất cả ba primitive vào một LALM duy nhất và mở rộng sang streaming readout.",
+  "setup": "**Tập đánh giá:** 32 cấu hình complete-clip gồm 15 Choice (CochlScene, NSynth, NonSpeech7k, UrbanSound8K, MELD, DiDiSpeech, LibriSpeech gender, MINDS-14, Speech Commands v2, FLEURS 20 ngôn ngữ, Samrómur age, MMAU-mini, MMAU 10k, MMSU, MMAR), 7 Noul (VoxCeleb1-O, Clotho-AQA, PodSarc, In-the-Wild, AMI speech activity & overlap, Smart Turn 31,527 clips) và 10 Score (NISQA LiveTalk 5 chiều, VoiceMOS/BVCC, SpeechOcean762 3 chiều, TMHINT-QI); model card bổ sung ESC-50 (2,000 clips) và 232 bản ghi German NISQA live-talk. Streaming (chỉ Tiny, 16 kHz, bước 160 ms) gồm AISHELL-4 VAD (1,441 segments / 286,310 readouts) và Rolling SNR 10 mức cửa sổ 1.28 s (360 segments / 29,736 readouts). **Baselines & metrics:** Chỉ so sánh nội bộ giữa Jev và Jev-Tiny, không có external baselines; đo top-1 accuracy, macro-F1, độ ổn định vị trí 64-slot, ROC AUC, EER, Brier, MAE/RMSE và Pearson/Spearman. **Compute & triển khai:** Quy mô dữ liệu/compute huấn luyện không được nêu trong tài liệu. Inference bản Base cần 1 GPU BF16 (~64.9 GiB VRAM cho weights, 65 GiB đĩa), hỗ trợ `transformers>=5.26.0`, Jev SDK 0.6.3 và vLLM (pipeline context 2,048 tokens); bản Tiny chạy được trên CPU.",
+  "results": [
+   "**CHOICE (Audio QA & phân loại):** `Qwen-Audio-3.1-Jev` đạt 79.23% accuracy trên MMAU (10k), 82.38% trên MMSU, 67.70% trên MMAR, 99.10% trên FLEURS (20 ngôn ngữ) và 93.48% trên Speech Commands v2; so với `Jev-Tiny` đạt 71.79% (MMAU), 66.58% (MMSU), 52.90% (MMAR), nhưng giảm sâu trên FLEURS (40.10%) và MINDS-14 (46.41% vs 82.88%).",
+   "**Độ ổn định vị trí đáp án (64-slot sweep):** `Jev` giữ độ lệch mean accuracy dưới 0.3 điểm phần trăm so với native rotation (MMAU-mini: 76.74% vs 76.49%; MMSU: 82.07% vs 82.23%; MMAR: 68.08% vs 68.04%) và semantic consistency >91%; `Jev-Tiny` giảm 7.00, 8.52 và 5.88 điểm phần trăm. Trên ESC-50 (50 nhãn), Base đạt 51.40% và 51.15% sau khi xoay 25 vị trí.",
+   "**NOUL (Phán đoán nhị phân):** `Jev` đạt 94.20% accuracy / 98.41% ROC AUC / 5.66% EER trên VoxCeleb1-O, 96.39% accuracy / 3.65% EER trên Smart Turn và 93.70% trên AMI speech activity, nhưng còn thấp trên Clotho-AQA (77.14%) và In-the-Wild deepfake (69.04%, ROC AUC 72.55%, FNR 59.31% ở ngưỡng 0.5). `Jev-Tiny` bám sát trên VoxCeleb1-O (93.23%) và Smart Turn (95.49%).",
+   "**SCORE (Chất lượng & phát âm):** `Jev` đạt normalized MAE 0.1110 (0.4439 MOS points, Pearson 0.8164, Spearman 0.8113) trên NISQA overall và MAE 0.0969 (Pearson 0.8673) trên VoiceMOS/BVCC; đáng chú ý `Jev-Tiny` đạt MAE thấp hơn trên cả hai (0.1090 và 0.0918, Pearson 0.8785). Cả hai yếu hơn trên SpeechOcean762 (Jev Pearson 0.3249–0.4117) và German NISQA live-talk (Base MAE 1.732 điểm thang 1–5, Spearman 0.626).",
+   "**Streaming (`Jev-Tiny`, 160 ms replay):** Trên AISHELL-4 VAD đạt 92.03% accuracy, 95.67% F1, 97.35% recall, 89.88% ROC AUC và 18.35% EER (ngưỡng 0.20). Trên Rolling SNR 10 mức đạt ordinal MAE 0.6348 levels, 53.13% exact-level accuracy và 88.79% trong phạm vi ±1 mức."
+  ],
+  "limitations": "Báo cáo không so sánh định lượng với bất kỳ external baseline nào (LALM autoregressive hay mô hình chuyên biệt) và không đo throughput/latency thực tế dù tốc độ là động lực chính (streaming chỉ đánh giá dạng replay). Thông tin về dữ liệu huấn luyện, chi phí compute và ablation cho loss/kiến trúc đều vắng mặt. Về kỹ thuật, mỗi câu hỏi phải chạy một forward pass riêng, giới hạn cứng 64 ứng viên Choice và 10 mức Score, pipeline giới hạn 2,048 tokens, hiệu năng còn hạn chế ở audio deepfake (In-the-Wild), suy luận phức tạp (MMAR), cảm xúc (MELD) và chấm phát âm (SpeechOcean762); weights mang giấy phép phi thương mại `CC BY-NC-SA 4.0`.",
+  "takeaways": "Mẫu thiết kế đọc trực tiếp 3 kiểu quyết định từ một decision token giúp kỹ sư thay thế hoàn toàn autoregressive decoding và text parsing trong các pipeline lọc dữ liệu, định tuyến âm thanh, kiểm tra turn-taking và đánh giá MOS. `Jev-Tiny` rất hứa hẹn cho triển khai CPU/streaming (VAD, SNR, Smart Turn, chất lượng ghi âm), nhưng cần tránh dùng cho tác vụ đa ngôn ngữ hoặc danh sách nhãn dài vì nhạy với vị trí đáp án hơn đáng kể so với bản Base 35B-A3B.",
+  "strengths": [
+   "Giao diện thống nhất Choice, Noul, Score không autoregressive",
+   "Độ ổn định vị trí đáp án tốt trên bản Base",
+   "Hỗ trợ streaming 160 ms và chạy CPU ở Tiny",
+   "Mở weights, SDK, demo và hỗ trợ Transformers/vLLM",
+   "Đánh giá rộng trên 32 cấu hình complete-clip"
+  ],
+  "weaknesses": [
+   "Thiếu hoàn toàn so sánh với external baselines",
+   "Không đo latency và throughput thực tế",
+   "Không công bố dữ liệu train và ablation",
+   "Giấy phép trọng số phi thương mại CC BY-NC-SA 4.0"
+  ],
+  "context": "Token Foundry (Alibaba Group / FunAudioLLM); Technical report arXiv:2610.21614v4 (8 Dec 2026), phát hành weights trên Hugging Face & ModelScope kèm code GitHub và demo."
+ },
+ "fulltext_source": "model card + PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}

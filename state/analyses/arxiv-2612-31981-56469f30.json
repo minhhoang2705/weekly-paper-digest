@@ -1,0 +1,52 @@
+{
+ "id": "arxiv:2612.31981",
+ "topic": "Voice Agent",
+ "promise": 4,
+ "scores": {
+  "novelty": 3,
+  "credibility": 3,
+  "technical": 3,
+  "impact": 3,
+  "evidence": 3
+ },
+ "reasons": {
+  "novelty": "Ý tưởng mở rộng D2 bằng cách phân bổ 12 visual tokens/giây vào các chu kỳ audio 80 ms qua hàng đợi FIFO là một cải tiến kỹ thuật gọn gàng để giảm độ trễ so với MiniCPM-o 4.5, nhưng chưa tạo ra mô thức hoàn toàn mới.",
+  "credibility": "Nhóm tác giả đến từ MIT và có đồng tác giả của D2, nhưng tài liệu mới là bản preprint trên arXiv chưa qua bình duyệt và chưa có liên kết mã nguồn hay trọng số công khai.",
+  "technical": "Thiết kế suy luận thời gian thực (RTF 0,74) và công thức huấn luyện tiết kiệm VRAM (INT8 MoE experts + LoRA FP32 trên 1 H100) khá chỉn chu, song bài báo thiếu chi tiết về kiến trúc vision encoder, hàm mất mát và vẫn còn lỗi nhạy backchannel cùng nhầm ngôi xưng.",
+  "impact": "Cung cấp công thức thực dụng để đưa thị giác vào FD-SLMs độ trễ thấp kèm trang demo thời gian thực, nhưng chưa có liên kết mã nguồn/trọng số phát hành chính thức hay bằng chứng ứng dụng rộng rãi.",
+  "evidence": "Có bộ ablation đa phương thức thuyết phục trên 2.947 câu AVQA và đối chiếu với nhiều baseline mạnh trên Full-Duplex Bench v1/v1.5, nhưng thiếu baseline D2 gốc trên FDB, thiếu baseline đa phương thức trên AVQA và chưa có đánh giá con người."
+ },
+ "summary": {
+  "tldr": "D2-Omni là mô hình multimodal full-duplex độ trễ thấp, mở rộng mô hình speech full-duplex D2 (nền tảng Qwen3-Omni 30B MoE) bằng luồng biểu diễn thị giác từ một pretrained vision encoder. Nhờ phân bổ 12 visual tokens mỗi giây vào các chu kỳ âm thanh 80 ms, D2-Omni đạt 91,0% độ chính xác trên AVQA (so với 76,9% của D2 chỉ dùng âm thanh) và phản hồi nhanh hơn nhiều lần so với MiniCPM-o 4.5 trên Full-Duplex Bench, đạt RTF 0,74 trên một GPU H100.",
+  "problem": "Các full-duplex spoken language models (FD-SLMs) như Moshi hay D2 xử lý tốt hội thoại song công nhưng thiếu ngữ cảnh thị giác để hiểu cử chỉ hay vật thể trực tiếp. Ngược lại, các mô hình multimodal full-duplex gần đây như MiniCPM-o 4.5 hay Realtime-Venus phải chịu chi phí tính toán và độ trễ cao (MiniCPM-o 4.5 chỉ quyết định nghe/nói mỗi 1 giây, trễ trung bình 1.222 ms). D2-Omni giải quyết bài toán bổ sung video streaming mà vẫn duy trì độ nhạy phản hồi 80 ms.",
+  "method": "D2-Omni mở rộng phiên bản Qwen3-Omni (kiến trúc MoE 30B tham số, 3B active mỗi token) của D2 bằng cách gắn thêm một pretrained vision encoder và chạy song song 3 kênh: âm thanh người dùng, video người dùng và âm thanh phản hồi của chính mô hình. **Cơ chế suy luận full-duplex (80 ms / 12,5 Hz):** Video được lấy mẫu ở 1 fps (độ phân giải $128\\times 96$) và mỗi khung hình được mã hóa thành 12 visual tokens đưa vào hàng đợi FIFO $Q$. Tại mỗi bước $i$ dài 80 ms, mô hình lấy một visual token $v_i = \\text{PopFront}(Q)$ (hoặc chèn `PAD` nếu $Q$ rỗng ở khe thứ 13 của mỗi giây), mã hóa âm thanh người dùng $u_i = \\text{AudioEnc}(X_i)$ và âm thanh mô hình vừa phát ở bước trước $a_i = \\text{AudioEnc}(S_{i-1})$. Cụm đầu vào $c_i = [u_i, a_i, v_i, z_{i-1}]$ (cùng text token trước đó $z_{i-1}$) đi qua Thinker: $(z_i, h_i, H) \\leftarrow \\text{Thinker}(c_i, H)$. Sau đó, causal audio codebook predictor (Talker) nhận $(z_i, h_i)$ để dự đoán speech codes $y_i$, rồi audio codec giải mã thành 80 ms âm thanh $S_i$. **Huấn luyện:** Áp dụng LoRA (rank 128) cho attention module và output projection của Thinker, đóng băng MoE experts (tổng 144M tham số huấn luyện). Để chạy trên 1 GPU H100 80 GB VRAM (thay vì >120 GB ở FP32), nhóm lượng tử hóa INT8 cho MoE experts, dùng BF16 cho phần còn lại và giữ tham số LoRA cùng optimizer state ở FP32. Mô hình dùng AdamW ($\\text{lr}=5\\times 10^{-5}$, 200 warmup steps) trên ~59 giờ dữ liệu: 3.000 câu hỏi AVQA tổng hợp thành hội thoại (24 giờ, bỏ ngẫu nhiên video hoặc âm thanh 30% số lần), 3.000 câu hỏi tự tạo kiểm tra khớp âm thanh–hình ảnh (22 giờ) và 13 giờ hội thoại InstructS2S-200k. Điểm mới cốt lõi là tách nhịp lấy mẫu video (1 fps) khỏi nhịp ra quyết định nghe/nói (80 ms) qua hàng đợi token.",
+  "setup": "**Tập đánh giá:** 2.947 câu hỏi held-out của AVQA với 5 kịch bản ablation (Audio+video, Video only, Audio only, Neither, Audio+mismatched video); Full-Duplex Bench v1 (turn-taking, interruptions, pauses, backchannels) và v1.5 (nói chồng: user interrupts, listener acknowledgment, side conversation, background speech). **Baselines:** D2 (chỉ âm thanh) trên AVQA; Moshi, Freeze-Omni, PersonaPlex, GPT-Realtime, MiniCPM-o 4.5, AdaptDuplex trên FDB v1; Moshi và MiniCPM-o 4.5 trên FDB v1.5. **Thước đo & hạ tầng:** Accuracy (%) trên AVQA; tỷ lệ phản hồi, độ trễ (ms), relevance (0–5), thời gian nói chồng (ms) trên FDB; Real-Time Factor (RTF) đo trên 1 GPU NVIDIA H100 80 GB (batch size 1, BF16, bật CUDA graph). Ngôn ngữ hỗ trợ: tiếng Anh; giấy phép CC BY 4.0; mã nguồn và trọng số cụ thể không được nêu trong tài liệu (chỉ cung cấp trang demo).",
+  "results": [
+   "**AVQA (2.947 câu hỏi):** D2-Omni đạt **91,0%** khi có cả âm thanh và video, vượt D2 chỉ âm thanh (**76,9%**). Tắt âm thanh cảnh chỉ giảm 2,4 điểm còn **88,6%**, nhưng bỏ video giảm 14,8 điểm còn **76,2%**; ghép sai video làm tụt xuống **63,6%**.",
+   "**Thiên lệch thị giác trên AVQA:** Trong 749 câu hỏi mà dự đoán chỉ dùng âm thanh và chỉ dùng video trái ngược nhau, D2-Omni chọn theo đáp án video **80%** số lần và chỉ chọn theo âm thanh **18%**.",
+   "**Full-Duplex Bench v1 (Turn-taking & Interruptions):** D2-Omni phản hồi **95,8%** lượt kết thúc của người dùng với độ trễ trung bình **326 ms** (MiniCPM-o 4.5: 88,2%, 1.222 ms; AdaptDuplex: 98,2%, 85 ms) và **98,5%** tình huống ngắt lời với độ trễ **244 ms** (MiniCPM-o 4.5: 98,5%, 1.408 ms), nhưng điểm relevance khi ngắt lời thấp hơn (**3,513/5** so với **4,497/5** của MiniCPM-o 4.5).",
+   "**Full-Duplex Bench v1 (Backchannel):** D2-Omni dừng nói tới **85,5%** số lần khi người dùng phát backchannel như 'um'/'yeah' (kém hơn MiniCPM-o 4.5 ở mức **27,3%** và GPT-Realtime **0,0%**), dù đạt tỷ lệ phát listener cues cao nhất (**0,0649 cues/s**).",
+   "**Full-Duplex Bench v1.5 (Nói chồng):** D2-Omni có thời gian dừng và phản hồi khi bị ngắt lời thấp nhất (**434 ms** và **584 ms**, so với MiniCPM-o 4.5 là **2.490 ms** / **1.860 ms**), tiếp tục trả lời tốt khi có side conversation (**51,0%** vs 20,0%) và listener acknowledgment (**50,0%** vs 46,0%), nhưng thời gian nói chồng ngắn hơn (**442–535 ms** vs 760–1.710 ms).",
+   "**Tốc độ suy luận:** Đạt **RTF = 0,74** trên một GPU NVIDIA H100 80 GB (batch size 1, BF16, CUDA graph), đủ chạy thời gian thực với webcam và micro."
+  ],
+  "limitations": "Lấy mẫu 1 khung hình $128\\times 96$ mỗi giây dễ bỏ sót cử chỉ nhanh và chi tiết nhỏ. Mô hình phụ thuộc quá mức vào thị giác (chọn video 80% khi mâu thuẫn với âm thanh) và quá nhạy với backchannel hoặc tiếng nói không liên quan (dừng nói 85,5% khi gặp backchannel). Trong demo oẳn tù tì trực tiếp, mô hình gọi đúng người thắng nhưng nhầm ngôi xưng, gán nước đi của người dùng cho bản thân ('I'). Tài liệu cũng thiếu đối chứng D2 gốc trên Full-Duplex Bench, không nêu tên cụ thể của vision encoder và chưa có đánh giá người dùng thực.",
+  "takeaways": "Cơ chế rải đều visual tokens từ luồng video 1 fps vào các bước audio 80 ms qua hàng đợi FIFO là thiết kế gọn nhẹ giúp giữ độ trễ hội thoại thấp mà không cần tăng tốc độ khung hình video theo nhịp audio. Công thức fine-tune LoRA 144M tham số kết hợp lượng tử hóa INT8 cho MoE experts trên 1 GPU H100 với 59 giờ dữ liệu cho thấy chi phí mở rộng FD-SLMs sang đa phương thức là khả thi, nhưng kỹ sư cần bổ sung dữ liệu phân biệt vai trò (mô hình vs. người dùng) và cân bằng tín hiệu nghe–nhìn.",
+  "strengths": [
+   "Giữ nhịp phản hồi 80 ms khi thêm video",
+   "Độ trễ ngắt lời thấp hơn MiniCPM-o 4.5 nhiều lần",
+   "Fine-tune LoRA 144M tham số trên 1 H100",
+   "Ablation đa phương thức rõ ràng trên AVQA",
+   "Đạt RTF 0,74 thời gian thực kèm demo"
+  ],
+  "weaknesses": [
+   "Video 1 fps độ phân giải thấp 128x96",
+   "Thiên lệch thị giác mạnh và nhầm ngôi xưng",
+   "Quá nhạy với backchannel và tiếng nói nền",
+   "Thiếu đối chứng D2 gốc trên Full-Duplex Bench"
+  ],
+  "context": "Aidan Duncan, Arthur Ferencei, Cheng-Kuang Chang và Emma Zheng (Massachusetts Institute of Technology - MIT); bản preprint trên arXiv (arXiv:2612.31981v1, 19/12/2026), giấy phép CC BY 4.0, kèm trang demo."
+ },
+ "fulltext_source": "PDF",
+ "fulltext": true,
+ "analyzed_week": "2026-W53"
+}
