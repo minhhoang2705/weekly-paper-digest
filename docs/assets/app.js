@@ -328,6 +328,166 @@
     }
   }
 
+  // ---------------------------------------------------------------- Reader votes
+  // A vote counts as sent only once it shows up in assets/votes.json, the votes this site was built
+  // with: an issue that was opened but never submitted must not lose it.
+  // id -> { v: 1 | -1 | 0 (withdrawn), blind, sent?: the line put into an issue, at?: which send that was }
+  const VOTE_KEY = "wpd-votes";
+  // Ids ever voted on where a score shows. Never cleared: such a vote stays not blind from then on.
+  const SCORED_KEY = "wpd-votes-scored";
+  const VOTE_SIGNS = { "1": "+", "-1": "-", "0": "~" };
+  const BLIND_MARK = "*";
+  const MAX_VOTES_PER_ISSUE = 100;
+  const MAX_ISSUE_URL = 6000;          // GitHub answers 500 or 414 to URLs from about 7,000 characters
+  const repoUrl = document.documentElement.dataset.repo || "";
+  const voteDock = document.querySelector("[data-vote-dock]");
+  const voteNote = document.querySelector("[data-vote-note]");
+  const voteSend = document.querySelector("[data-vote-send]");
+  const voteTabs = [...document.querySelectorAll("[data-vote-tab]")];
+  const voteSets = [...document.querySelectorAll("[data-vote-set]")];
+  const blindPage = voteSets.length > 0;   // only vote.html has vote sets, and it shows no score
+  let localVotes = {};
+  let receivedVotes = {};              // id -> [vote, blind 0 | 1], as the site was built
+  let votesState = "loading";          // then "ok" or "failed"
+
+  // Re-read before every change so a second tab cannot overwrite votes with its stale copy.
+  const loadLocalVotes = () => {
+    const stored = readJson(VOTE_KEY, localVotes);
+    localVotes = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+  };
+  const voteOf = (id) => localVotes[id]?.v ?? receivedVotes[id]?.[0] ?? 0;
+  const voteLine = (id) => (localVotes[id].blind ? BLIND_MARK : "") + VOTE_SIGNS[localVotes[id].v];
+  const opened = (id) => localVotes[id].sent === voteLine(id);
+  const isReceived = (id) => {
+    const { v, blind, sent } = localVotes[id];
+    const got = receivedVotes[id];
+    if (got === undefined) return v === 0 && sent === undefined;   // withdrawn before it ever left
+    // The site may say "not blind" where this browser does not; the reverse is news it still needs.
+    return got[0] === v && (blind || !got[1]) && (sent === undefined || opened(id));
+  };
+  const dropReceived = () => {
+    if (votesState !== "ok") return;
+    for (const id of Object.keys(localVotes)) {
+      if (isReceived(id)) delete localVotes[id];
+    }
+  };
+
+  const issueUrl = (ids) => {
+    const body = ids.map((id) => `${voteLine(id)}${id}`).join("\n");
+    return `${repoUrl}/issues/new?${new URLSearchParams({ title: "reader-votes", body })}`;
+  };
+  // While some vote is in no issue yet, a batch holds only such votes. After that a click is a resend,
+  // and the votes opened longest ago go first, so repeated clicks reach every one of them.
+  const nextBatch = () => {
+    const ids = Object.keys(localVotes);
+    const unsent = ids.filter((id) => !opened(id));
+    const resend = unsent.length === 0;
+    const pool = resend ? ids.sort((a, b) => localVotes[a].at - localVotes[b].at) : unsent;
+    const chosen = [];
+    for (const id of pool.slice(0, MAX_VOTES_PER_ISSUE)) {
+      if (issueUrl([...chosen, id]).length > MAX_ISSUE_URL) break;
+      chosen.push(id);
+    }
+    return { chosen, resend, waiting: resend ? 0 : unsent.length - chosen.length };
+  };
+
+  const syncVoteUi = () => {
+    for (const btn of document.querySelectorAll("[data-vote-id]")) {
+      const on = voteOf(btn.dataset.voteId) === Number(btn.dataset.voteValue);
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    }
+    for (const set of voteSets) {
+      const ids = [...set.querySelectorAll('[data-vote-value="1"]')].map((b) => b.dataset.voteId);
+      const label = document.querySelector(`[data-vote-progress="${set.dataset.voteSet}"]`);
+      if (label) label.textContent = `${ids.filter((id) => voteOf(id) !== 0).length}/${ids.length}`;
+    }
+    if (!voteDock || !voteSend || !voteNote) return;
+    const { chosen, resend, waiting } = nextBatch();
+    voteDock.hidden = votesState === "loading" || chosen.length === 0;
+    if (voteDock.hidden) return;
+    voteSend.textContent = `${resend ? "Gửi lại" : "Gửi"} ${chosen.length} bình chọn`;
+    if (waiting) voteNote.textContent = `Còn ${waiting} phiếu cho lượt sau.`;
+    else if (resend) voteNote.textContent = "Đã mở issue nhưng site chưa nhận. Đợi site cập nhật hoặc gửi lại.";
+    else voteNote.textContent = "Mở một issue GitHub, nhớ bấm Submit.";
+  };
+
+  const toggleVote = (id, value) => {
+    loadLocalVotes();
+    const next = voteOf(id) === value ? 0 : value;
+    const scored = readJson(SCORED_KEY, {}) || {};
+    if (!blindPage) {
+      scored[id] = 1;
+      writeJson(SCORED_KEY, scored);
+    }
+    localVotes[id] = { ...localVotes[id], v: next, blind: blindPage && !scored[id] && receivedVotes[id]?.[1] !== 0 };
+    dropReceived();
+    writeJson(VOTE_KEY, localVotes);
+    showToast(next === 0 ? "Vote withdrawn" : next === 1 ? "Voted up" : "Voted down");
+    syncVoteUi();
+  };
+
+  for (const btn of document.querySelectorAll("[data-vote-id]")) {
+    btn.addEventListener("click", () => toggleVote(btn.dataset.voteId, Number(btn.dataset.voteValue)));
+  }
+  voteSend?.addEventListener("click", () => {
+    loadLocalVotes();
+    const { chosen } = nextBatch();
+    if (!chosen.length) return;
+    const url = issueUrl(chosen);
+    const at = 1 + Math.max(0, ...Object.values(localVotes).map((vote) => vote.at || 0));
+    for (const id of chosen) Object.assign(localVotes[id], { sent: voteLine(id), at });
+    writeJson(VOTE_KEY, localVotes);
+    window.open(url, "_blank", "noopener");
+    syncVoteUi();
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key !== VOTE_KEY) return;
+    loadLocalVotes();
+    syncVoteUi();
+  });
+
+  const showVoteSet = (key) => {
+    for (const set of voteSets) set.hidden = set.dataset.voteSet !== key;
+    for (const tab of voteTabs) {
+      const on = tab.dataset.voteTab === key;
+      tab.classList.toggle("is-active", on);
+      tab.setAttribute("aria-pressed", String(on));
+    }
+  };
+  const chosenVoteTab = voteTabs.length ? readJson("wpd-vote-tab", null) : null;
+  if (voteTabs.length) {
+    showVoteSet(chosenVoteTab || "starter");
+    for (const tab of voteTabs) {
+      tab.addEventListener("click", () => {
+        writeJson("wpd-vote-tab", tab.dataset.voteTab);
+        showVoteSet(tab.dataset.voteTab);
+      });
+    }
+  }
+
+  loadLocalVotes();
+  syncVoteUi();
+  fetch(`${base}assets/votes.json`, { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((data) => {
+      receivedVotes = data;
+      votesState = "ok";
+      loadLocalVotes();
+      dropReceived();
+      writeJson(VOTE_KEY, localVotes);
+    })
+    .catch(() => { votesState = "failed"; })  // votes stay pending; sending one twice is harmless
+    .finally(() => {
+      syncVoteUi();
+      // Once the starter set is done, the page opens on the weekly one.
+      const starter = voteSets.find((set) => set.dataset.voteSet === "starter");
+      if (starter && !chosenVoteTab) {
+        const ids = [...starter.querySelectorAll("[data-vote-id]")].map((b) => b.dataset.voteId);
+        if (ids.length && ids.every((id) => voteOf(id) !== 0)) showVoteSet("week");
+      }
+    });
+
   // ---------------------------------------------------------------- Copy Link
   const copyBtn = document.querySelector("[data-copy-link]");
   copyBtn?.addEventListener("click", async () => {
@@ -374,6 +534,11 @@
       score: (a, b) => Number(b.dataset.score) - Number(a.dataset.score),
       date: (a, b) => (b.dataset.date || "").localeCompare(a.dataset.date || ""),
     };
+
+    // The fit chip is only rendered once the model has enough votes.
+    if (sortChips.some((chip) => chip.dataset.sortChip === "fit")) {
+      sorters.fit = (a, b) => Number(b.dataset.fit) - Number(a.dataset.fit);
+    }
 
     const syncGroup = (nodes, attr, val) => {
       for (const el of nodes) {
@@ -635,6 +800,7 @@
     { title: "Speech AI Trends", sub: "Weekly volume, rising methods, benchmarks, and authors", href: `${base}trends.html` },
     { title: "Research Graph", sub: "Interactive citation, shared-ref, and similarity topology", href: `${base}graph.html` },
     { title: "Compare Papers", sub: "Side-by-side 5-axis radar overlay and rubric comparison", href: `${base}compare.html` },
+    { title: "Blind Voting", sub: "Vote without seeing scores, to teach the preference model", href: `${base}vote.html` },
     { title: "Weekly Issues", sub: "Back-issue archive with Markdown exports", href: `${base}digest.html` },
     { title: "Methodology & Pipeline", sub: "Scoring weights, topics, and sources", href: `${base}settings.html` },
   ];
