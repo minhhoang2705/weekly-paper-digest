@@ -72,6 +72,12 @@ def test_only_the_digest_run_refreshes_figures_and_it_commits_them():
     assert "--refresh-figures" not in WORKFLOWS[VOTES]
 
 
+def test_a_hung_figure_refresh_cannot_cost_the_digest_run():
+    build = next(s for s in _parsed(DIGEST)["jobs"]["digest"]["steps"] if s.get("name") == "Build the site")["run"]
+    assert "timeout --kill-after=30s 25m uv run --frozen weekly-site --refresh-figures ||" in build
+    assert "uv run --frozen weekly-site\n" in build   # the offline fallback
+
+
 def test_the_local_run_script_publishes_figures_like_the_workflow():
     script = Path("scripts/run-weekly.sh").read_text(encoding="utf-8")
     assert "weekly-site --refresh-figures" in script

@@ -71,7 +71,7 @@ Với item arXiv, trang chi tiết hiện tối đa 3 hình đầu (kèm chú th
 - Nguồn là bản HTML của arXiv (`arxiv.org/html/<id>`). Mỗi request cách nhau 15 giây theo `Crawl-delay` trong `robots.txt`; một lần refresh tự dừng sau 20 phút, phần còn lại để lần sau.
 - Bài chưa có HTML (404, chuyển về trang abstract hoặc trang "No HTML" của arXiv) được thử lại trong 4 tuần rồi thôi.
 - Tải lỗi không phải là câu trả lời về bài: mất mạng, trang bị cắt cụt, trang bảo trì hay chặn bot được ghi `failed` / `failed_at` và thử lại mãi, sau các bài chưa thử. Hình đã có không bị đổi; 5 lỗi liên tiếp thì dừng refresh.
-- Một trang (kể cả chuyển hướng) được tải tối đa 60 giây và không quá thời gian còn lại của lần refresh. Một lần đọc hay kết nối đang treo vẫn chạy đến hết timeout của nó (15 giây / 10 giây mỗi địa chỉ).
+- Một trang (kể cả chuyển hướng) được tải tối đa 60 giây và không quá thời gian còn lại của lần refresh. Một lần đọc hay kết nối đang treo vẫn chạy đến hết timeout của nó (15 giây / 10 giây mỗi địa chỉ). Trong workflow, nếu refresh treo hay lỗi quá 25 phút thì nó bị dừng và site được build từ cache, để lượt digest không bị mất.
 - Hình vẽ bằng TikZ được arXiv nhúng thẳng vào trang nên không có URL để dẫn: những hình này không xuất hiện.
 - Muốn lấy lại một bài (ví dụ bài có bản arXiv mới) thì xóa mục của nó trong `state/figures.json` rồi chạy lại với `--refresh-figures`.
 
