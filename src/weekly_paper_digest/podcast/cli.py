@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import math
 import os
 import re
 import sys
@@ -48,7 +49,8 @@ def _build(args, cfg, out: Path) -> None:
     # Raises with a clear message when the key is missing.
     llm = LLM(retry=False, timeout_seconds=REQUEST_TIMEOUT_SECONDS)
     tts = build_tts_client(os.environ["GEMINI_API_KEY"])
-    ledger = CostLedger(args.max_usd or cfg.podcast.max_usd_per_run, path=args.ledger)
+    ceiling = cfg.podcast.max_usd_per_run if args.max_usd is None else args.max_usd
+    ledger = CostLedger(ceiling, path=args.ledger)
     before = ledger.total
     out.mkdir(parents=True, exist_ok=True)
     try:
@@ -85,6 +87,9 @@ def main(argv: list[str] | None = None) -> int:
     args.week = args.week or iso_week(datetime.now(timezone.utc))
     if not WEEK_PATTERN.fullmatch(args.week):
         parser.error("--week must look like 2026-W53")
+    # "nan" and "inf" parse as floats, and no spending would ever exceed them.
+    if args.max_usd is not None and not (math.isfinite(args.max_usd) and args.max_usd > 0):
+        parser.error("--max-usd must be a positive amount")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
