@@ -14,8 +14,8 @@ from decimal import Decimal
 from .items import Slot
 
 # (target, lowest, highest) spoken syllables per segment. The chosen voices speak about 241
-# syllables a minute, measured over a whole episode. The writer tends to come in under its target,
-# so the targets of 5 deep and 5 brief items sit a little above 12 minutes.
+# syllables a minute, measured over a whole episode. The targets of 5 deep and 5 brief items sit a
+# little above 12 minutes. What the writer is asked for is set apart from them, in script.py.
 LENGTHS = {"intro": (90, 60, 150), "deep": (420, 340, 500), "brief": (140, 100, 200)}
 # The whole episode, relative to the sum of its targets: 11.3 to 12.7 minutes of audio for 5 + 5,
 # pauses and the fixed AI notice included.

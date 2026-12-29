@@ -57,8 +57,8 @@ def slots():
 
 
 def deep(sentence: str) -> list[dict]:
-    """A deep segment of the expected eight turns, about 420 syllables, saying `sentence`."""
-    return turns(filler(60), f"{sentence} {filler(45)}", *[filler(52)] * 6)
+    """A deep segment of the expected six turns, about 420 syllables, saying `sentence`."""
+    return turns(filler(60), f"{sentence} {filler(45)}", *[filler(79)] * 4)
 
 
 def good_segments() -> dict:
@@ -191,6 +191,19 @@ def test_a_full_episode_is_about_twelve_minutes_long(minutes, first_pass, last_p
     assert (script_errors(full, script, WEEK, FINAL_SLACK) == {}) is last_pass
 
 
+# Syllables per turn (host, expert) in a first draft and in its rewrite, both written by the model:
+# it answers at greater length than it is asked to.
+@pytest.mark.parametrize("host, expert", [(30, 115), (21, 102)])
+def test_the_fewest_turns_at_the_measured_length_make_an_episode(host, expert):
+    roles = ["intro"] + ["deep"] * 5 + ["brief"] * 5
+    full = [Slot(key=f"s{n}", role=role) for n, role in enumerate(roles)]
+    script = {}
+    for slot in full:
+        lengths = [56, 56] if slot.role == "intro" else [host, expert] * (TURNS[slot.role][0] // 2)
+        script[slot.key] = turns(*[filler(length) for length in lengths])
+    assert script_errors(full, script, WEEK, FINAL_SLACK) == {}
+
+
 def test_a_version_number_copied_from_the_source_is_allowed(slots):
     first = slots[1]
     slots[1] = replace(first, summary={"tldr": first.summary["tldr"] + " So với CosyVoice 2.5."})
@@ -242,6 +255,7 @@ def test_misread_split_or_partial_figures_and_names_are_not_in_the_source(slots,
 
 
 def test_the_schema_limits_turns_per_segment(slots):
+    # Eight turns are more than a deep item may have.
     full = {s.key: {"item_id": s.item_id or s.key, "turns": turns(*["a"] * 8)} for s in slots}
     with pytest.raises(ValidationError):
         script_schema(slots).model_validate(full)

@@ -24,7 +24,11 @@ AI_DISCLOSURE = "Xin nói rõ trước: cả hai giọng bạn đang nghe đều
 
 # (fewest, most) spoken turns per segment, enforced by the response schema: a turn count holds the
 # model to a length far better than a syllable target alone.
-TURNS = {"intro": (2, 3), "deep": (8, 9), "brief": (2, 4)}
+TURNS = {"intro": (2, 3), "deep": (6, 7), "brief": (2, 3)}
+# What the writer is asked for per turn. It writes more: on a measured draft about 30 syllables
+# where 25 were asked and 115 where 80 were. So a deep or brief segment is asked for less than the
+# length the checks expect of it.
+ASKED_QUESTION, ASKED_ANSWER = 25, 80
 
 # Output ceilings (thinking included): they bound what one call can cost.
 OUTPUT_TOKENS_PER_SEGMENT = 2_000
@@ -48,13 +52,14 @@ are both faults.
 - intro, {intro} syllables, 2 turns: greet, say which digest week this is, and name what is coming
   up in a few words each, without any result figures. Do not say that the voices are AI; the program
   adds that sentence.
-- "deep" items, {deep} syllables each, in 8 turns that alternate: the host asks a short question or
-  reacts (about 25 syllables), the expert answers (about {answer} syllables, three or four short
+- "deep" items, {deep} syllables each, in 6 turns that alternate: the host asks a short question or
+  reacts (about {question} syllables), the expert answers (about {answer} syllables, three or four short
   sentences). Cover the problem and why it matters to someone building speech systems, the idea and
   how it works step by step in plain words, the main results with their conditions, and the limits
   with what to take from them. The room is for explaining how and why, out of the summary's problem,
   method, limitations and takeaways: no filler, no praise, nothing said twice.
-- "brief" items, {brief} syllables each, 3 turns: what it is and why it is worth a look.
+- "brief" items, {brief} syllables each, 2 turns: the host asks, the expert says what it is and why
+  it is worth a look.
 - The last item segment also ends with a short goodbye.
 
 Kinds: "paper" is a research paper. "model" is a released model, "repo" a code repository, "release"
@@ -208,10 +213,9 @@ def _call(llm: LLM, ledger: CostLedger, *, step: str, model: str, system: str, c
 
 
 def writer_prompt() -> str:
-    targets = {role: target for role, (target, _, _) in LENGTHS.items()}
-    # What is left of a deep item after four short host turns, shared by four answers.
-    answer = round((targets["deep"] - 4 * 25) / 4)
-    return WRITER_PROMPT.format(answer=answer, **targets)
+    exchange = ASKED_QUESTION + ASKED_ANSWER
+    return WRITER_PROMPT.format(intro=LENGTHS["intro"][0], deep=3 * exchange, brief=exchange,
+                                question=ASKED_QUESTION, answer=ASKED_ANSWER)
 
 
 def _draft(llm: LLM, ledger: CostLedger, settings, week: str, wanted: list[Slot], slots: list[Slot],
