@@ -162,6 +162,14 @@ def test_a_finished_or_restored_episode_is_committed_and_the_site_rebuilt(action
     assert ("Build the episode" in ran) == (action == "build")
 
 
+def test_a_skipped_week_counts_no_attempt_and_pays_for_nothing():
+    """What the plan says while the podcast is turned off."""
+    ran = _run_podcast_job(action="skip")
+    assert _pushes(ran) == [] and "Ask GitHub Pages to rebuild" not in ran
+    assert not any("GEMINI_API_KEY" in step.get("env", {}) for step in ran.values())
+    assert not any(step in ran for step in ("Count the attempt", "Put the episode on its release"))
+
+
 def test_the_podcast_is_its_own_job_after_the_digest_and_not_for_dry_runs_or_backfill():
     job = _podcast_job()
     assert job["needs"] == "digest"

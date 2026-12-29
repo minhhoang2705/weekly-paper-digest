@@ -69,6 +69,20 @@ def test_without_an_episode_the_site_has_no_trace_of_the_podcast(root):
         assert "podcast" not in text and "<audio" not in text, page
 
 
+def test_a_published_episode_stays_on_the_site_while_automatic_episodes_are_off(root):
+    cfg = load_config(Path("config.yaml"))
+    assert cfg.podcast.enabled is False
+    add(root, episode("2026-W52"))
+    out = root / "docs"
+    Site(cfg, root, out).build()
+    audio = release_url(REPO, "2026-W52")
+    assert 'id="home-player"' in (out / "index.html").read_text(encoding="utf-8")
+    assert f'src="{audio}"' in (out / "podcast" / "2026-W52.html").read_text(encoding="utf-8")
+    assert f'src="{audio}"' in (out / "podcast.html").read_text(encoding="utf-8")
+    feed = ET.fromstring((out / "podcast.xml").read_bytes()).find("channel")
+    assert [item.find("enclosure").get("url") for item in feed.findall("item")] == [audio]
+
+
 def test_an_episode_gets_a_player_chapters_transcript_and_a_home_player(root):
     add(root, episode("2026-W52"))
     out = build(root)

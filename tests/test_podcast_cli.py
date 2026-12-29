@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from weekly_paper_digest.config import load_config
 from weekly_paper_digest.podcast import cli
 from weekly_paper_digest.podcast.audio import PAUSE_SECONDS, assemble, export_mp3, find_ffmpeg
 from weekly_paper_digest.podcast.publish import read_attempts
@@ -83,6 +84,38 @@ def test_the_workflow_steps_hand_their_result_to_the_job(root, monkeypatch):
     for _ in range(4):
         assert run(root, "--step", "claim") == 0
     assert output.read_text().split() == ["action=skip", *["allowed=true"] * 3, "allowed=false"]
+
+
+class NoRelease:
+    """A repository without the week's release, so that `plan` asks for a build if it gets that far."""
+
+    def __init__(self, monkeypatch):
+        self.asked = []
+        monkeypatch.setattr(cli, "Releases", lambda repo: self)
+
+    def view(self, tag):
+        self.asked.append(tag)
+
+
+def test_the_shipped_config_makes_no_episode_on_its_own(root, monkeypatch):
+    """What the daily job does first. With no "build" from it, nothing is counted and nothing is paid."""
+    for folder, name in (("digests", f"{WEEK}.md"), ("data", f"{WEEK}.json")):
+        (root / folder).mkdir()
+        (root / folder / name).write_text("{}", encoding="utf-8")
+    output, releases = root / "github-output", NoRelease(monkeypatch)
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+
+    assert load_config(root / "config.yaml").podcast.enabled is False
+    assert run(root, "--step", "plan") == 0
+    assert output.read_text().split() == ["action=skip"] and releases.asked == []
+    assert not (root / "state").exists()
+
+    # The same week is due as soon as the podcast is turned on, so it was the switch that skipped it.
+    config = root / "config.yaml"
+    switched = config.read_text(encoding="utf-8").replace("enabled: false\n  models:", "enabled: true\n  models:")
+    config.write_text(switched, encoding="utf-8")
+    assert load_config(config).podcast.enabled is True
+    assert run(root, "--step", "plan") == 0 and output.read_text().split()[-1] == "action=build"
 
 
 def test_a_failure_is_one_line_and_a_failed_exit(root, capsys):
