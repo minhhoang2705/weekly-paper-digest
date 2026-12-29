@@ -207,10 +207,10 @@ def test_the_fewest_turns_at_the_measured_length_make_an_episode(host, expert):
 
 
 def says(slots, source: str, sentence: str) -> list[str]:
-    """Number errors for `sentence` when the deep item's summary says `source`."""
+    """Figure errors for `sentence` when the deep item's summary says `source`."""
     slot = replace(slots[1], summary={"tldr": source})
     errors = segment_errors(slot, turns(sentence, "Vâng."), slots, WEEK)
-    return [e for e in errors if "number" in e]
+    return [e for e in errors if "number" in e or "dash" in e]
 
 
 @pytest.mark.parametrize("source, sentence", [
@@ -228,6 +228,33 @@ def says(slots, source: str, sentence: str) -> list[str]:
     ("Hợp nhất 2 kênh và 8000 ký tự.", "Gộp 2 kênh, 8.000 ký tự."),  # "kênh" is not "nghìn"
     ("Repo vLLM 0.19 đã ra.", "Trên vLLM 0.19 nhé."),
     ("Ra mắt release 0.8 hôm nay.", "Đây là bản 0.8 đó."),
+    ("Chạy **30.000** frames.", "Chạy 30.000 frame."),  # a count, so the dot marks thousands
+    ("Độ dài ~1.200 từ.", "Khoảng 1.200 từ."),
+    ("Tập đánh giá (N=3.599).", "Gồm 3.599 mẫu."),
+    ("Dùng batch size 2.048.", "Batch 2.048 nhé."),
+    ("Tổng 15.883 chunk.", "Tổng 15.883 chunk."),
+    ("Không nhãn 12.183–20.135 giờ.", "Từ 12.183 giờ."),
+    ("Chạy 4.096 môi trường song song.", "Chạy 4.096 môi trường."),
+    ("Đạt MOS 4.212/5.", "Đạt MOS 4,212 trên 5."),
+    ("Nền có base 4.0 B.", "Nền 4 tỷ tham số."),
+    ("Cấu hình v1 M=8.", "M bằng 8."),
+    ("Đo ở SNR $[-8,15]$ dB.", "SNR từ âm 8 đến 15 dB."),
+    ("Trễ trong [0,5) giây.", "Từ 0 đến 5 giây."),
+    ("Cặp $(0,1)$ được xét.", "Giá trị 0 và 1."),
+    ("Điểm (0,95) là cao.", "Đạt 0,95."),  # round brackets outside a formula: a decimal
+    ("Chạy trên LineageOS 18.1.", "Trên LineageOS 18.1 nhé."),
+    # Releases numbered past twenty, and a name with an underscore, are still versions.
+    ("Gồm 11 lớp (chiều ẩn 1.024).", "Chiều ẩn 1.024 nhé."),
+    ("Đầu ra chỉ tốn 2.048 FLOPs.", "Chỉ tốn 2.048 FLOPs."),
+    ("Chạy 1.000 full-label permutations.", "Hoán vị 1.000 lần."),
+    ("Dùng Common Voice 23.0 để học.", "Dùng Common Voice 23.0 nhé."),
+    ("Học trên Common Voice Irish 27.0.", "Common Voice Irish 27.0 đó."),
+    ("Cài trên Ubuntu 22.04.", "Trên Ubuntu 22.04 nhé."),
+    ("ASR parakeet-tdt_ctc-0.6b-ja đó.", "Đó là bản 0.6."),
+    ("Giọng Kokoro-82M 1.1 đọc.", "Kokoro-82M 1.1 đọc."),
+    ("Giảm WER 14.4 điểm.", "WER giảm 14,4."),
+    ("Nhanh hơn 1.6x-3.1x.", "Nhanh 1,6x-3,1x."),
+    ("Từ ngày 12-14 tháng này.", "Ngày 12-14 tháng này."),
 ])
 def test_a_figure_said_the_vietnamese_way_matches_the_summary(slots, source, sentence):
     assert says(slots, source, sentence) == []
@@ -239,6 +266,40 @@ def test_a_figure_said_the_vietnamese_way_matches_the_summary(slots, source, sen
     ("Đạt RTF 0.8 trên CPU.", "Đạt RTF 0.8 trên CPU."),
     ("Điểm UTMOS 2.58 khá cao.", "Điểm UTMOS 2.58 khá cao."),
     ("So với Parler-TTS 0.19 thì hơn.", "So với Parler-TTS 0.19 thì hơn."),
+    # "X.YYY" that is a decimal can not be said as thousands.
+    ("Đạt MOS 4.212/5.", "Đạt MOS 4.212 trên 5."),
+    ("Đạt MOS 4.212/5.", "Đạt 4212 mẫu."),
+    ("WER 2.850 trên tập.", "WER 2.850."),
+    ("SIM đạt 1.000 on seen.", "Đạt 1.000 điểm."),
+    ("Ngữ cảnh 1.500 K.", "Đạt 1.500 nghìn."),
+    # "5,212 B" is bytes, "4.0 B" is billions, and a letter in a formula is neither.
+    ("Vòng đệm 5,212 B trong SRAM.", "Tốn 5.212 tỷ byte."),
+    ("Bộ nhớ 150,528 B/fr.", "Tốn 150.528 tỷ byte."),
+    ("Nền có base 4.0 B.", "Chỉ có 4 tham số."),
+    (r"Tỷ lệ $\log_2 M$ bit.", "Là 2 triệu."),
+    (r"Điểm Brier ($10^4 B$).", "Là 4 tỷ."),
+    ("Cấu hình 1 M=8.", "Có 1 triệu."),
+    # A unit does not show that the dot marks thousands: "1.101 ms" reads either way.
+    ("Total Latency đạt 1.101–1.192 ms.", "Trễ 1.101 mili giây."),
+    # A score is not a version.
+    ("Giảm WER 14.4 điểm.", "Đạt WER 14.4."),
+    ("Đạt OIS 51.8.", "Đạt OIS 51.8."),
+    ("Moshi 29.5 là mốc so sánh.", "Moshi 29.5 đó."),
+    ("Đạt Recall 0.8.", "Đạt Recall 0.8."),
+    ("Đạt MOS 4.5.", "Đạt MOS 4.5."),
+    ("Omni-7B 10.7 trên tập.", "Omni-7B 10.7 đó."),
+    ("Đạt điểm MMSU 90.6.", "Đây là bản 90.6."),
+    ("Đạt OIS 51.8.", "Chạy bản 51.8."),
+    ("Đạt Recall 0.8.", "Đạt bản 0.8."),
+    # Members of a list are never one decimal.
+    ("Đo ở SNR $[-8,15]$ dB.", "Đạt 8,15 dB."),
+    ("Cặp $(0,1)$ được xét.", "Đạt 0,1."),
+    ("Trễ trong [0,5) giây.", "Trễ 0,5 giây."),
+    # A dash between a larger and a smaller figure is a date or a change, not a range.
+    ("Ra ngày 14-12.", "Ra ngày 14-12."),
+    ("Bản 2026-12.", "Bản 2026-12."),
+    ("Ngày 2026-01-15.", "Ngày 2026-01-15."),
+    ("WER 14,4 và 12,1.", "WER 14,4-12,1."),
 ])
 def test_a_figure_in_english_form_is_still_an_error(slots, source, sentence):
     assert says(slots, source, sentence)

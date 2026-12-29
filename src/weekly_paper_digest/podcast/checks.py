@@ -12,6 +12,7 @@ import unicodedata
 from decimal import Decimal
 
 from .items import Slot
+from .spoken_numbers import dashes_that_are_not_ranges, is_metric
 
 # (target, lowest, highest) spoken syllables per segment. The chosen voices speak about 241
 # syllables a minute, measured over a whole episode. The targets of 5 deep and 5 brief items sit a
@@ -33,21 +34,43 @@ NUMBER = re.compile(
 NAME_WITH_DIGITS = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]+\d+(?:\.\d+)*[A-Za-z0-9]*")
 SIZE_LABEL = re.compile(r"(?<![\d.,])\d+\.\d+B(?![A-Za-z])")  # "TTS 1.7B" is a name, not a figure
 # "581.4 M": summaries also put a space before the letter. Vietnamese words start with these letters
-# too ("2 kênh"), so no letter or digit may follow it.
-SPACED_MAGNITUDE = re.compile(r" ([kKMB])(?![\w-])")
+# too ("2 kênh"), so no letter or digit may follow it. "M=8" names a setting.
+SPACED_MAGNITUDE = re.compile(r" ([kKMB])(?![\w-])(?!\s*=)")
+FORMULA_INDEX = re.compile(r"[_^]\{?$")  # the 2 of "\log_2 M" and the 4 of "10^4 B" count nothing
+# "1.020 câu", "N=3.599": only a word that counts something shows that the dot marks thousands.
+# Without one the figure may be a score with three decimals ("MOS 4.212/5"), and is read as that only.
+COUNT_BEFORE = re.compile(r"(?:(?<![A-Za-z])[Nn]\s?=|batch size|vocab(?:ulary)?(?: size)?|chiều ẩn|hidden size)\s*[*`$~≈]*$")
+COUNT_AHEAD = re.compile(
+    r"(?:x\d+)?[*`_$]*\+?\s*[*`_$]*(?:[–-]\s?[1-9]\d{0,2}\.\d{3}\s+giờ|"  # "12.183–20.135 giờ"
+    r"(?:[A-Za-z]+-[A-Za-z]+ )?"  # "1.000 full-label permutations"
+    r"(?:mẫu|câu|từ(?!\s*(?:mức\b|[*`$~]*\d))|lượt|bước|bản|cặp|tham số|cuộc|audio|bộ|"
+    r"tokens?|utterances?|clips?|chunks?|params?|records|samples|steps|updates?|units|episodes?|streams|"
+    r"permutations|GPU[- ]hours|sự kiện|môi trường|vị trí|đơn lượt|người|giọng|speakers|đoạn|bài|file|"
+    r"votes|prompts?|phiên|ký tự|mục|dòng|chiều|lớp|vòng|frames?|khung|hàng|kênh|ngôn ngữ|hội thoại|"
+    r"sentences|pairs|flops|chuỗi|điểm quyết định|cửa sổ|filters?|raters|đơn vị|tệp))(?![^\W\d_])",
+    re.IGNORECASE,
+)
 # A version ("Gemini 3.1", "bản 0.8") keeps its point when spoken. It has no unit after it, and a
 # name or a word saying "version" before it.
 VERSION = re.compile(r"\d{1,3}\.\d{1,3}")
+MAX_MAJOR_VERSION = 20  # after a name alone; "MMSU 90.6" and "CER 27.7" are scores
+SIZE_PART = re.compile(r"(?:^|-)\d+(?:\.\d+)?b$")  # "Omni-7B 10.7": what follows a size is a score
 BEFORE_VERSION = re.compile(
-    r"(?:(?<!\w)(?=[A-Za-z0-9-]*[A-Z])[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*[ -]|[a-z]-"
+    r"(?:(?<!\w)Common Voice(?: [A-Z][a-z]+)? |(?<!\w)(?=[A-Za-z0-9-]*[A-Z])[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*[ -]|(?<![\w-])[A-Za-z0-9_-]*[a-z]-"
     r"|(?<!\w)(?:[Bb]ản |[Vv]ersion |[Rr]elease |v ?))$"
 )
 SAYS_VERSION = ("bản", "version", "release", "v")
-TWO_DIGIT_VERSIONS = ("python", "pytorch", "cuda", "vllm")  # they count 3.9, 3.10
+TWO_DIGIT_VERSIONS = ("python", "pytorch", "cuda", "vllm", "ubuntu")  # they count 3.9, 3.10, 22.04
+HIGH_VERSIONS = "common voice"  # a dataset whose releases are past MAX_MAJOR_VERSION
 # A figure with one of these after it is a measurement, and "1.448 s" is not one thousand and more.
 UNIT_AHEAD = re.compile(r"\s?(?:%|×|x\b|ms\b|s\b|h\b|dB\b|k?Hz\b|giây|mili|phút|giờ|phần trăm)")
-# A set or an interval, "{3,6}" or "[0,1024]": its members are numbers of their own, not a decimal.
-NUMBER_LIST_IN_BRACKETS = re.compile(r"[\{\[]\s*\d+(?:\s*,\s*(?:\d+|\\[lc]?dots))+\s*\\?[\}\]]")
+# A set or an interval, "{3,6}", "[-8,15]" or "[0,5)": its members are numbers of their own, not a
+# decimal. A pair in round brackets is one only inside a formula: "(0,95)" is a decimal.
+_MEMBER = r"(?:[-+−]?\d+(?:\.\d+)?|\\[lc]?dots)"
+_MEMBERS = rf"\s*{_MEMBER}(?:\s*,\s*{_MEMBER})+\s*"
+NUMBER_LIST_IN_BRACKETS = re.compile(rf"[\{{\[]{_MEMBERS}\\?[\}}\]\)]|\({_MEMBERS}\]")
+ROUND_PAIR = re.compile(rf"\({_MEMBERS}\)")
+FORMULA = re.compile(r"\$[^$]*\$")
 # Besides Markdown and URLs: the TTS model reads <...> as a stage direction and |...| as overlapping
 # speech, so none of these may reach it from text that started in a third-party paper.
 MARKUP = re.compile(r"[$\\*_`#\[\]{}<>|^~=→←↔≤≥×≈±÷]|https?://|www\.")
@@ -66,7 +89,7 @@ def spoken_value(token: str) -> Decimal | None:
     return None
 
 
-def _source_values(token: str, has_unit: bool) -> set[Decimal]:
+def _source_values(token: str, counts: bool) -> set[Decimal]:
     """The readings of a number found in a stored summary, which writes decimals with a point."""
     if re.fullmatch(r"[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?", token):  # English thousands, not "0,733"
         return {Decimal(token.replace(",", ""))}
@@ -74,7 +97,7 @@ def _source_values(token: str, has_unit: bool) -> set[Decimal]:
         return {Decimal(token.replace(".", ""))}
     if re.fullmatch(r"\d+(?:[.,]\d+)?", token):
         values = {Decimal(token.replace(",", "."))}
-        if not has_unit and re.fullmatch(r"[1-9]\d{0,2}\.\d{3}", token):  # "1.020 câu"
+        if counts and re.fullmatch(r"[1-9]\d{0,2}\.\d{3}", token):  # "1.020 câu"
             values.add(Decimal(token.replace(".", "")))
         return values
     if "," in token:  # a list or a range written without spaces: 0,1,2 or 0.3,3
@@ -90,19 +113,35 @@ def flatten_text(value) -> str:
     return str(value)
 
 
+def _separate_lists(text: str) -> str:
+    def separate(found: re.Match) -> str:
+        return found.group().replace(",", " ")
+
+    text = FORMULA.sub(lambda formula: ROUND_PAIR.sub(separate, formula.group()), text)
+    return NUMBER_LIST_IN_BRACKETS.sub(separate, text)
+
+
 def numbers_in_source(text: str) -> set[Decimal]:
     text = re.sub(r"(?<![\w.])\.(?=\d)", "0.", text)  # ".015" -> "0.015"
-    text = NUMBER_LIST_IN_BRACKETS.sub(lambda m: m.group().replace(",", " "), text)
+    text = _separate_lists(text)
     text = NAME_WITH_DIGITS.sub(" ", text)
     found: set[Decimal] = set()
     for match in NUMBER.finditer(text):
         token, word, letter = match.groups()
         multiplier = MAGNITUDE.get(word or letter, 1)
-        has_unit = UNIT_AHEAD.match(text, match.end()) is not None
-        values = {v * multiplier for v in _source_values(token, has_unit)}
-        if not (word or letter) and (spaced := SPACED_MAGNITUDE.match(text, match.end())):
+        spaced = None if word or letter else SPACED_MAGNITUDE.match(text, match.end())
+        if spaced and FORMULA_INDEX.search(text, 0, match.start()):
+            spaced = None
+        counts = not (word or letter or spaced) and bool(
+            COUNT_AHEAD.match(text, match.end()) or COUNT_BEFORE.search(text, 0, match.start())
+        )
+        values = {v * multiplier for v in _source_values(token, counts)}
+        if spaced:
             scaled = {v * MAGNITUDE[spaced[1]] for v in values}
-            values = values | scaled if spaced[1] == "B" else scaled  # "5,212 B" can be bytes
+            if spaced[1] != "B":
+                values = scaled
+            elif "," not in token and not text.startswith("/", spaced.end()):  # "5,212 B", "0 B/fr": bytes
+                values = scaled if "." in token else values | scaled  # "4.0 B" is billions, "8 B" either
         found |= values
     return found
 
@@ -125,10 +164,12 @@ def _allowed_numbers(slot: Slot, slots: list[Slot], week: str) -> set[Decimal]:
 def _can_be_a_version(prefix: str, token: str) -> bool:
     """Whether the figure after this name or word may be a version and not a score."""
     name = prefix.strip(" -").lower()
-    if name in SAYS_VERSION or name in TWO_DIGIT_VERSIONS:
+    if name in SAYS_VERSION or name in TWO_DIGIT_VERSIONS or name.startswith(HIGH_VERSIONS):
         return True
     major, minor = token.split(".")
-    if len(minor) > 1:  # "UTMOS 2.58" is a score
+    if len(minor) > 1 or int(major) > MAX_MAJOR_VERSION:  # "UTMOS 2.58" is a score
+        return False
+    if is_metric(name) or SIZE_PART.search(name):
         return False
     return major != "0" or any(c.islower() for c in prefix)  # "Kokoro 0.8", but not "RTF 0.8"
 
@@ -170,6 +211,8 @@ def _turn_errors(text: str, source: str, allowed: set[Decimal]) -> list[str]:
         if not _mentions(source, name):
             errors.append(f"name {name!r} is not in the source")
     figures = SIZE_LABEL.sub(" ", NAME_WITH_DIGITS.sub(" ", text))
+    for dashed in dashes_that_are_not_ranges(figures):
+        errors.append(f"{dashed!r} has a dash but is not a range: write the date or the change in words")
     for match in NUMBER.finditer(figures):
         token, word, letter = match.groups()
         value = spoken_value(token)
