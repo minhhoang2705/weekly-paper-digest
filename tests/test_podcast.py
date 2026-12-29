@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from weekly_paper_digest.config import PodcastConfig, load_config
 from weekly_paper_digest.podcast import produce as produce_module
 from weekly_paper_digest.podcast.audio import PAUSE_SECONDS, assemble
-from weekly_paper_digest.podcast.checks import FINAL_SLACK, count_syllables, script_errors
+from weekly_paper_digest.podcast.checks import FINAL_SLACK, count_syllables, script_errors, segment_errors
 from weekly_paper_digest.podcast.cost import BudgetExceeded, CostLedger, price
 from weekly_paper_digest.podcast.episode import audio_bases, load_episodes
 from weekly_paper_digest.podcast.items import select_slots
@@ -172,6 +172,46 @@ def test_a_version_number_copied_from_the_source_is_allowed(slots):
     assert script_errors(slots, segments, WEEK) == {}
     segments["item_01"] = deep("Hơn CosyVoice 3.5.")
     assert any("3.5" in e for e in script_errors(slots, segments, WEEK)["item_01"])
+
+
+# Written like the stored summaries: decimal points, units, sets and version labels.
+REAL_SUMMARY = (
+    "VStyle từ 3.43 lên **4.57** (EN). TTFA **1.448 s** (hạng 29/41), trễ 0.589 s p50, WER 4.5% và RTF 0.15. "
+    "Trên 1× B200 và FDB v1.5, so với Qwen 2.5, GPT-4.1-mini và Gemini 3.1 Live 0.77; bản 1.2.1. "
+    "Cửa sổ $\\omega\\in\\{0,1,2\\}$, điểm 4,61 trên 1.020 câu, đạt 90.5%. Cosine 0,733; chờ [0.3,3] s; bước $(1,0.5,0)$; ảnh 224x448."
+)
+
+
+def number_errors(slots, sentence: str) -> list[str]:
+    slot = replace(slots[1], summary={"tldr": REAL_SUMMARY})
+    found = segment_errors(slot, turns(sentence, "Vâng."), slots, WEEK)
+    return [e for e in found if e.startswith("turn")]
+
+
+@pytest.mark.parametrize("sentence", [
+    "Điểm lên 4,57.", "Mất 1,448 giây.", "Trễ 0,589 giây.", "Gồm 1.020 câu.", "Chạy trên B200 và v1.5.",
+    "So với Qwen 2.5 và GPT-4.1-mini.", "Hơn Gemini 3.1 Live ở mức 0,77.", "Đây là bản 1.2.1.",
+    "Cửa sổ 0, 1 hoặc 2.", "Đạt 90,5 phần trăm.", "Được 4,61 điểm.", "Cosine 0,733.",
+    "Chờ từ 0,3 đến 3 giây.", "Bước 0,5.", "Ảnh 224x448.",
+])
+def test_correct_figures_from_an_english_style_summary_pass(slots, sentence):
+    assert number_errors(slots, sentence) == []
+
+
+@pytest.mark.parametrize("sentence", [
+    "Điểm lên 4.57.", "Mất 1.448 giây.", "Trễ 0.589 giây.", "WER 4.5 phần trăm.", "RTF 0.15.",
+    "Đạt 90.5 phần trăm.", "Điểm 3.43.",
+])
+def test_an_english_decimal_point_is_an_error_to_rewrite(slots, sentence):
+    assert any("Vietnamese format" in e for e in number_errors(slots, sentence))
+
+
+@pytest.mark.parametrize("sentence", [
+    "Mất 1448 mili giây.", "Trễ 589 mili giây.", "Được 61 điểm.", "Chạy trên B2.", "Bản v1.",
+    "So với Qwen 3.5.", "Đây là bản 1.2.3.", "Được 733 điểm.",
+])
+def test_misread_split_or_partial_figures_and_names_are_not_in_the_source(slots, sentence):
+    assert number_errors(slots, sentence) != []
 
 
 def test_the_schema_limits_turns_per_segment(slots):

@@ -26,8 +26,18 @@ FINAL_SLACK = 0.08
 NUMBER = re.compile(
     r"(?<![\d.,])(\d+(?:[.,]\d+)*)(?:\s*(nghìn|ngàn|triệu|tỷ|tỉ)\b|([kKMB])(?![A-Za-z]))?"
 )
-NAME_WITH_DIGITS = re.compile(r"[A-Za-z]+\d+(?:\.\d+)*[A-Za-z0-9]*")  # Qwen3, IndexTTS2, v1.5
+# Qwen3, IndexTTS2, v1.5, from the start of a word: "224x448" holds two numbers, not a name "x448".
+NAME_WITH_DIGITS = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]+\d+(?:\.\d+)*[A-Za-z0-9]*")
 SIZE_LABEL = re.compile(r"(?<![\d.,])\d+\.\d+B(?![A-Za-z])")  # "TTS 1.7B" is a name, not a figure
+# A version ("Gemini 3.1", "bản 2.0") keeps its point when spoken. It has one decimal digit, no unit
+# after it, and a name or a word saying "version" before it.
+VERSION = re.compile(r"[1-9]\d?\.\d")
+BEFORE_VERSION = re.compile(
+    r"(?:(?<!\w)(?=[A-Za-z0-9]*[A-Z])[A-Za-z][A-Za-z0-9]*[ -]|[a-z]-|(?<!\w)(?:[Bb]ản |[Vv]ersion |v ?))$"
+)
+# A figure with one of these after it is a measurement, and "1.448 s" is not one thousand and more.
+UNIT_AHEAD = re.compile(r"\s?(?:%|×|x\b|ms\b|s\b|h\b|dB\b|k?Hz\b|giây|mili|phút|giờ|phần trăm)")
+NUMBER_LIST_IN_BRACES = re.compile(r"\{\s*\d+(?:\s*,\s*\d+)+\s*\\?\}")
 # Besides Markdown and URLs: the TTS model reads <...> as a stage direction and |...| as overlapping
 # speech, so none of these may reach it from text that started in a third-party paper.
 MARKUP = re.compile(r"[$\\*_`#\[\]{}<>|^~=→←↔≤≥×≈±÷]|https?://|www\.")
@@ -39,25 +49,27 @@ MAGNITUDE = {
 
 def spoken_value(token: str) -> Decimal | None:
     """Value of a number written the Vietnamese way (1.020 and 4,57); None if it is not."""
-    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?", token):
+    if re.fullmatch(r"[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?", token):  # never "0.589"
         return Decimal(token.replace(".", "").replace(",", "."))
     if re.fullmatch(r"\d+(?:,\d+)?", token):
         return Decimal(token.replace(",", "."))
     return None
 
 
-def _source_values(token: str) -> set[Decimal]:
-    """Every reasonable reading of a number found in a stored summary."""
-    if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", token):  # English thousands
+def _source_values(token: str, has_unit: bool) -> set[Decimal]:
+    """The readings of a number found in a stored summary, which writes decimals with a point."""
+    if re.fullmatch(r"[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?", token):  # English thousands, not "0,733"
         return {Decimal(token.replace(",", ""))}
-    values: set[Decimal] = set()
+    if re.fullmatch(r"[1-9]\d{0,2}(?:\.\d{3}){2,}", token):  # 1.000.000
+        return {Decimal(token.replace(".", ""))}
     if re.fullmatch(r"\d+(?:[.,]\d+)?", token):
-        values.add(Decimal(token.replace(",", ".")))
-        if re.fullmatch(r"\d{1,3}\.\d{3}", token):  # could also be Vietnamese thousands
+        values = {Decimal(token.replace(",", "."))}
+        if not has_unit and re.fullmatch(r"[1-9]\d{0,2}\.\d{3}", token):  # "1.020 câu"
             values.add(Decimal(token.replace(".", "")))
-    if "," in token or token.count(".") > 1:  # lists such as {0,1,2}
-        values.update(Decimal(part) for part in re.split(r"[.,]", token))
-    return values
+        return values
+    if "," in token:  # a list or a range written without spaces: 0,1,2 or 0.3,3
+        return {Decimal(part) for part in token.split(",") if re.fullmatch(r"\d+(?:\.\d+)?", part)}
+    return set()  # a version such as 1.2.1 is a label, not a figure
 
 
 def flatten_text(value) -> str:
@@ -70,11 +82,14 @@ def flatten_text(value) -> str:
 
 def numbers_in_source(text: str) -> set[Decimal]:
     text = re.sub(r"(?<![\w.])\.(?=\d)", "0.", text)  # ".015" -> "0.015"
+    text = NUMBER_LIST_IN_BRACES.sub(lambda m: m.group().replace(",", " "), text)
     text = NAME_WITH_DIGITS.sub(" ", text)
     found: set[Decimal] = set()
-    for token, word, letter in NUMBER.findall(text):
+    for match in NUMBER.finditer(text):
+        token, word, letter = match.groups()
         multiplier = MAGNITUDE.get(word or letter, 1)
-        found.update(v * multiplier for v in _source_values(token))
+        has_unit = UNIT_AHEAD.match(text, match.end()) is not None
+        found.update(v * multiplier for v in _source_values(token, has_unit))
     return found
 
 
@@ -93,10 +108,29 @@ def _allowed_numbers(slot: Slot, slots: list[Slot], week: str) -> set[Decimal]:
     return allowed
 
 
-def _is_copied_label(token: str, source: str) -> bool:
-    """A version such as "2.5" written exactly as the source writes it ("Qwen 2.5")."""
-    return bool(re.fullmatch(r"\d{1,2}\.\d{1,2}", token)
-                and re.search(rf"(?<![\d.,]){re.escape(token)}(?![\d]|[.,]\d)", source))
+def _is_version_label(match: re.Match, text: str, source: str) -> bool:
+    """A version written exactly as the source writes it: "Qwen 2.5", "GPT-4.1", "bản 1.2.1"."""
+    token = match.group(1)
+    several_points = token.count(".") > 1  # 1.2.1 cannot be a measurement
+    prefix = BEFORE_VERSION.search(text, 0, match.start(1))
+    if not several_points and not (prefix and VERSION.fullmatch(token) and not UNIT_AHEAD.match(text, match.end(1))):
+        return False
+    for found in re.finditer(rf"(?<![\d.,]){re.escape(token)}(?![\d]|[.,]\d)", source):
+        if several_points:
+            return True
+        if UNIT_AHEAD.match(source, found.end()):
+            continue
+        if prefix.group().strip().lower() in ("bản", "version", "v"):
+            if BEFORE_VERSION.search(source, 0, found.start()):
+                return True
+        elif source.endswith(prefix.group(), 0, found.start()):
+            return True
+    return False
+
+
+def _mentions(source: str, name: str) -> bool:
+    """The name as a whole word: "B2" is not in "B200", nor "v1" in "v1.5"."""
+    return re.search(rf"(?<![A-Za-z0-9]){re.escape(name)}(?![A-Za-z0-9]|\.\d)", source, re.IGNORECASE) is not None
 
 
 def _turn_errors(text: str, source: str, allowed: set[Decimal]) -> list[str]:
@@ -104,17 +138,22 @@ def _turn_errors(text: str, source: str, allowed: set[Decimal]) -> list[str]:
     if markup := MARKUP.search(text):
         errors.append(f"contains markup, a symbol or a URL: {markup.group(0)!r}")
     for name in NAME_WITH_DIGITS.findall(text) + SIZE_LABEL.findall(text):
-        if name.lower() not in source.lower():
+        if not _mentions(source, name):
             errors.append(f"name {name!r} is not in the source")
-    for token, word, letter in NUMBER.findall(SIZE_LABEL.sub(" ", NAME_WITH_DIGITS.sub(" ", text))):
+    figures = SIZE_LABEL.sub(" ", NAME_WITH_DIGITS.sub(" ", text))
+    for match in NUMBER.finditer(figures):
+        token, word, letter = match.groups()
         value = spoken_value(token)
-        if value is None and _is_copied_label(token, source):
-            continue
         if value is None:
-            errors.append(f"number {token!r} is not in Vietnamese format (4,57 and 1.020)")
+            if not _is_version_label(match, figures, source):
+                hint = f": write {token.replace('.', ',')}" if token.count(".") == 1 else ""
+                errors.append(f"number {token!r} is not in Vietnamese format (4,57 and 1.020){hint}")
         elif value * MAGNITUDE.get(word or letter, 1) not in allowed:
-            spoken = f"{token} {word or letter}".strip()
-            errors.append(f"number {spoken!r} is not in the source")
+            spoken = f"{token} {word or letter or ''}".strip()
+            if token.count(".") == 1 and "," not in token and Decimal(token) in allowed:  # read as thousands
+                errors.append(f"number {token!r} is not in Vietnamese format: write {token.replace('.', ',')}")
+            else:
+                errors.append(f"number {spoken!r} is not in the source")
     return errors
 
 
