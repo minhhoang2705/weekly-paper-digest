@@ -206,6 +206,44 @@ def test_the_fewest_turns_at_the_measured_length_make_an_episode(host, expert):
     assert script_errors(full, script, WEEK, final=True) == {}
 
 
+def says(slots, source: str, sentence: str) -> list[str]:
+    """Number errors for `sentence` when the deep item's summary says `source`."""
+    slot = replace(slots[1], summary={"tldr": source})
+    errors = segment_errors(slot, turns(sentence, "Vâng."), slots, WEEK)
+    return [e for e in errors if "number" in e]
+
+
+@pytest.mark.parametrize("source, sentence", [
+    ("Mô hình 581.4 M tham số.", "Mô hình 581,4 triệu tham số."),
+    ("Kho 20.8 K ngữ cảnh.", "Kho 20,8 nghìn ngữ cảnh."),
+    ("Front-end W2V-BERT (0.58 B).", "Front-end 0,58 tỷ."),
+    ("Chạy bản 0.8 trước đó.", "Chạy bản 0.8 trước đó."),
+    ("Repo Python 3.10+ chạy được.", "Cần Python 3.10 để chạy."),
+    ("So với MiniCPM-o 4.5 thì hơn.", "Hơn MiniCPM-o 4.5 rõ rệt."),
+    ("Nâng cấp lên v 1.10 rồi.", "Đã lên v 1.10 rồi."),
+    ("Dùng Kokoro 0.8 để đọc.", "Giọng Kokoro 0.8 đọc."),
+    ("Chọn E trong [0,1024] lượt.", "Từ 0 đến 1.024 lượt."),
+    (r"Các lớp {3,7,\dots,63} được chọn.", "Lớp 3, lớp 7, đến lớp 63."),
+    ("Cần 5,212 B trong SRAM.", "Cần 5.212 byte SRAM."),  # here B is bytes, not billions
+    ("Hợp nhất 2 kênh và 8000 ký tự.", "Gộp 2 kênh, 8.000 ký tự."),  # "kênh" is not "nghìn"
+    ("Repo vLLM 0.19 đã ra.", "Trên vLLM 0.19 nhé."),
+    ("Ra mắt release 0.8 hôm nay.", "Đây là bản 0.8 đó."),
+])
+def test_a_figure_said_the_vietnamese_way_matches_the_summary(slots, source, sentence):
+    assert says(slots, source, sentence) == []
+
+
+@pytest.mark.parametrize("source, sentence", [
+    ("Mô hình 581.4 M tham số.", "Mô hình 581,4 tham số."),  # a million times too small
+    ("Đạt RTF 0.15 trên CPU.", "Đạt RTF 0.15 trên CPU."),  # a score takes the comma
+    ("Đạt RTF 0.8 trên CPU.", "Đạt RTF 0.8 trên CPU."),
+    ("Điểm UTMOS 2.58 khá cao.", "Điểm UTMOS 2.58 khá cao."),
+    ("So với Parler-TTS 0.19 thì hơn.", "So với Parler-TTS 0.19 thì hơn."),
+])
+def test_a_figure_in_english_form_is_still_an_error(slots, source, sentence):
+    assert says(slots, source, sentence)
+
+
 def test_a_version_number_copied_from_the_source_is_allowed(slots):
     first = slots[1]
     slots[1] = replace(first, summary={"tldr": first.summary["tldr"] + " So với CosyVoice 2.5."})

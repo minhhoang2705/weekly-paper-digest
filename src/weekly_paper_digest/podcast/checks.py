@@ -32,15 +32,22 @@ NUMBER = re.compile(
 # Qwen3, IndexTTS2, v1.5, from the start of a word: "224x448" holds two numbers, not a name "x448".
 NAME_WITH_DIGITS = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]+\d+(?:\.\d+)*[A-Za-z0-9]*")
 SIZE_LABEL = re.compile(r"(?<![\d.,])\d+\.\d+B(?![A-Za-z])")  # "TTS 1.7B" is a name, not a figure
-# A version ("Gemini 3.1", "bản 2.0") keeps its point when spoken. It has one decimal digit, no unit
-# after it, and a name or a word saying "version" before it.
-VERSION = re.compile(r"[1-9]\d?\.\d")
+# "581.4 M": summaries also put a space before the letter. Vietnamese words start with these letters
+# too ("2 kênh"), so no letter or digit may follow it.
+SPACED_MAGNITUDE = re.compile(r" ([kKMB])(?![\w-])")
+# A version ("Gemini 3.1", "bản 0.8") keeps its point when spoken. It has no unit after it, and a
+# name or a word saying "version" before it.
+VERSION = re.compile(r"\d{1,3}\.\d{1,3}")
 BEFORE_VERSION = re.compile(
-    r"(?:(?<!\w)(?=[A-Za-z0-9]*[A-Z])[A-Za-z][A-Za-z0-9]*[ -]|[a-z]-|(?<!\w)(?:[Bb]ản |[Vv]ersion |v ?))$"
+    r"(?:(?<!\w)(?=[A-Za-z0-9-]*[A-Z])[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*[ -]|[a-z]-"
+    r"|(?<!\w)(?:[Bb]ản |[Vv]ersion |[Rr]elease |v ?))$"
 )
+SAYS_VERSION = ("bản", "version", "release", "v")
+TWO_DIGIT_VERSIONS = ("python", "pytorch", "cuda", "vllm")  # they count 3.9, 3.10
 # A figure with one of these after it is a measurement, and "1.448 s" is not one thousand and more.
 UNIT_AHEAD = re.compile(r"\s?(?:%|×|x\b|ms\b|s\b|h\b|dB\b|k?Hz\b|giây|mili|phút|giờ|phần trăm)")
-NUMBER_LIST_IN_BRACES = re.compile(r"\{\s*\d+(?:\s*,\s*\d+)+\s*\\?\}")
+# A set or an interval, "{3,6}" or "[0,1024]": its members are numbers of their own, not a decimal.
+NUMBER_LIST_IN_BRACKETS = re.compile(r"[\{\[]\s*\d+(?:\s*,\s*(?:\d+|\\[lc]?dots))+\s*\\?[\}\]]")
 # Besides Markdown and URLs: the TTS model reads <...> as a stage direction and |...| as overlapping
 # speech, so none of these may reach it from text that started in a third-party paper.
 MARKUP = re.compile(r"[$\\*_`#\[\]{}<>|^~=→←↔≤≥×≈±÷]|https?://|www\.")
@@ -85,14 +92,18 @@ def flatten_text(value) -> str:
 
 def numbers_in_source(text: str) -> set[Decimal]:
     text = re.sub(r"(?<![\w.])\.(?=\d)", "0.", text)  # ".015" -> "0.015"
-    text = NUMBER_LIST_IN_BRACES.sub(lambda m: m.group().replace(",", " "), text)
+    text = NUMBER_LIST_IN_BRACKETS.sub(lambda m: m.group().replace(",", " "), text)
     text = NAME_WITH_DIGITS.sub(" ", text)
     found: set[Decimal] = set()
     for match in NUMBER.finditer(text):
         token, word, letter = match.groups()
         multiplier = MAGNITUDE.get(word or letter, 1)
         has_unit = UNIT_AHEAD.match(text, match.end()) is not None
-        found.update(v * multiplier for v in _source_values(token, has_unit))
+        values = {v * multiplier for v in _source_values(token, has_unit)}
+        if not (word or letter) and (spaced := SPACED_MAGNITUDE.match(text, match.end())):
+            scaled = {v * MAGNITUDE[spaced[1]] for v in values}
+            values = values | scaled if spaced[1] == "B" else scaled  # "5,212 B" can be bytes
+        found |= values
     return found
 
 
@@ -111,20 +122,35 @@ def _allowed_numbers(slot: Slot, slots: list[Slot], week: str) -> set[Decimal]:
     return allowed
 
 
+def _can_be_a_version(prefix: str, token: str) -> bool:
+    """Whether the figure after this name or word may be a version and not a score."""
+    name = prefix.strip(" -").lower()
+    if name in SAYS_VERSION or name in TWO_DIGIT_VERSIONS:
+        return True
+    major, minor = token.split(".")
+    if len(minor) > 1:  # "UTMOS 2.58" is a score
+        return False
+    return major != "0" or any(c.islower() for c in prefix)  # "Kokoro 0.8", but not "RTF 0.8"
+
+
 def _is_version_label(match: re.Match, text: str, source: str) -> bool:
     """A version written exactly as the source writes it: "Qwen 2.5", "GPT-4.1", "bản 1.2.1"."""
     token = match.group(1)
     several_points = token.count(".") > 1  # 1.2.1 cannot be a measurement
     prefix = BEFORE_VERSION.search(text, 0, match.start(1))
-    if not several_points and not (prefix and VERSION.fullmatch(token) and not UNIT_AHEAD.match(text, match.end(1))):
+    if not several_points and not (
+        prefix and VERSION.fullmatch(token) and _can_be_a_version(prefix.group(), token)
+        and not UNIT_AHEAD.match(text, match.end(1))
+    ):
         return False
     for found in re.finditer(rf"(?<![\d.,]){re.escape(token)}(?![\d]|[.,]\d)", source):
         if several_points:
             return True
         if UNIT_AHEAD.match(source, found.end()):
             continue
-        if prefix.group().strip().lower() in ("bản", "version", "v"):
-            if BEFORE_VERSION.search(source, 0, found.start()):
+        if prefix.group().strip().lower() in SAYS_VERSION:  # the source may name it instead
+            named = BEFORE_VERSION.search(source, 0, found.start())
+            if named and _can_be_a_version(named.group(), token):
                 return True
         elif source.endswith(prefix.group(), 0, found.start()):
             return True
