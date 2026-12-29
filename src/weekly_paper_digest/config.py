@@ -26,7 +26,7 @@ class PodcastConfig:
     thinking_level: str = "medium"
     deep_items: int = 5
     brief_items: int = 5
-    max_usd_per_run: float = 2.0
+    max_usd_per_run: float = 2.5
     max_attempts_per_week: int = 3
     # Where else than this repository's releases an episode's audio may be, once files are moved.
     audio_base_urls: list[str] = field(default_factory=list)

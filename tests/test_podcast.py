@@ -14,10 +14,10 @@ from pydantic import ValidationError
 from weekly_paper_digest.config import PodcastConfig, load_config
 from weekly_paper_digest.podcast import produce as produce_module
 from weekly_paper_digest.podcast.audio import PAUSE_SECONDS, assemble
-from weekly_paper_digest.podcast.checks import FINAL_SLACK, count_syllables, script_errors, segment_errors
+from weekly_paper_digest.podcast.checks import FINAL_SLACK, LENGTHS, count_syllables, script_errors, segment_errors
 from weekly_paper_digest.podcast.cost import BudgetExceeded, CostLedger, price
 from weekly_paper_digest.podcast.episode import audio_bases, load_episodes
-from weekly_paper_digest.podcast.items import select_slots
+from weekly_paper_digest.podcast.items import Slot, select_slots
 from weekly_paper_digest.podcast.publish import Releases, claim_attempt, plan, publish, read_attempts
 from weekly_paper_digest.podcast.script import (
     AI_DISCLOSURE, TURNS, ScriptRejected, fact_check, script_schema, write_script,
@@ -55,8 +55,8 @@ def slots():
 
 
 def deep(sentence: str) -> list[dict]:
-    """A deep segment of the expected six turns, about 370 syllables, saying `sentence`."""
-    return turns(filler(70), f"{sentence} {filler(55)}", filler(60), filler(60), filler(60), filler(60))
+    """A deep segment of the expected eight turns, about 420 syllables, saying `sentence`."""
+    return turns(filler(60), f"{sentence} {filler(45)}", *[filler(52)] * 6)
 
 
 def good_segments() -> dict:
@@ -147,21 +147,46 @@ def test_syllable_range_per_segment_and_for_the_episode(slots):
     assert any("40 syllables, expected 100 to 200" in e for e in script_errors(slots, segments, WEEK)["item_02"])
 
     # Each segment inside its own range, the episode still too short.
-    short = {"intro": turns(filler(35), filler(35)), "item_01": turns(filler(150), filler(150)),
+    short = {"intro": turns(filler(35), filler(35)), "item_01": turns(filler(170), filler(170)),
              "item_02": turns(filler(55), filler(55))}
     errors = script_errors(slots, short, WEEK)
-    # 90 syllables are missing: the two segments furthest from their target cover that, the intro stays.
+    # 85 syllables are missing: the two segments furthest from their target cover that, the intro stays.
     assert set(errors) == {"item_01", "item_02"}
     assert all("the episode is too short" in e for found in errors.values() for e in found)
 
 
 def test_the_last_pass_forgives_a_small_miss_in_length_but_not_a_large_one(slots):
     segments = good_segments()
+    # A shorter deep item keeps the episode total in range, so only the brief item is judged.
+    segments["item_01"] = turns(filler(45), "WER 4,5 phần trăm khi offline. " + filler(35), *[filler(44)] * 6)
     segments["item_02"] = turns(filler(100), "Repo này hỗ trợ 30 ngôn ngữ. " + filler(105))  # about 213
     assert "item_02" in script_errors(slots, segments, WEEK)
     assert script_errors(slots, segments, WEEK, FINAL_SLACK) == {}
     segments["item_02"] = turns(filler(150), filler(150))
     assert "item_02" in script_errors(slots, segments, WEEK, FINAL_SLACK)
+
+
+# Speech of the chosen voices, measured on a whole episode.
+SYLLABLES_PER_MINUTE = 241
+
+
+@pytest.mark.parametrize("minutes, first_pass, last_pass", [
+    (10.4, False, False), (11.0, False, True), (11.4, True, True), (12.0, True, True),
+    (12.6, True, True), (13.1, False, True), (13.6, False, False),
+])
+def test_a_full_episode_is_about_twelve_minutes_long(minutes, first_pass, last_pass):
+    """Five deep and five brief items, pauses and the fixed AI notice included."""
+    roles = ["intro"] + ["deep"] * 5 + ["brief"] * 5
+    full = [Slot(key=f"s{n}", role=role) for n, role in enumerate(roles)]
+    speech_minutes = minutes - len(roles[1:]) * PAUSE_SECONDS / 60
+    syllables = speech_minutes * SYLLABLES_PER_MINUTE - count_syllables(AI_DISCLOSURE)
+    factor = syllables / sum(LENGTHS[role][0] for role in roles)
+    script = {}
+    for slot in full:
+        length = round(LENGTHS[slot.role][0] * factor)
+        script[slot.key] = turns(filler(length // 2), filler(length - length // 2))
+    assert (script_errors(full, script, WEEK) == {}) is first_pass
+    assert (script_errors(full, script, WEEK, FINAL_SLACK) == {}) is last_pass
 
 
 def test_a_version_number_copied_from_the_source_is_allowed(slots):

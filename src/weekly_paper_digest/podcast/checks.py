@@ -13,15 +13,17 @@ from decimal import Decimal
 
 from .items import Slot
 
-# (target, lowest, highest) spoken syllables per segment. The chosen voices speak about 243
-# syllables a minute, so 90 + 5 * 370 + 5 * 140 is about 11 minutes of speech before the pauses
-# and the fixed AI notice.
-LENGTHS = {"intro": (90, 60, 150), "deep": (370, 290, 450), "brief": (140, 100, 200)}
-# The whole episode, relative to the sum of its targets (about 10.3 to 12.5 minutes for 5 + 5).
-TOTAL_RANGE = (0.95, 1.15)
-# How far past every length bound the rewritten script may still be. Missing a length is a smaller
+# (target, lowest, highest) spoken syllables per segment. The chosen voices speak about 241
+# syllables a minute, measured over a whole episode. The writer tends to come in under its target,
+# so the targets of 5 deep and 5 brief items sit a little above 12 minutes.
+LENGTHS = {"intro": (90, 60, 150), "deep": (420, 340, 500), "brief": (140, 100, 200)}
+# The whole episode, relative to the sum of its targets: 11.3 to 12.7 minutes of audio for 5 + 5,
+# pauses and the fixed AI notice included.
+TOTAL_RANGE = (0.93, 1.045)
+# How far past the length bounds the rewritten script may still be. Missing a length is a smaller
 # fault than having no episode, so the last pass is more lenient; facts get no such margin.
-FINAL_SLACK = 0.08
+FINAL_SLACK = 0.08  # one segment
+FINAL_TOTAL_SLACK = 0.05  # the whole episode: 10.7 to 13.3 minutes for 5 + 5
 
 NUMBER = re.compile(
     r"(?<![\d.,])(\d+(?:[.,]\d+)*)(?:\s*(nghìn|ngàn|triệu|tỷ|tỉ)\b|([kKMB])(?![A-Za-z]))?"
@@ -194,6 +196,7 @@ def _add_total_errors(errors: dict[str, list[str]], slots: list[Slot], segments:
     lengths = {slot.key: turns_syllables(segments[slot.key]) for slot in slots}
     total, target = sum(lengths.values()), sum(LENGTHS[slot.role][0] for slot in slots)
     low, high = round(target * TOTAL_RANGE[0]), round(target * TOTAL_RANGE[1])
+    slack = min(slack, FINAL_TOTAL_SLACK)
     if low * (1 - slack) <= total <= high * (1 + slack):
         return
     short = total < low
