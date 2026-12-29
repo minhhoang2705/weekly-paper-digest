@@ -63,7 +63,7 @@ def build(root: Path) -> Path:
 def test_without_an_episode_the_site_has_no_trace_of_the_podcast(root):
     out = build(root)
     assert not (out / "podcast.html").exists() and not (out / "podcast.xml").exists()
-    assert not (out / "podcast").exists()
+    assert not (out / "podcast").exists() and not (out / "assets" / "podcast-cover.jpg").exists()
     for page in out.rglob("*.html"):
         text = page.read_text(encoding="utf-8").lower()
         assert "podcast" not in text and "<audio" not in text, page
@@ -93,6 +93,56 @@ def test_the_feed_is_valid_and_describes_the_file(root):
     assert items[0].findtext(f"{ITUNES}duration") == "701"
     assert items[0].findtext("pubDate") == "Mon, 28 Dec 2026 02:00:00 +0000"
     assert items[0].findtext("link").endswith("/podcast/2026-W52.html")
+
+
+PUBLIC = build_module._site_public_url(REPO)
+ATOM_LINK = "{http://www.w3.org/2005/Atom}link"
+
+
+def jpeg_shape(path: Path) -> tuple[int, int, int]:
+    """(width, height, colour components) from the frame header of a JPEG."""
+    data, at = path.read_bytes(), 2
+    while data[at + 1] not in (0xC0, 0xC1, 0xC2):
+        at += 2 + int.from_bytes(data[at + 2:at + 4], "big")
+    return (int.from_bytes(data[at + 7:at + 9], "big"), int.from_bytes(data[at + 5:at + 7], "big"), data[at + 9])
+
+
+def test_the_feed_carries_what_podcast_directories_ask_for(root):
+    add(root, episode("2026-W52"))
+    out = build(root)
+    channel = ET.fromstring((out / "podcast.xml").read_bytes()).find("channel")
+    assert channel.find(f"{ITUNES}image").get("href") == f"{PUBLIC}/assets/podcast-cover.jpg"
+    cover = out / "assets" / "podcast-cover.jpg"
+    width, height, components = jpeg_shape(cover)
+    assert width == height and 1400 <= width <= 3000 and components == 3  # square, three colour channels
+    assert cover.stat().st_size < 500_000
+    assert channel.find(ATOM_LINK).attrib == {
+        "href": f"{PUBLIC}/podcast.xml", "rel": "self", "type": "application/rss+xml"}
+    assert channel.findtext(f"{ITUNES}type") == "episodic"
+
+
+def test_a_feed_without_a_public_address_has_no_relative_links():
+    feed = build_module.build_podcast_xml("Research Monitor", "", [episode("2026-W52")], str)
+    channel = ET.fromstring(feed.encode()).find("channel")
+    links = [channel.findtext("link"), channel.findtext("item/link")]
+    assert all(link.startswith("https://") for link in links), links
+    assert channel.find(f"{ITUNES}image") is None and channel.find(ATOM_LINK) is None
+
+
+def test_the_player_itself_refuses_a_link_that_is_not_http(root):
+    """A second line of defence: records with such a link are already skipped when they are read."""
+    site = Site(load_config(Path("config.yaml")), root, root / "docs")
+    player = site.env.from_string('{% from "_macros.html" import podcast_player %}{{ podcast_player(episode, "p") }}')
+    html = player.render(episode={"audio": {"url": "javascript:alert(1)"}})
+    assert "<audio" in html and "javascript:" not in html
+
+
+def test_a_chapter_button_holds_no_link(root):
+    add(root, episode("2026-W52", title=r"See \href{https://evil.example}{this}"))
+    page = (build(root) / "podcast.html").read_text(encoding="utf-8")
+    buttons = re.findall(r'<button type="button" class="podcast-chapter".*?</button>', page, re.DOTALL)
+    assert len(buttons) == 2 and "See this" in buttons[1]
+    assert not any("<a " in button for button in buttons)
 
 
 def test_text_from_papers_is_escaped_in_pages_and_feed(root):

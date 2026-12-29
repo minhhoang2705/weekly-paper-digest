@@ -33,7 +33,7 @@ from .analytics import (
 from .citations import fetch_openalex_citations, load_citation_cache
 from .figures import figures_for, load_figure_cache, refresh_figure_cache
 from .icons import icon
-from .podcast import build_podcast_xml, episode_view
+from .podcast import COVER_NAME, build_podcast_xml, episode_view
 from .radar import radar_svg
 from .voting import blind_card, starter_items, suggestions, weekly_vote_items
 
@@ -824,12 +824,14 @@ class Site:
                                   self.episodes, plain_tex),
                 encoding="utf-8",
             )
+            # Not under static/: a site without episodes must not carry it.
+            shutil.copy(HERE / COVER_NAME, self.out / "assets" / COVER_NAME)
             return Markup(self.env.get_template("_podcast_band.html").render(base="", podcast=episodes[0]))
         except Exception:  # noqa: BLE001 - the digest site never depends on the podcast
             log.warning("leaving the podcast out of this build", exc_info=True)
             self.env.globals["has_podcast"] = False
             shutil.rmtree(self.out / "podcast", ignore_errors=True)
-            for name in ("podcast.html", "podcast.xml"):
+            for name in ("podcast.html", "podcast.xml", f"assets/{COVER_NAME}"):
                 (self.out / name).unlink(missing_ok=True)
             return None
 
