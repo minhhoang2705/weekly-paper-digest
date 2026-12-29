@@ -15,11 +15,11 @@ from ..config import Config
 from ..llm import LLM
 from ..store import load_week
 from .audio import assemble, export_mp3
-from .checks import FINAL_SLACK, script_errors
+from .checks import script_errors
 from .cost import CostLedger
 from .episode import asset_name, release_url, transcript_text
 from .items import Slot, select_slots
-from .script import CHECK_PROMPT, TURNS, with_disclosure, write_script, writer_prompt
+from .script import CHECK_PROMPT, TURNS, length_warning, with_disclosure, write_script, writer_prompt
 from .speech import synthesize
 
 log = logging.getLogger(__name__)
@@ -45,7 +45,7 @@ def _script(cfg: Config, week: str, slots: list[Slot], out: Path, llm: LLM, ledg
     key = _digest(writer_prompt(), TURNS, CHECK_PROMPT, settings.models["script"], settings.models["check"], week,
                   [[s.key, s.role, s.item_id, s.kind, s.title, s.summary] for s in slots])
     cached = _read_json(path)
-    if cached and cached["key"] == key and not script_errors(slots, cached["segments"], week, FINAL_SLACK):
+    if cached and cached["key"] == key and not script_errors(slots, cached["segments"], week, final=True):
         log.info("reusing the script in %s", path)
         return cached
     start = len(ledger.calls)
@@ -120,6 +120,8 @@ def produce(*, cfg: Config, root: Path, week: str, out: Path, llm: LLM, tts, led
         raise RuntimeError(f"No segment {only_segment!r}; the keys are {[s.key for s in slots]}")
 
     script = _script(cfg, week, slots, out, llm, ledger)
+    if warning := length_warning(slots, script["segments"]):
+        log.warning(warning)
     turns = dict(script["segments"])
     turns["intro"] = with_disclosure(turns["intro"])
     titles = {slot.key: slot.title or INTRO_TITLE for slot in slots}

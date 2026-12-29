@@ -108,7 +108,7 @@ Với item arXiv, trang chi tiết hiện tối đa 3 hình đầu (kèm chú th
 
 ## Podcast
 
-Mỗi tuần có digest có thêm một tập tiếng Việt, nhắm khoảng 12 phút (code cho qua 11,3–12,7 phút; sau một lượt viết lại được lệch thêm, tức 10,7–13,3 phút): người dẫn và chuyên gia bàn về top 10, hạng 1–5 nói kỹ, hạng 6–10 nói lướt. **Cả hai giọng đều do AI tạo**; lời mở đầu (chương trình tự chèn) và trang podcast nói rõ điều đó. Đầu vào chỉ là bản tóm tắt đã lưu trong `data/<tuần>.json`; podcast không bao giờ sửa digest.
+Mỗi tuần có digest có thêm một tập tiếng Việt, nhắm khoảng 12 phút (lời thoại ngoài 11,3–12,7 phút bị viết lại một lượt; sau lượt đó chỉ bị loại vì độ dài khi ngoài 10–15 phút, hoặc có đoạn gần như rỗng hay dài quá gấp đôi mức nhắm, còn lệch mức nhắm thì chỉ in cảnh báo): người dẫn và chuyên gia bàn về top 10, hạng 1–5 nói kỹ, hạng 6–10 nói lướt. **Cả hai giọng đều do AI tạo**; lời mở đầu (chương trình tự chèn) và trang podcast nói rõ điều đó. Đầu vào chỉ là bản tóm tắt đã lưu trong `data/<tuần>.json`; podcast không bao giờ sửa digest.
 
 **Các bước** (`src/weekly_paper_digest/podcast/`):
 

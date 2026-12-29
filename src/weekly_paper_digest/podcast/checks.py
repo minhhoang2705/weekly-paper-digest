@@ -17,13 +17,14 @@ from .items import Slot
 # syllables a minute, measured over a whole episode. The targets of 5 deep and 5 brief items sit a
 # little above 12 minutes. What the writer is asked for is set apart from them, in script.py.
 LENGTHS = {"intro": (90, 60, 150), "deep": (420, 340, 500), "brief": (140, 100, 200)}
+SYLLABLES_PER_MINUTE = 241
 # The whole episode, relative to the sum of its targets: 11.3 to 12.7 minutes of audio for 5 + 5,
-# pauses and the fixed AI notice included.
+# pauses and the fixed AI notice included. A first draft outside it is rewritten.
 TOTAL_RANGE = (0.93, 1.045)
-# How far past the length bounds the rewritten script may still be. Missing a length is a smaller
-# fault than having no episode, so the last pass is more lenient; facts get no such margin.
-FINAL_SLACK = 0.08  # one segment
-FINAL_TOTAL_SLACK = 0.05  # the whole episode: 10.7 to 13.3 minutes for 5 + 5
+# After that one rewrite the script is paid for, and a long or uneven episode is better than none:
+# length rejects it only outside these, as shares of the target. Facts get no such margin.
+FINAL_TOTAL_RANGE = (0.82, 1.23)  # 10 to 15 minutes for 5 + 5
+FINAL_SEGMENT_RANGE = (0.4, 2.0)  # nearly empty, or running away
 
 NUMBER = re.compile(
     r"(?<![\d.,])(\d+(?:[.,]\d+)*)(?:\s*(nghìn|ngàn|triệu|tỷ|tỉ)\b|([kKMB])(?![A-Za-z]))?"
@@ -159,7 +160,7 @@ def _turn_errors(text: str, source: str, allowed: set[Decimal]) -> list[str]:
     return errors
 
 
-def segment_errors(slot: Slot, turns: list[dict], slots: list[Slot], week: str, slack: float = 0.0) -> list[str]:
+def segment_errors(slot: Slot, turns: list[dict], slots: list[Slot], week: str, final: bool = False) -> list[str]:
     source, allowed = source_text(slot, slots), _allowed_numbers(slot, slots, week)
     errors = []
     for number, turn in enumerate(turns, 1):
@@ -168,36 +169,43 @@ def segment_errors(slot: Slot, turns: list[dict], slots: list[Slot], week: str, 
         errors.append("both host and expert must speak")
     syllables = turns_syllables(turns)
     target, low, high = LENGTHS[slot.role]
-    if not low * (1 - slack) <= syllables <= high * (1 + slack):
+    if final:
+        low, high = (round(target * share) for share in FINAL_SEGMENT_RANGE)
+    if not low <= syllables <= high:
         change = f"add at least {target - syllables}" if syllables < target else f"cut at least {syllables - target}"
         errors.append(f"{syllables} syllables, expected {low} to {high}: {change} syllables")
     return errors
 
 
 def script_errors(slots: list[Slot], segments: dict[str, list[dict]], week: str,
-                  slack: float = 0.0) -> dict[str, list[str]]:
-    """Errors per segment key; empty when the whole script passes. `slack` widens the lengths."""
+                  final: bool = False) -> dict[str, list[str]]:
+    """Errors per segment key; empty when the whole script passes. `final` widens the lengths."""
     errors = {}
     for slot in slots:
-        if found := segment_errors(slot, segments[slot.key], slots, week, slack):
+        if found := segment_errors(slot, segments[slot.key], slots, week, final):
             errors[slot.key] = found
 
-    _add_total_errors(errors, slots, segments, slack)
+    _add_total_errors(errors, slots, segments, final)
     return errors
 
 
+def total_bounds(slots: list[Slot], shares: tuple[float, float]) -> tuple[int, int]:
+    """Fewest and most syllables of a whole script, as shares of the sum of its targets."""
+    target = sum(LENGTHS[slot.role][0] for slot in slots)
+    return round(target * shares[0]), round(target * shares[1])
+
+
 def _add_total_errors(errors: dict[str, list[str]], slots: list[Slot], segments: dict[str, list[dict]],
-                      slack: float) -> None:
+                      final: bool) -> None:
     """Every segment can be inside its own range and the episode still be far too short or long.
 
     Only as many segments as it takes to close the gap are named, those furthest from their target
     first: a rewrite costs money and can break a segment that was right.
     """
     lengths = {slot.key: turns_syllables(segments[slot.key]) for slot in slots}
-    total, target = sum(lengths.values()), sum(LENGTHS[slot.role][0] for slot in slots)
-    low, high = round(target * TOTAL_RANGE[0]), round(target * TOTAL_RANGE[1])
-    slack = min(slack, FINAL_TOTAL_SLACK)
-    if low * (1 - slack) <= total <= high * (1 + slack):
+    total = sum(lengths.values())
+    low, high = total_bounds(slots, FINAL_TOTAL_RANGE if final else TOTAL_RANGE)
+    if low <= total <= high:
         return
     short = total < low
     gap = low - total if short else total - high

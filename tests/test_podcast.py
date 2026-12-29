@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from weekly_paper_digest.config import PodcastConfig, load_config
 from weekly_paper_digest.podcast import produce as produce_module
 from weekly_paper_digest.podcast.audio import PAUSE_SECONDS, assemble
-from weekly_paper_digest.podcast.checks import FINAL_SLACK, LENGTHS, count_syllables, script_errors, segment_errors
+from weekly_paper_digest.podcast.checks import LENGTHS, count_syllables, script_errors, segment_errors
 from weekly_paper_digest.podcast.cost import BudgetExceeded, CostLedger, price
 from weekly_paper_digest.podcast.episode import audio_bases, load_episodes
 from weekly_paper_digest.podcast.items import Slot, select_slots
@@ -134,13 +134,14 @@ def test_a_good_script_passes(slots):
 def test_number_name_and_markup_errors_are_found(slots, sentence, message):
     segments = good_segments()
     segments["item_01"] = deep(sentence)
-    assert any(message in error for error in script_errors(slots, segments, WEEK)["item_01"])
+    for final in (False, True):  # the lenient last pass is lenient about length only
+        assert any(message in error for error in script_errors(slots, segments, WEEK, final=final)["item_01"])
 
 
 def test_one_speaker_alone_is_an_error(slots):
     segments = good_segments()
     segments["item_02"] = [{"speaker": "host", "text": filler(150)}]
-    assert "both host and expert must speak" in script_errors(slots, segments, WEEK)["item_02"]
+    assert "both host and expert must speak" in script_errors(slots, segments, WEEK, final=True)["item_02"]
 
 
 def test_syllable_range_per_segment_and_for_the_episode(slots):
@@ -157,15 +158,15 @@ def test_syllable_range_per_segment_and_for_the_episode(slots):
     assert all("the episode is too short" in e for found in errors.values() for e in found)
 
 
-def test_the_last_pass_forgives_a_small_miss_in_length_but_not_a_large_one(slots):
+@pytest.mark.parametrize("syllables, accepted", [(50, False), (60, True), (270, True), (290, False)])
+def test_the_last_pass_rejects_a_segment_only_when_nearly_empty_or_running_away(slots, syllables, accepted):
     segments = good_segments()
-    # A shorter deep item keeps the episode total in range, so only the brief item is judged.
-    segments["item_01"] = turns(filler(45), "WER 4,5 phần trăm khi offline. " + filler(35), *[filler(44)] * 6)
-    segments["item_02"] = turns(filler(100), "Repo này hỗ trợ 30 ngôn ngữ. " + filler(105))  # about 213
-    assert "item_02" in script_errors(slots, segments, WEEK)
-    assert script_errors(slots, segments, WEEK, FINAL_SLACK) == {}
-    segments["item_02"] = turns(filler(150), filler(150))
-    assert "item_02" in script_errors(slots, segments, WEEK, FINAL_SLACK)
+    segments["item_02"] = turns(filler(syllables // 2), filler(syllables - syllables // 2))
+    assert "item_02" in script_errors(slots, segments, WEEK)  # the first draft is held to 100 to 200
+    errors = script_errors(slots, segments, WEEK, final=True)
+    assert (errors == {}) is accepted
+    if not accepted:
+        assert any(f"{syllables} syllables, expected 56 to 280" in e for e in errors["item_02"])
 
 
 # Speech of the chosen voices, measured on a whole episode.
@@ -173,8 +174,8 @@ SYLLABLES_PER_MINUTE = 241
 
 
 @pytest.mark.parametrize("minutes, first_pass, last_pass", [
-    (10.4, False, False), (11.0, False, True), (11.4, True, True), (12.0, True, True),
-    (12.6, True, True), (13.1, False, True), (13.6, False, False),
+    (9.8, False, False), (10.1, False, True), (11.0, False, True), (11.4, True, True), (12.0, True, True),
+    (12.6, True, True), (13.1, False, True), (14.8, False, True), (15.2, False, False),
 ])
 def test_a_full_episode_is_about_twelve_minutes_long(minutes, first_pass, last_pass):
     """Five deep and five brief items, pauses and the fixed AI notice included."""
@@ -188,7 +189,7 @@ def test_a_full_episode_is_about_twelve_minutes_long(minutes, first_pass, last_p
         length = round(LENGTHS[slot.role][0] * factor)
         script[slot.key] = turns(filler(length // 2), filler(length - length // 2))
     assert (script_errors(full, script, WEEK) == {}) is first_pass
-    assert (script_errors(full, script, WEEK, FINAL_SLACK) == {}) is last_pass
+    assert (script_errors(full, script, WEEK, final=True) == {}) is last_pass
 
 
 # Syllables per turn (host, expert) in a first draft and in its rewrite, both written by the model:
@@ -201,7 +202,7 @@ def test_the_fewest_turns_at_the_measured_length_make_an_episode(host, expert):
     for slot in full:
         lengths = [56, 56] if slot.role == "intro" else [host, expert] * (TURNS[slot.role][0] // 2)
         script[slot.key] = turns(*[filler(length) for length in lengths])
-    assert script_errors(full, script, WEEK, FINAL_SLACK) == {}
+    assert script_errors(full, script, WEEK, final=True) == {}
 
 
 def test_a_version_number_copied_from_the_source_is_allowed(slots):
@@ -299,6 +300,27 @@ def test_a_serious_finding_rewrites_only_that_segment(slots):
 def test_a_serious_finding_left_after_the_rewrite_means_no_episode(slots):
     llm = FakeLLM(planted_wrong_condition(), SERIOUS, {"item_01": planted_wrong_condition()["item_01"]}, SERIOUS)
     with pytest.raises(ScriptRejected, match="4,5 is the offline figure"):
+        write_script(llm, CostLedger(1.5), SETTINGS, WEEK, slots)
+
+
+def long_segments() -> dict:
+    """About 710 syllables where 604 to 679 are aimed at: too long, and nothing else wrong."""
+    segments = good_segments()
+    segments["item_02"] = turns(filler(95), "Repo này hỗ trợ 30 ngôn ngữ. " + filler(95))
+    return segments
+
+
+def test_a_script_still_too_long_after_the_rewrite_is_kept(slots):
+    llm = FakeLLM(long_segments(), [], {"item_02": long_segments()["item_02"]}, [])
+    segments, _ = write_script(llm, CostLedger(1.5), SETTINGS, WEEK, slots)
+    assert segments == long_segments() and len(llm.calls) == 4  # the length did cost a rewrite
+
+
+def test_a_segment_still_nearly_empty_after_the_rewrite_means_no_episode(slots):
+    segments = good_segments()
+    segments["item_02"] = turns(filler(20), filler(20))
+    llm = FakeLLM(segments, [], {"item_02": segments["item_02"]}, [])
+    with pytest.raises(ScriptRejected, match="40 syllables, expected 56 to 280"):
         write_script(llm, CostLedger(1.5), SETTINGS, WEEK, slots)
 
 
@@ -490,6 +512,21 @@ def build(root, monkeypatch, llm, tts, out=None, **options):
         cfg=config(), root=root, week=WEEK, out=out or root / "out", llm=llm, tts=tts,
         ledger=CostLedger(1.5), ffmpeg="ffmpeg", **options,
     )
+
+
+def test_an_episode_that_misses_its_length_target_is_reported(tmp_path, monkeypatch, caplog):
+    root = repo(tmp_path)
+    llm = FakeLLM(long_segments(), [], {"item_02": long_segments()["item_02"]}, [])
+    build(root, monkeypatch, llm, None, script_only=True)
+    assert "misses its length target: about 3." in caplog.text
+    caplog.clear()
+    build(root, monkeypatch, FakeLLM(), None, script_only=True)  # the saved script is reused, not paid for
+    assert "misses its length target" in caplog.text
+
+
+def test_an_episode_of_the_aimed_length_is_not_reported(tmp_path, monkeypatch, caplog):
+    build(repo(tmp_path), monkeypatch, FakeLLM(good_segments(), []), None, script_only=True)
+    assert "length target" not in caplog.text
 
 
 def readings():

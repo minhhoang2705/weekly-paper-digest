@@ -13,7 +13,10 @@ from typing import Literal
 from pydantic import BaseModel, Field, ValidationError, create_model
 
 from ..llm import LLM
-from .checks import FINAL_SLACK, LENGTHS, script_errors
+from .audio import PAUSE_SECONDS
+from .checks import (
+    LENGTHS, SYLLABLES_PER_MINUTE, TOTAL_RANGE, count_syllables, script_errors, total_bounds, turns_syllables,
+)
 from .cost import CostLedger, may_be_billed
 from .items import Slot
 
@@ -283,7 +286,7 @@ def write_script(llm: LLM, ledger: CostLedger, settings, week: str, slots: list[
         log.info("rewriting %s: %s", key, "; ".join(found))
     segments = {**segments, **_draft(llm, ledger, settings, week, redo, slots, problems, segments)}
 
-    errors = script_errors(slots, segments, week, FINAL_SLACK)
+    errors = script_errors(slots, segments, week, final=True)
     rechecked = fact_check(llm, ledger, settings, redo, slots, segments)
     keep("rewrite", {"segments": segments, "errors": errors, "findings": rechecked})
     if errors or _serious(rechecked):
@@ -292,6 +295,18 @@ def write_script(llm: LLM, ledger: CostLedger, settings, week: str, slots: list[
         raise ScriptRejected("The script still fails after one rewrite:\n" + "\n".join(lines))
     redone = {slot.key for slot in redo}
     return segments, [f for f in findings if f["segment"] not in redone] + rechecked
+
+
+def length_warning(slots: list[Slot], segments: dict[str, list[dict]]) -> str | None:
+    """What to say about an accepted script that is not the length aimed for, or None."""
+    syllables = sum(turns_syllables(segments[slot.key]) for slot in slots)
+    low, high = total_bounds(slots, TOTAL_RANGE)
+    if low <= syllables <= high:
+        return None
+    speech = (syllables + count_syllables(AI_DISCLOSURE)) / SYLLABLES_PER_MINUTE
+    minutes = speech + (len(slots) - 1) * PAUSE_SECONDS / 60
+    return (f"the episode misses its length target: about {minutes:.1f} min "
+            f"({syllables} syllables, aimed at {low} to {high})")
 
 
 def with_disclosure(turns: list[dict]) -> list[dict]:
