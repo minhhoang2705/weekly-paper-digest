@@ -24,6 +24,7 @@ from .cost import CostLedger
 from .episode import WEEK_PATTERN, asset_name, audio_bases
 from .produce import produce
 from .publish import Releases, claim_attempt, plan, publish, record_spend
+from .script import REQUEST_TIMEOUT_SECONDS
 from .speech import build_tts_client
 
 
@@ -44,7 +45,8 @@ def _repository(repo_url: str) -> str:
 
 def _build(args, cfg, out: Path) -> None:
     ffmpeg = None if args.script_only else find_ffmpeg()  # found before anything is paid for
-    llm = LLM()  # raises with a clear message when the key is missing
+    # Raises with a clear message when the key is missing.
+    llm = LLM(retry=False, timeout_seconds=REQUEST_TIMEOUT_SECONDS)
     tts = build_tts_client(os.environ["GEMINI_API_KEY"])
     ledger = CostLedger(args.max_usd or cfg.podcast.max_usd_per_run, path=args.ledger)
     before = ledger.total

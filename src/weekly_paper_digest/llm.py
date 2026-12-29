@@ -30,18 +30,20 @@ def _thinking_config(thinking_level: str | None) -> types.ThinkingConfig | None:
 
 
 class LLM:
-    def __init__(self) -> None:
+    def __init__(self, *, retry: bool = True, timeout_seconds: int = 300) -> None:
+        """`retry=False` makes one request per call, for a caller that counts what each request costs."""
         api_key = os.environ.get("GEMINI_API_KEY")
         if not api_key:
             raise RuntimeError("GEMINI_API_KEY is not set (paste it into .env).")
         self.client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
-                timeout=300_000,
+                timeout=timeout_seconds * 1000,
+                # None means the SDK sends the request once.
                 retry_options=types.HttpRetryOptions(
                     attempts=6, initial_delay=5, max_delay=90,
                     http_status_codes=[408, 429, 500, 502, 503, 504],
-                ),
+                ) if retry else None,
             ),
         )
 

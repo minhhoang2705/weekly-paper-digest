@@ -15,7 +15,7 @@ from google import genai
 from google.genai import types
 
 from .checks import turns_syllables
-from .cost import CostLedger
+from .cost import CostLedger, may_be_billed
 
 log = logging.getLogger(__name__)
 
@@ -44,7 +44,13 @@ def speakable(text: str) -> str:
 
 
 def build_tts_client(api_key: str) -> genai.Client:
-    return genai.Client(api_key=api_key, http_options=types.HttpOptions(api_version="v1beta", timeout=600_000))
+    """A client that sends each request once: `synthesize` does the counted retries itself."""
+    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(api_version="v1beta", timeout=600_000))
+    # No public option gives a single request here: the SDK raises `retry_options.attempts=0` to 1
+    # while building the client, and reads that 1 as "retry once" for interactions. The request
+    # count tests fail if an SDK upgrade changes this.
+    client.interactions.sdk_configuration.retry_config.max_retries = 0
+    return client
 
 
 def duration_problem(pcm: bytes, turns: list[dict]) -> str | None:
@@ -98,9 +104,9 @@ def synthesize(client, ledger: CostLedger, model: str, voices: dict[str, str], t
             interaction = _request(client, model, voices, turns)
         except Exception as exc:  # noqa: BLE001 - any failure of this one request is retried
             status = getattr(exc, "status_code", None)
-            if status is None:  # no answer from the API: it may have produced, and billed, the audio
+            if may_be_billed(status):
                 ledger.record_unconfirmed(step, model, worst)
-            elif status < 500 and status not in (408, 429):
+            if status is not None and status < 500 and status not in (408, 429):
                 raise SpeechFailed(f"{label}: the API refused the request: {exc}") from exc
             problem = f"request failed: {exc}"
         else:

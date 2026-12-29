@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, ValidationError, create_model
 
 from ..llm import LLM
 from .checks import FINAL_SLACK, LENGTHS, script_errors
-from .cost import CostLedger
+from .cost import CostLedger, may_be_billed
 from .items import Slot
 
 log = logging.getLogger(__name__)
@@ -31,6 +31,8 @@ OUTPUT_TOKENS_PER_SEGMENT = 2_000
 OUTPUT_TOKENS_THINKING = 10_000
 CHECK_TOKENS_PER_SEGMENT = 1_500
 CHECK_TOKENS_THINKING = 6_000
+# One long script or check can take minutes; a timeout would be paid for and give nothing.
+REQUEST_TIMEOUT_SECONDS = 600
 
 WRITER_PROMPT = """You write the script of a short Vietnamese two-person podcast about new work in speech AI.
 
@@ -161,9 +163,8 @@ def _call(llm: LLM, ledger: CostLedger, *, step: str, model: str, system: str, c
             thinking_level=thinking_level, max_output_tokens=max_output_tokens, on_usage=record,
         )
     except Exception as exc:
-        # An HTTP error answer carries a status code and is not billed. A timeout or a broken
-        # connection may be billed, so without token counts it counts in full.
-        if not recorded and not isinstance(getattr(exc, "code", None), int):
+        code = getattr(exc, "code", None)
+        if not recorded and may_be_billed(code if isinstance(code, int) else None):
             ledger.record_unconfirmed(step, model, worst)
         if isinstance(exc, ValidationError):  # cut off at the output ceiling, or the wrong shape
             raise ScriptRejected(f"{step}: {model} returned an unusable reply") from exc

@@ -18,6 +18,14 @@ PRICES: dict[str, list[tuple[date, float, float]]] = {
 }
 
 
+def may_be_billed(status: int | None) -> bool:
+    """A call that failed without token counts: could the model have produced, and billed, its output?
+
+    Yes without any answer (a timeout, a broken connection) and on the two timeout answers.
+    """
+    return status is None or status in (408, 504)
+
+
 class BudgetExceeded(RuntimeError):
     """The next call could take the run past its ceiling, so it is not made."""
 
