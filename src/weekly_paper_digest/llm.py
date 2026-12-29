@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from typing import Any, TypeVar
 
 from google import genai
@@ -52,13 +53,19 @@ class LLM:
         schema: type[T],
         *,
         thinking_level: str | None = None,
+        max_output_tokens: int | None = None,
+        on_usage: Callable[[types.GenerateContentResponseUsageMetadata | None], None] | None = None,
     ) -> T:
+        """One structured reply. `on_usage` receives the token counts before the reply is parsed,
+        so a caller can account for a reply it was billed for but cannot use."""
         config_kwargs: dict[str, Any] = {
             "system_instruction": system,
             "response_mime_type": "application/json",
             "response_schema": schema,
             "automatic_function_calling": types.AutomaticFunctionCallingConfig(disable=True),
         }
+        if max_output_tokens is not None:
+            config_kwargs["max_output_tokens"] = max_output_tokens
         thinking_cfg = _thinking_config(thinking_level)
         if thinking_cfg is not None:
             config_kwargs["thinking_config"] = thinking_cfg
@@ -67,6 +74,8 @@ class LLM:
             contents=contents,
             config=types.GenerateContentConfig(**config_kwargs),
         )
+        if on_usage is not None:
+            on_usage(resp.usage_metadata)
         if isinstance(resp.parsed, schema):
             return resp.parsed
         if not resp.text:
