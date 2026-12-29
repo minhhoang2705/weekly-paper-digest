@@ -19,7 +19,9 @@ from .checks import script_errors
 from .cost import CostLedger
 from .episode import asset_name, release_url, transcript_text
 from .items import Slot, select_slots
-from .script import CHECK_PROMPT, TURNS, length_warning, with_disclosure, write_script, writer_prompt
+from .script import (
+    CHECK_PROMPT, TURNS, forget_replies, length_warning, with_disclosure, write_script, writer_prompt,
+)
 from .speech import speakable, synthesize
 
 log = logging.getLogger(__name__)
@@ -49,12 +51,14 @@ def _script(cfg: Config, week: str, slots: list[Slot], out: Path, llm: LLM, ledg
         log.info("reusing the script in %s", path)
         return cached
     start = len(ledger.calls)
+    replies = out / "script-steps"
     segments, findings = write_script(
         llm, ledger, settings, week, slots,
-        keep=lambda name, value: _write_json(out / f"script-{name}.json", value),
+        keep=lambda name, value: _write_json(out / f"script-{name}.json", value), replies=replies,
     )
     script = {"key": key, "segments": segments, "minor_findings": findings, "calls": ledger.calls[start:]}
     _write_json(path, script)
+    forget_replies(replies)
     return script
 
 

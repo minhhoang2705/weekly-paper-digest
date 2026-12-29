@@ -80,6 +80,8 @@ class FakeLLM:
                    on_usage=None):
         self.calls.append(json.loads(contents[0]))
         reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
         on_usage(SimpleNamespace(prompt_token_count=1000, candidates_token_count=500, thoughts_token_count=100))
         if schema.__name__ == "Verdict":
             return schema.model_validate({"findings": reply})
@@ -714,6 +716,39 @@ def test_an_episode_that_misses_its_length_target_is_reported(tmp_path, monkeypa
 def test_an_episode_of_the_aimed_length_is_not_reported(tmp_path, monkeypatch, caplog):
     build(repo(tmp_path), monkeypatch, FakeLLM(good_segments(), []), None, script_only=True)
     assert "length target" not in caplog.text
+
+
+def test_a_break_in_the_fact_check_does_not_pay_for_the_draft_again(tmp_path, monkeypatch):
+    root = repo(tmp_path)
+    with pytest.raises(TimeoutError):
+        build(root, monkeypatch, FakeLLM(good_segments(), TimeoutError()), None, script_only=True)
+    again = FakeLLM([])  # only the fact check is left to ask for
+    build(root, monkeypatch, again, None, script_only=True)
+    assert len(again.calls) == 1
+    saved = json.loads((root / "out" / "script.json").read_text(encoding="utf-8"))
+    assert saved["segments"] == good_segments()
+
+
+def test_a_break_in_the_rewrite_keeps_the_draft_and_its_findings(tmp_path, monkeypatch):
+    root = repo(tmp_path)
+    finding = {"segment": "item_01", "quote": "q", "problem": "p", "severity": "serious"}
+    with pytest.raises(TimeoutError):
+        build(root, monkeypatch, FakeLLM(good_segments(), [finding], TimeoutError()), None, script_only=True)
+    again = FakeLLM({"item_01": good_segments()["item_01"]}, [])  # the rewrite and its check
+    build(root, monkeypatch, again, None, script_only=True)
+    assert len(again.calls) == 2
+
+
+def test_saved_replies_are_not_replayed_once_the_script_is_finished(tmp_path, monkeypatch):
+    root = repo(tmp_path)
+    finding = {"segment": "item_01", "quote": "q", "problem": "p", "severity": "serious"}
+    rewrite = {"item_01": good_segments()["item_01"]}
+    with pytest.raises(ScriptRejected):
+        build(root, monkeypatch, FakeLLM(good_segments(), [finding], rewrite, [finding]), None, script_only=True)
+    fresh = FakeLLM(good_segments(), [])  # a rejected script is written anew, not rejected again for free
+    build(root, monkeypatch, fresh, None, script_only=True)
+    assert len(fresh.calls) == 2
+    assert not list((root / "out").glob("script-steps/*"))
 
 
 def readings():

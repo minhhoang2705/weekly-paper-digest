@@ -137,7 +137,7 @@ uv run --group podcast weekly-podcast --week 2026-W53 --deep 2,3,4,5,6   # tự 
 uv run --group podcast pytest                                           # gồm cả test xuất MP3
 ```
 
-Nhóm `podcast` cài `imageio-ffmpeg` (ffmpeg đóng gói sẵn), không cần cài ffmpeg vào máy. Lời thoại và các đoạn đã đọc được giữ trong thư mục làm việc, nên chạy lại sau lỗi không trả tiền lần hai.
+Nhóm `podcast` cài `imageio-ffmpeg` (ffmpeg đóng gói sẵn), không cần cài ffmpeg vào máy. Lời thoại và các đoạn đã đọc được giữ trong thư mục làm việc, nên chạy lại sau lỗi không trả tiền lần hai. Khi đang viết, câu trả lời của từng lượt (nháp, kiểm, viết lại, kiểm lại) được giữ trong `script-steps/`; lần chạy đứt giữa chừng sẽ chạy tiếp từ đó, còn script đã xong hoặc bị loại thì thư mục này được xóa. Chỉ lượt bị đứt là phải gọi (và có thể trả tiền) lại.
 
 `--deep` chọn những hạng (trong top 10) được nói kỹ; các mục còn lại nói lướt. Mục nói kỹ được nghe trước, mục lướt sau, mỗi nhóm theo thứ tự hạng; trang, mục lục và feed theo đúng thứ tự đó. Không có `--deep` thì hạng 1–5 nói kỹ như cũ. **Mọi lần chạy lại của cùng một tập phải ghi lại đúng `--deep`**: thiếu nó, lời thoại đã lưu không còn khớp nên bị viết lại (tốn tiền) và ghi đè `script.json`.
 
