@@ -104,6 +104,20 @@ def test_whole_numbers_read_the_vietnamese_way(number, words):
     ("MTP nháp 3-token", "MTP nháp ba token"),
     ("nhanh hơn 7,4x", "nhanh hơn bảy phẩy bốn lần"),
     ("SRAM 64 KiB", "SRAM sáu mươi bốn KiB"),
+    # A unit or "x" on both sides of the dash.
+    ("nhanh 1,6x-3,1x so với gốc", "nhanh một phẩy sáu đến ba phẩy một lần so với gốc"),
+    ("trễ 10ms-20ms trên CPU", "trễ mười đến hai mươi mili giây trên CPU"),
+    ("mất 3,4s–18,6s", "mất ba phẩy bốn đến mười tám phẩy sáu giây"),
+    ("từ 500ms-1s", "từ năm trăm mili giây đến một giây"),
+    # After a measurement abbreviation the figure is a figure, not part of a name.
+    ("Cần VRAM 76 gigabyte.", "Cần VRAM bảy mươi sáu gigabyte."),
+    ("Ở SNR 10 đề xi ben.", "Ở SNR mười đề xi ben."),
+    ("Đạt OIS 52 nhé.", "Đạt OIS năm mươi hai nhé."),
+    # A plus sign is dropped after a word that already says it goes up.
+    ("Tăng +18% so với gốc.", "Tăng mười tám phần trăm so với gốc."),
+    ("Điểm đạt +0,26 nhé.", "Điểm đạt cộng không phẩy hai sáu nhé."),
+    ("Nhanh x2.", "Nhanh hai lần."),
+    ("Nhanh 4,13× hơn.", "Nhanh bốn phẩy một ba lần hơn."),
 ])
 def test_figures_inside_a_sentence(written, spoken):
     assert speakable(written) == spoken
@@ -112,6 +126,7 @@ def test_figures_inside_a_sentence(written, spoken):
 @pytest.mark.parametrize("name", [
     "Qwen3.5", "v1.5", "B200", "H200", "VoxCPM2", "LoCoMo10", "S2S v2.1", "ACI 2", "p99", "11K",
     "M33 QEMU", "BK7258", "Gemini 4 Live", "bản 3.1", "Gemini 3.8", "phiên bản 1.2.1", "GPT 4o",
+    "x86", "x64", "LSTM 2", "ngày 14-12",
 ])
 def test_digits_inside_a_name_or_a_version_are_left(name):
     assert numbers_in_words(f"Dùng {name} nhé.") == f"Dùng {name} nhé."
