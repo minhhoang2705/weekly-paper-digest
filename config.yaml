@@ -157,6 +157,23 @@ sources:
     # (highest triage promise first) re-enter the shortlist competition each week, once each.
     backlog_per_week: 10
 
+# Weekly Vietnamese podcast: a host and an expert discuss the top of the week's digest.
+# It runs after the digest is pushed (see .github/workflows/weekly-digest.yml) and never changes it.
+podcast:
+  enabled: true
+  models:
+    script: gemini-4-neon          # writes the two-person script from the stored summaries
+    check: gemini-4-neon           # checks every claim of the script against those summaries
+    tts: gemini-3.8-flash-tts      # one request per item; prices live in podcast/cost.py
+  voices:                          # prebuilt vi-VN voices (a two-speaker request accepts only prebuilt ones)
+    host: vi-vn-assistant-3        # male
+    expert: vi-vn-tutor-5          # female
+  thinking_level: medium           # script and check
+  deep_items: 5                    # ranks 1-5 are discussed in depth
+  brief_items: 5                   # ranks 6-10 get a short mention
+  max_usd_per_run: 2.0             # no paid call is made if it could take one run past this
+  max_attempts_per_week: 3         # counted in state/podcast_attempts.json, so a failing week stops
+
 # Static web UI (built into docs/ for GitHub Pages).
 site:
   title: Research Monitor
