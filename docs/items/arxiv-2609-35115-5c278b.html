@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
   <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
-  <link rel="stylesheet" href="../assets/style.css?v=7830ad54">
+  <link rel="stylesheet" href="../assets/style.css?v=942fd0a7">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
   <script src="../assets/app.js?v=7617450d" defer></script>
@@ -245,6 +245,30 @@
         <span class="callout-label">KEY TAKEAWAY</span>
         <p>DuplexCadence là hệ thống runtime tối ưu hóa suy luận thời gian thực cho các mô hình giọng nói full-duplex bằng cách khai báo tường minh các native clock và chính sách lưu giữ trạng thái (retention policy). Hệ thống kết hợp phân bổ bộ nhớ theo nhu cầu tại địa chỉ cố định (demand-sized, address-stable state allocation) và ghi/phát lại đồ thị CUDA chính xác kích thước (exact-shape graph replay) không cần padding, giúp tăng tốc 2.85× và giảm 38.8% peak memory với đầu ra bit-for-bit identical.</p>
       </blockquote>
+    <section class="fig-strip" aria-label="Figures from the paper">
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2609.35115" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2609.35115v1/fdclock_fig1.png" alt="Figure 1. One second of full-duplex speech synthesis and recurring operations. Conventional runtimes over-provision state at static constants and issue operations individually. DuplexCadence declares native clock rates and retention bounds to derive…" width="476" height="338" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 1. One second of full-duplex speech synthesis and recurring operations. Conventional runtimes over-provision state at static constants and issue operations individually. DuplexCadence declares native clock rates and retention bounds to derive demand-sized state at a stable address and an exact-shape replay plan without padding.Side-by-side motivation diagram. The conventional runtime over-provisions a fixed state envelope, changes cache addresses, and issues many small GPU kernels. DuplexCadence uses a native-clock contract to derive compact stable state and exact-shape graph replay, producing identical PCM bytes with lower latency and memory.</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2609.35115" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2609.35115v1/tab1_speak_decomposition.svg" alt="Figure 2. Stage time breakdown for one full-duplex second. MiniCPM-o 4.5 on A100 (omni-modal duplex, 17 emitted speech tokens; stream-elapsed times). Autoregressive decoding fits within one second, whereas the synthesis tail causes a 16.9% deadline…" width="476" height="245" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 2. Stage time breakdown for one full-duplex second. MiniCPM-o 4.5 on A100 (omni-modal duplex, 17 emitted speech tokens; stream-elapsed times). Autoregressive decoding fits within one second, whereas the synthesis tail causes a 16.9% deadline overrun (§).Waterfall of stream-elapsed stage times for one SPEAK unit. The LLM backbone and speech-token AR decode already fill one second; the remaining stages push the total 16.9 percent over the 1 s cadence.</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2609.35115" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2609.35115v1/fdclock_fig3.png" alt="Figure 3. DuplexCadence system architecture. Adapters declare native clocks, retention rules, and address-stable regions for demand-sized storage and a finite shape catalog. At runtime, wrapped callables enforce fail-closed admission and write back…" width="476" height="579" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 3. DuplexCadence system architecture. Adapters declare native clocks, retention rules, and address-stable regions for demand-sized storage and a finite shape catalog. At runtime, wrapped callables enforce fail-closed admission and write back in-place into the fixed-address carry.Three-stage DuplexCadence system diagram. The declaration and capture plane derives a demand-sized region layout and per-callable graph caches. The runtime plane applies a local fail-closed gate to the upsampling encoder, the whole CFM solver loop, and the capturable vocoder core. Audio materialization follows, with an optional side-stream path disabled by default.</figcaption>
+  </figure>
+</section>
+
 
     <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
       <summary class="abstract-summary-toggle">

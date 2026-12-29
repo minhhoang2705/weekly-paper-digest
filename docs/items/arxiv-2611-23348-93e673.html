@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
   <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
-  <link rel="stylesheet" href="../assets/style.css?v=7830ad54">
+  <link rel="stylesheet" href="../assets/style.css?v=942fd0a7">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
   <script src="../assets/app.js?v=7617450d" defer></script>
@@ -239,6 +239,30 @@
         <span class="callout-label">KEY TAKEAWAY</span>
         <p>SIGMA ước lượng mức độ trầm cảm (PHQ-8) từ phỏng vấn bán lâm sàng bằng cách tách giọng người tham gia qua speaker diarization, hợp nhất text–audio–video qua cross-attention và dự đoán đồng thời 8 triệu chứng bằng graded-response head (IRT). Trên E-DAIC, SIGMA đạt SOTA mới (CCC 0.762, RMSE 4.13, MAE 3.30) với mô hình chạy cục bộ, đồng thời vạch trần confound độ dài phỏng vấn từ sequence padding.</p>
       </blockquote>
+    <section class="fig-strip" aria-label="Figures from the paper">
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2611.23348" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2611.23348v1/figs/framework-overview.png" alt="Figure 1: SIGMA, the proposed framework for multimodal depression severity estimation on E-DAIC. The pipeline includes four components. 1, Participant-speech isolation. Pyannote speaker diarization labels the interviewer and participant turns of…" width="476" height="336" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 1: SIGMA, the proposed framework for multimodal depression severity estimation on E-DAIC. The pipeline includes four components. 1, Participant-speech isolation. Pyannote speaker diarization labels the interviewer and participant turns of each session; interviewer turns are removed from the text and audio streams, and one bge, eGeMAPS and OpenFace feature vector is computed per participant utterance. The visual stream is pooled over the same participant utterances and needs no speaker identification, since E-DAIC video shows only the participant. 2, Cross-modal fusion. Each modality is encoded by a BiLSTM with self-attention; cross-attention lets the modalities condition one another (all six ordered pairs) before pooling into the fused representation <span class="math inline">\mathbf{f}</span>. 3, Graded-response head. A trait network maps <span class="math inline">\mathbf{f}</span> to a latent severity trait <span class="math inline">\boldsymbol{\theta}</span>; each PHQ-8 item responds to the trait through its own response curve, giving eight ordinal item distributions. 4, Multi-task learning. The eight item losses are combined into one weighted W-ImbOLL objective with learned task weights, so the items are trained jointly, and the expected item scores are summed to the…</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2611.23348" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2611.23348v1/figs/data-overview.png" alt="Figure 2: E-DAIC label and speech statistics. a, Proportion of responses in each of the four ordinal categories for each PHQ-8 item over all 275 sessions. b, Pearson correlations among the eight items over all 275 sessions (lower triangle); pairs…" width="476" height="374" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 2: E-DAIC label and speech statistics. a, Proportion of responses in each of the four ordinal categories for each PHQ-8 item over all 275 sessions. b, Pearson correlations among the eight items over all 275 sessions (lower triangle); pairs with <span class="math inline">r\geq 0.7</span> are in bold. c, Speaker turns in six interviews chosen at equal quantiles of the share of removed speech, each on its own time axis: blue segments are participant turns retained after diarization, orange segments are interviewer or virtual-agent turns that are removed, with the removed share given per session. d, Participant utterances per interview after diarization over the 275 sessions; the dotted line marks the median of 80 utterances. Participant-only sequences contain 38–190 utterances; all sequences are zero-padded to a common width of 203, the longest original transcript in the corpus, and no interview is truncated.</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2611.23348" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2611.23348v1/figs/predictions.png" alt="Figure 3: Predicted against observed severity for the trimodal SIGMA model on the test partition. a, Predicted PHQ-8 total (expected-value decoding) against the observed total for the 56 test participants; large points are the mean over five seeds,…" width="476" height="220" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 3: Predicted against observed severity for the trimodal SIGMA model on the test partition. a, Predicted PHQ-8 total (expected-value decoding) against the observed total for the 56 test participants; large points are the mean over five seeds, small points the single seeds, the dashed line the identity and the orange line a linear fit. Below the axis, the mean residual (predicted minus observed) and the number of participants in each observed-score band. b, Item-level errors: for each PHQ-8 item, the percentage of test participants, pooled over the five seeds, whose rounded expected score differs from the observed category by the given amount; the right-hand column gives the per-item MAE of the expected score, averaged over seeds.</figcaption>
+  </figure>
+</section>
+
 
     <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
       <summary class="abstract-summary-toggle">

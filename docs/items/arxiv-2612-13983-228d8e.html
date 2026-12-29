@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
   <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
-  <link rel="stylesheet" href="../assets/style.css?v=7830ad54">
+  <link rel="stylesheet" href="../assets/style.css?v=942fd0a7">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
   <script src="../assets/app.js?v=7617450d" defer></script>
@@ -246,6 +246,30 @@
         <span class="callout-label">KEY TAKEAWAY</span>
         <p><strong>DCMD-BRIDGE</strong> là cầu nối hai đầu độc lập (stateless dual-head bridge) giúp tăng tốc các mô hình ngôn ngữ nói phân cấp RVQ đóng băng (Qwen3-Omni-30B-A3B, Sesame CSM-1B) bằng cách cắt ngắn vòng lặp depth decoder và chưng cất trực tiếp qua từng consumer đóng băng. Với trọng số gốc giữ nguyên và biên dịch gọn trong một static CUDA graph toàn khung hình, phương pháp đạt tăng tốc <strong>1.9×–3.3×</strong> (PyTorch CG) và <strong>2.1×–4.1×</strong> (vLLM-Omni) với chất lượng tự động gần tương đương bản gốc.</p>
       </blockquote>
+    <section class="fig-strip" aria-label="Figures from the paper">
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2612.13983" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2612.13983v1/fig1_cross_arch_geometry.svg" alt="Figure 1: Cross-architecture consumer-Jacobian geometry analysis on Qwen3-Omni (K=2) and Sesame CSM-1B (K=4). (a) Residual covariance vs. consumer Jacobian effective rank compression. (b) Cross-consumer Grassmann subspace overlap in raw ambient and…" width="476" height="163" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 1: Cross-architecture consumer-Jacobian geometry analysis on Qwen3-Omni (<span class="math inline">K{=}2</span>) and Sesame CSM-1B (<span class="math inline">K{=}4</span>). (a) Residual covariance vs. consumer Jacobian effective rank compression. (b) Cross-consumer Grassmann subspace overlap in raw ambient and pullback spaces, with the exact Fisher vs. unweighted comparison. (c) Per-codebook sensitivity tail on 32-cb CSM-1B.</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2612.13983" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2612.13983v1/fig0b_geometry_intuition.svg" alt="Figure 2: Geometric intuition for DCMD-Bridge. (a) Consumer sensitivity concentrates along a narrow manifold spanning 1.5%–6.9% of ambient dimension, while 82%–98% of residual variance lies outside the top-32 directions. End-to-end nonlinear…" width="476" height="177" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 2: Geometric intuition for DCMD-Bridge. (a) Consumer sensitivity concentrates along a narrow manifold spanning <span class="math inline">1.5\%</span>–<span class="math inline">6.9\%</span> of ambient dimension, while <span class="math inline">82\%</span>–<span class="math inline">98\%</span> of residual variance lies outside the top-32 directions. End-to-end nonlinear distillation accepts larger ambient <span class="math inline">\|e\|_{2}^{2}</span> around the shrunk conditional mean to lower sequence-coupled and true consumer losses, cutting exact KL by <span class="math inline">6.26\times</span> on CSM-1B (Table 3). (b) Pulled-back consumer subspaces remain <span class="math inline">33\%</span>–<span class="math inline">93\%</span> disjoint in shared input space <span class="math inline">X</span> (and <span class="math inline">54\%</span>–<span class="math inline">89\%</span> disjoint in CSM-1B backbone space, Table 2b), so an isotropic backbone nullspace error <span class="math inline">e_{\perp}\in\mathrm{Null}_{\mathsf{A}}</span> with per-coordinate variance <span class="math inline">\sigma_{\perp}^{2}</span> and total nullspace energy <span class="math inline">(d_{\mathsf{A}}{-}r)\sigma_{\perp}^{2}</span> leaks into <span class="math inline">\tilde{U}_{\mathsf{W},r}</span> under cross-space transfer <span class="math inline">A_{\mathsf{A}\to\mathsf{W}}</span> and motivates independent heads <span class="math inline">\theta_{\mathsf{A}}\perp\theta_{\mathsf{W}}</span>.</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2612.13983" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2612.13983v1/fig0_dcmd_bridge_architecture.svg" alt="Figure 3: DCMD-Bridge architecture and training pipeline. (a) Frozen prefix execution runs the temporal backbone step, the truncated K-step RVQ depth loop cutting 73–87% of steps, and stateless k=1 causal feature assembly x_t inside one full-frame…" width="476" height="210" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 3: DCMD-Bridge architecture and training pipeline. (a) Frozen prefix execution runs the temporal backbone step, the truncated <span class="math inline">K</span>-step RVQ depth loop cutting <span class="math inline">73</span>–<span class="math inline">87\%</span> of steps, and stateless <span class="math inline">k{=}1</span> causal feature assembly <span class="math inline">x_{t}</span> inside one full-frame static CUDA graph, with the Thinker outside the graph. (b) Two decoupled zero-initialized heads with optional frozen linear anchors (<span class="math inline">\gamma_{m}\in\{0,1\}</span>) reconstruct <span class="math inline">\hat{s}^{(\mathsf{W})}_{t}</span> and closed-loop feedback <span class="math inline">\hat{s}^{(\mathsf{A})}_{t}</span> with zero host synchronization. (c) Streaming waveform decoding runs outside the graph, while offline single-GPU calibration independently distills <span class="math inline">\theta_{\mathsf{W}}</span> (c1) and <span class="math inline">\theta_{\mathsf{A}}</span> (c2) through each frozen consumer without updating any pretrained weights.</figcaption>
+  </figure>
+</section>
+
 
     <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
       <summary class="abstract-summary-toggle">

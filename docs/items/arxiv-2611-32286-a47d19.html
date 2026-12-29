@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
   <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
-  <link rel="stylesheet" href="../assets/style.css?v=7830ad54">
+  <link rel="stylesheet" href="../assets/style.css?v=942fd0a7">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
   <script src="../assets/app.js?v=7617450d" defer></script>
@@ -244,6 +244,30 @@
         <span class="callout-label">KEY TAKEAWAY</span>
         <p>Nghiên cứu xác định encoder bí mật tạo nhãn huấn luyện cho Talker của Qwen3-Omni bằng phương pháp white-box regression và kiểm định likelihood có hiệu chuẩn (calibrated likelihood test). Kết quả chứng minh Talker hành xử khớp với encoder Mimi của Kyutai (16 codebook đầu) chạy qua thư viện <code>moshi</code> với trọng số bfloat16. Tác giả cũng phát hiện lỗi xử lý frame cuối trong bản port <code>transformers</code> của Mimi gây ra tiếng nổ (noise burst) ở 44–55% câu sinh ra sau khi fine-tune, đồng thời đề xuất công thức đệm tín hiệu (padding recipe) và bộ công cụ mã nguồn mở để khắc phục triệt để.</p>
       </blockquote>
+    <section class="fig-strip" aria-label="Figures from the paper">
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2611.32286" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2611.32286v1/pipeline.drawio.svg" alt="Figure 1: Qwen3-Omni’s released speech path (top), the unreleased label encoder E_Q that we identify (bottom), and the three probes that connect them (middle). The encoder that made the Talker’s and Code2Wav’s training labels is not released; we…" width="600" height="272" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 1: Qwen3-Omni’s released speech path (top), the unreleased label encoder <span class="math inline">E_{Q}</span> that we identify (bottom), and the three probes that connect them (middle). The encoder that made the Talker’s and Code2Wav’s training labels is not released; we test candidate encoders <span class="math inline">C</span> in its place, one setting per row (Sections 2 and 4). “Consistent” chips fit the evidence but are not pinned down. Probe 1, the white-box check (Section 3.1), compares the codebook embedding tables of the Talker, the MTP and Code2Wav with the public Mimi codebooks and rules out other codecs. Probe 2, the decoder test (Section 3.2), swaps single codes, decodes them with Code2Wav into <span class="math inline">\hat{x}</span> and asks whether a candidate’s quantization margins predict how far <span class="math inline">\hat{x}</span> moves from the audio <span class="math inline">x</span>; it fails calibration, so we do not use it as evidence (grey). Probe 3, the likelihood test (Sections 3.3 and 4), scores <span class="math inline">C(x)</span> under the Talker (codebook 0) and the MTP (codebooks 1–15) with teacher forcing and rules out the other plain chips. ∗Only our two fine-tuning directions are ruled out; random weight perturbations that change 2–10% of the codes in codebooks 1–4 are not detected, so we identify behavior, not bit-exact…</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2611.32286" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2611.32286v1/last_frame.svg" alt="Figure 3: The last frame carries the batch-size effect (Talker Λ, voice Ethan, nats/frame; both parts are averaged over all frames). Top: in batches of n, a share 1-1/n of the utterances is padded, and the last-frame part follows (1-1/n) times its…" width="476" height="409" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 3: The last frame carries the batch-size effect (Talker <span class="math inline">\Lambda</span>, voice Ethan, nats/frame; both parts are averaged over all frames). Top: in batches of <span class="math inline">n</span>, a share <span class="math inline">1-1/n</span> of the utterances is padded, and the last-frame part follows <span class="math inline">(1-1/n)</span> times its value at <span class="math inline">n=64</span> (dashed). Single utterances padded in bf16 (squares: as in a batch of 8, and to twice their length) or in fp32 (triangle) land on the same line, and three calibration models trained on 10 s chunks without partial frames score the padded fp32 codes alike (diamonds). Bottom: the other frames stay at <span class="math inline">-0.51</span> to <span class="math inline">-0.55</span> in bf16 and equal the reference in fp32.</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2611.32286" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2611.32286v1/impl_fingerprint.svg" alt="Figure 4: Implementation fingerprint (Λ excluding the last frame, nats/frame). (a) Encoder implementations (Table 4) in the order of the Talker’s Λ (voice Ethan; Chelsie differs by at most 0.02), scored by four calibration models and by the Talker;…" width="131" height="136" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 4: Implementation fingerprint (<span class="math inline">\Lambda</span> excluding the last frame, nats/frame). (a) Encoder implementations (Table 4) in the order of the Talker’s <span class="math inline">\Lambda</span> (voice Ethan; Chelsie differs by at most 0.02), scored by four calibration models and by the Talker; cell color and frames as in Table 1. The Talker’s column shares its pattern only with the model trained on moshi bf16 labels. (b) The same values against the Talker’s <span class="math inline">\Lambda</span>: only that model follows the Talker’s order.</figcaption>
+  </figure>
+</section>
+
 
     <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
       <summary class="abstract-summary-toggle">

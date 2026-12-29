@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
   <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
-  <link rel="stylesheet" href="../assets/style.css?v=7830ad54">
+  <link rel="stylesheet" href="../assets/style.css?v=942fd0a7">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
   <script src="../assets/app.js?v=7617450d" defer></script>
@@ -244,6 +244,30 @@
         <span class="callout-label">KEY TAKEAWAY</span>
         <p>Bài báo chứng minh việc tiêm đặc trưng giọng nói vào các lớp giữa (<span class="math inline">L=3</span>–<span class="math inline">8</span>) của frozen LLM dễ căn chỉnh hơn nhiều so với lớp embedding đầu vào (<span class="math inline">L=0</span>). Với <strong>Stage 1</strong> (Ridge regression dạng đóng trong 2.42 s, không gradient) đạt 76.7% Spoken QA và <strong>Stage 2</strong> (cầu nối 46 MB 12.5 Hz huấn luyện bằng Text-Teacher KL tốn <span class="math inline">\sim</span>$2) chạy cục bộ trong 3.15 GB MLX RAM cùng hardware AEC, hệ thống tạo ra full-duplex voice agent gọi công cụ không cần ASR decoder.</p>
       </blockquote>
+    <section class="fig-strip" aria-label="Figures from the paper">
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2612.14970" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2612.14970v1/fig1_architecture.svg" alt="Figure 1: (a) Live zero-ASR local voice agent (Stage 1: 2.4 s closed-form Ridge in 3.45 GB RAM; Stage 2: 46 MB 12.5 Hz MLX bridge in 3.15 GB active MLX memory). Kernel VoiceProcessingIO cancels loudspeaker echo (-68.3 dBFS), whisper-turbo runs…" width="476" height="154" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 1: (a) Live zero-ASR local voice agent (Stage 1: 2.4 s closed-form Ridge in 3.45 GB RAM; Stage 2: 46 MB 12.5 Hz MLX bridge in 3.15 GB active MLX memory). Kernel VoiceProcessingIO cancels loudspeaker echo (<span class="math inline">-68.3</span> dBFS), whisper-turbo runs encoder-only, features inject at <span class="math inline">L{=}3</span> of frozen 4-bit Qwen3.5-4B, and replies stream via Kokoro-82M. (b) Zero-gradient <span class="math inline">L{=}0</span> vs. best mid-layer alignment across four frozen 4-bit LLMs (Tables 1–2).</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2612.14970" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2612.14970v1/fig2_scaling_and_arch.svg" alt="Figure 2: (a) Upgrading the frozen Whisper encoder (base.en → small.en → large-v3-turbo) drives huge zero-gradient gains (+40.0 pp QA, +20.0 pp WF1). (b–c) Streaming Gram scaling up to N=11,207 utterances (325 speakers) plus Pure-LibriSpeech…" width="476" height="141" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 2: (a) Upgrading the frozen Whisper encoder (base.en <span class="math inline">\to</span> small.en <span class="math inline">\to</span> large-v3-turbo) drives huge zero-gradient gains (+40.0 pp QA, +20.0 pp WF1). (b–c) Streaming Gram scaling up to <span class="math inline">N{=}11{,}207</span> utterances (325 speakers) plus Pure-LibriSpeech zero-TTS subtraction (<span class="math inline">N{=}10{,}927</span>, red stars): Hybrid Qwen3.5-4B (<span class="math inline">L{=}3</span>) leads semantic QA (76.7% / 73.3% zero-TTS), whereas Pure-GQA Qwen3-4B (<span class="math inline">L{=}6</span>) leads exact-word copying (80.0% WF1 zero-TTS).</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2612.14970" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2612.14970v1/fig3_ridge_vs_mlp.svg" alt="Figure 3: (a) Same N=3,480 whisper-turbo (1280-d) → Qwen3.5-4B cache: a 2.42 s zero-gradient L=3 Ridge matrix beats a 30-epoch L=0 2-layer MLP by +66.7 pp QA and matches 30-epoch L=3 gradient training on QA. (b) Freezing W_ridge under a zero-init…" width="476" height="150" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 3: (a) Same <span class="math inline">N{=}3{,}480</span> whisper-turbo (<span class="math inline">1280</span>-d) <span class="math inline">\to</span> Qwen3.5-4B cache: a 2.42 s zero-gradient <span class="math inline">L{=}3</span> Ridge matrix beats a 30-epoch <span class="math inline">L{=}0</span> 2-layer MLP by +66.7 pp QA and matches 30-epoch <span class="math inline">L{=}3</span> gradient training on QA. (b) Freezing <span class="math inline">W_{\text{ridge}}</span> under a zero-init residual MLP beats random MLP training by +56.7 pp QA at Epoch 3 (5.2 s total).</figcaption>
+  </figure>
+</section>
+
 
     <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
       <summary class="abstract-summary-toggle">

@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap">
   <link rel="alternate" type="application/rss+xml" title="Research Monitor RSS" href="../feed.xml">
-  <link rel="stylesheet" href="../assets/style.css?v=7830ad54">
+  <link rel="stylesheet" href="../assets/style.css?v=942fd0a7">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.css" integrity="sha384-3rdsX6e5mueWyoweR9NIVmtEsUkokpBT/0ALqKKIBMr9j4qhHkaIkAcGgsE6uVlp" crossorigin="anonymous">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous" defer></script>
   <script src="../assets/app.js?v=7617450d" defer></script>
@@ -246,6 +246,30 @@
         <span class="callout-label">KEY TAKEAWAY</span>
         <p>Bài báo chứng minh một speech generator đóng băng hoàn toàn có thể điều khiển một neural acoustic decoder độc lập, đóng băng khác thông qua một feedforward temporal bridge siêu nhỏ (<span class="math inline">0.007\%</span>–<span class="math inline">0.16\%</span> tổng tham số, không attention/diffusion/recurrence, lookahead tối đa 1 frame / <span class="math inline">80\text{ ms}</span>). Kết hợp với tối ưu hóa phía generator (Q4_0 QAT, chưng cất predictor, gộp nhóm dư hình học G4), pipeline Qwen3-TTS+LiquidCodec đạt tăng tốc <span class="math inline">6.1\times</span>–<span class="math inline">7.4\times</span> trên CPU ARM64 (RTF <span class="math inline">\approx 0.31</span>).</p>
       </blockquote>
+    <section class="fig-strip" aria-label="Figures from the paper">
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2612.01594" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2612.01594v1/figures/figure1_en.png" alt="Figure 1: Stitching pretrained speech components through a minimal learned interface. (a) A feedforward temporal bridge translates a selected source representation to a frozen target decoder while both endpoints remain frozen. (b) Each locked source…" width="476" height="136" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 1: Stitching pretrained speech components through a minimal learned interface. (a) A feedforward temporal bridge translates a selected source representation to a frozen target decoder while both endpoints remain frozen. (b) Each locked source trajectory yields three paired outputs: native <span class="math inline">W_{\!A}</span>, stitched <span class="math inline">W_{\!B}</span>, and target round-trip reference <span class="math inline">W_{\!C}</span> (§4.1). (c) Source taps across shallow, intermediate, and pre-head stages govern cross-medium accessibility.</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2612.01594" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2612.01594v1/figures/cost_quality_en.png" alt="Figure 2: Intelligibility and fidelity across source–target pairings. (a) Qwen3-TTS-0.6B paired with LiquidCodec, Mimi, and Vocos (40 multilingual requests). (b) Audio8-TTS paired with LiquidCodec and Vocos (40 requests). (c) ZipVoice-Distill paired…" width="476" height="224" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 2: Intelligibility and fidelity across source–target pairings. (a) Qwen3-TTS-0.6B paired with LiquidCodec, Mimi, and Vocos (40 multilingual requests). (b) Audio8-TTS paired with LiquidCodec and Vocos (40 requests). (c) ZipVoice-Distill paired with LiquidCodec across 3 unseen speakers (6 EN, 108 words) to isolate cross-speaker generalization (13.89% <span class="math inline">\rightarrow</span>4.63% WER); see Table 3 for ZipVoice on the unified 15 EN (300-word) benchmark. Open diamonds indicate target round-trip references <span class="math inline">W_{\!C}</span>.</figcaption>
+  </figure>
+  <figure class="fig-card" data-figure>
+    <a class="fig-link" href="https://arxiv.org/abs/2612.01594" target="_blank" rel="noopener" title="Open the original paper">
+  <img src="https://arxiv.org/html/2612.01594v1/figures/bridge_minimality_en.png" alt="Figure 3: Conceptual scale and empirical bridge minimality on Qwen3-TTS-0.6B→LiquidCodec. (a) Frozen endpoints (914.6M Talker + 36.4M LiquidCodec Decoder = 951.0M, 99.84% of total parameters) vs. the minimal trainable feedforward bridge (0.155%…" width="476" height="201" loading="lazy" decoding="async" onerror="this.closest('[data-figure]').hidden = true">
+</a>
+
+    <figcaption>Figure 3: Conceptual scale and empirical bridge minimality on Qwen3-TTS-0.6B<span class="math inline">\rightarrow</span>LiquidCodec. (a) Frozen endpoints (914.6M Talker + 36.4M LiquidCodec Decoder = 951.0M, 99.84% of total parameters) vs. the minimal trainable feedforward bridge (0.155% sliver at 1.48M, zoomed down to 65.1k / 0.007%), adding just 0.86–5.45 ms per 10 s audio on 4 CPU threads. (b) Pure-autoregressive (24 clips) variance explained <span class="math inline">R^{2}</span> and MR-STFT SC across matched 200k-clip parameter scales (25K–1.48M), plus matched 1.48M ablations (<span class="math inline">k=1</span> MLP, <span class="math inline">\Delta=0,+1,+2</span>), separate full-schedule deployed star (87.5% <span class="math inline">R^{2}</span>), and matched 100k-clip data scaling (1 h <span class="math inline">\rightarrow</span>5 h <span class="math inline">\rightarrow</span>25 h).</figcaption>
+  </figure>
+</section>
+
 
     <details class="chapter abstract-panel abstract-collapsible" id="sec-summary">
       <summary class="abstract-summary-toggle">
