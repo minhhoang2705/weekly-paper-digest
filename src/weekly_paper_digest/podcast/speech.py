@@ -14,8 +14,9 @@ from collections.abc import Callable
 from google import genai
 from google.genai import types
 
-from .checks import turns_syllables
+from .checks import count_syllables
 from .cost import CostLedger, may_be_billed
+from .spoken_numbers import numbers_in_words
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +52,7 @@ class SpeechFailed(RuntimeError):
 def speakable(text: str) -> str:
     """The text as sent to TTS; the transcript keeps the readable form."""
     text = _CLAUSE_DASH.sub(", ", text)
+    text = numbers_in_words(text)  # while a hyphenated name is still one word with its digits
     text = _HYPHENATED_NAME.sub(lambda name: re.sub(r"[-‐‑–]", " ", name.group()), text)
     return _HYPHEN_BETWEEN_WORDS.sub(" ", text)
 
@@ -86,7 +88,8 @@ def _silence_problem(pcm: bytes) -> str | None:
 def duration_problem(pcm: bytes, turns: list[dict]) -> str | None:
     """Why this audio cannot be the whole of these turns read once, or None."""
     seconds = len(pcm) / BYTES_PER_SECOND
-    expected = turns_syllables(turns) / SYLLABLES_PER_SECOND
+    spoken = sum(count_syllables(speakable(turn["text"])) for turn in turns)
+    expected = spoken / SYLLABLES_PER_SECOND
     low, high = DURATION_RATIO
     if not expected * low <= seconds <= expected * high:
         return f"{seconds:.1f} s of audio for text that takes about {expected:.1f} s"
@@ -125,7 +128,7 @@ def _request(client, model: str, voices: dict[str, str], turns: list[dict]):
 def synthesize(client, ledger: CostLedger, model: str, voices: dict[str, str], turns: list[dict],
                label: str, sleep: Callable[[float], None] | None = None) -> bytes:
     """Headerless PCM for one segment. A failed, empty, cut or looping reading is read again."""
-    input_tokens = sum(len(turn["text"]) for turn in turns)  # well above the real count
+    input_tokens = sum(len(speakable(turn["text"])) for turn in turns)  # well above the real count
     problem = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
         step = f"tts {label}" + (f" (attempt {attempt})" if attempt > 1 else "")

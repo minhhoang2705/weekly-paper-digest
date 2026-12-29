@@ -391,7 +391,7 @@ def test_fact_check_returns_findings_for_known_segments_only(slots):
 
 def test_hyphens_between_words_are_not_sent_to_the_voices():
     assert speakable("Qwen3-TTS và speech-to-speech, CosyVoice-3") == "Qwen3 TTS và speech to speech, CosyVoice 3"
-    assert speakable("độ lệch -0,5 và khoảng 1-2") == "độ lệch -0,5 và khoảng 1-2"
+    assert speakable("độ lệch -0,5 và khoảng 1-2") == "độ lệch âm không phẩy năm và khoảng một đến hai"
 
 
 @pytest.mark.parametrize("written, spoken", [
@@ -399,10 +399,10 @@ def test_hyphens_between_words_are_not_sent_to_the_voices():
     ("Qwen3.5-35B-A3B", "Qwen3.5 35B A3B"),
     ("mô hình Llama-3.1-8B đó", "mô hình Llama 3.1 8B đó"),
     ("CosyVoice3-0.5B-2512", "CosyVoice3 0.5B 2512"),
-    ("nhanh hơn 8-10x, từ 2.5-3 giây", "nhanh hơn 8-10x, từ 2.5-3 giây"),
+    ("nhanh hơn 8-10x, từ 2.5-3 giây", "nhanh hơn tám đến mười lần, từ 2.5-3 giây"),
     ("nhanh — và nhỏ—gọn", "nhanh, và nhỏ, gọn"),
     ("âm thanh – văn bản", "âm thanh, văn bản"),
-    ("mô hình 3D-aware, 8-channel", "mô hình 3D aware, 8 channel"),
+    ("mô hình 3D-aware, 8-channel", "mô hình 3D aware, tám channel"),
 ])
 def test_dashes_in_names_and_between_clauses_are_not_read_out(written, spoken):
     assert speakable(written) == spoken
@@ -466,6 +466,12 @@ VOICES = {"host": "vi-vn-assistant-3", "expert": "vi-vn-tutor-5"}
 def read(tts, ledger=None, text=None):
     return synthesize(tts, ledger or CostLedger(1.5), "gemini-3.8-flash-tts", VOICES,
                       text or turns(filler(20), "full-duplex " + filler(19)), "item_01", sleep=lambda _: None)
+
+
+def test_the_audio_length_is_judged_on_the_spoken_form():
+    said = turns("năm 2026 " * 20, "năm 2026 " * 20)  # 8 spoken syllables each time, not 5
+    spoken = sum(count_syllables(speakable(t["text"])) for t in said)
+    assert duration_problem(audio_for(spoken), said) is None
 
 
 def test_a_request_names_both_voices_and_sends_speakable_text():
@@ -562,6 +568,16 @@ def build(root, monkeypatch, llm, tts, out=None, **options):
         cfg=config(), root=root, week=WEEK, out=out or root / "out", llm=llm, tts=tts,
         ledger=CostLedger(1.5), ffmpeg="ffmpeg", **options,
     )
+
+
+def test_audio_is_read_again_when_the_text_sent_for_it_changes(tmp_path, monkeypatch):
+    root = repo(tmp_path)
+    build(root, monkeypatch, FakeLLM(good_segments(), []), FakeTTS(*readings()))
+    build(root, monkeypatch, FakeLLM(), FakeTTS())  # same text: every segment comes from the cache
+    monkeypatch.setattr(produce_module, "speakable", lambda text: text + " ạ")
+    again = FakeTTS(*readings())
+    build(root, monkeypatch, FakeLLM(), again)
+    assert again.replies == []
 
 
 def test_an_episode_that_misses_its_length_target_is_reported(tmp_path, monkeypatch, caplog):

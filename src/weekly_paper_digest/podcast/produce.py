@@ -20,7 +20,7 @@ from .cost import CostLedger
 from .episode import asset_name, release_url, transcript_text
 from .items import Slot, select_slots
 from .script import CHECK_PROMPT, TURNS, length_warning, with_disclosure, write_script, writer_prompt
-from .speech import synthesize
+from .speech import speakable, synthesize
 
 log = logging.getLogger(__name__)
 
@@ -61,7 +61,9 @@ def _script(cfg: Config, week: str, slots: list[Slot], out: Path, llm: LLM, ledg
 def _speech(cfg: Config, out: Path, tts, ledger: CostLedger, key: str, turns: list[dict]) -> tuple[bytes, list[dict]]:
     """One segment's PCM and the calls that paid for it."""
     model, voices = cfg.podcast.models["tts"], cfg.podcast.voices
-    path = out / "segments" / f"{key}-{_digest(model, voices, turns)}.pcm"
+    # Keyed by what is sent, so a change in how the text is spoken is read again.
+    sent = [[turn["speaker"], speakable(turn["text"])] for turn in turns]
+    path = out / "segments" / f"{key}-{_digest(model, voices, sent)}.pcm"
     record = path.with_suffix(".json")
     if path.exists() and record.exists():
         return path.read_bytes(), _read_json(record)["calls"]
