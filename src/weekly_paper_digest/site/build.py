@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import logging
 import re
 import shutil
 from datetime import datetime
@@ -16,7 +17,7 @@ from mdit_py_plugins.dollarmath import dollarmath_plugin
 
 from ..config import Config, load_config
 from ..models import CRITERIA
-from ..podcast.episode import load_episodes
+from ..podcast.episode import audio_bases, load_episodes
 from ..preferences import document, load_preference
 from ..ranking import rank_labels
 from ..store import load_runs, without_analysed
@@ -100,6 +101,8 @@ _VIET_RE = re.compile(
 )
 _TEX_TEXT_CMD_RE = re.compile(r"\\(?:text|mathrm|mathbf|mathcal|mathbb|mathit|operatorname)\{[^{}]*\}")
 _PROSE_PAIR_RE = re.compile(r"\b[a-z]{2,}\s+[a-z]{2,}\b")
+
+log = logging.getLogger(__name__)
 
 
 def _is_valid_inline_math(content: str) -> bool:
@@ -528,7 +531,7 @@ class Site:
             # Data files written before unread items were kept have no such key.
             run["unread"] = without_analysed(run.get("unread", []), analysed)
         self.votes = load_votes(root)
-        self.episodes = load_episodes(root)
+        self.episodes = load_episodes(root, audio_bases(cfg))
         self._apply_preference()
         self.public_url = _site_public_url((cfg.site or {}).get("repo_url", ""))
 
@@ -613,6 +616,7 @@ class Site:
         (self.out / ".nojekyll").write_text("")
 
         by_id = {i["id"]: i for i in self.items}
+        podcast_band = self._build_podcast(by_id)  # first: a failure there changes what every page shows
         latest = self.runs[0] if self.runs else None
         latest_top = [by_id[r["id"]] for r in latest["items"] if r["rank"]] if latest else []
         def _run_featured(run_obj: dict | None) -> list[dict]:
@@ -737,8 +741,7 @@ class Site:
             topic_counts_by_week[run["week"]] = _topic_counts(ranked_rows)
 
         latest_items = [by_id[r["id"]] for r in latest["items"]] if latest else []
-        episodes = [episode_view(e, by_id) for e in self.episodes]
-        self.page("dashboard.html", "index.html", "Dashboard", podcast=episodes[0] if episodes else None,
+        self.page("dashboard.html", "index.html", "Dashboard", podcast_band=podcast_band,
                   run=latest, top=latest_top,
                   featured=latest_featured, suggested=suggestions(latest_items, self.votes),
                   topic_counts=_topic_counts(latest_top),
@@ -800,22 +803,35 @@ class Site:
                   latest_top=latest_top[:6],
                   total_items=len(self.items))
         self.page("settings.html", "settings.html", "Settings")
-        self._build_podcast(episodes)
 
-    def _build_podcast(self, episodes: list[dict]) -> None:
-        """podcast.html (latest), one page per week and podcast.xml. Nothing at all without an episode."""
-        if not episodes:
-            return
-        others = [{"week": e["week"], "minutes": e["minutes"]} for e in episodes]
-        self.page("podcast.html", "podcast.html", "Podcast", episode=episodes[0], others=others[1:])
-        for episode in episodes:
-            self.page("podcast.html", f"podcast/{episode['week']}.html", "Podcast", episode=episode,
-                      others=[o for o in others if o["week"] != episode["week"]])
-        (self.out / "podcast.xml").write_text(
-            build_podcast_xml((self.cfg.site or {}).get("title", "Research Monitor"), self.public_url,
-                              self.episodes, plain_tex),
-            encoding="utf-8",
-        )
+    def _build_podcast(self, by_id: dict[str, dict]) -> Markup | None:
+        """Write podcast.html, one page per week and podcast.xml; return the home page's player band.
+
+        All podcast rendering happens here, before any page of the digest. If any of it fails, the
+        files written so far are removed and the site is built as if there were no episode.
+        """
+        if not self.episodes:
+            return None
+        try:
+            episodes = [episode_view(e, by_id) for e in self.episodes]
+            others = [{"week": e["week"], "minutes": e["minutes"]} for e in episodes]
+            self.page("podcast.html", "podcast.html", "Podcast", episode=episodes[0], others=others[1:])
+            for episode in episodes:
+                self.page("podcast.html", f"podcast/{episode['week']}.html", "Podcast", episode=episode,
+                          others=[o for o in others if o["week"] != episode["week"]])
+            (self.out / "podcast.xml").write_text(
+                build_podcast_xml((self.cfg.site or {}).get("title", "Research Monitor"), self.public_url,
+                                  self.episodes, plain_tex),
+                encoding="utf-8",
+            )
+            return Markup(self.env.get_template("_podcast_band.html").render(base="", podcast=episodes[0]))
+        except Exception:  # noqa: BLE001 - the digest site never depends on the podcast
+            log.warning("leaving the podcast out of this build", exc_info=True)
+            self.env.globals["has_podcast"] = False
+            shutil.rmtree(self.out / "podcast", ignore_errors=True)
+            for name in ("podcast.html", "podcast.xml"):
+                (self.out / name).unlink(missing_ok=True)
+            return None
 
 
 def main(argv: list[str] | None = None) -> int:

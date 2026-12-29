@@ -21,7 +21,7 @@ from ..llm import LLM
 from ..pipeline import iso_week
 from .audio import find_ffmpeg
 from .cost import CostLedger
-from .episode import WEEK_PATTERN, asset_name
+from .episode import WEEK_PATTERN, asset_name, audio_bases
 from .produce import produce
 from .publish import Releases, claim_attempt, plan, publish, record_spend
 from .speech import build_tts_client
@@ -94,13 +94,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.step == "plan":
             action = plan(args.root, args.week, enabled=cfg.podcast.enabled,
                           limit=cfg.podcast.max_attempts_per_week,
-                          releases=Releases(_repository(cfg.site.get("repo_url", ""))))
+                          releases=Releases(_repository(cfg.site.get("repo_url", ""))), bases=audio_bases(cfg))
             _output("action", action)
         elif args.step == "claim":
             allowed = claim_attempt(args.root, args.week, cfg.podcast.max_attempts_per_week)
             _output("allowed", "true" if allowed else "false")
         elif args.step == "publish":
-            publish(args.root, args.week, out, Releases(_repository(cfg.site.get("repo_url", ""))))
+            publish(args.root, args.week, out, Releases(_repository(cfg.site.get("repo_url", ""))),
+                    audio_bases(cfg))
         else:
             _build(args, cfg, out)
     except Exception as exc:  # noqa: BLE001 - one clear line for the job log, then a failed job

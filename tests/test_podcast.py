@@ -16,7 +16,7 @@ from weekly_paper_digest.podcast import produce as produce_module
 from weekly_paper_digest.podcast.audio import PAUSE_SECONDS, assemble
 from weekly_paper_digest.podcast.checks import FINAL_SLACK, count_syllables, script_errors
 from weekly_paper_digest.podcast.cost import BudgetExceeded, CostLedger, price
-from weekly_paper_digest.podcast.episode import load_episodes
+from weekly_paper_digest.podcast.episode import audio_bases, load_episodes
 from weekly_paper_digest.podcast.items import select_slots
 from weekly_paper_digest.podcast.publish import Releases, claim_attempt, plan, publish, read_attempts
 from weekly_paper_digest.podcast.script import (
@@ -26,6 +26,9 @@ from weekly_paper_digest.podcast.speech import BYTES_PER_SECOND, SpeechFailed, s
 
 WEEK = "2026-W52"
 SETTINGS = PodcastConfig(enabled=True, deep_items=1, brief_items=1)
+
+
+BASES = audio_bases(load_config(Path("config.yaml")))
 
 
 def filler(syllables: int) -> str:
@@ -420,10 +423,11 @@ def test_a_rerun_reads_only_the_segment_that_failed(tmp_path, monkeypatch):
 # ---------------------------------------------------------------------------- publishing
 
 class FakeGH:
-    """`gh release` against an in-memory release store."""
+    """`gh release` against an in-memory release store, with a switch to interrupt one step."""
 
     def __init__(self):
         self.releases, self.commands = {}, []
+        self.interrupt = None  # "upload", "half upload", "short upload" or "edit"
 
     def __call__(self, command, **_):
         verb, tag, *rest = command[2:]
@@ -434,16 +438,29 @@ class FakeGH:
         if verb == "view":
             if release is None:
                 return subprocess.CompletedProcess(command, 1, "", "release not found\n")
-            assets = [{"name": n, "size": len(b), "state": "uploaded"} for n, b in release["assets"].items()]
+            unfinished = release.get("unfinished", set())
+            assets = [{"name": n, "size": len(b), "state": "starter" if n in unfinished else "uploaded"}
+                      for n, b in release["assets"].items()]
             done.stdout = json.dumps({"isDraft": release["draft"], "assets": assets})
         elif verb in ("create", "upload"):
             files = [Path(a) for a in rest if a.startswith("/")]
-            target = self.releases.setdefault(tag, {"draft": False, "assets": {}})
+            target = self.releases.setdefault(tag, {"draft": "--draft" in rest, "assets": {}})
+            if files and self.interrupt == "upload":
+                return subprocess.CompletedProcess(command, 1, "", "HTTP 502")
             target["assets"].update({f.name: f.read_bytes() for f in files})
+            target["unfinished"] = set()
+            if files and self.interrupt == "half upload":  # the second file never finished
+                target["assets"][files[-1].name] = b""
+                target["unfinished"] = {files[-1].name}
+                return subprocess.CompletedProcess(command, 1, "", "HTTP 502")
+            if files and self.interrupt == "short upload":  # gh reports success, GitHub holds less
+                target["assets"][files[0].name] = target["assets"][files[0].name][:-1]
         elif verb == "download":
             name, directory = rest[1], Path(rest[3])
             (directory / name).write_bytes(release["assets"][name])
         elif verb == "edit":
+            if self.interrupt == "edit":
+                return subprocess.CompletedProcess(command, 1, "", "HTTP 502")
             release["draft"] = False
         return done
 
@@ -455,15 +472,15 @@ def built(tmp_path, monkeypatch) -> Path:
 
 
 def decide(root, gh, gone=lambda url: False, enabled=True):
-    return plan(root, WEEK, enabled=enabled, limit=3, releases=Releases("o/r", run=gh), gone=gone)
+    return plan(root, WEEK, enabled=enabled, limit=3, releases=Releases("o/r", run=gh), bases=BASES, gone=gone)
 
 
 def test_publishing_uploads_before_the_record_reaches_the_repo(tmp_path, monkeypatch):
     root, gh = built(tmp_path, monkeypatch), FakeGH()
     assert decide(root, gh) == "build"
-    publish(root, WEEK, root / "out", Releases("o/r", run=gh))
+    publish(root, WEEK, root / "out", Releases("o/r", run=gh), BASES)
     assert set(gh.releases[f"podcast-{WEEK}"]["assets"]) == {f"podcast-{WEEK}.mp3", f"podcast-{WEEK}.json"}
-    assert load_episodes(root)[0]["week"] == WEEK
+    assert load_episodes(root, BASES)[0]["week"] == WEEK
     assert decide(root, gh) == "skip"
 
 
@@ -476,35 +493,77 @@ def test_a_failed_upload_leaves_no_record(tmp_path, monkeypatch):
         return subprocess.CompletedProcess(command, 1, "", "HTTP 502")
 
     with pytest.raises(RuntimeError, match="HTTP 502"):
-        publish(root, WEEK, root / "out", Releases("o/r", run=broken))
+        publish(root, WEEK, root / "out", Releases("o/r", run=broken), BASES)
     assert not (root / "podcasts").exists()
 
 
 def test_release_without_record_is_restored_without_paying_again(tmp_path, monkeypatch):
     root, gh = built(tmp_path, monkeypatch), FakeGH()
-    publish(root, WEEK, root / "out", Releases("o/r", run=gh))
+    publish(root, WEEK, root / "out", Releases("o/r", run=gh), BASES)
     shutil.rmtree(root / "podcasts")  # the run died before its commit
     gh.releases[f"podcast-{WEEK}"]["draft"] = True
     assert decide(root, gh) == "restored"
-    assert load_episodes(root)[0]["week"] == WEEK
+    assert load_episodes(root, BASES)[0]["week"] == WEEK
     assert gh.releases[f"podcast-{WEEK}"]["draft"] is False
     assert read_attempts(root) == {}
+
+
+def test_a_release_record_with_a_foreign_audio_url_is_not_restored(tmp_path, monkeypatch):
+    root, gh = built(tmp_path, monkeypatch), FakeGH()
+    publish(root, WEEK, root / "out", Releases("o/r", run=gh), BASES)
+    shutil.rmtree(root / "podcasts")
+    assets, name = gh.releases[f"podcast-{WEEK}"]["assets"], f"podcast-{WEEK}.json"
+    record = json.loads(assets[name])
+    record["audio"]["url"] = "https://evil.example/a.mp3"
+    assets[name] = json.dumps(record).encode()
+    assert decide(root, gh) == "build"
+    assert not (root / "podcasts" / f"{WEEK}.json").exists()
 
 
 def test_half_uploaded_release_is_built_again_and_overwritten(tmp_path, monkeypatch):
     root, gh = built(tmp_path, monkeypatch), FakeGH()
     gh.releases[f"podcast-{WEEK}"] = {"draft": True, "assets": {f"podcast-{WEEK}.mp3": b"cut"}}
     assert decide(root, gh) == "build"
-    publish(root, WEEK, root / "out", Releases("o/r", run=gh))
-    assert gh.commands[-2:] == ["upload", "edit"] and not gh.releases[f"podcast-{WEEK}"]["draft"]
+    publish(root, WEEK, root / "out", Releases("o/r", run=gh), BASES)
+    assert gh.commands[-3:] == ["upload", "view", "edit"] and not gh.releases[f"podcast-{WEEK}"]["draft"]
 
 
 def test_record_without_audio_is_built_again(tmp_path, monkeypatch):
     root, gh = built(tmp_path, monkeypatch), FakeGH()
-    publish(root, WEEK, root / "out", Releases("o/r", run=gh))
+    publish(root, WEEK, root / "out", Releases("o/r", run=gh), BASES)
     del gh.releases[f"podcast-{WEEK}"]
     assert decide(root, gh, gone=lambda url: True) == "build"
     assert decide(root, gh, gone=lambda url: False) == "skip"
+
+
+@pytest.mark.parametrize("step", ["upload", "half upload", "short upload", "edit"])
+def test_an_interrupted_publish_stays_a_draft_and_the_next_run_recovers(tmp_path, monkeypatch, step):
+    root, gh = built(tmp_path, monkeypatch), FakeGH()
+    tag = f"podcast-{WEEK}"
+    gh.interrupt = step
+    with pytest.raises(RuntimeError):
+        publish(root, WEEK, root / "out", Releases("o/r", run=gh), BASES)
+    assert gh.releases[tag]["draft"], "nothing is public until every file is verified"
+    assert not (root / "podcasts").exists()
+
+    gh.interrupt = None
+    action = decide(root, gh)
+    assert action == ("restored" if step == "edit" else "build")
+    if action == "build":
+        publish(root, WEEK, root / "out", Releases("o/r", run=gh), BASES)
+    assert gh.releases[tag]["draft"] is False
+    assert {n: len(b) for n, b in gh.releases[tag]["assets"].items()} == {
+        f"{tag}.{kind}": (root / "out" / f"{tag}.{kind}").stat().st_size for kind in ("mp3", "json")}
+    assert load_episodes(root, BASES)[0]["week"] == WEEK
+
+
+@pytest.mark.parametrize("asset", [{"size": 9}, {"size": 9, "state": "starter"}, {"size": 0, "state": "uploaded"}])
+def test_an_asset_that_is_not_confirmed_uploaded_does_not_count(asset):
+    def answer(command, **_):
+        body = {"isDraft": True, "assets": [{"name": "a.mp3"} | asset]}
+        return subprocess.CompletedProcess(command, 0, json.dumps(body), "")
+
+    assert Releases("o/r", run=answer).view("podcast-2026-W52")["assets"] == {}
 
 
 def test_a_gh_error_is_not_mistaken_for_a_missing_release(tmp_path):

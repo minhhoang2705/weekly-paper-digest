@@ -1,5 +1,6 @@
 """Podcast pages and feed: with episodes, without any, and with hostile text."""
 import json
+import re
 import shutil
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -9,8 +10,11 @@ import pytest
 
 from weekly_paper_digest.config import load_config
 from weekly_paper_digest.models import CRITERIA, Item
+from weekly_paper_digest.podcast.episode import release_url
+from weekly_paper_digest.site import build as build_module
 from weekly_paper_digest.site.build import Site
 
+REPO = load_config(Path("config.yaml")).site["repo_url"]
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 HOSTILE = '"><script>alert(1)</script> & <b>\x0b'
 
@@ -23,7 +27,7 @@ def episode(week: str, title: str = "Fast Speech", item_id: str = "arxiv:1") -> 
     return {
         "week": week, "title": f"Digest tuần {week}", "description": title,
         "generated_at": "2026-12-28T02:00:00+00:00",
-        "audio": {"url": f"https://github.com/o/r/releases/download/podcast-{week}/podcast-{week}.mp3",
+        "audio": {"url": release_url(REPO, week),
                   "bytes": 5_600_000, "type": "audio/mpeg", "seconds": 701.4},
         "segments": [segment, item],
     }
@@ -69,7 +73,7 @@ def test_an_episode_gets_a_player_chapters_transcript_and_a_home_player(root):
     add(root, episode("2026-W52"))
     out = build(root)
     page = (out / "podcast.html").read_text(encoding="utf-8")
-    assert 'src="https://github.com/o/r/releases/download/podcast-2026-W52/podcast-2026-W52.mp3"' in page
+    assert f'src="{release_url(REPO, "2026-W52")}"' in page
     assert 'data-seek="20.6"' in page and ">0:20<" in page and "Chào mọi người." in page
     assert "do AI tạo ra" in page and 'href="items/arxiv-1-' in page
     home = (out / "index.html").read_text(encoding="utf-8")
@@ -92,27 +96,87 @@ def test_the_feed_is_valid_and_describes_the_file(root):
 
 
 def test_text_from_papers_is_escaped_in_pages_and_feed(root):
-    record = episode("2026-W52", title=HOSTILE)
-    record["audio"]["url"] = 'javascript:alert(1)//"'
-    add(root, record)
+    add(root, episode("2026-W52", title=HOSTILE))
     out = build(root)
     page = (out / "podcast.html").read_text(encoding="utf-8")
     assert "<script>alert(1)</script>" not in page and "&lt;script&gt;" in page
-    assert "javascript:alert" not in page
     feed = ET.fromstring((out / "podcast.xml").read_bytes())  # parses despite the control character
     assert "<script>alert(1)</script>" in feed.find("channel/item/description").text
-    assert feed.find("channel/item/enclosure").attrib["url"] == 'javascript:alert(1)//"'
 
 
-@pytest.mark.parametrize("damage", [
-    "not json",
-    "[]",
-    json.dumps({**episode("2026-W52"), "audio": {"url": "x"}}),
-    json.dumps({**episode("2026-W52"), "segments": []}),
-    json.dumps({**episode("2026-W51")}),  # filed under the wrong week
-])
-def test_a_damaged_record_does_not_stop_the_site(root, damage):
+def site_text(out: Path) -> dict[str, str]:
+    """Every page and feed of a build, without the digest feed's build time."""
+    return {
+        str(p.relative_to(out)): re.sub(r"<lastBuildDate>[^<]*</lastBuildDate>", "", p.read_text(encoding="utf-8"))
+        for p in sorted(out.rglob("*")) if p.suffix in (".html", ".xml", ".json")
+    }
+
+
+def with_(path: str, value) -> str:
+    """A good record with one field replaced, e.g. with_("audio.url", "x")."""
+    record = episode("2026-W52")
+    *parents, last = path.split(".")
+    node = record
+    for part in parents:
+        node = node[int(part) if part.isdigit() else part]
+    node[last] = value
+    return json.dumps(record)
+
+
+GOOD_URL = release_url(REPO, "2026-W52")
+BAD_RECORDS = {
+    "not json": "not json",
+    "a list": "[]",
+    "deeply nested": "[" * 100_000,
+    "no audio fields": with_("audio", {"url": GOOD_URL}),
+    "no segments": with_("segments", []),
+    "wrong week": json.dumps(episode("2026-W51")),
+    "date is not a date": with_("generated_at", "not-a-date"),
+    "date is a number": with_("generated_at", 12345),
+    "item id is a list": with_("segments.1.item_id", ["arxiv:1"]),
+    "length is infinite": with_("audio.seconds", float("inf")),
+    "length is not a number": with_("audio.seconds", float("nan")),
+    "length is huge": with_("audio.seconds", 10 ** 400),
+    "start is text": with_("segments.1.start", "20.6"),
+    "size is a boolean": with_("audio.bytes", True),
+    "size is a fraction": with_("audio.bytes", 1.5),
+    "type has a control character": with_("audio.type", "audio/mpeg\x0b"),
+    "type is not mp3": with_("audio.type", "text/html"),
+    "segment without turns": with_("segments.1.turns", []),
+    "unpaired surrogate": with_("segments.1.title", "\ud800"),
+    "script url": with_("audio.url", 'javascript:alert(1)//"'),
+    "plain http": with_("audio.url", GOOD_URL.replace("https:", "http:")),
+    "another host": with_("audio.url", "https://evil.example/podcast-2026-W52/podcast-2026-W52.mp3"),
+    "another repository": with_("audio.url", release_url("https://github.com/someone/else", "2026-W52")),
+    "another week's release": with_("audio.url", release_url(REPO, "2026-W51")),
+}
+
+
+@pytest.mark.parametrize("damage", BAD_RECORDS.values(), ids=BAD_RECORDS.keys())
+def test_a_bad_record_leaves_the_site_as_it_was(root, damage):
+    before = site_text(build(root))
     (root / "podcasts").mkdir()
     (root / "podcasts" / "2026-W52.json").write_text(damage, encoding="utf-8")
-    out = build(root)
-    assert (out / "index.html").exists() and not (out / "podcast.html").exists()
+    assert site_text(build(root)) == before
+
+
+@pytest.mark.parametrize("broken", ["episode_view", "build_podcast_xml"])
+def test_a_failure_in_the_podcast_pages_does_not_stop_the_site(root, monkeypatch, broken):
+    before = site_text(build(root))
+    add(root, episode("2026-W52"))
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("podcast code is broken")
+
+    monkeypatch.setattr(build_module, broken, fail)
+    assert site_text(build(root)) == before
+
+
+def test_audio_moved_to_another_host_needs_only_config(root):
+    cfg = load_config(Path("config.yaml"))
+    cfg.podcast.audio_base_urls = ["https://cdn.example/audio"]
+    record = episode("2026-W52")
+    record["audio"]["url"] = "https://cdn.example/audio/podcast-2026-W52/podcast-2026-W52.mp3"
+    add(root, record)
+    Site(cfg, root, root / "docs").build()
+    assert record["audio"]["url"] in (root / "docs" / "podcast.html").read_text(encoding="utf-8")

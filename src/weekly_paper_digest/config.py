@@ -28,6 +28,8 @@ class PodcastConfig:
     brief_items: int = 5
     max_usd_per_run: float = 2.0
     max_attempts_per_week: int = 3
+    # Where else than this repository's releases an episode's audio may be, once files are moved.
+    audio_base_urls: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         for name, keys in (("models", {"script", "check", "tts"}), ("voices", {"host", "expert"})):
@@ -37,6 +39,8 @@ class PodcastConfig:
             raise ValueError(f"config.podcast.thinking_level must be one of {sorted(VALID_THINKING_LEVELS)}")
         if self.deep_items < 0 or self.brief_items < 0 or self.deep_items + self.brief_items < 1:
             raise ValueError("config.podcast needs at least one item, and no negative item count")
+        if not all(isinstance(url, str) and url.startswith("https://") for url in self.audio_base_urls):
+            raise ValueError("config.podcast.audio_base_urls takes https URLs only")
         if self.max_usd_per_run <= 0 or self.max_attempts_per_week < 1:
             raise ValueError("config.podcast ceilings must be positive")
 

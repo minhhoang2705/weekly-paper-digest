@@ -7,11 +7,17 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import datetime
 from pathlib import Path
+
+from ..config import Config
 
 log = logging.getLogger(__name__)
 
 WEEK_PATTERN = re.compile(r"\d{4}-W\d{2}")
+SPEAKERS = ("host", "expert")
+MAX_SECONDS = 4 * 3600
+MAX_BYTES = 2**40
 
 
 def asset_name(week: str, extension: str) -> str:
@@ -42,28 +48,66 @@ def transcript_text(episode: dict) -> str:
     return "\n\n".join(blocks) + "\n"
 
 
-def _check(episode: dict, week: str) -> None:
-    """Raise when the record lacks something the site needs."""
+def audio_bases(cfg: Config) -> list[str]:
+    """Where an episode's audio may be: this repository's releases, plus the hosts named in config."""
+    repo_url = (cfg.site or {}).get("repo_url", "")
+    own = [f"{repo_url.rstrip('/')}/releases/download"] if repo_url else []
+    return [base.rstrip("/") for base in [*own, *cfg.podcast.audio_base_urls] if base.startswith("https://")]
+
+
+def _text(value) -> str:
+    if not isinstance(value, str):
+        raise ValueError(f"expected text, got {type(value).__name__}")
+    value.encode("utf-8")  # an unpaired surrogate gets through json.loads and fails here
+    return value
+
+
+def _number(value, low: float, high: float) -> float:
+    # The comparison is False for NaN and infinity, and safe for integers of any size.
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+        raise ValueError(f"expected a number from {low} to {high}")
+    return value
+
+
+def check_episode(episode: dict, week: str, bases: list[str]) -> None:
+    """Raise unless every field the site and the feed use has the type and range they rely on.
+
+    The record may come from a release asset or a hand edit, so none of it is taken on trust.
+    """
+    if not isinstance(episode, dict) or episode["week"] != week:
+        raise ValueError(f"not a record of {week}")
+    _text(episode["title"])
+    _text(episode["description"])
+    datetime.fromisoformat(_text(episode["generated_at"]))
     audio = episode["audio"]
-    if episode["week"] != week or not isinstance(audio["url"], str) or not isinstance(episode["title"], str):
-        raise ValueError("wrong week, audio url or title")
-    if not (int(audio["bytes"]) > 0 and float(audio["seconds"]) > 0 and audio["type"].startswith("audio/")):
-        raise ValueError("audio needs a positive size and length and an audio type")
+    expected = {f"{base}/{release_tag(week)}/{asset_name(week, 'mp3')}" for base in bases}
+    if _text(audio["url"]) not in expected:
+        raise ValueError("the audio url is not this week's file on an allowed https host")
+    if audio["type"] != "audio/mpeg":
+        raise ValueError("the audio type must be audio/mpeg")
+    if not isinstance(audio["bytes"], int):
+        raise ValueError("the audio size must be a whole number of bytes")
+    _number(audio["bytes"], 1, MAX_BYTES)
+    seconds = _number(audio["seconds"], 1, MAX_SECONDS)
+    segments = episode["segments"]
+    if not isinstance(segments, list) or not segments:
+        raise ValueError("no segments")
     previous = 0.0
-    for segment in episode["segments"]:
-        start = float(segment["start"])
-        if not previous <= start < float(audio["seconds"]):
-            raise ValueError("segment starts must rise and lie inside the audio")
-        previous = start
-        if not isinstance(segment["title"], str) or not all(
-            turn["speaker"] in ("host", "expert") and isinstance(turn["text"], str) for turn in segment["turns"]
-        ):
-            raise ValueError("a segment needs a title and spoken turns")
-    if not episode["segments"] or not episode["generated_at"]:
-        raise ValueError("no segments or no date")
+    for segment in segments:
+        previous = _number(segment["start"], previous, seconds)
+        _text(segment["title"])
+        if segment.get("item_id") is not None:
+            _text(segment["item_id"])
+        turns = segment["turns"]
+        if not isinstance(turns, list) or not turns:
+            raise ValueError("a segment needs spoken turns")
+        for turn in turns:
+            if turn["speaker"] not in SPEAKERS:
+                raise ValueError("unknown speaker")
+            _text(turn["text"])
 
 
-def load_episodes(root: Path) -> list[dict]:
+def load_episodes(root: Path, bases: list[str]) -> list[dict]:
     """Published episodes, newest week first.
 
     A record that cannot be used is skipped with a warning: the site is also the digest's, and a
@@ -75,9 +119,9 @@ def load_episodes(root: Path) -> list[dict]:
             continue
         try:
             episode = json.loads(path.read_text(encoding="utf-8"))
-            _check(episode, path.stem)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
-            log.warning("skipping %s: %s", path, exc)
+            check_episode(episode, path.stem, bases)
+        except Exception as exc:  # noqa: BLE001 - whatever the file holds, the site still builds
+            log.warning("skipping %s: %s: %s", path, type(exc).__name__, exc)
             continue
         episodes.append(episode)
     return episodes
