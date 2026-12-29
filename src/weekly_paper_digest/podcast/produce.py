@@ -50,13 +50,13 @@ def _script(cfg: Config, week: str, slots: list[Slot], out: Path, llm: LLM, ledg
     if cached and cached["key"] == key and not script_errors(slots, cached["segments"], week, final=True):
         log.info("reusing the script in %s", path)
         return cached
-    start = len(ledger.calls)
-    replies = out / "script-steps"
+    replies, paid = out / "script-steps", {}
     segments, findings = write_script(
         llm, ledger, settings, week, slots,
-        keep=lambda name, value: _write_json(out / f"script-{name}.json", value), replies=replies,
+        keep=lambda name, value: _write_json(out / f"script-{name}.json", value), replies=replies, paid=paid,
     )
-    script = {"key": key, "segments": segments, "minor_findings": findings, "calls": ledger.calls[start:]}
+    calls = [call for request in paid.values() for call in request]
+    script = {"key": key, "segments": segments, "minor_findings": findings, "calls": calls}
     _write_json(path, script)
     forget_replies(replies)
     return script
@@ -69,14 +69,18 @@ def _speech(cfg: Config, out: Path, tts, ledger: CostLedger, key: str, turns: li
     sent = [[turn["speaker"], speakable(turn["text"])] for turn in turns]
     path = out / "segments" / f"{key}-{_digest(model, voices, sent)}.pcm"
     record = path.with_suffix(".json")
+    earlier = _read_json(record)["calls"] if record.exists() else []
     if path.exists() and record.exists():
-        return path.read_bytes(), _read_json(record)["calls"]
+        return path.read_bytes(), earlier
     start = len(ledger.calls)
-    pcm = synthesize(tts, ledger, model, voices, turns, key)
-    calls = ledger.calls[start:]
+    try:
+        pcm = synthesize(tts, ledger, model, voices, turns, key)
+    finally:  # a run that stops here has still paid, and the next one must count it
+        calls = earlier + ledger.calls[start:]
+        if calls:
+            _write_json(record, {"calls": calls})
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(pcm)
-    _write_json(record, {"calls": calls})
     return pcm, calls
 
 

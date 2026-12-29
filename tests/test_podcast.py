@@ -680,7 +680,7 @@ def config():
     return cfg
 
 
-def build(root, monkeypatch, llm, tts, out=None, **options):
+def build(root, monkeypatch, llm, tts, out=None, week=WEEK, ledger=None, **options):
     def fake_export(pcm, path, *, title, ffmpeg):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"ID3" + pcm[:1000])
@@ -688,8 +688,8 @@ def build(root, monkeypatch, llm, tts, out=None, **options):
 
     monkeypatch.setattr(produce_module, "export_mp3", fake_export)
     return produce_module.produce(
-        cfg=config(), root=root, week=WEEK, out=out or root / "out", llm=llm, tts=tts,
-        ledger=CostLedger(1.5), ffmpeg="ffmpeg", **options,
+        cfg=config(), root=root, week=week, out=out or root / "out", llm=llm, tts=tts,
+        ledger=ledger or CostLedger(1.5), ffmpeg="ffmpeg", **options,
     )
 
 
@@ -751,6 +751,83 @@ def test_saved_replies_are_not_replayed_once_the_script_is_finished(tmp_path, mo
     assert not list((root / "out").glob("script-steps/*"))
 
 
+def another_week(root):
+    (root / "data" / "2026-W53.json").write_text(json.dumps({**run_data(), "week": "2026-W53"}), encoding="utf-8")
+    return {"week": "2026-W53"}
+
+
+def another_deep_item(root):
+    return {"deep_ranks": {2}}
+
+
+def another_summary(root):
+    data = run_data()
+    data["items"][1]["summary"]["tldr"] += " Đã sửa."
+    (root / "data" / f"{WEEK}.json").write_text(json.dumps(data), encoding="utf-8")
+    return {}
+
+
+@pytest.mark.parametrize("change", [another_week, another_deep_item, another_summary])
+def test_a_kept_draft_is_not_used_for_another_week_choice_of_items_or_summary(tmp_path, monkeypatch, change):
+    root = repo(tmp_path)
+    with pytest.raises(TimeoutError):
+        build(root, monkeypatch, FakeLLM(good_segments(), TimeoutError()), None, script_only=True)
+    again = FakeLLM(TimeoutError())
+    with pytest.raises(TimeoutError):
+        build(root, monkeypatch, again, None, script_only=True, **change(root))
+    assert "digest_week" in again.calls[0]  # the draft is asked for again, not only the check
+
+
+def saved_calls(root) -> list[str]:
+    script = json.loads((root / "out" / "script.json").read_text(encoding="utf-8"))
+    return [call["step"] for call in script["calls"]]
+
+
+def test_the_script_cost_counts_every_paid_step_once_across_broken_runs(tmp_path, monkeypatch):
+    root = repo(tmp_path)
+    finding = {"segment": "item_01", "quote": "q", "problem": "p", "severity": "serious"}
+    with pytest.raises(TimeoutError):
+        build(root, monkeypatch, FakeLLM(good_segments(), TimeoutError()), None, script_only=True)
+    with pytest.raises(TimeoutError):
+        build(root, monkeypatch, FakeLLM([finding], TimeoutError()), None, script_only=True)
+    ledger = CostLedger(1.5)
+    rewrite = {"item_01": good_segments()["item_01"]}
+    build(root, monkeypatch, FakeLLM(rewrite, []), None, script_only=True, ledger=ledger)
+    lost = " (no usage returned, worst case)"
+    assert saved_calls(root) == [
+        "script", "fact check" + lost, "fact check", "rewrite" + lost, "rewrite", "fact check",
+    ]
+    assert [call["step"] for call in ledger.calls] == ["rewrite", "fact check"]  # reused steps are not paid again
+
+
+def test_a_reply_kept_without_its_cost_is_reused_and_marked(tmp_path, monkeypatch, caplog):
+    root = repo(tmp_path)
+    with pytest.raises(TimeoutError):
+        build(root, monkeypatch, FakeLLM(good_segments(), TimeoutError()), None, script_only=True)
+    kept = next((root / "out" / "script-steps").glob("script-*.json"))
+    kept.write_text(json.dumps(json.loads(kept.read_text(encoding="utf-8"))["reply"]), encoding="utf-8")
+    again = FakeLLM([])
+    build(root, monkeypatch, again, None, script_only=True)
+    assert len(again.calls) == 1
+    assert saved_calls(root)[0] == "script (reused, cost not kept)"
+    assert "cost was not kept" in caplog.text
+
+
+def test_a_reading_lost_before_the_run_stopped_stays_in_the_episode_cost(tmp_path, monkeypatch):
+    root = repo(tmp_path)
+    monkeypatch.setattr("weekly_paper_digest.podcast.speech.time.sleep", lambda seconds: None)
+    refused = RuntimeError("bad request")
+    refused.status_code = 400
+    with pytest.raises(SpeechFailed):
+        build(root, monkeypatch, FakeLLM(good_segments(), []), FakeTTS(TimeoutError(), refused))
+    episode = build(root, monkeypatch, FakeLLM(), FakeTTS(*readings()))
+    cached = build(root, monkeypatch, FakeLLM(), FakeTTS())
+    steps = [call["step"] for call in episode["cost"]["calls"]]
+    assert steps.count("tts intro (no usage returned, worst case)") == 1
+    assert steps.count("tts intro") == 1
+    assert cached["cost"] == episode["cost"]
+
+
 def readings():
     segments = good_segments()
     segments["intro"] = [segments["intro"][0], {"speaker": "host", "text": AI_DISCLOSURE}, segments["intro"][1]]
@@ -808,7 +885,12 @@ def test_a_rerun_reads_only_the_segment_that_failed(tmp_path, monkeypatch):
         build(root, monkeypatch, FakeLLM(good_segments(), []), FakeTTS(first, cut, cut, cut))
     tts = FakeTTS(second, third)
     episode = build(root, monkeypatch, FakeLLM(), tts)  # no writer call, no second intro
-    assert len(tts.requests) == 2 and len(episode["cost"]["calls"]) == 5
+    assert len(tts.requests) == 2
+    assert [call["step"] for call in episode["cost"]["calls"]] == [
+        "script", "fact check", "tts intro",
+        "tts item_01", "tts item_01 (attempt 2)", "tts item_01 (attempt 3)",  # paid for, though never usable
+        "tts item_01", "tts item_02",
+    ]
 
 
 # ---------------------------------------------------------------------------- publishing
