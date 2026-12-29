@@ -9,6 +9,7 @@ import httpx
 from ..fulltext import excerpt, extract_report_link, github_readme
 from ..http import github_headers
 from ..models import Item
+from ..releases import choose_release_report
 from . import PartialFailure, SourceContext
 
 SEARCH_API = "https://api.github.com/search/repositories"
@@ -220,7 +221,6 @@ def fetch(ctx: SourceContext) -> list[Item]:
                         continue
                     readme = _safe_readme(ctx.client, full_name)
                     readme_excerpt = excerpt(readme) if readme else ""
-                    readme_report = extract_report_link(readme, own_url=html_url, own_title=full_name)
                     for rel in in_win:
                         tag = (rel.get("tag_name") or "").strip()
                         if not tag:
@@ -245,19 +245,24 @@ def fetch(ctx: SourceContext) -> list[Item]:
                             parts.append(f"Release {tag}: {rel_excerpt}")
                         if readme_excerpt:
                             parts.append(f"README: {readme_excerpt}")
-                        rel_report = extract_report_link(rel_body, own_url=html_url, own_title=full_name) or readme_report
+                        released = _dt(rel.get("published_at"))
+                        rel_report, rel_background = choose_release_report(
+                            rel_body, readme, released=released, own_url=html_url, project=full_name,
+                            max_age_days=ctx.cfg.release_report_max_age_days,
+                        )
                         items[rel_id] = Item(
                             id=rel_id,
                             kind="repo",
                             title=rel_title,
                             url=rel.get("html_url") or html_url,
                             sources=["GitHub"],
-                            published=_dt(rel.get("published_at")),
+                            published=released,
                             found=ctx.now,
                             authors=[owner_login],
                             abstract="\n\n".join(p for p in parts if p),
                             code_url=html_url,
                             report_url=rel_report,
+                            background_url=rel_background,
                             signals={
                                 "github_stars": int(r.get("stargazers_count") or 0),
                                 "github_forks": int(r.get("forks_count") or 0),

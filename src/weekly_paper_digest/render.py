@@ -47,6 +47,9 @@ def _item_section(rank: int, label: str, item: Item) -> list[str]:
     if item.report_url and item.report_url not in seen_urls:
         links.append(f"[Report]({item.report_url})")
         seen_urls.add(item.report_url)
+    if item.background_url and item.background_url not in seen_urls:
+        links.append(f"[Tài liệu nền, không phải report mới]({item.background_url})")
+        seen_urls.add(item.background_url)
     if item.code_url and item.code_url not in seen_urls:
         links.append(f"[Code]({item.code_url})")
         seen_urls.add(item.code_url)

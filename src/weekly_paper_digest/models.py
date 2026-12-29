@@ -28,6 +28,7 @@ class Item:
     pdf_url: str | None = None
     code_url: str | None = None
     report_url: str | None = None
+    background_url: str | None = None   # older report of a release: linked as context, never read or scored
     model_url: str | None = None
     extra_model_urls: list[str] = field(default_factory=list)
     merged_ids: list[str] = field(default_factory=list)
@@ -48,6 +49,15 @@ class Item:
     @property
     def arxiv_id(self) -> str | None:
         return self.id.removeprefix("arxiv:") if self.id.startswith("arxiv:") else None
+
+    @property
+    def is_release(self) -> bool:
+        return self.id.startswith("gh-release:")
+
+    @property
+    def judged_on_notes(self) -> bool:
+        """A release without a recent report: only what the release itself adds may be scored."""
+        return self.is_release and not self.report_url
 
     def to_json(self) -> dict:
         row = asdict(self)
@@ -97,7 +107,9 @@ class Item:
             self.code_url = other.code_url
         else:
             self.code_url = self.code_url or other.code_url or (other.url if other.kind == "repo" else None)
-        self.report_url = self.report_url or other.report_url
+        # A paper or post that absorbs a release keeps showing the release's link, even an older one.
+        older = other.background_url if self.kind in ("paper", "blog") else None
+        self.report_url = self.report_url or other.report_url or older
 
         for mid in (other.id, *other.merged_ids):
             if mid and mid != self.id and mid not in self.merged_ids:

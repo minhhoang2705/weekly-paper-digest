@@ -25,6 +25,8 @@ class Config:
     sources: dict[str, dict[str, Any]]
     site: dict[str, str]
     thinking_levels: dict[str, str] = field(default_factory=dict)
+    # A GitHub release is analysed with its technical report only when the report is at most this old.
+    release_report_max_age_days: int = 60
 
     def source(self, name: str) -> dict[str, Any] | None:
         """Source settings, or None when disabled."""

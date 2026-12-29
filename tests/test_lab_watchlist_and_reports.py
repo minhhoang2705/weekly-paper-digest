@@ -419,7 +419,7 @@ def test_cross_week_seen_and_pre_dedupe_filtering(tmp_path: Path, monkeypatch):
     assert {i.id for i in items} == {"arxiv:2612.00002", "gh-release:org/foo@v2.0"}
 
 
-def test_same_week_brand_new_hf_model_and_gh_release_merge():
+def test_a_gh_release_and_an_hf_model_stay_separate():
     assert _owner_repo(_item("gh-release:owner/repo@release/v2.0", kind="repo")) == ("owner", "repo")
     m = _item(
         "hf-model:org/Foo",
@@ -437,9 +437,9 @@ def test_same_week_brand_new_hf_model_and_gh_release_merge():
         code_url="https://github.com/org/foo",
         signals={"github_stars": 500},
     )
-    [merged] = dedupe([m, rel])
-    assert merged.signals["hf_likes"] == 120 and merged.signals["github_stars"] == 500
-    assert "gh-release:org/foo@v2.0" in merged.merged_ids
+    model, release = dedupe([m, rel])
+    assert model.signals == {"hf_likes": 120} and release.signals == {"github_stars": 500}
+    assert not model.merged_ids and not release.merged_ids
 
 
 def test_cross_kind_dedupe_guards_and_sibling_extra_model_urls():

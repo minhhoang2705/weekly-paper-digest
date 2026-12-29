@@ -215,7 +215,7 @@ def run(
         # shortlist (no cost, stable score); one from an earlier run of THIS week keeps competing
         # for its shortlist slot, so a rerun reproduces the shortlist instead of buying more.
         score_weights = (previous or {}).get("weights", cfg.weights) if backfill else cfg.weights
-        cached = [i for i in items + fed if state.reuse_analysis(i, cfg.topics)]
+        cached = [i for i in items + fed if state.reuse_analysis(i, cfg.topics, week)]
         for item in cached:
             item.total = weighted_total(item.scores, score_weights)
         carried = [i for i in cached if i.analyzed_week != week]

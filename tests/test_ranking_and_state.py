@@ -138,11 +138,11 @@ def test_analysis_is_reused_by_id_with_its_scores(tmp_path: Path):
 
     later = State.load(tmp_path / "seen.json")
     again = _item("gh:x/y", title="x/y")          # re-crawled next week, unanalyzed
-    assert later.reuse_analysis(again, {"ASR": "..."})
+    assert later.reuse_analysis(again, {"ASR": "..."}, "2026-W41")
     assert again.scores == done.scores and again.analyzed_week == "2026-W40" and again.topic == "ASR"
-    assert not later.reuse_analysis(_item("gh:other/z"), {"ASR": "..."})
+    assert not later.reuse_analysis(_item("gh:other/z"), {"ASR": "..."}, "2026-W41")
     # A topic dropped from the config invalidates the old analysis.
-    assert not later.reuse_analysis(_item("gh:x/y"), {"TTS": "..."})
+    assert not later.reuse_analysis(_item("gh:x/y"), {"TTS": "..."}, "2026-W41")
 
 
 def test_isca_backlog_offers_each_item_once_and_reruns_reproduce(tmp_path: Path):

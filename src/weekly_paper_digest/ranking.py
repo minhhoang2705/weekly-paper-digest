@@ -29,6 +29,9 @@ def dedupe(items: list[Item]) -> list[Item]:
     by_title: dict[str, Item] = {}
     for item in by_id.values():
         key = title_key(item.title)
+        # A release and a model that share a title stay two items, as in same_project.
+        if (other := by_title.get(key)) and {other.kind, item.kind} == {"model", "repo"} and (other.is_release or item.is_release):
+            key = f"{key} {item.kind}"
         if key and key in by_title:
             keeper = by_title[key]
             # Prefer arXiv identity: it has a stable PDF and HF signals.
@@ -71,8 +74,10 @@ def same_project(a: Item, b: Item) -> bool:
     """A Hugging Face model and a GitHub repo that are one release.
 
     Repo names alone collide, so also require a related owner or the model card linking that exact repo.
+    A release of an existing project is never merged with a model: one item would mix the project's old
+    report and stars into the model, or lose the release notes.
     """
-    if {a.kind, b.kind} != {"model", "repo"}:
+    if {a.kind, b.kind} != {"model", "repo"} or a.is_release or b.is_release:
         return False
     model, repo = (a, b) if a.kind == "model" else (b, a)
     (m_owner, m_name), (r_owner, r_name) = _owner_repo(model), _owner_repo(repo)
@@ -158,8 +163,9 @@ def _merge_linked_releases(items: list[Item]) -> list[Item]:
         if item.kind not in ("model", "repo"):
             continue
         target: Item | None = None
-        if rkey := _norm_report_url(item.report_url):
-            target = by_report.get(rkey)
+        for link in (item.report_url, item.background_url):
+            if target is None and (rkey := _norm_report_url(link)):
+                target = by_report.get(rkey)
         if target is None and not item.id.startswith("gh-release:"):
             ckey = _norm_code_url(item.code_url) or (_norm_code_url(item.url) if item.kind == "repo" else None)
             if ckey and len(by_code.get(ckey, ())) == 1:
