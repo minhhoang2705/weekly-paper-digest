@@ -16,6 +16,7 @@ from mdit_py_plugins.dollarmath import dollarmath_plugin
 
 from ..config import Config, load_config
 from ..models import CRITERIA
+from ..podcast.episode import load_episodes
 from ..preferences import document, load_preference
 from ..ranking import rank_labels
 from ..store import load_runs, without_analysed
@@ -31,6 +32,7 @@ from .analytics import (
 from .citations import fetch_openalex_citations, load_citation_cache
 from .figures import figures_for, load_figure_cache, refresh_figure_cache
 from .icons import icon
+from .podcast import build_podcast_xml, episode_view
 from .radar import radar_svg
 from .voting import blind_card, starter_items, suggestions, weekly_vote_items
 
@@ -526,6 +528,7 @@ class Site:
             # Data files written before unread items were kept have no such key.
             run["unread"] = without_analysed(run.get("unread", []), analysed)
         self.votes = load_votes(root)
+        self.episodes = load_episodes(root)
         self._apply_preference()
         self.public_url = _site_public_url((cfg.site or {}).get("repo_url", ""))
 
@@ -578,6 +581,7 @@ class Site:
             total_items_count=len(self.items),
             total_weeks_count=len(self.runs),
             fit_active=self.fit_active,
+            has_podcast=bool(self.episodes),
             blind=False,
         )
 
@@ -733,7 +737,9 @@ class Site:
             topic_counts_by_week[run["week"]] = _topic_counts(ranked_rows)
 
         latest_items = [by_id[r["id"]] for r in latest["items"]] if latest else []
-        self.page("dashboard.html", "index.html", "Dashboard", run=latest, top=latest_top,
+        episodes = [episode_view(e, by_id) for e in self.episodes]
+        self.page("dashboard.html", "index.html", "Dashboard", podcast=episodes[0] if episodes else None,
+                  run=latest, top=latest_top,
                   featured=latest_featured, suggested=suggestions(latest_items, self.votes),
                   topic_counts=_topic_counts(latest_top),
                   total_items=len(self.items), total_weeks=len(self.runs))
@@ -794,6 +800,22 @@ class Site:
                   latest_top=latest_top[:6],
                   total_items=len(self.items))
         self.page("settings.html", "settings.html", "Settings")
+        self._build_podcast(episodes)
+
+    def _build_podcast(self, episodes: list[dict]) -> None:
+        """podcast.html (latest), one page per week and podcast.xml. Nothing at all without an episode."""
+        if not episodes:
+            return
+        others = [{"week": e["week"], "minutes": e["minutes"]} for e in episodes]
+        self.page("podcast.html", "podcast.html", "Podcast", episode=episodes[0], others=others[1:])
+        for episode in episodes:
+            self.page("podcast.html", f"podcast/{episode['week']}.html", "Podcast", episode=episode,
+                      others=[o for o in others if o["week"] != episode["week"]])
+        (self.out / "podcast.xml").write_text(
+            build_podcast_xml((self.cfg.site or {}).get("title", "Research Monitor"), self.public_url,
+                              self.episodes, plain_tex),
+            encoding="utf-8",
+        )
 
 
 def main(argv: list[str] | None = None) -> int:

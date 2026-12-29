@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import podcast_player %}
+{% block title %}Podcast {{ episode.week }}{% endblock %}
+{% block content %}
+<header class="rule-header">
+  <div>
+    <h1 class="rule-title">Podcast tuần {{ episode.week }}</h1>
+    <p class="rule-sub">Người dẫn và chuyên gia trò chuyện về <a class="inline-link" href="{{ base }}digest/{{ episode.week }}.html">digest {{ episode.week }}</a> · khoảng {{ episode.minutes }} phút</p>
+  </div>
+  <a class="rule-link" href="{{ base }}podcast.xml">Thêm vào ứng dụng podcast {{ icon("arrow-up-right", 15) }}</a>
+</header>
+
+<p class="podcast-note"><strong>Cả hai giọng đọc đều do AI tạo ra.</strong> Lời thoại được AI viết từ bản tóm tắt của từng mục và có thể còn sai sót, nên hãy đối chiếu với bản gốc trước khi dẫn lại.</p>
+{{ podcast_player(episode, "podcast-player") }}
+
+<section class="podcast-section" aria-labelledby="chapters-h">
+  <h2 class="podcast-h" id="chapters-h">Mục lục</h2>
+  <ol class="podcast-chapters">
+    {% for segment in episode.segments %}
+    <li>
+      <button type="button" class="podcast-chapter" data-seek="{{ segment.start }}" data-player="podcast-player">
+        <span class="mono-tag num">{{ segment.at }}</span>
+        <span class="podcast-chapter-title">{{ segment.title | tex }}</span>
+      </button>
+      {% if segment.slug %}<a class="btn-text-sm" href="{{ base }}items/{{ segment.slug }}.html">Trang bài</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="podcast-section podcast-transcript" aria-labelledby="transcript-h">
+  <h2 class="podcast-h" id="transcript-h">Lời thoại</h2>
+  {% for segment in episode.segments %}
+  <h3 class="podcast-segment-h"><span class="mono-tag num">{{ segment.at }}</span> {{ segment.title | tex }}</h3>
+  {% for turn in segment.turns %}
+  <p><span class="podcast-who">{{ "Người dẫn" if turn.speaker == "host" else "Chuyên gia" }}:</span> {{ turn.text }}</p>
+  {% endfor %}
+  {% endfor %}
+</section>
+
+{% if others %}
+<section class="podcast-section" aria-labelledby="others-h">
+  <h2 class="podcast-h" id="others-h">Tập khác</h2>
+  <ul class="podcast-chapters">
+    {% for other in others %}
+    <li><a class="podcast-chapter" href="{{ base }}podcast/{{ other.week }}.html"><span class="mono-tag num">{{ other.week }}</span><span>{{ other.minutes }} phút</span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

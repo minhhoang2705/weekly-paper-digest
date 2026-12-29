@@ -20,6 +20,23 @@
     window.setTimeout(() => el.remove(), 2600);
   };
 
+  // ---------------------------------------------------------------- podcast chapters
+  document.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("[data-seek]") : null;
+    if (!button) return;
+    const player = document.getElementById(button.dataset.player);
+    if (!(player instanceof HTMLAudioElement)) return;
+    const play = () => {
+      player.currentTime = Number(button.dataset.seek);
+      player.play().catch(() => {}); // the browser may refuse to play; the position is still set
+    };
+    if (player.readyState > 0) play();
+    else {
+      player.addEventListener("loadedmetadata", play, { once: true });
+      player.load();
+    }
+  });
+
   // ---------------------------------------------------------------- theme toggle
   const themeButtons = [...document.querySelectorAll("[data-theme-toggle]")];
   const syncThemeAria = (theme) => {
