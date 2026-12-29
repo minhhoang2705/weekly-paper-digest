@@ -1,0 +1,219 @@
+"""Checks on a script that code can do exactly: numbers, names, markup, speakers and length.
+
+They cannot tell whether a correct number is attached to the right condition; the LLM fact
+check in script.py does that.
+
+A turn is a dict {"speaker": "host" | "expert", "text": str}.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from decimal import Decimal
+
+from .items import Slot
+
+# (target, lowest, highest) spoken syllables per segment. The chosen voices speak about 243
+# syllables a minute, so 90 + 5 * 370 + 5 * 140 is about 11 minutes of speech before the pauses
+# and the fixed AI notice.
+LENGTHS = {"intro": (90, 60, 150), "deep": (370, 290, 450), "brief": (140, 100, 200)}
+# The whole episode, relative to the sum of its targets (about 10.3 to 12.5 minutes for 5 + 5).
+TOTAL_RANGE = (0.95, 1.15)
+# How far past every length bound the rewritten script may still be. Missing a length is a smaller
+# fault than having no episode, so the last pass is more lenient; facts get no such margin.
+FINAL_SLACK = 0.08
+
+NUMBER = re.compile(
+    r"(?<![\d.,])(\d+(?:[.,]\d+)*)(?:\s*(nghìn|ngàn|triệu|tỷ|tỉ)\b|([kKMB])(?![A-Za-z]))?"
+)
+NAME_WITH_DIGITS = re.compile(r"[A-Za-z]+\d+(?:\.\d+)*[A-Za-z0-9]*")  # Qwen3, IndexTTS2, v1.5
+SIZE_LABEL = re.compile(r"(?<![\d.,])\d+\.\d+B(?![A-Za-z])")  # "TTS 1.7B" is a name, not a figure
+# Besides Markdown and URLs: the TTS model reads <...> as a stage direction and |...| as overlapping
+# speech, so none of these may reach it from text that started in a third-party paper.
+MARKUP = re.compile(r"[$\\*_`#\[\]{}<>|^~=→←↔≤≥×≈±÷]|https?://|www\.")
+MAGNITUDE = {
+    "k": 10**3, "K": 10**3, "nghìn": 10**3, "ngàn": 10**3,
+    "M": 10**6, "triệu": 10**6, "B": 10**9, "tỷ": 10**9, "tỉ": 10**9,
+}
+
+
+def spoken_value(token: str) -> Decimal | None:
+    """Value of a number written the Vietnamese way (1.020 and 4,57); None if it is not."""
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?", token):
+        return Decimal(token.replace(".", "").replace(",", "."))
+    if re.fullmatch(r"\d+(?:,\d+)?", token):
+        return Decimal(token.replace(",", "."))
+    return None
+
+
+def _source_values(token: str) -> set[Decimal]:
+    """Every reasonable reading of a number found in a stored summary."""
+    if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", token):  # English thousands
+        return {Decimal(token.replace(",", ""))}
+    values: set[Decimal] = set()
+    if re.fullmatch(r"\d+(?:[.,]\d+)?", token):
+        values.add(Decimal(token.replace(",", ".")))
+        if re.fullmatch(r"\d{1,3}\.\d{3}", token):  # could also be Vietnamese thousands
+            values.add(Decimal(token.replace(".", "")))
+    if "," in token or token.count(".") > 1:  # lists such as {0,1,2}
+        values.update(Decimal(part) for part in re.split(r"[.,]", token))
+    return values
+
+
+def flatten_text(value) -> str:
+    if isinstance(value, dict):
+        return " ".join(flatten_text(v) for v in value.values())
+    if isinstance(value, list):
+        return " ".join(flatten_text(v) for v in value)
+    return str(value)
+
+
+def numbers_in_source(text: str) -> set[Decimal]:
+    text = re.sub(r"(?<![\w.])\.(?=\d)", "0.", text)  # ".015" -> "0.015"
+    text = NAME_WITH_DIGITS.sub(" ", text)
+    found: set[Decimal] = set()
+    for token, word, letter in NUMBER.findall(text):
+        multiplier = MAGNITUDE.get(word or letter, 1)
+        found.update(v * multiplier for v in _source_values(token))
+    return found
+
+
+def source_text(slot: Slot, slots: list[Slot]) -> str:
+    """The text a segment's facts must come from: its own item, or all titles for the intro."""
+    if slot.role == "intro":
+        return " ".join(s.title for s in slots)
+    return f"{slot.title} {flatten_text(slot.summary)}"
+
+
+def _allowed_numbers(slot: Slot, slots: list[Slot], week: str) -> set[Decimal]:
+    allowed = numbers_in_source(source_text(slot, slots))
+    if slot.role == "intro":  # "10 mục", "5 bài kỹ", "tuần 52 năm 2026"
+        year, number = week.split("-W")
+        allowed |= {Decimal(n) for n in range(1, len(slots))} | {Decimal(int(year)), Decimal(int(number))}
+    return allowed
+
+
+def _is_copied_label(token: str, source: str) -> bool:
+    """A version such as "2.5" written exactly as the source writes it ("Qwen 2.5")."""
+    return bool(re.fullmatch(r"\d{1,2}\.\d{1,2}", token)
+                and re.search(rf"(?<![\d.,]){re.escape(token)}(?![\d]|[.,]\d)", source))
+
+
+def _turn_errors(text: str, source: str, allowed: set[Decimal]) -> list[str]:
+    errors = []
+    if markup := MARKUP.search(text):
+        errors.append(f"contains markup, a symbol or a URL: {markup.group(0)!r}")
+    for name in NAME_WITH_DIGITS.findall(text) + SIZE_LABEL.findall(text):
+        if name.lower() not in source.lower():
+            errors.append(f"name {name!r} is not in the source")
+    for token, word, letter in NUMBER.findall(SIZE_LABEL.sub(" ", NAME_WITH_DIGITS.sub(" ", text))):
+        value = spoken_value(token)
+        if value is None and _is_copied_label(token, source):
+            continue
+        if value is None:
+            errors.append(f"number {token!r} is not in Vietnamese format (4,57 and 1.020)")
+        elif value * MAGNITUDE.get(word or letter, 1) not in allowed:
+            spoken = f"{token} {word or letter}".strip()
+            errors.append(f"number {spoken!r} is not in the source")
+    return errors
+
+
+def segment_errors(slot: Slot, turns: list[dict], slots: list[Slot], week: str, slack: float = 0.0) -> list[str]:
+    source, allowed = source_text(slot, slots), _allowed_numbers(slot, slots, week)
+    errors = []
+    for number, turn in enumerate(turns, 1):
+        errors += [f"turn {number}: {e}" for e in _turn_errors(turn["text"], source, allowed)]
+    if {turn["speaker"] for turn in turns} != {"host", "expert"}:
+        errors.append("both host and expert must speak")
+    syllables = turns_syllables(turns)
+    target, low, high = LENGTHS[slot.role]
+    if not low * (1 - slack) <= syllables <= high * (1 + slack):
+        change = f"add at least {target - syllables}" if syllables < target else f"cut at least {syllables - target}"
+        errors.append(f"{syllables} syllables, expected {low} to {high}: {change} syllables")
+    return errors
+
+
+def script_errors(slots: list[Slot], segments: dict[str, list[dict]], week: str,
+                  slack: float = 0.0) -> dict[str, list[str]]:
+    """Errors per segment key; empty when the whole script passes. `slack` widens the lengths."""
+    errors = {}
+    for slot in slots:
+        if found := segment_errors(slot, segments[slot.key], slots, week, slack):
+            errors[slot.key] = found
+
+    _add_total_errors(errors, slots, segments, slack)
+    return errors
+
+
+def _add_total_errors(errors: dict[str, list[str]], slots: list[Slot], segments: dict[str, list[dict]],
+                      slack: float) -> None:
+    """Every segment can be inside its own range and the episode still be far too short or long.
+
+    Only as many segments as it takes to close the gap are named, those furthest from their target
+    first: a rewrite costs money and can break a segment that was right.
+    """
+    lengths = {slot.key: turns_syllables(segments[slot.key]) for slot in slots}
+    total, target = sum(lengths.values()), sum(LENGTHS[slot.role][0] for slot in slots)
+    low, high = round(target * TOTAL_RANGE[0]), round(target * TOTAL_RANGE[1])
+    if low * (1 - slack) <= total <= high * (1 + slack):
+        return
+    short = total < low
+    gap = low - total if short else total - high
+    off = {slot.key: (LENGTHS[slot.role][0] - lengths[slot.key]) * (1 if short else -1) for slot in slots}
+    for key in sorted(off, key=off.get, reverse=True):
+        if gap <= 0 or off[key] <= 0:
+            break
+        errors.setdefault(key, []).append(
+            f"the episode is too {'short' if short else 'long'} ({total} syllables, expected {low} to {high}): "
+            f"{'add' if short else 'cut'} about {off[key]} syllables here (now {lengths[key]})"
+        )
+        gap -= off[key]
+
+
+# ---------------------------------------------------------------------------- syllable estimate
+
+_VOWEL_GROUP = re.compile(
+    "[aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵ]+"
+)
+_WORD_OR_NUMBER = re.compile(r"\d+(?:[.,]\d+)*|[^\W\d_]+")
+
+
+def _integer_syllables(n: int) -> int:
+    """How many syllables Vietnamese needs to say n (close enough for a speaking rate)."""
+    if n < 10:
+        return 1
+    if n < 20:
+        return 1 if n == 10 else 2
+    if n < 100:
+        return 2 if n % 10 == 0 else 3
+    if n < 1000:
+        rest = n % 100
+        return 2 + (_integer_syllables(rest) + (rest < 10) if rest else 0)
+    for unit in (10**9, 10**6, 10**3):
+        if n >= unit:
+            head, rest = divmod(n, unit)
+            return _integer_syllables(head) + 1 + (_integer_syllables(rest) if rest else 0)
+    return 1
+
+
+def count_syllables(text: str) -> int:
+    """Estimate spoken syllables: a Vietnamese word is one, English terms and numbers more."""
+    total = 0
+    for token in _WORD_OR_NUMBER.findall(unicodedata.normalize("NFC", text)):
+        if token[0].isdigit():
+            value = spoken_value(token)
+            whole, _, fraction = str(value if value is not None else 0).partition(".")
+            total += _integer_syllables(int(whole)) + (1 + len(fraction) if fraction else 0)
+        elif token.isascii() and token.isupper() and len(token) <= 4:
+            total += len(token)  # acronyms are spelled out: T-T-S
+        else:
+            word = token.lower()
+            groups = len(_VOWEL_GROUP.findall(word))
+            if groups > 1 and word.isascii() and re.search(r"[^aeiouy]e$", word):
+                groups -= 1  # silent final e: "voice", "large"
+            total += max(groups, 1)
+    return total
+
+
+def turns_syllables(turns: list[dict]) -> int:
+    return sum(count_syllables(turn["text"]) for turn in turns)

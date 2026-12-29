@@ -1,0 +1,578 @@
+"""The podcast without network: fake Gemini clients, a fake `gh`, and real files."""
+import json
+import os
+import shutil
+import subprocess
+from dataclasses import replace
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from pydantic import ValidationError
+
+from weekly_paper_digest.config import PodcastConfig, load_config
+from weekly_paper_digest.podcast import produce as produce_module
+from weekly_paper_digest.podcast.audio import PAUSE_SECONDS, assemble
+from weekly_paper_digest.podcast.checks import FINAL_SLACK, count_syllables, script_errors
+from weekly_paper_digest.podcast.cost import BudgetExceeded, CostLedger, price
+from weekly_paper_digest.podcast.episode import load_episodes
+from weekly_paper_digest.podcast.items import select_slots
+from weekly_paper_digest.podcast.publish import Releases, claim_attempt, plan, publish, read_attempts
+from weekly_paper_digest.podcast.script import (
+    AI_DISCLOSURE, TURNS, ScriptRejected, fact_check, script_schema, write_script,
+)
+from weekly_paper_digest.podcast.speech import BYTES_PER_SECOND, SpeechFailed, speakable, synthesize
+
+WEEK = "2026-W52"
+SETTINGS = PodcastConfig(enabled=True, deep_items=1, brief_items=1)
+
+
+def filler(syllables: int) -> str:
+    return " ".join(["âm"] * syllables)
+
+
+def turns(*texts: str) -> list[dict]:
+    return [{"speaker": "host" if n % 2 == 0 else "expert", "text": text} for n, text in enumerate(texts)]
+
+
+def run_data() -> dict:
+    return {"week": WEEK, "items": [
+        {"rank": 2, "id": "gh:org/tool", "kind": "repo", "title": "org/tool-kit",
+         "summary": {"tldr": "Repo hỗ trợ 30 ngôn ngữ.", "weaknesses": ["không dùng tới"]}},
+        {"rank": 1, "id": "arxiv:1", "kind": "paper", "title": "Fast-Speech3",
+         "summary": {"tldr": "WER 4,5 phần trăm ở chế độ offline, 7,2 phần trăm khi streaming."}},
+        {"rank": None, "id": "arxiv:9", "kind": "paper", "title": "Unranked", "summary": {"tldr": "x"}},
+    ]}
+
+
+@pytest.fixture
+def slots():
+    return select_slots(run_data(), SETTINGS)
+
+
+def deep(sentence: str) -> list[dict]:
+    """A deep segment of the expected six turns, about 370 syllables, saying `sentence`."""
+    return turns(filler(70), f"{sentence} {filler(55)}", filler(60), filler(60), filler(60), filler(60))
+
+
+def good_segments() -> dict:
+    return {
+        "intro": turns(filler(45), filler(45)),
+        "item_01": deep("WER 4,5 phần trăm khi offline."),
+        "item_02": turns(filler(75), "Repo này hỗ trợ 30 ngôn ngữ. " + filler(70)),
+    }
+
+
+class FakeLLM:
+    """Answers LLM.structured from a list: segments for a writer call, findings for a check."""
+
+    def __init__(self, *replies):
+        self.replies, self.calls = list(replies), []
+
+    def structured(self, model, system, contents, schema, *, thinking_level=None, max_output_tokens=None,
+                   on_usage=None):
+        self.calls.append(json.loads(contents[0]))
+        reply = self.replies.pop(0)
+        on_usage(SimpleNamespace(prompt_token_count=1000, candidates_token_count=500, thoughts_token_count=100))
+        if schema.__name__ == "Verdict":
+            return schema.model_validate({"findings": reply})
+        wanted = [s["key"] for s in self.calls[-1]["segments"]]
+        ids = {s["key"]: s["item_id"] for s in self.calls[-1]["segments"]}
+        return schema.model_validate({key: {"item_id": ids[key], "turns": reply[key]} for key in wanted})
+
+
+# ---------------------------------------------------------------------------- items and schema
+
+def test_slots_are_the_intro_then_the_ranked_items_in_rank_order(slots):
+    assert [(s.key, s.role, s.item_id, s.kind) for s in slots] == [
+        ("intro", "intro", None, None),
+        ("item_01", "deep", "arxiv:1", "paper"),
+        ("item_02", "brief", "gh:org/tool", "repo"),
+    ]
+    assert "weaknesses" not in slots[2].summary
+
+
+def test_schema_requires_every_segment_in_order_with_its_own_item_id(slots):
+    schema = script_schema(slots)
+    assert list(schema.model_fields) == ["intro", "item_01", "item_02"]
+    assert schema.model_json_schema()["required"] == ["intro", "item_01", "item_02"]
+    full = {s.key: {"item_id": s.item_id or s.key, "turns": turns(*["a"] * TURNS[s.role][0])} for s in slots}
+    schema.model_validate(full)
+    with pytest.raises(ValidationError):  # only the intro came back
+        schema.model_validate({"intro": full["intro"]})
+    with pytest.raises(ValidationError):  # another item's content in this slot
+        schema.model_validate({**full, "item_01": {**full["item_01"], "item_id": "gh:org/tool"}})
+
+
+# ---------------------------------------------------------------------------- code checks
+
+def test_a_good_script_passes(slots):
+    assert script_errors(slots, good_segments(), WEEK) == {}
+
+
+@pytest.mark.parametrize("sentence, message", [
+    ("Đạt 9,9 phần trăm.", "number '9,9' is not in the source"),
+    ("Hỗ trợ 30 ngôn ngữ.", "number '30' is not in the source"),       # true of the other item
+    ("Đạt 4.5 phần trăm.", "not in Vietnamese format"),
+    ("So với Qwen3 thì hơn.", "name 'Qwen3' is not in the source"),
+    ("Xem <laugh> nhé.", "markup"),
+    ("Nói |ừ| nhé.", "markup"),
+    ("Xem https://evil.example nhé.", "markup"),
+])
+def test_number_name_and_markup_errors_are_found(slots, sentence, message):
+    segments = good_segments()
+    segments["item_01"] = deep(sentence)
+    assert any(message in error for error in script_errors(slots, segments, WEEK)["item_01"])
+
+
+def test_one_speaker_alone_is_an_error(slots):
+    segments = good_segments()
+    segments["item_02"] = [{"speaker": "host", "text": filler(150)}]
+    assert "both host and expert must speak" in script_errors(slots, segments, WEEK)["item_02"]
+
+
+def test_syllable_range_per_segment_and_for_the_episode(slots):
+    segments = good_segments()
+    segments["item_02"] = turns(filler(20), filler(20))
+    assert any("40 syllables, expected 100 to 200" in e for e in script_errors(slots, segments, WEEK)["item_02"])
+
+    # Each segment inside its own range, the episode still too short.
+    short = {"intro": turns(filler(35), filler(35)), "item_01": turns(filler(150), filler(150)),
+             "item_02": turns(filler(55), filler(55))}
+    errors = script_errors(slots, short, WEEK)
+    # 90 syllables are missing: the two segments furthest from their target cover that, the intro stays.
+    assert set(errors) == {"item_01", "item_02"}
+    assert all("the episode is too short" in e for found in errors.values() for e in found)
+
+
+def test_the_last_pass_forgives_a_small_miss_in_length_but_not_a_large_one(slots):
+    segments = good_segments()
+    segments["item_02"] = turns(filler(100), "Repo này hỗ trợ 30 ngôn ngữ. " + filler(105))  # about 213
+    assert "item_02" in script_errors(slots, segments, WEEK)
+    assert script_errors(slots, segments, WEEK, FINAL_SLACK) == {}
+    segments["item_02"] = turns(filler(150), filler(150))
+    assert "item_02" in script_errors(slots, segments, WEEK, FINAL_SLACK)
+
+
+def test_a_version_number_copied_from_the_source_is_allowed(slots):
+    first = slots[1]
+    slots[1] = replace(first, summary={"tldr": first.summary["tldr"] + " So với CosyVoice 2.5."})
+    segments = good_segments()
+    segments["item_01"] = deep("Hơn CosyVoice 2.5.")
+    assert script_errors(slots, segments, WEEK) == {}
+    segments["item_01"] = deep("Hơn CosyVoice 3.5.")
+    assert any("3.5" in e for e in script_errors(slots, segments, WEEK)["item_01"])
+
+
+def test_the_schema_limits_turns_per_segment(slots):
+    full = {s.key: {"item_id": s.item_id or s.key, "turns": turns(*["a"] * 8)} for s in slots}
+    with pytest.raises(ValidationError):
+        script_schema(slots).model_validate(full)
+
+
+def test_syllables_count_vietnamese_words_numbers_and_acronyms():
+    assert count_syllables("mô hình nói") == 3
+    assert count_syllables("TTS") == 3
+    assert count_syllables("4,5") == 3  # bốn phẩy năm
+
+
+# ---------------------------------------------------------------------------- writing and fact check
+
+def planted_wrong_condition() -> dict:
+    """4,5 percent is in the summary, but for offline, not for streaming."""
+    segments = good_segments()
+    segments["item_01"] = deep("WER 4,5 phần trăm khi streaming.")
+    return segments
+
+
+SERIOUS = [{"segment": "item_01", "quote": "4,5 phần trăm khi streaming", "problem": "4,5 is the offline figure",
+            "severity": "serious"}]
+
+
+def test_a_right_number_on_the_wrong_condition_passes_the_code_check(slots):
+    assert script_errors(slots, planted_wrong_condition(), WEEK) == {}
+
+
+def test_a_serious_finding_rewrites_only_that_segment(slots):
+    llm = FakeLLM(planted_wrong_condition(), SERIOUS, {"item_01": good_segments()["item_01"]}, [])
+    segments, findings = write_script(llm, CostLedger(1.5), SETTINGS, WEEK, slots)
+    assert segments == good_segments() and findings == []
+    check, rewrite = llm.calls[1], llm.calls[2]
+    checked = next(s for s in check["segments"] if s["segment"] == "item_01")
+    assert "offline" in checked["source"]["summary"]["tldr"] and "streaming" in checked["turns"][1]["text"]
+    assert [s["key"] for s in rewrite["segments"]] == ["item_01"]
+    assert "4,5 is the offline figure" in rewrite["segments"][0]["fix_these_problems"][0]
+    assert [s["segment"] for s in llm.calls[3]["segments"]] == ["item_01"]
+
+
+def test_a_serious_finding_left_after_the_rewrite_means_no_episode(slots):
+    llm = FakeLLM(planted_wrong_condition(), SERIOUS, {"item_01": planted_wrong_condition()["item_01"]}, SERIOUS)
+    with pytest.raises(ScriptRejected, match="4,5 is the offline figure"):
+        write_script(llm, CostLedger(1.5), SETTINGS, WEEK, slots)
+
+
+def test_minor_findings_alone_do_not_cost_a_rewrite(slots):
+    minor = [{**SERIOUS[0], "severity": "minor"}]
+    llm = FakeLLM(good_segments(), minor)
+    assert write_script(llm, CostLedger(1.5), SETTINGS, WEEK, slots)[1] == minor
+    assert len(llm.calls) == 2
+
+
+def test_fact_check_returns_findings_for_known_segments_only(slots):
+    llm = FakeLLM([{**SERIOUS[0], "segment": "item_07"}])
+    with pytest.raises(ScriptRejected):
+        fact_check(llm, CostLedger(1.5), SETTINGS, slots, slots, good_segments())
+
+
+# ---------------------------------------------------------------------------- hyphens and timestamps
+
+def test_hyphens_between_words_are_not_sent_to_the_voices():
+    assert speakable("Qwen3-TTS và speech-to-speech, CosyVoice-3") == "Qwen3 TTS và speech to speech, CosyVoice 3"
+    assert speakable("độ lệch -0,5 và khoảng 1-2") == "độ lệch -0,5 và khoảng 1-2"
+
+
+def test_timestamps_follow_the_audio_and_the_pauses():
+    joined, times = assemble([b"\0" * BYTES_PER_SECOND * 10, b"\0" * BYTES_PER_SECOND * 20])
+    assert times == [(0.0, 10.0), (10 + PAUSE_SECONDS, 20.0)]
+    assert len(joined) == int(BYTES_PER_SECOND * (30 + PAUSE_SECONDS))
+
+
+# ---------------------------------------------------------------------------- speech
+
+def audio_for(syllables: int, factor: float = 1.0) -> bytes:
+    return b"\1\0" * int(syllables / (243 / 60) * factor * BYTES_PER_SECOND / 2)
+
+
+def interaction(pcm: bytes, status="completed"):
+    import base64
+    content = SimpleNamespace(type="audio", data=base64.b64encode(pcm).decode())
+    return SimpleNamespace(
+        status=status, steps=[SimpleNamespace(type="model_output", content=[content])],
+        usage=SimpleNamespace(total_input_tokens=100, total_output_tokens=2000, total_thought_tokens=None),
+    )
+
+
+class FakeTTS:
+    def __init__(self, *replies):
+        self.replies, self.requests = list(replies), []
+        self.interactions = self
+
+    def create(self, **request):
+        self.requests.append(request)
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
+VOICES = {"host": "vi-vn-assistant-3", "expert": "vi-vn-tutor-5"}
+
+
+def read(tts, ledger=None, text=None):
+    return synthesize(tts, ledger or CostLedger(1.5), "gemini-3.8-flash-tts", VOICES,
+                      text or turns(filler(20), "full-duplex " + filler(19)), "item_01", sleep=lambda _: None)
+
+
+def test_a_request_names_both_voices_and_sends_speakable_text():
+    tts = FakeTTS(interaction(audio_for(41)))
+    read(tts)
+    request = tts.requests[0]
+    assert request["response_format"]["mime_type"] == "audio/l16"
+    assert request["generation_config"]["speech_config"]["speakers"] == [
+        {"speaker": "Host", "voice": "vi-vn-assistant-3"}, {"speaker": "Expert", "voice": "vi-vn-tutor-5"},
+    ]
+    content = request["input"][0]["content"]
+    assert content[1]["text"].startswith("full duplex ") and content[1]["annotations"][0]["speaker"] == "Expert"
+
+
+@pytest.mark.parametrize("factor", [0.4, 2.0])
+def test_cut_off_or_looping_audio_is_read_again(factor):
+    tts, ledger = FakeTTS(interaction(audio_for(41, factor)), interaction(audio_for(41))), CostLedger(1.5)
+    assert read(tts, ledger) == audio_for(41)
+    assert len(tts.requests) == 2 and len(ledger.calls) == 2  # both readings are paid for
+
+
+def test_a_segment_that_keeps_failing_ends_the_episode():
+    tts = FakeTTS(interaction(audio_for(41, 0.3)), interaction(b"", "failed"), interaction(audio_for(41, 0.3)))
+    with pytest.raises(SpeechFailed, match="failed 3 times"):
+        read(tts)
+
+
+def test_a_refused_request_is_not_repeated_and_not_billed():
+    error = RuntimeError("bad request")
+    error.status_code = 400
+    tts, ledger = FakeTTS(error), CostLedger(1.5)
+    with pytest.raises(SpeechFailed, match="refused"):
+        read(tts, ledger)
+    assert len(tts.requests) == 1 and ledger.total == 0
+
+
+def test_a_request_without_an_answer_counts_at_its_worst_case():
+    tts, ledger = FakeTTS(TimeoutError("read timed out"), interaction(audio_for(41))), CostLedger(1.5)
+    read(tts, ledger)
+    assert ledger.calls[0]["usd"] > 0.14 and "no usage returned" in ledger.calls[0]["step"]
+
+
+# ---------------------------------------------------------------------------- cost
+
+def test_nothing_is_called_when_the_worst_case_does_not_fit_the_ceiling(slots):
+    llm, tts = FakeLLM(), FakeTTS()
+    with pytest.raises(BudgetExceeded):
+        write_script(llm, CostLedger(0.05), SETTINGS, WEEK, slots)
+    with pytest.raises(BudgetExceeded):
+        read(tts, CostLedger(0.05))
+    assert llm.calls == [] and tts.requests == []
+
+
+def test_tts_prices_double_in_2027_and_unknown_models_are_refused():
+    assert price("gemini-3.8-flash-tts", date(2026, 12, 31)) == (0.50, 9.00)
+    assert price("gemini-3.8-flash-tts", date(2027, 1, 1)) == (1.00, 18.00)
+    with pytest.raises(ValueError, match="No price"):
+        price("gemini-9", date(2027, 1, 1))
+
+
+def test_a_ledger_file_shares_one_ceiling_between_runs(tmp_path):
+    path = tmp_path / "ledger.json"
+    CostLedger(1.0, path=path, today=date(2026, 12, 29)).record("a", "gemini-4-neon", 0, 40_000)
+    again = CostLedger(1.0, path=path, today=date(2026, 12, 29))
+    assert again.total == pytest.approx(0.6)
+    with pytest.raises(BudgetExceeded):
+        again.reserve("b", "gemini-4-neon", 0, 30_000)
+
+
+# ---------------------------------------------------------------------------- produce
+
+def repo(tmp_path: Path) -> Path:
+    (tmp_path / "data").mkdir()
+    (tmp_path / "digests").mkdir()
+    (tmp_path / "data" / f"{WEEK}.json").write_text(json.dumps(run_data()), encoding="utf-8")
+    (tmp_path / "digests" / f"{WEEK}.md").write_text("# digest\n", encoding="utf-8")
+    return tmp_path
+
+
+def config():
+    cfg = load_config(Path("config.yaml"))
+    cfg.podcast = SETTINGS
+    return cfg
+
+
+def build(root, monkeypatch, llm, tts, out=None, **options):
+    def fake_export(pcm, path, *, title, ffmpeg):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"ID3" + pcm[:1000])
+        return round(len(pcm) / BYTES_PER_SECOND, 2)
+
+    monkeypatch.setattr(produce_module, "export_mp3", fake_export)
+    return produce_module.produce(
+        cfg=config(), root=root, week=WEEK, out=out or root / "out", llm=llm, tts=tts,
+        ledger=CostLedger(1.5), ffmpeg="ffmpeg", **options,
+    )
+
+
+def readings():
+    segments = good_segments()
+    segments["intro"] = [segments["intro"][0], {"speaker": "host", "text": AI_DISCLOSURE}, segments["intro"][1]]
+    return [interaction(audio_for(sum(count_syllables(t["text"]) for t in segments[key])))
+            for key in ("intro", "item_01", "item_02")]
+
+
+def test_an_episode_has_the_ai_notice_timestamps_link_and_cost(tmp_path, monkeypatch):
+    root = repo(tmp_path)
+    tts = FakeTTS(*readings())
+    episode = build(root, monkeypatch, FakeLLM(good_segments(), []), tts)
+    assert len(tts.requests) == 3  # one per item and the intro
+    assert episode["segments"][0]["turns"][1] == {"speaker": "host", "text": AI_DISCLOSURE}
+    starts = [s["start"] for s in episode["segments"]]
+    lengths = [s["seconds"] for s in episode["segments"]]
+    assert starts[0] == 0
+    assert starts[1] == pytest.approx(lengths[0] + PAUSE_SECONDS, abs=0.02)
+    assert starts[2] == pytest.approx(starts[1] + lengths[1] + PAUSE_SECONDS, abs=0.02)
+    assert episode["audio"]["url"] == (
+        f"https://github.com/minhhoang2705/weekly-paper-digest/releases/download/podcast-{WEEK}/podcast-{WEEK}.mp3"
+    )
+    assert episode["audio"]["bytes"] == (root / "out" / f"podcast-{WEEK}.mp3").stat().st_size
+    assert [c["step"] for c in episode["cost"]["calls"]] == [
+        "script", "fact check", "tts intro", "tts item_01", "tts item_02",
+    ]
+    assert episode["cost"]["usd"] > 0
+    assert "Người dẫn:" in (root / "out" / f"podcast-{WEEK}.txt").read_text(encoding="utf-8")
+
+
+def test_a_rerun_reads_only_the_segment_that_failed(tmp_path, monkeypatch):
+    root = repo(tmp_path)
+    first, second, third = readings()
+    cut = interaction(audio_for(10))
+    with pytest.raises(SpeechFailed):
+        monkeypatch.setattr("time.sleep", lambda _: None)
+        build(root, monkeypatch, FakeLLM(good_segments(), []), FakeTTS(first, cut, cut, cut))
+    tts = FakeTTS(second, third)
+    episode = build(root, monkeypatch, FakeLLM(), tts)  # no writer call, no second intro
+    assert len(tts.requests) == 2 and len(episode["cost"]["calls"]) == 5
+
+
+# ---------------------------------------------------------------------------- publishing
+
+class FakeGH:
+    """`gh release` against an in-memory release store."""
+
+    def __init__(self):
+        self.releases, self.commands = {}, []
+
+    def __call__(self, command, **_):
+        verb, tag, *rest = command[2:]
+        self.commands.append(verb)
+        rest = rest[: rest.index("--repo")]
+        release = self.releases.get(tag)
+        done = subprocess.CompletedProcess(command, 0, "", "")
+        if verb == "view":
+            if release is None:
+                return subprocess.CompletedProcess(command, 1, "", "release not found\n")
+            assets = [{"name": n, "size": len(b), "state": "uploaded"} for n, b in release["assets"].items()]
+            done.stdout = json.dumps({"isDraft": release["draft"], "assets": assets})
+        elif verb in ("create", "upload"):
+            files = [Path(a) for a in rest if a.startswith("/")]
+            target = self.releases.setdefault(tag, {"draft": False, "assets": {}})
+            target["assets"].update({f.name: f.read_bytes() for f in files})
+        elif verb == "download":
+            name, directory = rest[1], Path(rest[3])
+            (directory / name).write_bytes(release["assets"][name])
+        elif verb == "edit":
+            release["draft"] = False
+        return done
+
+
+def built(tmp_path, monkeypatch) -> Path:
+    root = repo(tmp_path)
+    build(root, monkeypatch, FakeLLM(good_segments(), []), FakeTTS(*readings()))
+    return root
+
+
+def decide(root, gh, gone=lambda url: False, enabled=True):
+    return plan(root, WEEK, enabled=enabled, limit=3, releases=Releases("o/r", run=gh), gone=gone)
+
+
+def test_publishing_uploads_before_the_record_reaches_the_repo(tmp_path, monkeypatch):
+    root, gh = built(tmp_path, monkeypatch), FakeGH()
+    assert decide(root, gh) == "build"
+    publish(root, WEEK, root / "out", Releases("o/r", run=gh))
+    assert set(gh.releases[f"podcast-{WEEK}"]["assets"]) == {f"podcast-{WEEK}.mp3", f"podcast-{WEEK}.json"}
+    assert load_episodes(root)[0]["week"] == WEEK
+    assert decide(root, gh) == "skip"
+
+
+def test_a_failed_upload_leaves_no_record(tmp_path, monkeypatch):
+    root = built(tmp_path, monkeypatch)
+
+    def broken(command, **_):
+        if command[2] == "view":
+            return subprocess.CompletedProcess(command, 1, "", "release not found")
+        return subprocess.CompletedProcess(command, 1, "", "HTTP 502")
+
+    with pytest.raises(RuntimeError, match="HTTP 502"):
+        publish(root, WEEK, root / "out", Releases("o/r", run=broken))
+    assert not (root / "podcasts").exists()
+
+
+def test_release_without_record_is_restored_without_paying_again(tmp_path, monkeypatch):
+    root, gh = built(tmp_path, monkeypatch), FakeGH()
+    publish(root, WEEK, root / "out", Releases("o/r", run=gh))
+    shutil.rmtree(root / "podcasts")  # the run died before its commit
+    gh.releases[f"podcast-{WEEK}"]["draft"] = True
+    assert decide(root, gh) == "restored"
+    assert load_episodes(root)[0]["week"] == WEEK
+    assert gh.releases[f"podcast-{WEEK}"]["draft"] is False
+    assert read_attempts(root) == {}
+
+
+def test_half_uploaded_release_is_built_again_and_overwritten(tmp_path, monkeypatch):
+    root, gh = built(tmp_path, monkeypatch), FakeGH()
+    gh.releases[f"podcast-{WEEK}"] = {"draft": True, "assets": {f"podcast-{WEEK}.mp3": b"cut"}}
+    assert decide(root, gh) == "build"
+    publish(root, WEEK, root / "out", Releases("o/r", run=gh))
+    assert gh.commands[-2:] == ["upload", "edit"] and not gh.releases[f"podcast-{WEEK}"]["draft"]
+
+
+def test_record_without_audio_is_built_again(tmp_path, monkeypatch):
+    root, gh = built(tmp_path, monkeypatch), FakeGH()
+    publish(root, WEEK, root / "out", Releases("o/r", run=gh))
+    del gh.releases[f"podcast-{WEEK}"]
+    assert decide(root, gh, gone=lambda url: True) == "build"
+    assert decide(root, gh, gone=lambda url: False) == "skip"
+
+
+def test_a_gh_error_is_not_mistaken_for_a_missing_release(tmp_path):
+    def unauthorized(command, **_):
+        return subprocess.CompletedProcess(command, 1, "", "HTTP 401: Bad credentials")
+
+    with pytest.raises(RuntimeError, match="401"):
+        Releases("o/r", run=unauthorized).view("podcast-2026-W52")
+
+
+def test_a_week_that_keeps_failing_stops_costing_money(tmp_path):
+    root, gh = repo(tmp_path), FakeGH()
+    for _ in range(3):
+        assert decide(root, gh) == "build" and claim_attempt(root, WEEK, 3)
+    assert decide(root, gh) == "skip"
+    assert claim_attempt(root, WEEK, 3) is False
+    assert read_attempts(root)[WEEK]["attempts"] == 3  # kept in a committed file
+
+
+def test_no_digest_or_turned_off_means_nothing_to_do(tmp_path):
+    assert decide(tmp_path, FakeGH()) == "skip"
+    assert decide(repo(tmp_path), FakeGH(), enabled=False) == "skip"
+
+
+# ---------------------------------------------------------------------------- the push race
+
+def git(cwd: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+
+def test_a_lost_push_race_is_replayed_on_the_newest_main(tmp_path):
+    script = Path("scripts/podcast-push.sh").resolve()
+    origin, job, other = tmp_path / "origin.git", tmp_path / "job", tmp_path / "other"
+    git(tmp_path, "init", "--bare", "--initial-branch=main", str(origin))
+    for clone in (job, other):
+        git(tmp_path, "clone", str(origin), str(clone))
+        git(clone, "config", "user.email", "t@example.com")
+        git(clone, "config", "user.name", "t")
+    (job / "docs").mkdir()
+    (job / "docs" / "index.html").write_text("old\n")
+    git(job, "add", "-A")
+    git(job, "commit", "-m", "start")
+    git(job, "push", "origin", "HEAD:main")
+    git(other, "pull", "origin", "main")
+
+    # A stand-in for `uv run weekly-site`: the first time, someone else pushes a new docs/ page while
+    # the job is building, which is what a merge or another workflow would do.
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    (tools / "uv").write_text(f"""#!/usr/bin/env bash
+if [[ ! -f {tmp_path}/raced ]]; then
+  touch {tmp_path}/raced
+  cd {other} && echo theirs > docs/index.html && git commit -qam theirs && git push -q origin HEAD:main
+  cd {job}
+fi
+cat docs/index.html podcasts/{WEEK}.json > docs/podcast.html
+""")
+    (tools / "uv").chmod(0o755)
+    (job / "podcasts").mkdir()
+    (job / "podcasts" / f"{WEEK}.json").write_text("episode\n")
+    output = tmp_path / "output"
+    env = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}", "GITHUB_ACTIONS": "true",
+           "PODCAST_REBUILD": "1", "GITHUB_OUTPUT": str(output)}
+    subprocess.run([str(script), "podcast: test", f"podcasts/{WEEK}.json", "state/none.json"],
+                   cwd=job, env=env, check=True, capture_output=True, timeout=60)
+
+    assert git(origin, "log", "--format=%s", "main").split("\n")[:2] == ["podcast: test", "theirs"]
+    assert git(origin, "show", "main:docs/podcast.html") == "theirs\nepisode\n"  # rebuilt on top of theirs
+    assert git(origin, "show", f"main:podcasts/{WEEK}.json") == "episode\n"
+    assert output.read_text() == "pushed=true\n"
+
+
+def test_the_push_script_refuses_to_run_outside_ci(tmp_path):
+    env = {k: v for k, v in os.environ.items() if k != "GITHUB_ACTIONS"}
+    result = subprocess.run([str(Path("scripts/podcast-push.sh").resolve()), "m", "x"], cwd=tmp_path, env=env,
+                            capture_output=True, text=True)
+    assert result.returncode == 1 and "CI only" in result.stderr
