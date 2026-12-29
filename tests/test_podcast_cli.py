@@ -63,6 +63,19 @@ def test_the_cost_of_a_build_is_added_to_the_weeks_record_when_asked(root, monke
     assert read_attempts(root)[WEEK]["usd"] == [0.4]
 
 
+def test_a_lost_answer_uses_one_attempt_and_records_what_it_may_have_cost(root, monkeypatch):
+    Built(monkeypatch)
+
+    def times_out(*, ledger, **_):
+        ledger.record_unconfirmed("script", "gemini-4-neon", 0.63)
+        raise TimeoutError("The read operation timed out")
+
+    monkeypatch.setattr(cli, "produce", times_out)
+    assert run(root, "--step", "claim") == 0
+    assert run(root, "--record-spend") == 1
+    assert read_attempts(root)[WEEK] == {"attempts": 1, "usd": [0.63]}
+
+
 def test_the_workflow_steps_hand_their_result_to_the_job(root, monkeypatch):
     output = root / "github-output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
