@@ -256,6 +256,14 @@ def says(slots, source: str, sentence: str) -> list[str]:
     ("Giảm WER 14.4 điểm.", "WER giảm 14,4."),
     ("Nhanh hơn 1.6x-3.1x.", "Nhanh 1,6x-3,1x."),
     ("Từ ngày 12-14 tháng này.", "Ngày 12-14 tháng này."),
+    # Counts before words that no list of counted things had.
+    ("Hơn 10.000 giờ tương tác.", "Hơn 10.000 giờ."),
+    ("Gồm 229.388 giờ trên 41 ngôn ngữ.", "Gồm 229.388 giờ."),
+    ("Bootstrap theo nhóm 1.000 lần.", "Bootstrap 1.000 lần."),
+    ("Chứa 132.018 thẻ instruction.", "Có 132.018 thẻ."),
+    ("Tổng 1.800 lượt gọi.", "Có 1.800 lượt."),
+    ("Xử lý hơn 7.000 RTFx.", "Hơn 7.000 lần thời gian thực."),
+    ("Total Latency đạt 1.101–1.192 ms.", "Trễ 1.101 mili giây."),
 ])
 def test_a_figure_said_the_vietnamese_way_matches_the_summary(slots, source, sentence):
     assert says(slots, source, sentence) == []
@@ -273,6 +281,13 @@ def test_a_figure_said_the_vietnamese_way_matches_the_summary(slots, source, sen
     ("WER 2.850 trên tập.", "WER 2.850."),
     ("SIM đạt 1.000 on seen.", "Đạt 1.000 điểm."),
     ("Ngữ cảnh 1.500 K.", "Đạt 1.500 nghìn."),
+    # A measurement with three decimals, whatever stands after it.
+    ("CA2D đạt 4.154 ViSQOL-A.", "Đạt 4.154 điểm."),
+    ("DNSMOS đạt $3.701\\pm0.256$.", "Đạt 3.701 điểm."),
+    ("WER 2.385 lên 2.754 EduCS-sub.", "Lên 2.754."),
+    ("Mô hình đạt WER 10.950%.", "WER 10.950 phần trăm."),
+    ("SIM đạt 69.137, vượt trội.", "SIM đạt 69.137."),
+    ("Sinh 12.678 s âm thanh.", "Sinh 12.678 giây."),
     # "5,212 B" is bytes, "4.0 B" is billions, and a letter in a formula is neither.
     ("Vòng đệm 5,212 B trong SRAM.", "Tốn 5.212 tỷ byte."),
     ("Bộ nhớ 150,528 B/fr.", "Tốn 150.528 tỷ byte."),
@@ -280,8 +295,8 @@ def test_a_figure_said_the_vietnamese_way_matches_the_summary(slots, source, sen
     (r"Tỷ lệ $\log_2 M$ bit.", "Là 2 triệu."),
     (r"Điểm Brier ($10^4 B$).", "Là 4 tỷ."),
     ("Cấu hình 1 M=8.", "Có 1 triệu."),
-    # A unit does not show that the dot marks thousands: "1.101 ms" reads either way.
-    ("Total Latency đạt 1.101–1.192 ms.", "Trễ 1.101 mili giây."),
+    # Past a second a latency is written with a thousands dot, so this one is not one and a bit.
+    ("Total Latency đạt 1.101–1.192 ms.", "Trễ 1,101 mili giây."),
     # A score is not a version.
     ("Giảm WER 14.4 điểm.", "Đạt WER 14.4."),
     ("Đạt OIS 51.8.", "Đạt OIS 51.8."),

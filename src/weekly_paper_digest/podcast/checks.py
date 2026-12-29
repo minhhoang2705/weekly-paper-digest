@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterator
 from decimal import Decimal
 
 from .items import Slot
@@ -37,19 +38,58 @@ SIZE_LABEL = re.compile(r"(?<![\d.,])\d+\.\d+B(?![A-Za-z])")  # "TTS 1.7B" is a 
 # too ("2 kênh"), so no letter or digit may follow it. "M=8" names a setting.
 SPACED_MAGNITUDE = re.compile(r" ([kKMB])(?![\w-])(?!\s*=)")
 FORMULA_INDEX = re.compile(r"[_^]\{?$")  # the 2 of "\log_2 M" and the 4 of "10^4 B" count nothing
-# "1.020 câu", "N=3.599": only a word that counts something shows that the dot marks thousands.
-# Without one the figure may be a score with three decimals ("MOS 4.212/5"), and is read as that only.
-COUNT_BEFORE = re.compile(r"(?:(?<![A-Za-z])[Nn]\s?=|batch size|vocab(?:ulary)?(?: size)?|chiều ẩn|hidden size)\s*[*`$~≈]*$")
-COUNT_AHEAD = re.compile(
-    r"(?:x\d+)?[*`_$]*\+?\s*[*`_$]*(?:[–-]\s?[1-9]\d{0,2}\.\d{3}\s+giờ|"  # "12.183–20.135 giờ"
-    r"(?:[A-Za-z]+-[A-Za-z]+ )?"  # "1.000 full-label permutations"
-    r"(?:mẫu|câu|từ(?!\s*(?:mức\b|[*`$~]*\d))|lượt|bước|bản|cặp|tham số|cuộc|audio|bộ|"
-    r"tokens?|utterances?|clips?|chunks?|params?|records|samples|steps|updates?|units|episodes?|streams|"
-    r"permutations|GPU[- ]hours|sự kiện|môi trường|vị trí|đơn lượt|người|giọng|speakers|đoạn|bài|file|"
-    r"votes|prompts?|phiên|ký tự|mục|dòng|chiều|lớp|vòng|frames?|khung|hàng|kênh|ngôn ngữ|hội thoại|"
-    r"sentences|pairs|flops|chuỗi|điểm quyết định|cửa sổ|filters?|raters|đơn vị|tệp))(?![^\W\d_])",
-    re.IGNORECASE,
+# "X.YYY" is thousands ("1.020 câu") or three decimals ("MOS 4.212/5"), never offered as both, because
+# the wrong reading is a figure a thousand times too large or too small. What stands next to it tells
+# which. tests/dotted-figures.txt holds the hand-read cases this rule was fitted to.
+DOTTED = re.compile(r"[1-9]\d{0,2}\.\d{3}")
+_MARKS = r"[*`$_\\{}~+]*\s?[*`$_\\{}~]*"  # Markdown and LaTeX between a figure and what follows it
+RANGE_END = re.compile(_MARKS + r"[–-]\s?\d+(?:[.,]\d+)*")  # "1.101–1.192 ms": look past the other end
+MEASURE_AHEAD = re.compile(
+    _MARKS + r"(?:%|phần trăm|±|pm(?![A-Za-z])|×|times(?![A-Za-z])|x(?![a-z0-9])|/\s?\d|→|to(?![A-Za-z])|"
+    r"(?:s|m|giây|Hz|kHz|[kMG]bps|dB|GB|[kKMB]|GFLOPs|TFLOPs|nats|triệu|tỷ)(?![^\W\d_]))"
 )
+HOURS_AHEAD = re.compile(_MARKS + r"h(?![^\W\d_])")  # "2.767 h" is decimal, "25.053h" is not
+MILLISECONDS_AHEAD = re.compile(_MARKS + r"(?:ms(?![^\W\d_])|mili)")  # latencies past a second: "1.222 ms"
+PLUS_MINUS_BEFORE = re.compile(r"(?:±|\\pm)\s?$")
+# "N=3.599", "batch size 2.048", "hơn 7.000": the words before already say this is a count.
+COUNT_BEFORE = re.compile(
+    r"(?:(?<![A-Za-z])[Nn]\s?=|batch size|vocab(?:ulary)?(?: size)?|chiều (?:ẩn|rộng)|hidden size|"
+    r"(?:bước|update)(?:\s\d[\d.]*/)?|(?<!cao )(?<!thấp )(?<!tốt )(?<!nhanh )\bhơn)\s*[*`$~≈]*$"
+)
+METRIC_BEFORE = re.compile(r"([A-Za-z][A-Za-z0-9-]*)[*`$_{}^]*\s?(?:đạt|là|từ|vs\.?|=|:|≈)?[\s*`$~]*$")
+# A counted thing is a word in lower case after the figure ("mẫu", "giờ", "steps"), unless it is one of
+# these, which carry a comparison on. A label such as "Female" or "TALCS" names what was measured.
+WORD_AHEAD = re.compile(_MARKS + r"([^\W\d_]+(?:-[^\W\d_]+)*)")
+NOT_COUNTED = frozenset(
+    "và vs so với xuống lên trên của ở trong tại khi không mà vượt tới tương đồng toàn cao nghiêng điểm "
+    "còn nhưng thấp ms mili".split()
+)
+COUNTED_POINTS = re.compile(_MARKS + r"điểm (?:đo|quyết định)(?![^\W\d_])")  # otherwise "điểm" is a score
+
+
+def marks_thousands(text: str, start: int, end: int) -> bool:
+    """Whether the dot of the "X.YYY" at text[start:end] marks thousands."""
+    whole = int(text[start:end].split(".")[0])
+    across = RANGE_END.match(text, end)
+    ahead = across.end() if across else end
+    if MEASURE_AHEAD.match(text, ahead) or (whole < 10 and HOURS_AHEAD.match(text, ahead)):
+        return False
+    before = text[max(0, start - 40):start]
+    if PLUS_MINUS_BEFORE.search(before):
+        return False
+    if COUNT_BEFORE.search(before):
+        return True
+    named = METRIC_BEFORE.search(before)
+    if named and is_metric(named[1]):
+        return False
+    word = WORD_AHEAD.match(text, ahead)
+    if word and (word[1] == "FLOPs" or word[1][0].islower()) and word[1] not in NOT_COUNTED and not is_metric(word[1]):
+        return True
+    if COUNTED_POINTS.match(text, ahead) or MILLISECONDS_AHEAD.match(text, ahead):
+        return True
+    return whole >= 10  # ten thousand and more, with no sign of a measurement
+
+
 # A version ("Gemini 3.1", "bản 0.8") keeps its point when spoken. It has no unit after it, and a
 # name or a word saying "version" before it.
 VERSION = re.compile(r"\d{1,3}\.\d{1,3}")
@@ -89,17 +129,16 @@ def spoken_value(token: str) -> Decimal | None:
     return None
 
 
-def _source_values(token: str, counts: bool) -> set[Decimal]:
+def _source_values(token: str, thousands: bool) -> set[Decimal]:
     """The readings of a number found in a stored summary, which writes decimals with a point."""
     if re.fullmatch(r"[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?", token):  # English thousands, not "0,733"
         return {Decimal(token.replace(",", ""))}
     if re.fullmatch(r"[1-9]\d{0,2}(?:\.\d{3}){2,}", token):  # 1.000.000
         return {Decimal(token.replace(".", ""))}
     if re.fullmatch(r"\d+(?:[.,]\d+)?", token):
-        values = {Decimal(token.replace(",", "."))}
-        if counts and re.fullmatch(r"[1-9]\d{0,2}\.\d{3}", token):  # "1.020 câu"
-            values.add(Decimal(token.replace(".", "")))
-        return values
+        if thousands and DOTTED.fullmatch(token):  # "1.020 câu"
+            return {Decimal(token.replace(".", ""))}
+        return {Decimal(token.replace(",", "."))}
     if "," in token:  # a list or a range written without spaces: 0,1,2 or 0.3,3
         return {Decimal(part) for part in token.split(",") if re.fullmatch(r"\d+(?:\.\d+)?", part)}
     return set()  # a version such as 1.2.1 is a label, not a figure
@@ -121,29 +160,33 @@ def _separate_lists(text: str) -> str:
     return NUMBER_LIST_IN_BRACKETS.sub(separate, text)
 
 
-def numbers_in_source(text: str) -> set[Decimal]:
+def read_figures(text: str) -> Iterator[tuple[str, set[Decimal]]]:
+    """Each figure of a stored summary, as written, with the values it may be said as."""
     text = re.sub(r"(?<![\w.])\.(?=\d)", "0.", text)  # ".015" -> "0.015"
     text = _separate_lists(text)
     text = NAME_WITH_DIGITS.sub(" ", text)
-    found: set[Decimal] = set()
     for match in NUMBER.finditer(text):
         token, word, letter = match.groups()
         multiplier = MAGNITUDE.get(word or letter, 1)
         spaced = None if word or letter else SPACED_MAGNITUDE.match(text, match.end())
         if spaced and FORMULA_INDEX.search(text, 0, match.start()):
             spaced = None
-        counts = not (word or letter or spaced) and bool(
-            COUNT_AHEAD.match(text, match.end()) or COUNT_BEFORE.search(text, 0, match.start())
+        thousands = bool(
+            not (word or letter or spaced) and DOTTED.fullmatch(token)
+            and marks_thousands(text, match.start(1), match.end(1))
         )
-        values = {v * multiplier for v in _source_values(token, counts)}
+        values = {v * multiplier for v in _source_values(token, thousands)}
         if spaced:
             scaled = {v * MAGNITUDE[spaced[1]] for v in values}
             if spaced[1] != "B":
                 values = scaled
             elif "," not in token and not text.startswith("/", spaced.end()):  # "5,212 B", "0 B/fr": bytes
                 values = scaled if "." in token else values | scaled  # "4.0 B" is billions, "8 B" either
-        found |= values
-    return found
+        yield token, values
+
+
+def numbers_in_source(text: str) -> set[Decimal]:
+    return set().union(*(values for _, values in read_figures(text)))
 
 
 def source_text(slot: Slot, slots: list[Slot]) -> str:
