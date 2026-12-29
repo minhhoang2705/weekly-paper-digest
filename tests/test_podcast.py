@@ -93,6 +93,12 @@ def test_slots_are_the_intro_then_the_ranked_items_in_rank_order(slots):
     assert "weaknesses" not in slots[2].summary
 
 
+def test_a_github_release_is_handed_to_the_writer_as_a_release():
+    run = run_data()
+    run["items"][0]["id"] = "gh-release:org/tool@v2"
+    assert [s.kind for s in select_slots(run, SETTINGS)] == [None, "paper", "release"]
+
+
 def test_schema_requires_every_segment_in_order_with_its_own_item_id(slots):
     schema = script_schema(slots)
     assert list(schema.model_fields) == ["intro", "item_01", "item_02"]

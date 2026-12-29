@@ -52,9 +52,10 @@ are both faults.
 - "brief" items, {brief} syllables each, 3 turns: what it is and why it is worth a look.
 - The last item segment also ends with a short goodbye.
 
-Kinds: "paper" is a research paper. "model" is a released model, "repo" a code repository or software
-release, "blog" an announcement. Never present a non-paper as a paper or as new research: say that it
-is a model, repository, release or announcement. If the list mixes kinds, call the entries "mục".
+Kinds: "paper" is a research paper. "model" is a released model, "repo" a code repository, "release"
+a new version of a software project (also when its summary draws on a technical report), "blog" an
+announcement. Never present a non-paper as a paper or as new research: say that it is a model,
+repository, release or announcement. If the list mixes kinds, call the entries "mục".
 
 Style:
 - Natural spoken Vietnamese, the way two colleagues talk: short sentences, reactions, follow-up

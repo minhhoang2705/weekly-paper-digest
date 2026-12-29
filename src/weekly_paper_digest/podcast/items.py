@@ -17,7 +17,7 @@ class Slot:
     key: str                  # "intro", "item_01", ...
     role: str                 # "intro", "deep" or "brief"
     item_id: str | None = None
-    kind: str | None = None   # paper, model, repo or blog
+    kind: str | None = None   # paper, model, repo, release or blog
     title: str = ""
     summary: dict = field(default_factory=dict)
 
@@ -34,7 +34,8 @@ def select_slots(run: dict, settings: PodcastConfig) -> list[Slot]:
             key=f"item_{position:02d}",
             role="deep" if position <= settings.deep_items else "brief",
             item_id=row["id"],
-            kind=row["kind"],
+            # A release is stored as kind "repo" and told apart by its id (Item.is_release).
+            kind="release" if row["id"].startswith("gh-release:") else row["kind"],
             title=row["title"],
             summary={name: row["summary"][name] for name in SUMMARY_FIELDS if row["summary"].get(name)},
         ))
