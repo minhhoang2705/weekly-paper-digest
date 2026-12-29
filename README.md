@@ -108,21 +108,21 @@ Với item arXiv, trang chi tiết hiện tối đa 3 hình đầu (kèm chú th
 
 ## Podcast
 
-Mỗi tuần có digest có thêm một tập tiếng Việt, nhắm khoảng 12 phút (ngưỡng độ dài trong code cho qua khoảng 9,5–13,5 phút): người dẫn và chuyên gia bàn về top 10, hạng 1–5 nói kỹ, hạng 6–10 nói lướt. **Cả hai giọng đều do AI tạo**; lời mở đầu (chương trình tự chèn) và trang podcast nói rõ điều đó. Đầu vào chỉ là bản tóm tắt đã lưu trong `data/<tuần>.json`; podcast không bao giờ sửa digest.
+Mỗi tuần có digest có thêm một tập tiếng Việt, nhắm khoảng 12 phút (code cho qua 11,3–12,7 phút; sau một lượt viết lại được lệch thêm, tức 10,7–13,3 phút): người dẫn và chuyên gia bàn về top 10, hạng 1–5 nói kỹ, hạng 6–10 nói lướt. **Cả hai giọng đều do AI tạo**; lời mở đầu (chương trình tự chèn) và trang podcast nói rõ điều đó. Đầu vào chỉ là bản tóm tắt đã lưu trong `data/<tuần>.json`; podcast không bao giờ sửa digest.
 
 **Các bước** (`src/weekly_paper_digest/podcast/`):
 
 1. **Viết.** `gemini-4-neon` điền một response schema có đúng một trường bắt buộc cho mỗi đoạn (mở đầu và từng mục), nên không thể thiếu hay đảo thứ tự. Release (model, repo, blog) phải được gọi đúng là release, không phải bài báo.
-2. **Kiểm bằng code.** Mọi con số và tên có chữ số phải có trong tóm tắt của đúng mục; không Markdown, ký hiệu, URL, `<...>` hay `|...|` (model TTS hiểu chúng là chỉ dẫn diễn); cả người dẫn và chuyên gia đều nói; độ dài từng đoạn và cả tập nằm trong khoảng.
-3. **Kiểm bằng LLM.** Code không bắt được số đúng gắn sai điều kiện, nên một lượt riêng đối chiếu từng khẳng định với tóm tắt. Lỗi từ bước 2 và lỗi nặng từ bước 3 đi vào **một** lượt viết lại, chỉ cho các đoạn bị lỗi. Còn lỗi thì hôm đó không có tập.
-4. **Đọc.** Mỗi đoạn một lần gọi `gemini-3.8-flash-tts` (API `v1beta`). Dấu gạch nối giữa hai từ được đổi thành khoảng trắng trước khi đọc (lời thoại vẫn giữ). Đoạn có thời lượng lệch khỏi 0,75–1,35 lần dự kiến (bị cụt hoặc lặp) được đọc lại, tối đa 3 lần.
+2. **Kiểm bằng code.** Mọi con số và tên có chữ số phải có trong tóm tắt của đúng mục, số viết kiểu Việt (`4,57`; `4.57` là lỗi phải viết lại, còn tên phiên bản như `v1.5` giữ dấu chấm); không Markdown, ký hiệu, URL, `<...>` hay `|...|` (model TTS hiểu chúng là chỉ dẫn diễn); cả người dẫn và chuyên gia đều nói; độ dài từng đoạn và cả tập nằm trong khoảng.
+3. **Kiểm bằng LLM.** Code không bắt được số đúng gắn sai điều kiện, nên một lượt riêng đối chiếu từng khẳng định với tóm tắt, soi riêng nhân và quả, giai đoạn thử (mô phỏng hay phần cứng thật), checkpoint, và cả hệ thống hay chỉ một phần. Lỗi từ bước 2 và lỗi nặng từ bước 3 đi vào **một** lượt viết lại, chỉ cho các đoạn bị lỗi. Còn lỗi thì hôm đó không có tập.
+4. **Đọc.** Mỗi đoạn một lần gọi `gemini-3.8-flash-tts` (API `v1beta`). Dấu gạch nối giữa hai từ và trong tên model được đổi thành khoảng trắng trước khi đọc (lời thoại vẫn giữ). Đoạn có thời lượng lệch khỏi 0,75–1,35 lần dự kiến (bị cụt hoặc lặp), gần như câm, hoặc im quá 4 giây liền được đọc lại, tối đa 3 lần. SDK không tự gửi lại request nào của podcast, nên mỗi request đều được đếm tiền; timeout, 408 và 504 được tính như đã trả.
 5. **Ghép.** Nối các đoạn, tính mốc thời gian, cân âm lượng -19 LUFS, xuất MP3 mono 64 kbps.
 
-**Lưu ở đâu.** MP3 và bản ghi JSON nằm trên GitHub Release `podcast-<tuần>`; repo chỉ giữ `podcasts/<tuần>.json` (link, mốc thời gian, lời thoại, token và chi phí ước tính). Link audio là dữ liệu trong file đó, nên muốn chuyển file đi nơi khác chỉ cần sửa `audio.url`. GitHub trả file release dưới dạng `application/octet-stream`; Brave phát được, còn điện thoại và ứng dụng podcast chưa được thử.
+**Lưu ở đâu.** MP3 và bản ghi JSON nằm trên GitHub Release `podcast-<tuần>` (tạo dạng nháp, tải lên, kiểm trạng thái và kích thước từng file, rồi mới công bố); repo chỉ giữ `podcasts/<tuần>.json` (link, mốc thời gian, lời thoại, token và chi phí ước tính). Link audio là dữ liệu trong file đó. Muốn chuyển file đi nơi khác thì thêm địa chỉ https mới vào `podcast.audio_base_urls` rồi sửa `audio.url` thành `<địa chỉ>/podcast-<tuần>/podcast-<tuần>.mp3`. File `podcasts/<tuần>.json` sai kiểu hoặc sai link bị bỏ qua kèm cảnh báo, phần còn lại của site vẫn build. GitHub trả file release dưới dạng `application/octet-stream`; Brave phát được, còn điện thoại và ứng dụng podcast chưa được thử.
 
-**Trên site:** `podcast.html` (trình phát, mục lục bấm để nhảy, lời thoại), `podcast/<tuần>.html` cho từng tập, trình phát tập mới nhất ở trang chủ, và `podcast.xml` để thêm vào ứng dụng podcast. Chưa có tập nào thì không trang nào trong số này được tạo.
+**Trên site:** `podcast.html` (trình phát, mục lục bấm để nhảy, lời thoại), `podcast/<tuần>.html` cho từng tập, trình phát tập mới nhất ở trang chủ, và `podcast.xml` (kèm ảnh bìa `site/podcast-cover.jpg`) để thêm vào ứng dụng podcast. Chưa có tập nào thì không trang nào trong số này được tạo.
 
-**Trong workflow.** Job `podcast` của `weekly-digest.yml` chạy sau khi digest đã push, khi tuần đó có digest mà chưa có `podcasts/<tuần>.json`; không chạy cho dry run và backfill. Ngày nào tuần đó chưa có tập thì job thử lại, **tối đa `podcast.max_attempts_per_week` lần mỗi tuần**. Lượt thử được ghi vào `state/podcast_attempts.json` và push **trước** khi gọi API trả tiền. Mỗi lần chạy không vượt `podcast.max_usd_per_run` USD, tính theo giá trong `podcast/cost.py` (giá TTS tăng gấp đôi từ 2027-01-01 đã nằm trong bảng). Nếu lần trước đã tải đủ file lên release nhưng chết trước khi commit thì lần sau chỉ tải bản ghi về, không tốn thêm tiền.
+**Trong workflow.** Job `podcast` của `weekly-digest.yml` chỉ chạy khi job digest thành công (kể cả khi tuần đó đã build từ trước) và tuần đó chưa có `podcasts/<tuần>.json`; không chạy cho dry run và backfill. Ngày nào tuần đó chưa có tập thì job thử lại, **tối đa `podcast.max_attempts_per_week` lần mỗi tuần**. Lượt thử được ghi vào `state/podcast_attempts.json` và push **trước** khi gọi API trả tiền; push lỗi thì không build và không mất lượt. Build lỗi thì chỉ file đó được commit, không build lại `docs/`. Mỗi lần chạy không vượt `podcast.max_usd_per_run` USD, tính theo giá trong `podcast/cost.py` (giá TTS tăng gấp đôi từ 2027-01-01 đã nằm trong bảng). Nếu lần trước đã tải đủ file lên release nhưng chết trước khi commit thì lần sau chỉ tải bản ghi về, không tốn thêm tiền.
 
 **Chạy ở máy** (không upload, không commit gì):
 
@@ -130,6 +130,8 @@ Mỗi tuần có digest có thêm một tập tiếng Việt, nhắm khoảng 12
 uv run --group podcast weekly-podcast --week 2026-W52                  # ra podcast-out/2026-W52/
 uv run --group podcast weekly-podcast --week 2026-W52 --script-only    # dừng sau lời thoại đã kiểm
 uv run --group podcast weekly-podcast --week 2026-W52 --segment item_01  # chỉ đọc một đoạn
+uv run --group podcast weekly-podcast --week 2026-W52 --max-usd 1.5      # trần chi phí riêng cho lần chạy
+uv run --group podcast pytest                                           # gồm cả test xuất MP3
 ```
 
 Nhóm `podcast` cài `imageio-ffmpeg` (ffmpeg đóng gói sẵn), không cần cài ffmpeg vào máy. Lời thoại và các đoạn đã đọc được giữ trong thư mục làm việc, nên chạy lại sau lỗi không trả tiền lần hai.
