@@ -1,4 +1,5 @@
 """Invariants the two workflows share: they push to the same branch and write the same files."""
+import os
 import re
 from pathlib import Path
 
@@ -82,3 +83,55 @@ def test_the_local_run_script_publishes_figures_like_the_workflow():
     script = Path("scripts/run-weekly.sh").read_text(encoding="utf-8")
     assert "weekly-site --refresh-figures" in script
     assert "state/figures.json" in next(line for line in script.splitlines() if "git add -- " in line)
+
+
+def _podcast_job():
+    return _parsed(DIGEST)["jobs"]["podcast"]
+
+
+def _podcast_step(name):
+    return next(s for s in _podcast_job()["steps"] if s.get("name") == name)
+
+
+def test_the_podcast_is_its_own_job_after_the_digest_and_not_for_dry_runs_or_backfill():
+    job = _podcast_job()
+    assert job["needs"] == "digest"
+    condition = job["if"]
+    assert "!cancelled()" in condition and "inputs.dry_run != true" in condition
+    assert "inputs.week == ''" in condition and "github.ref == 'refs/heads/main'" in condition
+    assert job["permissions"] == {"contents": "write", "pages": "write"}
+    assert 0 < job["timeout-minutes"] <= 60
+    # The workflow's group already covers every job; joining it again from the job would deadlock.
+    assert "concurrency" not in job
+    assert job["steps"][0]["with"]["ref"] == "main"
+    assert _parsed(DIGEST)["jobs"]["digest"]["outputs"]["week"] == "${{ steps.plan.outputs.week }}"
+
+
+def test_the_attempt_is_pushed_before_anything_is_paid_and_only_the_build_gets_the_key():
+    names = [s.get("name") for s in _podcast_job()["steps"]]
+    order = ["Decide what is left to do", "Count the attempt", "Build the episode",
+             "Put the episode on its release", "Commit the episode and rebuild the site",
+             "Ask GitHub Pages to rebuild"]
+    assert [n for n in names if n in order] == order
+    assert "scripts/podcast-push.sh" in _podcast_step("Count the attempt")["run"]
+    with_key = [s["name"] for s in _podcast_job()["steps"] if "GEMINI_API_KEY" in s.get("env", {})]
+    assert with_key == ["Build the episode"]
+    assert "steps.claim.outputs.allowed == 'true'" in _podcast_step("Build the episode")["if"]
+    for step in _podcast_job()["steps"]:
+        assert "${{" not in step.get("run", "")
+
+
+def test_the_episode_commit_rebuilds_the_site_and_pages():
+    commit = _podcast_step("Commit the episode and rebuild the site")
+    assert commit["env"]["PODCAST_REBUILD"] == "1" and "podcast-push.sh" in commit["run"]
+    assert "steps.push.outputs.pushed == 'true'" in _podcast_step("Ask GitHub Pages to rebuild")["if"]
+    assert os.access("scripts/podcast-push.sh", os.X_OK)
+
+
+def test_reader_votes_rebuild_keeps_the_podcast_pages():
+    """It runs weekly-site on a full checkout of main, which holds podcasts/, and commits docs/."""
+    steps = _parsed(VOTES)["jobs"]["votes"]["steps"]
+    checkout = next(s for s in steps if s.get("uses", "").startswith("actions/checkout@"))
+    assert checkout["with"] == {"ref": "main"}
+    assert any("weekly-site" in s.get("run", "") for s in steps)
+    assert "docs" in next(line for line in WORKFLOWS[VOTES].splitlines() if "git add -- " in line)
