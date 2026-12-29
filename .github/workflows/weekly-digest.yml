@@ -155,7 +155,14 @@ jobs:
 
       - name: Build the site
         if: steps.guard.outputs.skip != 'true' && inputs.dry_run != true
-        run: uv run --frozen weekly-site
+        # --refresh-figures reads arXiv for new items only and stops itself after 20 minutes. The paid
+        # analyses are not committed yet, so a hang or crash in it must not take this job down: it is
+        # killed after 25 minutes and the site is built from the figures already saved.
+        run: |
+          timeout --kill-after=30s 25m uv run --frozen weekly-site --refresh-figures || {
+            echo "::warning::The figure refresh did not finish (exit $?); building from the cache."
+            uv run --frozen weekly-site
+          }
 
       - name: Commit and push
         id: push
@@ -165,7 +172,7 @@ jobs:
           INPUT_WEEK: ${{ inputs.week }}
         run: |
           # Explicit paths only: the old backup folders under state/ must never be staged.
-          git add -- digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json state/votes.json
+          git add -- digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json state/figures.json state/votes.json
           # weekly-site rewrites the feed's lastBuildDate on every run, so that alone is not a change.
           if git diff --cached --quiet -- . ':(exclude)docs/feed.xml'; then
             echo "Nothing changed, nothing to commit."

@@ -63,3 +63,22 @@ def test_issues_are_closed_only_after_the_push_step():
     assert names.index("Commit and push") < names.index("Ask GitHub Pages to rebuild") < names.index("Close the ingested issues")
     close = _parsed(VOTES)["jobs"]["votes"]["steps"][-1]
     assert "always()" not in close["if"] and "failure()" not in close["if"]
+
+
+def test_only_the_digest_run_refreshes_figures_and_it_commits_them():
+    """reader-votes.yml rebuilds from the committed cache, so it stays offline and keeps the figures."""
+    assert "weekly-site --refresh-figures" in WORKFLOWS[DIGEST]
+    assert "state/figures.json" in next(line for line in WORKFLOWS[DIGEST].splitlines() if "git add -- " in line)
+    assert "--refresh-figures" not in WORKFLOWS[VOTES]
+
+
+def test_a_hung_figure_refresh_cannot_cost_the_digest_run():
+    build = next(s for s in _parsed(DIGEST)["jobs"]["digest"]["steps"] if s.get("name") == "Build the site")["run"]
+    assert "timeout --kill-after=30s 25m uv run --frozen weekly-site --refresh-figures ||" in build
+    assert "uv run --frozen weekly-site\n" in build   # the offline fallback
+
+
+def test_the_local_run_script_publishes_figures_like_the_workflow():
+    script = Path("scripts/run-weekly.sh").read_text(encoding="utf-8")
+    assert "weekly-site --refresh-figures" in script
+    assert "state/figures.json" in next(line for line in script.splitlines() if "git add -- " in line)
