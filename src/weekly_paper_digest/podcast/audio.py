@@ -2,13 +2,22 @@
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import subprocess
+from array import array
 from pathlib import Path
 
-from .speech import BYTES_PER_SECOND, SAMPLE_RATE
+from .speech import BYTES_PER_SECOND, SAMPLE_RATE, SILENT_RMS, WINDOW_SAMPLES
 
 PAUSE_SECONDS = 0.6
+FULL_SCALE = 32768
+# Every segment is its own reading, and they came out up to 3.6 dB apart. Each is brought to one
+# speech level before they are joined: this one, about what the voices average, or a lower one if
+# some segment has a peak that would not fit under the ceiling.
+SEGMENT_RMS = FULL_SCALE * 10 ** (-20 / 20)
+PEAK_CEILING = FULL_SCALE * 10 ** (-1 / 20)
+RELATIVE_GATE = 0.1  # -10 dB of the mean energy, so that pauses and breaths do not count
 MP3_BITRATE = "64k"
 LOUDNESS = "I=-19:TP=-1.5:LRA=11"  # the usual level for a mono podcast
 
@@ -24,8 +33,36 @@ def find_ffmpeg() -> str:
     return imageio_ffmpeg.get_ffmpeg_exe()
 
 
+def speech_rms(samples: array) -> float:
+    """Root mean square of the windows that hold speech; 0 if none does."""
+    windows = []
+    for start in range(0, len(samples), WINDOW_SAMPLES):
+        window = samples[start:start + WINDOW_SAMPLES]
+        energy = sum(sample * sample for sample in window)
+        if energy >= SILENT_RMS ** 2 * len(window):
+            windows.append((energy, len(window)))
+    if not windows:
+        return 0.0
+    gate = RELATIVE_GATE * sum(e for e, _ in windows) / sum(n for _, n in windows)
+    loud = [(e, n) for e, n in windows if e >= gate * n]
+    return math.sqrt(sum(e for e, _ in loud) / sum(n for _, n in loud))
+
+
+def level(segments: list[bytes]) -> list[bytes]:
+    """The segments at one speech loudness, none of them clipped."""
+    read = [array("h", pcm) for pcm in segments]  # native byte order, little-endian where this runs
+    loudness = [speech_rms(samples) for samples in read]
+    reachable = [PEAK_CEILING * rms / max(map(abs, samples)) for samples, rms in zip(read, loudness) if rms]
+    target = min([SEGMENT_RMS, *reachable])
+    return [
+        array("h", [round(sample * target / rms) for sample in samples]).tobytes() if rms else samples.tobytes()
+        for samples, rms in zip(read, loudness)
+    ]
+
+
 def assemble(segments: list[bytes]) -> tuple[bytes, list[tuple[float, float]]]:
-    """The joined PCM and (start, length) in seconds for every segment."""
+    """The joined PCM and (start, length) in seconds for every segment, levelled to one loudness."""
+    segments = level(segments)
     pause = b"\x00" * (int(PAUSE_SECONDS * SAMPLE_RATE) * 2)
     times, offset = [], 0
     for pcm in segments:

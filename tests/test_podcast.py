@@ -1,5 +1,6 @@
 """The podcast without network: fake Gemini clients, a fake `gh`, and real files."""
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -467,6 +468,35 @@ def test_hyphens_between_words_are_not_sent_to_the_voices():
 ])
 def test_dashes_in_names_and_between_clauses_are_not_read_out(written, spoken):
     assert speakable(written) == spoken
+
+
+def loudness(pcm: bytes) -> float:
+    """dB of full scale over the parts that are not silent."""
+    samples = [s for s in memoryview(pcm).cast("h") if abs(s) > 100]
+    return 10 * math.log10(sum(s * s for s in samples) / len(samples) / 32768 ** 2)
+
+
+def parts(joined: bytes, times) -> list[bytes]:
+    half = BYTES_PER_SECOND // 2  # samples per second; a 16-bit sample is two bytes
+    return [joined[round(start * half) * 2:round((start + length) * half) * 2] for start, length in times]
+
+
+def test_segments_are_brought_to_the_same_speech_loudness():
+    quiet, loud = sound(4, level=1500), sound(4, level=6000)
+    with_pauses = sound(1, level=3000) + sound(3, level=0) + sound(1, level=3000)
+    first, second, third = parts(*assemble([quiet, loud, with_pauses]))
+    assert loudness(second) == pytest.approx(loudness(first), abs=0.1)
+    # Silence is left out of the measurement, so a segment with pauses is not made louder.
+    assert loudness(third) == pytest.approx(loudness(first), abs=0.1)
+
+
+def test_levelling_never_clips():
+    spike = (32000).to_bytes(2, "little", signed=True)
+    peaky, plain = spike + sound(4, level=800), sound(4, level=8000)
+    first, second = parts(*assemble([peaky, plain]))
+    assert max(abs(s) for s in memoryview(first).cast("h")) < 32767
+    # The peaky segment cannot go up, so the other comes down to it.
+    assert loudness(second) == pytest.approx(loudness(first), abs=0.3)
 
 
 def test_timestamps_follow_the_audio_and_the_pauses():
