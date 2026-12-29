@@ -43,6 +43,8 @@ jobs:
   digest:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      week: ${{ steps.plan.outputs.week }}
     steps:
       - name: Plan the run
         id: plan
@@ -193,4 +195,102 @@ jobs:
         # No continue-on-error and no --silent: gh prints the response (expect "status": "queued") and, on
         # an HTTP error, its status and body. A failure fails the job, so it is noticed; the digest is
         # already pushed at this point. Re-run just this request by hand to recover (see the README).
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+  # The podcast of the week's digest. A job of its own, after the digest is pushed: whatever happens
+  # here, the digest is already published. It runs when the digest job succeeds, which includes the
+  # days it finds the week built: that is how a failed episode is tried again, at most
+  # podcast.max_attempts_per_week times (counted in state/podcast_attempts.json). The workflow's
+  # concurrency group covers it too.
+  podcast:
+    needs: digest
+    if: ${{ needs.digest.result == 'success' && inputs.dry_run != true && inputs.week == '' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # contents: the release and the push. pages: ask GitHub Pages to rebuild.
+    permissions:
+      contents: write
+      pages: write
+    env:
+      WEEK: ${{ needs.digest.outputs.week }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main   # with the digest that was just pushed
+
+      - name: Look for the week's digest
+        id: digest
+        run: |
+          if [[ "$WEEK" =~ ^[0-9]{4}-W[0-9]{2}$ && -f "digests/$WEEK.md" ]]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No digest for '$WEEK', so no episode."
+          fi
+
+      - name: Install Python
+        if: steps.digest.outputs.found == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+
+      - name: Install uv
+        if: steps.digest.outputs.found == 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      # The podcast group brings a pinned ffmpeg.
+      - name: Install dependencies
+        if: steps.digest.outputs.found == 'true'
+        run: uv sync --frozen --group podcast
+
+      # skip: nothing to do. restored: an earlier run uploaded the episode but did not commit it.
+      - name: Decide what is left to do
+        id: plan
+        if: steps.digest.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: uv run --frozen weekly-podcast --week "$WEEK" --step plan
+
+      # Pushed before anything is paid for, so a run that crashes or times out still counts.
+      - name: Count the attempt
+        id: claim
+        if: steps.plan.outputs.action == 'build'
+        run: |
+          uv run --frozen weekly-podcast --week "$WEEK" --step claim
+          scripts/podcast-push.sh "podcast: count an attempt for $WEEK" state/podcast_attempts.json
+
+      - name: Build the episode
+        if: steps.claim.outputs.allowed == 'true'
+        timeout-minutes: 30
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: uv run --frozen weekly-podcast --week "$WEEK" --step build --record-spend --out "$RUNNER_TEMP/podcast"
+
+      - name: Put the episode on its release
+        id: publish
+        if: steps.claim.outputs.allowed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: uv run --frozen weekly-podcast --week "$WEEK" --step publish --out "$RUNNER_TEMP/podcast"
+
+      - name: Commit the episode and rebuild the site
+        id: push
+        if: ${{ !cancelled() && (steps.plan.outputs.action == 'restored' || steps.publish.outcome == 'success') }}
+        env:
+          PODCAST_REBUILD: "1"
+        run: |
+          scripts/podcast-push.sh "podcast: $WEEK" "podcasts/$WEEK.json" state/podcast_attempts.json
+
+      # Only the attempt and what it cost: no site rebuild. Not when the attempt could not be counted
+      # in the first place, which would use it up without a build.
+      - name: Record what the failed attempt cost
+        if: ${{ !cancelled() && steps.claim.outcome == 'success' && steps.claim.outputs.allowed == 'true' && steps.publish.outcome != 'success' }}
+        run: |
+          scripts/podcast-push.sh "podcast: record a failed attempt for $WEEK" state/podcast_attempts.json
+
+      - name: Ask GitHub Pages to rebuild
+        if: ${{ !cancelled() && steps.push.outputs.pushed == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

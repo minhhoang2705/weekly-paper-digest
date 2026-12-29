@@ -67,6 +67,7 @@ uv run pytest -q
 - **Paper detail:** Summary, Auto Analysis (thu gọn / *Full analysis*), card Ranking với radar 5 tiêu chí, lý do từng tiêu chí, strengths/weaknesses/context.
 - **Digest:** lưu trữ theo tuần, có link sang bản Markdown và mục *Bài liên quan chưa đọc kỹ*.
 - **Settings:** xem (chỉ đọc) nội dung `config.yaml`.
+- **Podcast (`podcast.html`):** chỉ có khi đã có tập (xem [Podcast](#podcast)).
 - **Trends, Research Graph, Compare:** xu hướng theo tuần, đồ thị liên kết giữa các item và bảng so sánh tối đa 3 item. *Research Agent* chưa làm và không hiện trên thanh điều hướng.
 
 Radar dùng thang 1–5 như lúc chấm điểm. *Ranking score* là điểm tổng có trọng số, thang 0–100.
@@ -105,13 +106,47 @@ Với item arXiv, trang chi tiết hiện tối đa 3 hình đầu (kèm chú th
 - `keep`: đạt hai điều trên và khoảng tin cậy 90% của hiệu hai AUC nằm trên 0 (bootstrap: lấy lại các tuần, rồi lấy lại phiếu trong mỗi tuần);
 - `unclear`: còn lại, gom thêm 4 tuần.
 
+## Podcast
+
+**Tập tự động đang tắt** (`podcast.enabled: false`) vì chưa có bước nào nghe lại audio trước khi đăng. Khi tắt, job hằng ngày không gọi API trả tiền và không ghi lượt thử; tập đã có trong `podcasts/` vẫn hiện trên site và trong `podcast.xml`. Đặt `enabled: true` khi đã có bước nghe lại. Chạy tay ở máy vẫn dựng được tập dù đang tắt.
+
+Khi bật, mỗi tuần có digest có thêm một tập tiếng Việt, nhắm khoảng 12 phút (lời thoại ngoài 11,3–12,7 phút bị viết lại một lượt; sau lượt đó chỉ bị loại vì độ dài khi ngoài 10–15 phút, hoặc có đoạn gần như rỗng hay dài quá gấp đôi mức nhắm, còn lệch mức nhắm thì chỉ in cảnh báo): người dẫn và chuyên gia bàn về top 10, hạng 1–5 nói kỹ, hạng 6–10 nói lướt. **Cả hai giọng đều do AI tạo**; lời mở đầu (chương trình tự chèn) và trang podcast nói rõ điều đó. Đầu vào chỉ là bản tóm tắt đã lưu trong `data/<tuần>.json`; podcast không bao giờ sửa digest.
+
+**Các bước** (`src/weekly_paper_digest/podcast/`):
+
+1. **Viết.** `gemini-4-neon` điền một response schema có đúng một trường bắt buộc cho mỗi đoạn (mở đầu và từng mục), nên không thể thiếu hay đảo thứ tự. Release (model, repo, blog) phải được gọi đúng là release, không phải bài báo.
+2. **Kiểm bằng code.** Mọi con số và tên có chữ số phải có trong tóm tắt của đúng mục, số viết kiểu Việt (`4,57`; `4.57` là lỗi phải viết lại, còn tên phiên bản như `v1.5` hay `bản 0.8` giữ dấu chấm; `1.020` chỉ được hiểu là một nghìn không trăm hai mươi khi tóm tắt có từ chỉ số đếm đứng cạnh, như `câu` hay `tokens`; dấu gạch giữa hai số chỉ là khoảng khi số sau không nhỏ hơn số trước, còn ngày tháng và mức thay đổi phải viết bằng chữ); không Markdown, ký hiệu, URL, `<...>` hay `|...|` (model TTS hiểu chúng là chỉ dẫn diễn); cả người dẫn và chuyên gia đều nói; độ dài từng đoạn và cả tập nằm trong khoảng.
+3. **Kiểm bằng LLM.** Code không bắt được số đúng gắn sai điều kiện, nên một lượt riêng đối chiếu từng khẳng định với tóm tắt, soi riêng nhân và quả, giai đoạn thử (mô phỏng hay phần cứng thật), checkpoint, và cả hệ thống hay chỉ một phần. Lỗi từ bước 2 và lỗi nặng từ bước 3 đi vào **một** lượt viết lại, chỉ cho các đoạn bị lỗi. Còn lỗi thì hôm đó không có tập.
+4. **Đọc.** Mỗi đoạn một lần gọi `gemini-3.8-flash-tts` (API `v1beta`). Dấu gạch nối giữa hai từ và trong tên model được đổi thành khoảng trắng trước khi đọc. Số liệu cũng được code viết thành chữ (`35 tỷ` thành "ba mươi lăm tỷ", `1,448` thành "một phẩy bốn bốn tám") vì giọng từng đọc sai chữ số; chữ số thuộc tên (`Qwen3.5-4B`, `B200`, `v1.5`, `ACI 2`) giữ nguyên. Khoảng như `10ms-20ms` được đọc là "mười đến hai mươi mili giây". Lời thoại vẫn giữ chữ số. Không có bước tự động nào nghe lại audio để bắt từ đọc sai. Đoạn có thời lượng lệch khỏi 0,75–1,35 lần dự kiến (bị cụt hoặc lặp), gần như câm, hoặc im quá 4 giây liền được đọc lại, tối đa 3 lần. SDK không tự gửi lại request nào của podcast, nên mỗi request đều được đếm tiền; timeout, 408 và 504 được tính như đã trả.
+5. **Ghép.** Đưa các đoạn về cùng độ to của giọng nói (đo bỏ qua khoảng lặng, đỉnh không quá -1 dBFS), kể cả đoạn lấy từ cache, rồi nối, tính mốc thời gian, cân cả tập về -19 LUFS và xuất MP3 mono 64 kbps.
+
+**Lưu ở đâu.** MP3 và bản ghi JSON nằm trên GitHub Release `podcast-<tuần>` (tạo dạng nháp, tải lên, kiểm trạng thái và kích thước từng file, rồi mới công bố); repo chỉ giữ `podcasts/<tuần>.json` (link, mốc thời gian, lời thoại, token và chi phí ước tính). Link audio là dữ liệu trong file đó. Muốn chuyển file đi nơi khác thì thêm địa chỉ https mới vào `podcast.audio_base_urls` rồi sửa `audio.url` thành `<địa chỉ>/podcast-<tuần>/podcast-<tuần>.mp3`. File `podcasts/<tuần>.json` sai kiểu hoặc sai link bị bỏ qua kèm cảnh báo, phần còn lại của site vẫn build. GitHub trả file release dưới dạng `application/octet-stream`; Brave phát được, còn điện thoại và ứng dụng podcast chưa được thử.
+
+**Trên site:** `podcast.html` (trình phát, mục lục bấm để nhảy, lời thoại), `podcast/<tuần>.html` cho từng tập, trình phát tập mới nhất ở trang chủ, và `podcast.xml` (kèm ảnh bìa `site/podcast-cover.jpg`) để thêm vào ứng dụng podcast. Chưa có tập nào thì không trang nào trong số này được tạo.
+
+**Trong workflow.** Job `podcast` của `weekly-digest.yml` chỉ chạy khi job digest thành công (kể cả khi tuần đó đã build từ trước) và tuần đó chưa có `podcasts/<tuần>.json`; không chạy cho dry run và backfill. Ngày nào tuần đó chưa có tập thì job thử lại, **tối đa `podcast.max_attempts_per_week` lần mỗi tuần**. Lượt thử được ghi vào `state/podcast_attempts.json` và push **trước** khi gọi API trả tiền; push lỗi thì không build và không mất lượt. Build lỗi thì chỉ file đó được commit, không build lại `docs/`. Mỗi lần chạy không vượt `podcast.max_usd_per_run` USD, tính theo giá trong `podcast/cost.py` (giá TTS tăng gấp đôi từ 2027-01-01 đã nằm trong bảng). Nếu lần trước đã tải đủ file lên release nhưng chết trước khi commit thì lần sau chỉ tải bản ghi về, không tốn thêm tiền.
+
+**Chạy ở máy** (không upload, không commit gì):
+
+```bash
+uv run --group podcast weekly-podcast --week 2026-W52                  # ra podcast-out/2026-W52/
+uv run --group podcast weekly-podcast --week 2026-W52 --script-only    # dừng sau lời thoại đã kiểm
+uv run --group podcast weekly-podcast --week 2026-W52 --segment item_01  # chỉ đọc một đoạn
+uv run --group podcast weekly-podcast --week 2026-W52 --max-usd 1.5      # trần chi phí riêng cho lần chạy
+uv run --group podcast pytest                                           # gồm cả test xuất MP3
+```
+
+Nhóm `podcast` cài `imageio-ffmpeg` (ffmpeg đóng gói sẵn), không cần cài ffmpeg vào máy. Lời thoại và các đoạn đã đọc được giữ trong thư mục làm việc, nên chạy lại sau lỗi không trả tiền lần hai.
+
+**Muốn làm lại một tập** (ví dụ sau khi `force` build lại digest): xóa `podcasts/<tuần>.json` **và** release `podcast-<tuần>`; nếu tuần đó đã hết lượt thì xóa cả mục của nó trong `state/podcast_attempts.json`.
+
 ## Chạy định kỳ bằng GitHub Actions
 
 Workflow [`.github/workflows/weekly-digest.yml`](.github/workflows/weekly-digest.yml) thay cron của máy chủ cũ. Nó chạy hoàn toàn trên runner của GitHub, không cần máy nào khác.
 
 - **Lịch:** `17 1 * * *` (UTC), tức 08:17 Asia/Saigon mỗi ngày (lệch khỏi phút `:00` vì GitHub trễ lịch nhiều nhất ở đầu giờ). Mỗi tuần ISO (tính theo UTC, cùng quy tắc với `iso_week()` trong code) chỉ build digest **một lần**: nếu `digests/<tuần>.md` đã có thì các ngày sau bỏ qua ngay; nếu thứ Hai lỗi thì hôm sau tự thử lại. Lịch cron chỉ chạy khi workflow nằm trên nhánh mặc định `main`.
 - **Các bước:** cài Python (theo `.python-version`) và uv, `uv sync --frozen`, `weekly-digest`, `weekly-site --refresh-figures`, rồi commit `digests data docs state/seen.json state/isca_backlog.json state/analyses state/citations.json state/figures.json state/votes.json` (chỉ các đường dẫn này) bằng tài khoản `github-actions[bot]` và push lên `main`. Các thư mục backup cũ trong `state/` không bao giờ được stage.
-- **Không chạy chồng:** workflow này và `reader-votes.yml` dùng chung nhóm `concurrency` `weekly-digest` với `queue: max`, nên chúng không bao giờ chạy song song và một lần gửi phiếu không hủy mất lần digest đang chờ; job digest có timeout 90 phút.
+- **Không chạy chồng:** workflow này và `reader-votes.yml` dùng chung nhóm `concurrency` `weekly-digest` với `queue: max`, nên chúng không bao giờ chạy song song và một lần gửi phiếu không hủy mất lần digest đang chờ; job digest có timeout 90 phút. Job `podcast` cùng workflow nên cùng nhóm, có timeout riêng 45 phút và chạy sau job digest (xem [Podcast](#podcast)).
 - **Quyền:** `contents: write` để push digest, và `pages: write` để yêu cầu GitHub Pages build lại sau khi push. Lý do: tài liệu GitHub nêu rõ commit push bằng `GITHUB_TOKEN` **không** tự kích hoạt Pages build, nên bước cuối gọi API `POST /pages/builds`. Bước này **làm job đỏ nếu lỗi** (digest đã được push trước đó) để chủ repo biết site chưa cập nhật; nhật ký của bước in phản hồi của GitHub (`"status": "queued"` khi thành công). Ngày hôm sau workflow bỏ qua tuần đã build nên sẽ không tự thử lại: xử lý bằng cách đọc lỗi rồi chạy tay `gh api --method POST repos/minhhoang2705/weekly-paper-digest/pages/builds`.
 - **Dry run:** chạy được từ nhánh bất kỳ; không nhận `GEMINI_API_KEY`, không nhận `GITHUB_TOKEN` và không lưu token ghi trong checkout (nên GitHub Search bị giới hạn 10 request/phút và chạy chậm hơn). Lần chạy thật chỉ chạy được từ `main`.
 
@@ -182,6 +217,7 @@ Thư mục `state/` (được commit):
 - `votes.json`: phiếu 👍/👎 đã ingest, theo id item (kèm số issue, thời điểm và cờ `blind`).
 - `vote-starter.json`: 40 id của bộ chấm khởi đầu. Xóa file thì site tự chọn lại từ kho hiện có.
 - `figures.json`: URL, chú thích và kích thước hình xem trước theo id arXiv (xem [Hình xem trước](#hình-xem-trước)).
+- `podcast_attempts.json`: số lượt đã thử và chi phí mỗi lượt của podcast, theo tuần (xem [Podcast](#podcast)).
 - `analyses/`: mỗi phân tích full-text đã trả tiền, theo id item. Item quay lại tuần sau (ví dụ repo/model còn trong cửa sổ 30 ngày) dùng lại phân tích và điểm cũ, không tốn thêm, không chiếm chỗ shortlist, và vẫn có thể vào top. Chạy lại cùng tuần cũng dùng lại phân tích của tuần đó. Muốn chấm lại một item thì xóa file của nó.
 - `isca_backlog.json`: bài ISCA đúng topic nhưng trượt shortlist. Mỗi tuần, `isca.backlog_per_week` bài có promise cao nhất được đưa lại vào vòng shortlist, mỗi bài một lần.
 
