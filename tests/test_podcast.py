@@ -22,7 +22,9 @@ from weekly_paper_digest.podcast.publish import Releases, claim_attempt, plan, p
 from weekly_paper_digest.podcast.script import (
     AI_DISCLOSURE, TURNS, ScriptRejected, fact_check, script_schema, write_script,
 )
-from weekly_paper_digest.podcast.speech import BYTES_PER_SECOND, SpeechFailed, speakable, synthesize
+from weekly_paper_digest.podcast.speech import (
+    BYTES_PER_SECOND, SpeechFailed, duration_problem, speakable, synthesize,
+)
 
 WEEK = "2026-W52"
 SETTINGS = PodcastConfig(enabled=True, deep_items=1, brief_items=1)
@@ -306,6 +308,20 @@ def test_hyphens_between_words_are_not_sent_to_the_voices():
     assert speakable("độ lệch -0,5 và khoảng 1-2") == "độ lệch -0,5 và khoảng 1-2"
 
 
+@pytest.mark.parametrize("written, spoken", [
+    ("Qwen3.5-4B", "Qwen3.5 4B"),
+    ("Qwen3.5-35B-A3B", "Qwen3.5 35B A3B"),
+    ("mô hình Llama-3.1-8B đó", "mô hình Llama 3.1 8B đó"),
+    ("CosyVoice3-0.5B-2512", "CosyVoice3 0.5B 2512"),
+    ("nhanh hơn 8-10x, từ 2.5-3 giây", "nhanh hơn 8-10x, từ 2.5-3 giây"),
+    ("nhanh — và nhỏ—gọn", "nhanh, và nhỏ, gọn"),
+    ("âm thanh – văn bản", "âm thanh, văn bản"),
+    ("mô hình 3D-aware, 8-channel", "mô hình 3D aware, 8 channel"),
+])
+def test_dashes_in_names_and_between_clauses_are_not_read_out(written, spoken):
+    assert speakable(written) == spoken
+
+
 def test_timestamps_follow_the_audio_and_the_pauses():
     joined, times = assemble([b"\0" * BYTES_PER_SECOND * 10, b"\0" * BYTES_PER_SECOND * 20])
     assert times == [(0.0, 10.0), (10 + PAUSE_SECONDS, 20.0)]
@@ -314,8 +330,26 @@ def test_timestamps_follow_the_audio_and_the_pauses():
 
 # ---------------------------------------------------------------------------- speech
 
+def sound(seconds: float, level: int = 4000) -> bytes:
+    """A square wave as headerless 16-bit PCM; level 4000 is about as loud as the real voices."""
+    pair = level.to_bytes(2, "little", signed=True) + (-level).to_bytes(2, "little", signed=True)
+    return pair * int(seconds * BYTES_PER_SECOND / 4)
+
+
 def audio_for(syllables: int, factor: float = 1.0) -> bytes:
-    return b"\1\0" * int(syllables / (243 / 60) * factor * BYTES_PER_SECOND / 2)
+    return sound(syllables / (243 / 60) * factor)
+
+
+@pytest.mark.parametrize("pcm, problem", [
+    (sound(10), None),
+    (sound(4) + sound(2, level=0) + sound(4), None),  # an ordinary pause
+    (sound(10, level=0), "silent"),
+    (sound(10, level=30), "silent"),  # a hiss at -60 dB is not a voice
+    (sound(2) + sound(6, level=0) + sound(2), "quiet for 6"),
+], ids=["speech", "ordinary pause", "all silent", "only hiss", "long hole"])
+def test_audio_of_the_right_length_still_has_to_hold_a_voice(pcm, problem):
+    found = duration_problem(pcm, turns(filler(20), filler(21)))  # about 10 seconds of text
+    assert found is None if problem is None else problem in found
 
 
 def interaction(pcm: bytes, status="completed"):

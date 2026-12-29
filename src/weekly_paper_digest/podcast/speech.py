@@ -27,11 +27,21 @@ SYLLABLES_PER_SECOND = 243 / 60  # measured on the chosen voice pair
 # Segments of the listening sample read at 0.96 to 1.09 times that rate. Outside this wider band
 # the audio is cut off (too short) or repeats itself (too long).
 DURATION_RATIO = (0.75, 1.35)
+# Loudness limits for 16-bit samples. Real segments of the chosen voices average -23 to -20 dB of
+# full scale and their longest pause is about 1 s.
+WINDOW_SAMPLES = SAMPLE_RATE // 10  # 100 ms
+SILENT_RMS = 104  # -50 dB: a window below it holds no voice
+MIN_SEGMENT_RMS = 328  # -40 dB: a whole segment below it is not a usable reading
+MAX_SILENCE_SECONDS = 4.0
 MAX_ATTEMPTS = 3
 
 # Voices read a hyphen between words aloud ("gạch nối"): "full-duplex", "Qwen3-TTS".
 # A minus sign or a range between two numbers is left alone.
 _HYPHEN_BETWEEN_WORDS = re.compile(r"(?<=[^\W\d_])[-‐‑–](?=\w)|(?<=\d)[-‐‑](?=[^\W\d_])")
+# A name that starts with a letter loses all its hyphens: "Qwen3.5-4B". "8-10x" starts with a digit.
+_HYPHENATED_NAME = re.compile(r"(?<![\w.])[^\W\d_][\w.]*(?:[-‐‑–][\w.]+)+")
+# A dash between clauses becomes a pause.
+_CLAUSE_DASH = re.compile(r"\s*—\s*|(?<=\D)\s+–\s+(?=\D)")
 
 
 class SpeechFailed(RuntimeError):
@@ -40,6 +50,8 @@ class SpeechFailed(RuntimeError):
 
 def speakable(text: str) -> str:
     """The text as sent to TTS; the transcript keeps the readable form."""
+    text = _CLAUSE_DASH.sub(", ", text)
+    text = _HYPHENATED_NAME.sub(lambda name: re.sub(r"[-‐‑–]", " ", name.group()), text)
     return _HYPHEN_BETWEEN_WORDS.sub(" ", text)
 
 
@@ -53,6 +65,24 @@ def build_tts_client(api_key: str) -> genai.Client:
     return client
 
 
+def _silence_problem(pcm: bytes) -> str | None:
+    """Why this audio holds no voice, or too long a hole, or None."""
+    samples = memoryview(pcm).cast("h")  # little-endian, like every machine this runs on
+    total = longest = run = 0
+    for start in range(0, len(samples), WINDOW_SAMPLES):
+        window = samples[start:start + WINDOW_SAMPLES]
+        energy = sum(sample * sample for sample in window)
+        total += energy
+        run = run + 1 if energy < SILENT_RMS ** 2 * len(window) else 0
+        longest = max(longest, run)
+    if total < MIN_SEGMENT_RMS ** 2 * len(samples):
+        return "the audio is silent or nearly so"
+    seconds = longest * WINDOW_SAMPLES / SAMPLE_RATE
+    if seconds > MAX_SILENCE_SECONDS:
+        return f"the audio is quiet for {seconds:.0f} s in a row"
+    return None
+
+
 def duration_problem(pcm: bytes, turns: list[dict]) -> str | None:
     """Why this audio cannot be the whole of these turns read once, or None."""
     seconds = len(pcm) / BYTES_PER_SECOND
@@ -60,7 +90,7 @@ def duration_problem(pcm: bytes, turns: list[dict]) -> str | None:
     low, high = DURATION_RATIO
     if not expected * low <= seconds <= expected * high:
         return f"{seconds:.1f} s of audio for text that takes about {expected:.1f} s"
-    return None
+    return _silence_problem(pcm)
 
 
 def _audio_bytes(interaction) -> bytes:
