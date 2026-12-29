@@ -198,12 +198,13 @@ jobs:
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
 
   # The podcast of the week's digest. A job of its own, after the digest is pushed: whatever happens
-  # here, the digest is already published. It also runs on the days the digest job finds the week
-  # built, which is how a failed episode is tried again, at most podcast.max_attempts_per_week times
-  # (counted in state/podcast_attempts.json). The workflow's concurrency group covers it too.
+  # here, the digest is already published. It runs when the digest job succeeds, which includes the
+  # days it finds the week built: that is how a failed episode is tried again, at most
+  # podcast.max_attempts_per_week times (counted in state/podcast_attempts.json). The workflow's
+  # concurrency group covers it too.
   podcast:
     needs: digest
-    if: ${{ !cancelled() && inputs.dry_run != true && inputs.week == '' && github.ref == 'refs/heads/main' }}
+    if: ${{ needs.digest.result == 'success' && inputs.dry_run != true && inputs.week == '' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # contents: the release and the push. pages: ask GitHub Pages to rebuild.
@@ -267,21 +268,26 @@ jobs:
         run: uv run --frozen weekly-podcast --week "$WEEK" --step build --record-spend --out "$RUNNER_TEMP/podcast"
 
       - name: Put the episode on its release
+        id: publish
         if: steps.claim.outputs.allowed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: uv run --frozen weekly-podcast --week "$WEEK" --step publish --out "$RUNNER_TEMP/podcast"
 
-      # Also after a failed build, to keep the record of what it cost.
       - name: Commit the episode and rebuild the site
         id: push
-        if: ${{ !cancelled() && (steps.plan.outputs.action == 'restored' || steps.claim.outputs.allowed == 'true') }}
+        if: ${{ !cancelled() && (steps.plan.outputs.action == 'restored' || steps.publish.outcome == 'success') }}
         env:
           PODCAST_REBUILD: "1"
         run: |
-          message="podcast: $WEEK"
-          [[ -f "podcasts/$WEEK.json" ]] || message="podcast: record a failed attempt for $WEEK"
-          scripts/podcast-push.sh "$message" "podcasts/$WEEK.json" state/podcast_attempts.json
+          scripts/podcast-push.sh "podcast: $WEEK" "podcasts/$WEEK.json" state/podcast_attempts.json
+
+      # Only the attempt and what it cost: no site rebuild. Not when the attempt could not be counted
+      # in the first place, which would use it up without a build.
+      - name: Record what the failed attempt cost
+        if: ${{ !cancelled() && steps.claim.outcome == 'success' && steps.claim.outputs.allowed == 'true' && steps.publish.outcome != 'success' }}
+        run: |
+          scripts/podcast-push.sh "podcast: record a failed attempt for $WEEK" state/podcast_attempts.json
 
       - name: Ask GitHub Pages to rebuild
         if: ${{ !cancelled() && steps.push.outputs.pushed == 'true' }}

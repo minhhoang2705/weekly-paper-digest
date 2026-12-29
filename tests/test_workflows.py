@@ -93,11 +93,80 @@ def _podcast_step(name):
     return next(s for s in _podcast_job()["steps"] if s.get("name") == name)
 
 
+def _condition(expression: str | None, values: dict, failed: bool) -> bool:
+    """An `if:` the way GitHub Actions reads it, for the operators these workflows use."""
+    text = (expression or "success()").strip().removeprefix("${{").removesuffix("}}")
+    checks_status = "cancelled()" in text or "success()" in text
+    python = text.replace("!cancelled()", "True").replace("success()", str(not failed))
+    python = python.replace("&&", " and ").replace("||", " or ")
+    python = re.sub(r"(?<!')\btrue\b(?!')", "True", python)
+    python = re.sub(r"(?:steps|needs|inputs|github)(?:\.\w+)+", lambda m: f"value({m.group()!r})", python)
+    result = eval(python.strip(), {"value": lambda name: values.get(name, "")})  # noqa: S307 - our own YAML
+    return result and (checks_status or not failed)  # without a status function, success() applies
+
+
+def _run_podcast_job(fails: str = "", action: str = "build", digest: str = "success") -> dict[str, dict]:
+    """The steps that run, by name, when the step named `fails` fails and the plan says `action`."""
+    values = {"needs.digest.result": digest, "github.ref": "refs/heads/main"}
+    job = _podcast_job()
+    if not _condition(job["if"], values, failed=digest != "success"):
+        return {}
+    outputs = {"digest": {"found": "true"}, "plan": {"action": action}, "claim": {"allowed": "true"},
+               "push": {"pushed": "true"}}
+    ran, failed = {}, False
+    for step in job["steps"]:
+        if not _condition(step.get("if"), values, failed):
+            continue
+        name, key = step.get("name", step.get("uses")), step.get("id")
+        ran[name] = step
+        outcome = "failure" if name == fails else "success"
+        failed = failed or name == fails
+        if key:
+            values[f"steps.{key}.outcome"] = outcome
+            # An output written before the step failed is still there.
+            for output, value in outputs.get(key, {}).items():
+                values[f"steps.{key}.outputs.{output}"] = value
+    return ran
+
+
+def _pushes(ran: dict) -> list[str]:
+    return [name for name, step in ran.items() if "podcast-push.sh" in step.get("run", "")]
+
+
+def test_the_podcast_runs_only_after_a_digest_job_that_succeeded():
+    assert _run_podcast_job(digest="success")
+    for result in ("failure", "cancelled", "skipped"):
+        assert _run_podcast_job(digest=result) == {}
+
+
+def test_a_refused_push_of_the_attempt_builds_nothing_and_uses_up_nothing():
+    ran = _run_podcast_job(fails="Count the attempt")
+    assert "Build the episode" not in ran and "Ask GitHub Pages to rebuild" not in ran
+    assert _pushes(ran) == ["Count the attempt"]  # nothing pushes the counted attempt afterwards
+
+
+@pytest.mark.parametrize("step", ["Build the episode", "Put the episode on its release"])
+def test_a_failed_episode_commits_only_the_attempt_record(step):
+    ran = _run_podcast_job(fails=step)
+    assert _pushes(ran) == ["Count the attempt", "Record what the failed attempt cost"]
+    record = ran["Record what the failed attempt cost"]
+    assert "PODCAST_REBUILD" not in record.get("env", {}) and "podcasts/" not in record["run"]
+    assert "Ask GitHub Pages to rebuild" not in ran
+
+
+@pytest.mark.parametrize("action", ["build", "restored"])
+def test_a_finished_or_restored_episode_is_committed_and_the_site_rebuilt(action):
+    ran = _run_podcast_job(action=action)
+    assert ran["Commit the episode and rebuild the site"]["env"]["PODCAST_REBUILD"] == "1"
+    assert "Record what the failed attempt cost" not in ran and "Ask GitHub Pages to rebuild" in ran
+    assert ("Build the episode" in ran) == (action == "build")
+
+
 def test_the_podcast_is_its_own_job_after_the_digest_and_not_for_dry_runs_or_backfill():
     job = _podcast_job()
     assert job["needs"] == "digest"
     condition = job["if"]
-    assert "!cancelled()" in condition and "inputs.dry_run != true" in condition
+    assert "needs.digest.result == 'success'" in condition and "inputs.dry_run != true" in condition
     assert "inputs.week == ''" in condition and "github.ref == 'refs/heads/main'" in condition
     assert job["permissions"] == {"contents": "write", "pages": "write"}
     assert 0 < job["timeout-minutes"] <= 60

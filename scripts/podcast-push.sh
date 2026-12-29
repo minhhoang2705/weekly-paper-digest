@@ -6,6 +6,7 @@
 #
 #   scripts/podcast-push.sh "<commit message>" <file>...
 # Files that do not exist are left out. PODCAST_REBUILD=1 also rebuilds docs/ and commits it.
+# The attempt record is merged week by week, so a change made to other weeks on main is kept.
 set -euo pipefail
 
 if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
@@ -15,12 +16,14 @@ fi
 
 message="$1"
 shift
+attempts=state/podcast_attempts.json
 keep="$(mktemp -d)"
+trap 'rm -rf -- "$keep"' EXIT
 files=()
 for file in "$@"; do
   if [[ -f "$file" ]]; then
-    mkdir -p "$keep/$(dirname "$file")"
-    cp "$file" "$keep/$file"
+    mkdir -p -- "$keep/ours/$(dirname -- "$file")"
+    cp -- "$file" "$keep/ours/$file"
     files+=("$file")
   fi
 done
@@ -29,6 +32,25 @@ if [[ ${#files[@]} -eq 0 ]]; then
   exit 0
 fi
 
+# What the attempt record held when this run changed it: the common ancestor of the merge.
+git show "HEAD:$attempts" >"$keep/base.json" 2>/dev/null || echo '{}' >"$keep/base.json"
+
+# A week this run changed takes this run's entry; every other week stays as main has it.
+merge_attempts() {
+  python3 - "$keep/base.json" "$keep/ours/$attempts" "$attempts" <<'PY'
+import json, sys
+from pathlib import Path
+
+base, ours, target = (Path(path) for path in sys.argv[1:4])
+base, ours = json.loads(base.read_text()), json.loads(ours.read_text())
+merged = json.loads(target.read_text()) if target.exists() else {}
+for week, entry in ours.items():
+    if entry != base.get(week):
+        merged[week] = entry
+target.write_text(json.dumps(merged, indent=1, sort_keys=True) + "\n")
+PY
+}
+
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -36,8 +58,12 @@ for attempt in 1 2 3; do
   git fetch --quiet origin main
   git reset --quiet --hard origin/main
   for file in "${files[@]}"; do
-    mkdir -p "$(dirname "$file")"
-    cp "$keep/$file" "$file"
+    mkdir -p -- "$(dirname -- "$file")"
+    if [[ "$file" == "$attempts" ]]; then
+      merge_attempts
+    else
+      cp -- "$keep/ours/$file" "$file"
+    fi
   done
   paths=("${files[@]}")
   if [[ -n "${PODCAST_REBUILD:-}" ]]; then

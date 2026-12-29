@@ -676,6 +676,39 @@ cat docs/index.html podcasts/{WEEK}.json > docs/podcast.html
     assert output.read_text() == "pushed=true\n"
 
 
+def test_attempt_records_changed_on_main_are_kept_and_no_temporary_files_stay(tmp_path):
+    origin, job, other = tmp_path / "origin.git", tmp_path / "job", tmp_path / "other"
+    git(tmp_path, "init", "--bare", "--initial-branch=main", str(origin))
+    for clone in (job, other):
+        git(tmp_path, "clone", str(origin), str(clone))
+        git(clone, "config", "user.email", "t@example.com")
+        git(clone, "config", "user.name", "t")
+    record = "state/podcast_attempts.json"
+    (job / "state").mkdir()
+    (job / record).write_text(json.dumps({"2026-W50": {"attempts": 3, "usd": []}}))
+    git(job, "add", "-A")
+    git(job, "commit", "-m", "start")
+    git(job, "push", "origin", "HEAD:main")
+    git(other, "pull", "origin", "main")
+    # Meanwhile the owner resets week 50 and main gains a record of week 51.
+    (other / record).write_text(json.dumps({"2026-W51": {"attempts": 1, "usd": [0.5]}}))
+    git(other, "commit", "-am", "theirs")
+    git(other, "push", "origin", "HEAD:main")
+    # This run adds its own week to the file it checked out.
+    (job / record).write_text(json.dumps(
+        {"2026-W50": {"attempts": 3, "usd": []}, WEEK: {"attempts": 1, "usd": [0.7]}}))
+
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    env = {**os.environ, "GITHUB_ACTIONS": "true", "TMPDIR": str(scratch)}
+    subprocess.run([str(Path("scripts/podcast-push.sh").resolve()), "podcast: test", record],
+                   cwd=job, env=env, check=True, capture_output=True, timeout=60)
+
+    merged = json.loads(git(origin, "show", f"main:{record}"))
+    assert merged == {"2026-W51": {"attempts": 1, "usd": [0.5]}, WEEK: {"attempts": 1, "usd": [0.7]}}
+    assert list(scratch.iterdir()) == []
+
+
 def test_the_push_script_refuses_to_run_outside_ci(tmp_path):
     env = {k: v for k, v in os.environ.items() if k != "GITHUB_ACTIONS"}
     result = subprocess.run([str(Path("scripts/podcast-push.sh").resolve()), "m", "x"], cwd=tmp_path, env=env,
