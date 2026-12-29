@@ -105,6 +105,21 @@ def test_a_github_release_is_handed_to_the_writer_as_a_release():
     assert [s.kind for s in select_slots(run, SETTINGS)] == [None, "paper", "release"]
 
 
+def test_chosen_ranks_are_discussed_in_depth_and_heard_first():
+    slots = select_slots(run_data(), SETTINGS, deep_ranks={2})
+    assert [(s.key, s.role, s.item_id) for s in slots] == [
+        ("intro", "intro", None),
+        ("item_01", "deep", "gh:org/tool"),
+        ("item_02", "brief", "arxiv:1"),
+    ]
+
+
+@pytest.mark.parametrize("ranks", [{3}, {1, 9}, set()])
+def test_a_rank_the_episode_does_not_cover_is_refused(ranks):
+    with pytest.raises(ValueError, match="ranks 1, 2"):
+        select_slots(run_data(), SETTINGS, deep_ranks=ranks)
+
+
 def test_schema_requires_every_segment_in_order_with_its_own_item_id(slots):
     schema = script_schema(slots)
     assert list(schema.model_fields) == ["intro", "item_01", "item_02"]
@@ -728,6 +743,25 @@ def test_an_episode_has_the_ai_notice_timestamps_link_and_cost(tmp_path, monkeyp
     ]
     assert episode["cost"]["usd"] > 0
     assert "Người dẫn:" in (root / "out" / f"podcast-{WEEK}.txt").read_text(encoding="utf-8")
+
+
+def test_a_chosen_order_reaches_the_record_the_listing_and_the_transcript(tmp_path, monkeypatch):
+    segments = good_segments()
+    segments["item_01"] = deep("Repo này hỗ trợ 30 ngôn ngữ.")
+    segments["item_02"] = turns(filler(75), "WER 4,5 phần trăm khi offline. " + filler(70))
+    spoken = [segments["intro"][0], {"speaker": "host", "text": AI_DISCLOSURE}, segments["intro"][1]]
+    tts = FakeTTS(*[interaction(audio_for(sum(count_syllables(t["text"]) for t in turns_)))
+                    for turns_ in (spoken, segments["item_01"], segments["item_02"])])
+
+    root = repo(tmp_path)
+    episode = build(root, monkeypatch, FakeLLM(segments, []), tts, deep_ranks={2})
+
+    assert [(s["role"], s["item_id"]) for s in episode["segments"][1:]] == [
+        ("deep", "gh:org/tool"), ("brief", "arxiv:1"),
+    ]
+    assert episode["description"].endswith("1. org/tool-kit; 2. Fast-Speech3")
+    text = (root / "out" / f"podcast-{WEEK}.txt").read_text(encoding="utf-8")
+    assert text.index("org/tool-kit") < text.index("Fast-Speech3 ==")
 
 
 def test_a_rerun_reads_only_the_segment_that_failed(tmp_path, monkeypatch):

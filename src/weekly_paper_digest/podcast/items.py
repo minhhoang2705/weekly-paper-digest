@@ -22,17 +22,27 @@ class Slot:
     summary: dict = field(default_factory=dict)
 
 
-def select_slots(run: dict, settings: PodcastConfig) -> list[Slot]:
-    """The intro, then the week's top items in rank order: the first ones in depth, the rest briefly."""
+def select_slots(run: dict, settings: PodcastConfig, deep_ranks: set[int] | None = None) -> list[Slot]:
+    """The intro, then the week's top items: the ones discussed in depth first, then the brief ones.
+
+    Each group keeps rank order. Without `deep_ranks` the first `deep_items` ranks are the deep ones,
+    so the episode simply follows the ranking.
+    """
     ranked = sorted((row for row in run["items"] if row.get("rank") and row.get("summary")), key=lambda r: r["rank"])
     chosen = ranked[: settings.deep_items + settings.brief_items]
     if not chosen:
         raise ValueError(f"{run['week']} has no ranked item with a summary")
+    covered = [row["rank"] for row in chosen]
+    if deep_ranks is None:
+        deep_ranks = set(covered[: settings.deep_items])
+    elif not deep_ranks or not deep_ranks <= set(covered):
+        raise ValueError(f"{run['week']}: deep items must be among ranks {', '.join(map(str, covered))}")
+    chosen.sort(key=lambda row: row["rank"] not in deep_ranks)  # stable: rank order within each group
     slots = [Slot(key="intro", role="intro")]
     for position, row in enumerate(chosen, 1):
         slots.append(Slot(
             key=f"item_{position:02d}",
-            role="deep" if position <= settings.deep_items else "brief",
+            role="deep" if row["rank"] in deep_ranks else "brief",
             item_id=row["id"],
             # A release is stored as kind "repo" and told apart by its id (Item.is_release).
             kind="release" if row["id"].startswith("gh-release:") else row["kind"],

@@ -109,7 +109,7 @@ def _episode(cfg: Config, week: str, slots: list[Slot], turns: dict, times: list
 
 def produce(*, cfg: Config, root: Path, week: str, out: Path, llm: LLM, tts, ledger: CostLedger,
             ffmpeg: str | None, script_only: bool = False, only_segment: str | None = None,
-            now: datetime | None = None) -> dict | None:
+            deep_ranks: set[int] | None = None, now: datetime | None = None) -> dict | None:
     """The episode record, also written to `out` with the MP3 and the transcript.
 
     Returns None when `script_only` or `only_segment` stopped it early.
@@ -117,7 +117,7 @@ def produce(*, cfg: Config, root: Path, week: str, out: Path, llm: LLM, tts, led
     run = load_week(root / "data" / f"{week}.json")
     if run is None:
         raise RuntimeError(f"{week} has no digest data")
-    slots = select_slots(run, cfg.podcast)
+    slots = select_slots(run, cfg.podcast, deep_ranks)
     if only_segment and only_segment not in {slot.key for slot in slots}:
         raise RuntimeError(f"No segment {only_segment!r}; the keys are {[s.key for s in slots]}")
 

@@ -133,10 +133,13 @@ uv run --group podcast weekly-podcast --week 2026-W52                  # ra podc
 uv run --group podcast weekly-podcast --week 2026-W52 --script-only    # dừng sau lời thoại đã kiểm
 uv run --group podcast weekly-podcast --week 2026-W52 --segment item_01  # chỉ đọc một đoạn
 uv run --group podcast weekly-podcast --week 2026-W52 --max-usd 1.5      # trần chi phí riêng cho lần chạy
+uv run --group podcast weekly-podcast --week 2026-W53 --deep 2,3,4,5,6   # tự chọn hạng nào nói kỹ
 uv run --group podcast pytest                                           # gồm cả test xuất MP3
 ```
 
 Nhóm `podcast` cài `imageio-ffmpeg` (ffmpeg đóng gói sẵn), không cần cài ffmpeg vào máy. Lời thoại và các đoạn đã đọc được giữ trong thư mục làm việc, nên chạy lại sau lỗi không trả tiền lần hai.
+
+`--deep` chọn những hạng (trong top 10) được nói kỹ; các mục còn lại nói lướt. Mục nói kỹ được nghe trước, mục lướt sau, mỗi nhóm theo thứ tự hạng; trang, mục lục và feed theo đúng thứ tự đó. Không có `--deep` thì hạng 1–5 nói kỹ như cũ. **Mọi lần chạy lại của cùng một tập phải ghi lại đúng `--deep`**: thiếu nó, lời thoại đã lưu không còn khớp nên bị viết lại (tốn tiền) và ghi đè `script.json`.
 
 **Muốn làm lại một tập** (ví dụ sau khi `force` build lại digest): xóa `podcasts/<tuần>.json` **và** release `podcast-<tuần>`; nếu tuần đó đã hết lượt thì xóa cả mục của nó trong `state/podcast_attempts.json`.
 
