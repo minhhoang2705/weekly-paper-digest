@@ -147,7 +147,8 @@ def test_one_speaker_alone_is_an_error(slots):
 def test_syllable_range_per_segment_and_for_the_episode(slots):
     segments = good_segments()
     segments["item_02"] = turns(filler(20), filler(20))
-    assert any("40 syllables, expected 100 to 200" in e for e in script_errors(slots, segments, WEEK)["item_02"])
+    assert ("too short: make this segment about 250% longer (it has 40 syllables)"
+            in script_errors(slots, segments, WEEK)["item_02"])
 
     # Each segment inside its own range, the episode still too short.
     short = {"intro": turns(filler(35), filler(35)), "item_01": turns(filler(170), filler(170)),
@@ -166,7 +167,7 @@ def test_the_last_pass_rejects_a_segment_only_when_nearly_empty_or_running_away(
     errors = script_errors(slots, segments, WEEK, final=True)
     assert (errors == {}) is accepted
     if not accepted:
-        assert any(f"{syllables} syllables, expected 56 to 280" in e for e in errors["item_02"])
+        assert any(f"(it has {syllables} syllables)" in e for e in errors["item_02"])
 
 
 # Speech of the chosen voices, measured on a whole episode.
@@ -320,8 +321,19 @@ def test_a_segment_still_nearly_empty_after_the_rewrite_means_no_episode(slots):
     segments = good_segments()
     segments["item_02"] = turns(filler(20), filler(20))
     llm = FakeLLM(segments, [], {"item_02": segments["item_02"]}, [])
-    with pytest.raises(ScriptRejected, match="40 syllables, expected 56 to 280"):
+    with pytest.raises(ScriptRejected, match=r"make this segment about 250% longer \(it has 40 syllables\)"):
         write_script(llm, CostLedger(1.5), SETTINGS, WEEK, slots)
+
+
+def test_a_rewrite_is_never_given_a_length_that_differs_from_the_one_asked_for(slots):
+    segments = good_segments()
+    segments["item_01"] = turns(*[filler(100)] * 5, "WER 4,5 phần trăm khi offline. " + filler(100))
+    llm = FakeLLM(segments, [], {"item_01": good_segments()["item_01"]}, [])
+    write_script(llm, CostLedger(1.5), SETTINGS, WEEK, slots)
+    problems = " ".join(p for s in llm.calls[2]["segments"] for p in s["fix_these_problems"])
+    assert "cut about" in problems
+    # The instructions ask for 315 syllables; no other target may appear beside them.
+    assert not any(number in problems for number in ("420", "340", "500", "2688", "3020", "604", "679"))
 
 
 def test_minor_findings_alone_do_not_cost_a_rewrite(slots):

@@ -160,6 +160,17 @@ def _turn_errors(text: str, source: str, allowed: set[Decimal]) -> list[str]:
     return errors
 
 
+def _resize(syllables: int, target: int) -> str:
+    """What to do to a segment's text, as a share of it.
+
+    No syllable target is named: the writer writes more than it is asked for, so its instructions
+    ask for less than the checks expect, and a second figure here would contradict them.
+    """
+    share = max(1, round(abs(target - syllables) / max(syllables, 1) * 100))
+    change = f"make this segment about {share}% longer" if syllables < target else f"cut about {share}% of this segment"
+    return f"{change} (it has {syllables} syllables)"
+
+
 def segment_errors(slot: Slot, turns: list[dict], slots: list[Slot], week: str, final: bool = False) -> list[str]:
     source, allowed = source_text(slot, slots), _allowed_numbers(slot, slots, week)
     errors = []
@@ -172,8 +183,7 @@ def segment_errors(slot: Slot, turns: list[dict], slots: list[Slot], week: str, 
     if final:
         low, high = (round(target * share) for share in FINAL_SEGMENT_RANGE)
     if not low <= syllables <= high:
-        change = f"add at least {target - syllables}" if syllables < target else f"cut at least {syllables - target}"
-        errors.append(f"{syllables} syllables, expected {low} to {high}: {change} syllables")
+        errors.append(f"too {'short' if syllables < target else 'long'}: {_resize(syllables, target)}")
     return errors
 
 
@@ -209,13 +219,13 @@ def _add_total_errors(errors: dict[str, list[str]], slots: list[Slot], segments:
         return
     short = total < low
     gap = low - total if short else total - high
-    off = {slot.key: (LENGTHS[slot.role][0] - lengths[slot.key]) * (1 if short else -1) for slot in slots}
+    targets = {slot.key: LENGTHS[slot.role][0] for slot in slots}
+    off = {key: (target - lengths[key]) * (1 if short else -1) for key, target in targets.items()}
     for key in sorted(off, key=off.get, reverse=True):
         if gap <= 0 or off[key] <= 0:
             break
         errors.setdefault(key, []).append(
-            f"the episode is too {'short' if short else 'long'} ({total} syllables, expected {low} to {high}): "
-            f"{'add' if short else 'cut'} about {off[key]} syllables here (now {lengths[key]})"
+            f"the episode is too {'short' if short else 'long'}: {_resize(lengths[key], targets[key])}"
         )
         gap -= off[key]
 
