@@ -32,8 +32,9 @@ class Built:
     def __init__(self, monkeypatch, spend: float = 0.0):
         self.seen = {}
 
-        def produce(*, ledger, **_):
+        def produce(*, ledger, deep_ranks=None, **_):
             self.seen["ceiling"] = ledger.ceiling_usd
+            self.seen["deep_ranks"] = deep_ranks
             if spend:
                 ledger.record_unconfirmed("script", "gemini-4-neon", spend)
 
@@ -56,6 +57,20 @@ def test_the_build_takes_its_ceiling_from_the_option_or_the_config(root, monkeyp
     assert run(root, "--max-usd", "0.25") == 0 and built.seen["ceiling"] == 0.25
     assert run(root) == 0 and built.seen["ceiling"] == 2.5
     assert built.seen["llm"] == {"retry": False, "timeout_seconds": 600}
+
+
+def test_the_build_is_told_which_ranks_to_discuss_in_depth(root, monkeypatch):
+    built = Built(monkeypatch)
+    assert run(root) == 0 and built.seen["deep_ranks"] is None
+    assert run(root, "--deep", "2,3,6") == 0 and built.seen["deep_ranks"] == {2, 3, 6}
+
+
+@pytest.mark.parametrize("value", ["", "2-6", "two", "0", "1,,2", "-1"])
+def test_ranks_that_cannot_be_read_stop_the_command(root, monkeypatch, value):
+    built = Built(monkeypatch)
+    with pytest.raises(SystemExit) as stopped:
+        run(root, f"--deep={value}")
+    assert stopped.value.code == 2 and built.seen == {}
 
 
 def test_the_cost_of_a_build_is_added_to_the_weeks_record_when_asked(root, monkeypatch):

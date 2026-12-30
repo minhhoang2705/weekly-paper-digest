@@ -19,7 +19,9 @@ SEGMENT_RMS = FULL_SCALE * 10 ** (-20 / 20)
 PEAK_CEILING = FULL_SCALE * 10 ** (-1 / 20)
 RELATIVE_GATE = 0.1  # -10 dB of the mean energy, so that pauses and breaths do not count
 MP3_BITRATE = "64k"
-LOUDNESS = "I=-19:TP=-1.5:LRA=11"  # the usual level for a mono podcast
+# The usual level for a mono podcast, with a true peak of at most -1.5 dBTP in the published file.
+# loudnorm is asked for -2 because the MP3 encoder raises the peaks by up to 0.7 dB afterwards.
+LOUDNESS = "I=-19:TP=-2:LRA=11"
 
 
 def find_ffmpeg() -> str:

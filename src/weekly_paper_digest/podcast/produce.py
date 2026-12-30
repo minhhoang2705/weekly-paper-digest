@@ -19,7 +19,9 @@ from .checks import script_errors
 from .cost import CostLedger
 from .episode import asset_name, release_url, transcript_text
 from .items import Slot, select_slots
-from .script import CHECK_PROMPT, TURNS, length_warning, with_disclosure, write_script, writer_prompt
+from .script import (
+    CHECK_PROMPT, TURNS, forget_replies, length_warning, with_disclosure, write_script, writer_prompt,
+)
 from .speech import speakable, synthesize
 
 log = logging.getLogger(__name__)
@@ -48,13 +50,15 @@ def _script(cfg: Config, week: str, slots: list[Slot], out: Path, llm: LLM, ledg
     if cached and cached["key"] == key and not script_errors(slots, cached["segments"], week, final=True):
         log.info("reusing the script in %s", path)
         return cached
-    start = len(ledger.calls)
+    replies, paid = out / "script-steps", {}
     segments, findings = write_script(
         llm, ledger, settings, week, slots,
-        keep=lambda name, value: _write_json(out / f"script-{name}.json", value),
+        keep=lambda name, value: _write_json(out / f"script-{name}.json", value), replies=replies, paid=paid,
     )
-    script = {"key": key, "segments": segments, "minor_findings": findings, "calls": ledger.calls[start:]}
+    calls = [call for request in paid.values() for call in request]
+    script = {"key": key, "segments": segments, "minor_findings": findings, "calls": calls}
     _write_json(path, script)
+    forget_replies(replies)
     return script
 
 
@@ -65,14 +69,18 @@ def _speech(cfg: Config, out: Path, tts, ledger: CostLedger, key: str, turns: li
     sent = [[turn["speaker"], speakable(turn["text"])] for turn in turns]
     path = out / "segments" / f"{key}-{_digest(model, voices, sent)}.pcm"
     record = path.with_suffix(".json")
+    earlier = _read_json(record)["calls"] if record.exists() else []
     if path.exists() and record.exists():
-        return path.read_bytes(), _read_json(record)["calls"]
+        return path.read_bytes(), earlier
     start = len(ledger.calls)
-    pcm = synthesize(tts, ledger, model, voices, turns, key)
-    calls = ledger.calls[start:]
+    try:
+        pcm = synthesize(tts, ledger, model, voices, turns, key)
+    finally:  # a run that stops here has still paid, and the next one must count it
+        calls = earlier + ledger.calls[start:]
+        if calls:
+            _write_json(record, {"calls": calls})
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(pcm)
-    _write_json(record, {"calls": calls})
     return pcm, calls
 
 
@@ -109,7 +117,7 @@ def _episode(cfg: Config, week: str, slots: list[Slot], turns: dict, times: list
 
 def produce(*, cfg: Config, root: Path, week: str, out: Path, llm: LLM, tts, ledger: CostLedger,
             ffmpeg: str | None, script_only: bool = False, only_segment: str | None = None,
-            now: datetime | None = None) -> dict | None:
+            deep_ranks: set[int] | None = None, now: datetime | None = None) -> dict | None:
     """The episode record, also written to `out` with the MP3 and the transcript.
 
     Returns None when `script_only` or `only_segment` stopped it early.
@@ -117,7 +125,7 @@ def produce(*, cfg: Config, root: Path, week: str, out: Path, llm: LLM, tts, led
     run = load_week(root / "data" / f"{week}.json")
     if run is None:
         raise RuntimeError(f"{week} has no digest data")
-    slots = select_slots(run, cfg.podcast)
+    slots = select_slots(run, cfg.podcast, deep_ranks)
     if only_segment and only_segment not in {slot.key for slot in slots}:
         raise RuntimeError(f"No segment {only_segment!r}; the keys are {[s.key for s in slots]}")
 

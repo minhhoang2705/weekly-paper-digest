@@ -2,6 +2,7 @@
 
     weekly-podcast --week 2026-W53                 build into podcast-out/2026-W53, publish nothing
     weekly-podcast --week 2026-W53 --script-only   stop after the checked script
+    weekly-podcast --week 2026-W53 --deep 2,3,4    these ranks in depth and first, the others briefly
     weekly-podcast --week 2026-W53 --step plan     the CI job's steps: plan, claim, build, publish
 """
 from __future__ import annotations
@@ -44,6 +45,13 @@ def _repository(repo_url: str) -> str:
     return match.group(1)
 
 
+def _ranks(text: str) -> set[int]:
+    parts = text.split(",")
+    if not all(re.fullmatch(r"\s*[1-9]\d*\s*", part) for part in parts):
+        raise argparse.ArgumentTypeError("list ranks with commas, e.g. 2,3,4,5,6")
+    return {int(part) for part in parts}
+
+
 def _build(args, cfg, out: Path) -> None:
     ffmpeg = None if args.script_only else find_ffmpeg()  # found before anything is paid for
     # Raises with a clear message when the key is missing.
@@ -56,7 +64,7 @@ def _build(args, cfg, out: Path) -> None:
     try:
         episode = produce(
             cfg=cfg, root=args.root, week=args.week, out=out, llm=llm, tts=tts, ledger=ledger, ffmpeg=ffmpeg,
-            script_only=args.script_only, only_segment=args.segment,
+            script_only=args.script_only, only_segment=args.segment, deep_ranks=args.deep,
         )
     finally:
         spent = ledger.total - before
@@ -79,6 +87,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, help="work directory (default: <root>/podcast-out/<week>)")
     parser.add_argument("--script-only", action="store_true", help="stop after the checked script")
     parser.add_argument("--segment", help="read only this segment (e.g. item_01) and stop")
+    parser.add_argument("--deep", type=_ranks, metavar="RANKS",
+                        help="ranks to discuss in depth, e.g. 2,3,4,5,6; repeat it on every run of the episode")
     parser.add_argument("--max-usd", type=float, help="ceiling instead of config.podcast.max_usd_per_run")
     parser.add_argument("--ledger", type=Path, help="keep the cost ledger here, so several runs share one ceiling")
     parser.add_argument("--record-spend", action="store_true",

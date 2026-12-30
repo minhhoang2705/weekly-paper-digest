@@ -5,9 +5,12 @@ code checks do not rely on either model having obeyed.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import shutil
 from collections.abc import Callable
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError, create_model
@@ -186,7 +189,31 @@ def _writer_input(week: str, wanted: list[Slot], slots: list[Slot], problems: di
 
 
 def _call(llm: LLM, ledger: CostLedger, *, step: str, model: str, system: str, content: str,
-          schema: type[BaseModel], thinking_level: str, max_output_tokens: int) -> BaseModel:
+          schema: type[BaseModel], thinking_level: str, max_output_tokens: int,
+          replies: Path | None, paid: dict[str, list[dict]]) -> BaseModel:
+    """One paid call. With `replies`, a usable reply is kept there, and the same request is
+    answered from that file instead of being paid for again.
+
+    `paid` collects, per request, every call that was paid for it: this one, and the ones of
+    earlier runs that are kept with the reply. A request is listed once however often it is asked.
+    """
+    asked = json.dumps([model, system, content, schema.model_json_schema(), thinking_level, max_output_tokens],
+                       sort_keys=True)
+    name = f"{step.replace(' ', '-')}-{hashlib.sha256(asked.encode()).hexdigest()[:16]}"
+    kept = replies / f"{name}.json" if replies else None
+    before = paid.get(name, [])
+    if kept and kept.exists():
+        saved = json.loads(kept.read_text(encoding="utf-8"))
+        if set(saved) != {"reply", "calls"}:  # a file that holds only the reply: its cost is unknown
+            log.warning("reusing the %s already paid for, but its cost was not kept: %s", step, kept)
+            paid[name] = [{"step": f"{step} (reused, cost not kept)", "model": model,
+                           "input_tokens": 0, "output_tokens": 0, "usd": 0}]
+            return schema.model_validate(saved)
+        before = saved["calls"]
+        if saved["reply"] is not None:
+            log.info("reusing the %s already paid for: %s", step, kept)
+            paid[name] = before
+            return schema.model_validate(saved["reply"])
     # Half a token per character is well above what Vietnamese or English text takes.
     input_tokens = (len(system) + len(content)) // 2
     worst = ledger.reserve(step, model, input_tokens, max_output_tokens)
@@ -198,6 +225,15 @@ def _call(llm: LLM, ledger: CostLedger, *, step: str, model: str, system: str, c
         output = (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)
         recorded.append(ledger.record(step, model, usage.prompt_token_count or 0, output))
 
+    def keep_paid(reply: BaseModel | None) -> None:
+        paid[name] = before + recorded
+        if kept and paid[name]:
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            partial = kept.with_suffix(".tmp")  # a run killed here must not leave half a reply behind
+            value = {"reply": reply.model_dump() if reply else None, "calls": paid[name]}
+            partial.write_text(json.dumps(value, ensure_ascii=False, indent=1), encoding="utf-8")
+            partial.replace(kept)
+
     try:
         reply = llm.structured(
             model, system, [content], schema,
@@ -206,13 +242,21 @@ def _call(llm: LLM, ledger: CostLedger, *, step: str, model: str, system: str, c
     except Exception as exc:
         code = getattr(exc, "code", None)
         if not recorded and may_be_billed(code if isinstance(code, int) else None):
-            ledger.record_unconfirmed(step, model, worst)
+            recorded.append(ledger.record_unconfirmed(step, model, worst))
+        keep_paid(None)
         if isinstance(exc, ValidationError):  # cut off at the output ceiling, or the wrong shape
             raise ScriptRejected(f"{step}: {model} returned an unusable reply") from exc
         raise
     if not recorded:
-        ledger.record_unconfirmed(step, model, worst)
+        recorded.append(ledger.record_unconfirmed(step, model, worst))
+    keep_paid(reply)
     return reply
+
+
+def forget_replies(replies: Path | None) -> None:
+    """Drop the kept replies once a script is finished; they are only for a run that broke."""
+    if replies:
+        shutil.rmtree(replies, ignore_errors=True)
 
 
 def writer_prompt() -> str:
@@ -222,7 +266,8 @@ def writer_prompt() -> str:
 
 
 def _draft(llm: LLM, ledger: CostLedger, settings, week: str, wanted: list[Slot], slots: list[Slot],
-           problems: dict, drafts: dict) -> dict[str, list[dict]]:
+           problems: dict, drafts: dict, replies: Path | None,
+           paid: dict[str, list[dict]]) -> dict[str, list[dict]]:
     system = writer_prompt()
     reply = _call(
         llm, ledger,
@@ -230,12 +275,14 @@ def _draft(llm: LLM, ledger: CostLedger, settings, week: str, wanted: list[Slot]
         content=_writer_input(week, wanted, slots, problems, drafts), schema=script_schema(wanted),
         thinking_level=settings.thinking_level,
         max_output_tokens=OUTPUT_TOKENS_THINKING + OUTPUT_TOKENS_PER_SEGMENT * len(wanted),
+        replies=replies, paid=paid,
     )
     return {slot.key: [turn.model_dump() for turn in getattr(reply, slot.key).turns] for slot in wanted}
 
 
 def fact_check(llm: LLM, ledger: CostLedger, settings, wanted: list[Slot], slots: list[Slot],
-               segments: dict[str, list[dict]]) -> list[dict]:
+               segments: dict[str, list[dict]], replies: Path | None = None,
+               paid: dict[str, list[dict]] | None = None) -> list[dict]:
     """Findings {segment, quote, problem, severity} for the wanted segments."""
     keys = tuple(slot.key for slot in wanted)
     finding = create_model(
@@ -254,6 +301,7 @@ def fact_check(llm: LLM, ledger: CostLedger, settings, wanted: list[Slot], slots
         llm, ledger, step="fact check", model=settings.models["check"], system=CHECK_PROMPT, content=content,
         schema=verdict, thinking_level=settings.thinking_level,
         max_output_tokens=CHECK_TOKENS_THINKING + CHECK_TOKENS_PER_SEGMENT * len(wanted),
+        replies=replies, paid={} if paid is None else paid,
     )
     return [f.model_dump() for f in reply.findings]
 
@@ -264,14 +312,18 @@ def _serious(findings: list[dict]) -> list[dict]:
 
 def write_script(llm: LLM, ledger: CostLedger, settings, week: str, slots: list[Slot],
                  keep: Callable[[str, dict], None] = lambda name, value: None,
-                 ) -> tuple[dict[str, list[dict]], list[dict]]:
+                 replies: Path | None = None,
+                 paid: dict[str, list[dict]] | None = None) -> tuple[dict[str, list[dict]], list[dict]]:
     """Turns per slot key, plus the minor findings left in them. Raises ScriptRejected.
 
     `keep` receives each draft with what was found in it, so a rejected script can be read.
+    `replies` is a directory for each paid reply, so a run that broke resumes where it stopped.
+    `paid` receives the calls behind this script, including those of the runs that broke.
     """
-    segments = _draft(llm, ledger, settings, week, slots, slots, {}, {})
+    paid = {} if paid is None else paid
+    segments = _draft(llm, ledger, settings, week, slots, slots, {}, {}, replies, paid)
     errors = script_errors(slots, segments, week)
-    findings = fact_check(llm, ledger, settings, slots, slots, segments)
+    findings = fact_check(llm, ledger, settings, slots, slots, segments, replies, paid)
     keep("draft", {"segments": segments, "errors": errors, "findings": findings})
     redo = [s for s in slots if s.key in errors or any(f["segment"] == s.key for f in _serious(findings))]
     if not redo:
@@ -284,14 +336,15 @@ def write_script(llm: LLM, ledger: CostLedger, settings, week: str, slots: list[
     }
     for key, found in problems.items():
         log.info("rewriting %s: %s", key, "; ".join(found))
-    segments = {**segments, **_draft(llm, ledger, settings, week, redo, slots, problems, segments)}
+    segments = {**segments, **_draft(llm, ledger, settings, week, redo, slots, problems, segments, replies, paid)}
 
     errors = script_errors(slots, segments, week, final=True)
-    rechecked = fact_check(llm, ledger, settings, redo, slots, segments)
+    rechecked = fact_check(llm, ledger, settings, redo, slots, segments, replies, paid)
     keep("rewrite", {"segments": segments, "errors": errors, "findings": rechecked})
     if errors or _serious(rechecked):
         lines = [f"{key}: {e}" for key, found in errors.items() for e in found]
         lines += [f"{f['segment']}: {f['problem']} ({f['quote']})" for f in _serious(rechecked)]
+        forget_replies(replies)  # the next run writes anew rather than replaying a rejected script
         raise ScriptRejected("The script still fails after one rewrite:\n" + "\n".join(lines))
     redone = {slot.key for slot in redo}
     return segments, [f for f in findings if f["segment"] not in redone] + rechecked
